@@ -34,4 +34,18 @@ class FormatHelperPackQtyTest extends TestCase
 
         $this->assertSame('7,5 meter', FormatHelper::qtyWithPack($line));
     }
+
+    /**
+     * Regresi: dropdown roll kabel menampilkan cast decimal mentah
+     * ("sisa 1000.00 m"). Nol desimal wajib dibuang.
+     */
+    #[Test]
+    public function angka_membuang_nol_desimal_panjang_kabel(): void
+    {
+        $this->assertSame('1.000', FormatHelper::angka('1000.00'));
+        $this->assertSame('250', FormatHelper::angka(250));
+        $this->assertSame('12,5', FormatHelper::angka('12.50'));
+        $this->assertSame('0', FormatHelper::angka('0.00'));
+        $this->assertSame('0', FormatHelper::angka(null));
+    }
 }

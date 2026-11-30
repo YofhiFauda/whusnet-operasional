@@ -321,7 +321,7 @@ class InitialInvoiceService
      * (§5) dibaca dari `modem_sale_id`, penaut pasti ke `inventory_serial_sales`
      * dipakai laporan rekonsiliasi.
      *
-     * @param  array{prorate_amount: float, extra_installation_fee: float, extra_cable_fee: float, extra_pole_fee: float, other_fee: float, modem_sale_amount?: float, modem_sale_description?: ?string, modem_sale_id?: ?int}  $billing
+     * @param  array{prorate_amount: float, extra_installation_fee: float, extra_cable_fee: float, extra_pole_fee: float, other_fee: float, extra_cable_description?: ?string, modem_sale_amount?: float, modem_sale_description?: ?string, modem_sale_id?: ?int}  $billing
      * @return list<array{category_code: string, subcategory_code?: string|null, custom_name?: string|null, description?: string|null, inventory_serial_sale_id?: int|null, amount: mixed}>
      */
     public function lineSpecs(array $billing): array
@@ -342,7 +342,10 @@ class InitialInvoiceService
             [
                 'category_code' => RevenueCategory::CODE_JASA_PERBAIKAN,
                 'subcategory_code' => 'tambah_kabel',
-                'description' => 'Tambahan kabel saat pemasangan',
+                // Dasar hitungan over kabel (ADHOC-334) dirakit pemanggil lewat
+                // CableOverageService dan dititipkan di $billing — ikut
+                // snapshot pending_initial_invoice jalur BD tanpa hitung ulang.
+                'description' => $billing['extra_cable_description'] ?? 'Tambahan kabel saat pemasangan',
                 'amount' => $billing['extra_cable_fee'],
             ],
             [

@@ -24,7 +24,7 @@ use Illuminate\Support\Collection;
 class CustomerVerificationDetailService
 {
     /**
-     * @return array{materialVariance: mixed, surveyMaterials: mixed, installationMaterials: Collection, installedSerials: Collection, surveyWorkTools: mixed, installationWorkTools: mixed, initialInvoice: ?Invoice, pendingInitialInvoice: ?array}
+     * @return array{materialVariance: mixed, surveyMaterials: mixed, installationMaterials: Collection, installedSerials: Collection, surveyWorkTools: mixed, installationWorkTools: mixed, initialInvoice: ?Invoice, pendingInitialInvoice: ?array, cableOverage: array}
      */
     public function load(Customer $customer): array
     {
@@ -105,6 +105,12 @@ class CustomerVerificationDetailService
         // atau customer belum pernah di-finalVerify sama sekali.
         $pendingInitialInvoice = $initialInvoice ? null : $customer->pending_initial_invoice;
 
+        // Over kabel (ADHOC-334) — dari laporan pemasangan TERBARU + pengaturan
+        // yang berlaku SEKARANG, cuma buat prefill form CS. Begitu CS menyimpan,
+        // yang mengikat adalah snapshot di pending_initial_invoice / deskripsi
+        // baris tagihan, bukan hitungan ulang ini.
+        $cableOverage = app(CableOverageService::class)->forInstallation($customer->latestInstallation);
+
         return compact(
             'materialVariance',
             'surveyMaterials',
@@ -113,7 +119,8 @@ class CustomerVerificationDetailService
             'surveyWorkTools',
             'installationWorkTools',
             'initialInvoice',
-            'pendingInitialInvoice'
+            'pendingInitialInvoice',
+            'cableOverage'
         );
     }
 }

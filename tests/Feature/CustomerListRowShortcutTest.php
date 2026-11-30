@@ -48,7 +48,12 @@ class CustomerListRowShortcutTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('data-customer-row', false);
-        $response->assertSee('tbody tr[data-customer-row]', false);
+        // Skrip navigasi keyboard pindah ke modul Vite (2026-11-24) — selector
+        // barisnya dicek di file modul, bukan di HTML.
+        $this->assertStringContainsString(
+            'tbody tr[data-customer-row]',
+            file_get_contents(resource_path('js/customer-list.js'))
+        );
     }
 
     public function test_selection_checkboxes_and_bulk_bar_are_gone(): void

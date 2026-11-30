@@ -45,7 +45,9 @@
     </div>
 
     {{-- Konten Grid: Terbuka selalu di Desktop, Collapsible di Mobile --}}
-    <div id="customer-stats-content" x-show="isDesktop || mobileStatsOpen" x-collapse x-cloak>
+    {{-- x-cloak-mobile-only: di desktop tampil sejak paint pertama (tanpa
+         nunggu Alpine) supaya tabel di bawahnya tidak tergeser — lihat app.css. --}}
+    <div id="customer-stats-content" x-show="isDesktop || mobileStatsOpen" x-collapse x-cloak class="x-cloak-mobile-only">
         <div class="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
             <!-- Total -->
             <div class="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-sm flex items-center justify-between card-interactive min-w-0">

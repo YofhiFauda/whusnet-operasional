@@ -2,6 +2,16 @@
      bareng partials/_list_table.blade.php; skriptnya di
      partials/_list_scripts.blade.php. --}}
 
+{{-- Semua modal di bawah dibungkus <template>: node-nya (±500 elemen) baru
+     masuk DOM saat modal PERTAMA dibuka — dipasang ensureModalsMounted() di
+     resources/js/customer-list.js (dipanggil openActionsModal/
+     openPackageChangeModal/openTerminationModal/showModalToast) dan di awal
+     openNetworkAssignmentModal(). Audit Lighthouse 2026-11-24: modal yang
+     tak pernah dibuka ikut menggemukkan DOM tiap load. Modal-modal ini tanpa
+     Alpine (onclick biasa), jadi aman di-clone belakangan. Fungsi baru yang
+     menyentuh elemen modal WAJIB memanggil ensureModalsMounted() dulu. --}}
+<template id="customer-list-modals-template">
+
 {{-- ────────────────────────────────────────────────────────────
      MODAL 1: ATUR MINI POP & DISTRIBUSI (MOBILE FRIENDLY)
      Markupnya pindah ke partial supaya halaman lain (Antrean Verifikasi &
@@ -472,6 +482,17 @@
                 </button>
                 @endif
 
+                {{-- Request Upgrade/Downgrade ke NOC (2026-11-30) — beda dengan "Paket"
+                     di sebelahnya (ganti langsung): ini cuma mengajukan, paket baru
+                     berubah saat NOC eksekusi dari List Request. --}}
+                @if(auth()->user()->hasPermission('customers.package_change_requests.create'))
+                <button type="button" onclick="triggerPackageRequestFromHub()" title="Request Upgrade/Downgrade ke NOC"
+                        class="flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-slate-800 transition-colors btn-interactive touch-target">
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/></svg>
+                    <span class="text-[9px] sm:text-[10px] font-semibold leading-none">Req. Paket</span>
+                </button>
+                @endif
+
                 @if(auth()->user()->hasPermission('payments.view'))
                 <button type="button" onclick="printLatestReceipt()" id="btn-hub-footer-print-receipt" disabled
                         class="btn-print-receipt-action flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors btn-interactive disabled:opacity-40 disabled:cursor-not-allowed touch-target"
@@ -513,3 +534,4 @@
         </div>
     </div>
 </div>
+</template>

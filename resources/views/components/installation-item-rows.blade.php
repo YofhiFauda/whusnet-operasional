@@ -208,8 +208,10 @@
                             type="number" step="0.01" min="0.01"
                             name="roll_meters_used" x-model="row.qty"
                             :max="availableFor(row)"
+                            :data-roll-exceeded="exceedsRoll(row) ? 'true' : 'false'"
                             placeholder="cth: 150"
-                            class="w-full text-xs font-mono px-2 py-1.5 border border-slate-200 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 dark:focus:border-sky-400"
+                            class="w-full text-xs font-mono px-2 py-1.5 border rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 dark:focus:border-sky-400"
+                            :class="exceedsRoll(row) ? 'border-rose-500 dark:border-rose-500' : 'border-slate-200 dark:border-slate-700'"
                         >
                     </template>
                     <template x-if="row.mechanism === 'pasif'">
@@ -225,6 +227,12 @@
                 </div>
                 <template x-if="row.mechanism && availableFor(row) !== null">
                     <p class="mt-1 text-[10px] text-slate-500 dark:text-slate-400">Sisa: <span class="font-semibold" x-text="availableFor(row)"></span></p>
+                </template>
+                {{-- Roll DIBLOK kalau meter > sisa (server juga menolak, lihat
+                     rule roll_meters_used di CustomerInstallationController::storePemasangan()).
+                     Tombol Aktivasi membaca data-roll-exceeded di input di atas. --}}
+                <template x-if="exceedsRoll(row)">
+                    <p class="mt-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400">Melebihi sisa roll — maksimal <span x-text="availableFor(row)"></span> meter.</p>
                 </template>
             </div>
 
@@ -454,6 +462,17 @@ function installationItemRows(itemOptions, initialRows) {
         availableFor(row) {
             const opt = this.findOption(row);
             return opt && opt.available !== undefined ? opt.available : null;
+        },
+
+        // Sama-dengan sisa masih boleh (500 dari sisa 500); lebih = blok.
+        exceedsRoll(row) {
+            if (row.mechanism !== 'roll' || row.qty === '' || row.qty === null) {
+                return false;
+            }
+            const available = this.availableFor(row);
+            const qty = parseFloat(row.qty);
+
+            return available !== null && ! isNaN(qty) && qty > available;
         },
 
         typeFor(row) {

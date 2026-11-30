@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Customer;
 use App\Models\InternetPackage;
+use App\Models\PackageChangeCategory;
 use App\Services\CustomerPackageService;
+use App\Services\PackageChangeRequestService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class CustomerPackageController extends Controller
 {
@@ -50,18 +53,31 @@ class CustomerPackageController extends Controller
 
         $validated = $request->validate([
             'internet_package_id' => 'required|exists:internet_packages,id',
+            // Kategori ganti paket (Laporan CS) — wajib juga di jalur langsung.
+            'category_id' => ['required', Rule::exists('package_change_categories', 'id')->where('is_active', true)],
+        ], [
+            'category_id.required' => 'Kategori ganti paket wajib dipilih.',
+            'category_id.exists' => 'Kategori ganti paket tidak valid atau sudah nonaktif.',
         ]);
 
         $newPackage = InternetPackage::findOrFail($validated['internet_package_id']);
 
         try {
-            app(CustomerPackageService::class)->change($customer, $newPackage);
+            // Lewat PackageChangeRequestService (bukan change() langsung) supaya
+            // tercatat sebagai request DIEKSEKUSI + kategori — buku besar ganti
+            // paket untuk Laporan CS. Prorata & tagihan tetap dari change().
+            app(PackageChangeRequestService::class)->changeDirectly(
+                $customer,
+                $newPackage,
+                PackageChangeCategory::findOrFail($validated['category_id']),
+                $request->user(),
+            );
         } catch (\RuntimeException|\InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
 
         return redirect()
             ->route('customers.show', $customer)
-            ->with('success', "Paket pelanggan {$customer->full_name} berhasil diganti ke {$newPackage->name}. Kalau tagihan periode ini sudah terbit, nominalnya sudah dihitung ulang prorata; kalau belum, harga baru berlaku penuh mulai tagihan periode berikutnya.");
+            ->with('success', "Paket pelanggan {$customer->full_name} berhasil diganti ke {$newPackage->name}. Tagihan periode ini yang belum lunas dihitung ulang prorata; yang sudah lunas tidak diubah — selisih upgrade terbit sebagai tagihan \"Upgrade Paket\" (TAG), kelebihan downgrade jadi deposit. Kalau tagihan periode ini belum terbit, harga baru berlaku penuh mulai tagihan berikutnya.");
     }
 }

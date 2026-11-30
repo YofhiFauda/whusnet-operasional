@@ -15,12 +15,13 @@ use App\Enums\WorkflowTransition;
 use App\Events\InstallationActivated;
 use App\Events\InstallationCompleted;
 use App\Events\InstallationStarted;
+use App\Helpers\FormatHelper;
 use App\Models\City;
 use App\Models\Customer;
+use App\Models\CustomerAdditionalDevice;
 use App\Models\CustomerTechnicalDetail;
 use App\Models\InternetPackage;
 use App\Models\InventoryRoll;
-use App\Models\CustomerAdditionalDevice;
 use App\Models\InventorySerial;
 use App\Models\Item;
 use App\Models\ItemCategory;
@@ -43,6 +44,7 @@ use App\Services\TaskMaterialService;
 use App\Services\TaskService;
 use App\Services\TaskWorkToolService;
 use App\Services\TelegramBotService;
+use App\Support\RupiahInput;
 use App\Support\SafeUrl;
 use App\Support\UploadLimit;
 use Illuminate\Http\RedirectResponse;
@@ -232,7 +234,7 @@ class CustomerInstallationController extends Controller
     /**
      * SN Perangkat Aktif yang boleh dipasang ke pelanggan ini — custody
      * anggota tim task yang sedang berjalan, status ISSUED, item-nya
-     * installable (bukan company_asset kayak OTDR). SATU-SATUNYA sumber SN
+     * installable (bukan aset infrastruktur). SATU-SATUNYA sumber SN
      * yang boleh disimpan (koreksi lanjutan ADHOC-54, permintaan eksplisit
      * user): teknisi TANPA SN di custody TIDAK BISA mengisi SN sama sekali
      * lagi — fallback teks manual yang dulu ada buat device belum ke-track
@@ -400,8 +402,8 @@ class CustomerInstallationController extends Controller
         $itemCategories = ItemCategory::active()->ordered()->where('equipment_class', EquipmentClass::PASIF->value)->get();
 
         // Dropdown "Perangkat Aktif" — SN yang lagi di custody anggota tim
-        // task ini, item-nya boleh dipasang ke pelanggan (bukan company_asset
-        // kayak OTDR). Kosong = teknisi belum ambil barang dari Gudang —
+        // task ini, item-nya boleh dipasang ke pelanggan (bukan aset
+        // infrastruktur). Kosong = teknisi belum ambil barang dari Gudang —
         // storePemasangan() menolak submit-nya, lihat eligibleSerialsForTeam().
         // SN yang sudah disimpan sebagai pilihan Perangkat Tambahan (draft
         // pointer extra_device_serial_ids) disembunyikan — kalau dipilih jadi
@@ -1082,7 +1084,13 @@ class CustomerInstallationController extends Controller
         // Roll kabel — OPSIONAL (beda dari SN Perangkat Aktif yang wajib):
         // gak semua pemasangan pakai kabel yang ke-track per-roll, jadi
         // submit tanpa pilih roll tetap harus jalan biasa.
-        $eligibleRollIds = $this->eligibleRollsForTeam($assignmentTask)->pluck('id');
+        $eligibleRolls = $this->eligibleRollsForTeam($assignmentTask)->keyBy('id');
+        $eligibleRollIds = $eligibleRolls->keys();
+
+        // Harga Jual Modem diketik berformat ribuan Indonesia (`200.000`,
+        // masking `data-rupiah`). Dinormalkan di server — bukan cuma JS —
+        // karena `150.000` lolos `numeric` sebagai seratus lima puluh rupiah.
+        $request->merge(RupiahInput::parseKeys($request->only(['modem_sale_price']), 'modem_sale_price'));
 
         // Ownership modem (rancangan ownership modem sewa/beli, 2026-10-09,
         // task 4) — radio 2 opsi (Beli Sendiri/Beli dari Gudang) CUMA relevan
@@ -1113,8 +1121,12 @@ class CustomerInstallationController extends Controller
             // jaga-jaga kalau ada jalur lama yang masih ngirim field ini.
             'serial_number' => 'prohibited',
             'mac_address' => ['nullable', 'string', 'max:17', 'regex:/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/'],
-            'wifi_ssid' => 'required|string|max:150',
-            'wifi_password' => 'required|string|max:150',
+            // SSID/Password WiFi + kredensial PPPoE opsional (permintaan user
+            // 2026-11-28) — tidak semua pemasangan memakai WiFi bawaan modem
+            // / PPPoE (mode bridge, router pelanggan sendiri), jadi teknisi tidak
+            // boleh terblokir menyimpan laporan hanya karena field ini kosong.
+            'wifi_ssid' => 'nullable|string|max:150',
+            'wifi_password' => 'nullable|string|max:150',
             'connection_mode' => 'required|string|in:bridge,router,pppoe,static,dhcp,other',
             'pppoe_username' => 'nullable|string|max:150',
             'pppoe_password' => 'nullable|string|max:150',
@@ -1160,7 +1172,22 @@ class CustomerInstallationController extends Controller
             // tim ini), aksi potong-meter sungguhan (consumeFromRoll()) baru
             // jalan di storeSpeedtest().
             'selected_inventory_roll_id' => ['nullable', 'integer', Rule::in($eligibleRollIds)],
-            'roll_meters_used' => ['nullable', 'numeric', 'min:0.01', 'required_with:selected_inventory_roll_id'],
+            // Meter terpakai DIBLOK kalau melebihi sisa roll yang dipilih
+            // (permintaan user 2026-11-28) — sama persis dengan sisa boleh
+            // (500 dari sisa 500 lolos). Beda dari Material Terpakai yang
+            // sengaja cuma peringatan (lihat blok $custodyWarnings di bawah):
+            // dulu kelebihan meter lolos disimpan sebagai draft, lalu baru
+            // meledak di consumeFromRoll() saat storeSpeedtest() — teknisi
+            // sudah di Fase 6 dan harus mundur tanpa tahu sebabnya.
+            'roll_meters_used' => [
+                'nullable', 'numeric', 'min:0.01', 'required_with:selected_inventory_roll_id',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request, $eligibleRolls) {
+                    $roll = $eligibleRolls->get((int) $request->input('selected_inventory_roll_id'));
+                    if ($roll && is_numeric($value) && (float) $value > (float) $roll->length_remaining) {
+                        $fail('Meter terpakai ('.FormatHelper::angka((float) $value).' m) melebihi sisa Roll '.$roll->roll_code.' ('.FormatHelper::angka((float) $roll->length_remaining).' m). Kurangi meter atau pilih roll lain.');
+                    }
+                },
+            ],
 
             // Cara pemilikan modem — WAJIB hanya kalau `contract_type`
             // pelanggan 'beli' (gate utama task ini). Pelanggan 'sewa' tidak

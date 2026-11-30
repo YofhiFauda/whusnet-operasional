@@ -5,7 +5,8 @@ diperbarui 2026-08-10 (langkah tambal bulan + cek scheduler di kelompok C,
 kelompok C-2 go-live "pelanggan saja"), 2026-11-02 (struktur folder per
 kategori pakai + tabel rekap semua command), 2026-11-05 (`--terminate-missing`
 di `app:customer-package-reconcile-excel` — auto putus langganan pelanggan
-luar Excel).
+luar Excel), 2026-11-26 (kelompok C-3, `app:customer-onboard-verifikasi-excel`
+— onboarding cabang baru dari rekap Excel verifikasi kolektor, tanpa dump SQL).
 
 Aturan umum sebelum mulai:
 
@@ -31,7 +32,7 @@ list` buat memastikan command yang dipindah tetap kedaftar.
 | Folder | Kriteria | Isi |
 |---|---|---|
 | `Scheduled/` | Dipanggil scheduler (`routes/console.php`) lewat `Schedule::command(...)`. **Jangan jalankan manual** dalam keadaan normal. | `CheckCountdownStatus`, `GenerateMonthlyInvoicesCommand`, `ClosePeriodCommand`, `AutoWriteOffTerminatedCustomersCommand`, `PruneReadNotifications`, `CheckFopTaskSlaBreach`, `PruneWebhookOutbox`, `ReleaseOverdueTasksToPending`, `NotifyUnsettledTechnicianCommand` |
-| `Operational/` | Manual, situasional, **benar-benar dipakai ke depan** — perawatan rutin billing/RBAC, atau rangkaian migrasi cabang baru yang masih akan dipakai tiap ada cabang baru. | `CustomerPackageReconcileFromExcelCommand`, `AuditDuplicateInvoicesCommand`, `ReconcileInvoiceStatusCommand`, `ApplyCustomerBalanceCommand`, `BackfillActivationDateCommand`, `GeneratePermissionsCommand`, `CustomersBackfillPortalLoginId`, `MigrateLegacyDataCommand`, `BackfillLegacyDeviceAndPaymentDataCommand`, `BackfillDeviceRetrievedStatusCommand`, `FixLegacyBillingBatch2Command`, `VerifyPersonBackfill`, `BackfillLegacyServiceBillingFieldsCommand` |
+| `Operational/` | Manual, situasional, **benar-benar dipakai ke depan** — perawatan rutin billing/RBAC, atau rangkaian migrasi cabang baru yang masih akan dipakai tiap ada cabang baru. | `CustomerPackageReconcileFromExcelCommand`, `CustomerOnboardFromVerifikasiExcelCommand`, `AuditDuplicateInvoicesCommand`, `ReconcileInvoiceStatusCommand`, `ApplyCustomerBalanceCommand`, `BackfillActivationDateCommand`, `GeneratePermissionsCommand`, `CustomersBackfillPortalLoginId`, `MigrateLegacyDataCommand`, `BackfillLegacyDeviceAndPaymentDataCommand`, `BackfillDeviceRetrievedStatusCommand`, `FixLegacyBillingBatch2Command`, `VerifyPersonBackfill`, `BackfillLegacyServiceBillingFieldsCommand` |
 | `OneOff/` | Sudah dieksekusi buat nambal bug/insiden historis tertentu. Dibiarkan di repo buat jejak & referensi kalau bug sejenis muncul lagi, tapi **tidak diharapkan dijalankan lagi** di kondisi normal. | `BackfillCidDefaultDistributionSegmentCommand`, `BackfillStatusTimestamps`, `BackfillNotificationType`, `BackfillCustomerBalanceFromOverpay`, `BackfillRetrievalLogWarehousePopCommand`, `BackfillRollUnitPriceSnapshotCommand`, `BackfillInvoiceItemsCommand`, `CleanupLegacyDuplicateInvoicesCommand` |
 | `DevOnly/` | **Jangan pernah jalankan di produksi.** Alat bantu development/benchmark/debugging. | `CustomersPortalSetPasswordForTesting`, `SeedVolumeForBenchmark`, `FindPolicy`, `MeasurePagesCommand` |
 
@@ -466,6 +467,107 @@ php artisan billing:audit-duplicate-invoices --period=<bulan-depan>
 - Laporan keuangan & rekap kolektor tidak punya data pembanding periode sebelumnya.
 - Riwayat pembayaran per pelanggan mulai dari nol; yang lama hanya ada di file
   backup langkah 1.
+
+---
+
+## C-3. Onboarding cabang/pelanggan baru dari rekap Excel verifikasi — **tanpa dump SQL**
+
+**Beda dari kelompok C/C-2** — kelompok C/C-2 migrasi dari dump SQL sistem lama
+yang SUDAH punya master data lengkap (Cabang, wilayah, pelanggan). Kelompok ini
+dipakai kalau **tidak ada dump SQL sama sekali** — satu-satunya sumber data
+adalah rekap Excel manual kolektor/admin cabang (contoh nyata: Cabang Pacitan
+Kota, 2026-11-26 — 0 Pop, 0 Customer di sistem untuk cabang itu, hanya ada
+`LAPORAN_VERIFIKASI_Pacitan.xlsx`).
+
+### `app:customer-onboard-verifikasi-excel`
+
+Membuat **Customer + CustomerService + CustomerDevice** baru per baris Excel.
+Kalau Cabang/Mini POP tujuan belum ada di Master POP, command ini yang
+membuatnya (lewat `--pop-code`/`--cid-prefix`/`--mini-pop-code`) — beda dari
+`app:customer-package-reconcile-excel` yang mengasumsikan Cabang sudah ada.
+
+**Sengaja TIDAK membuat invoice/tagihan apa pun** (keputusan user 2026-11-26) —
+tujuannya cuma memasukkan pelanggan ke daftar Pelanggan Aktif. Billing bulanan
+berikutnya berjalan normal lewat jadwal `billing:generate-monthly-invoices`
+begitu `customer_service`-nya aktif. Kolom SN modem dicatat di
+`customer_devices.serial_number` (tab Perangkat Detail Pelanggan,
+`device_type = CustomerDevice::LEGACY_DEVICE_TYPE`) — **tidak** dicocokkan ke
+`inventory_serials`, modul Gudang/Inventory sengaja tidak disentuh.
+
+**Syarat kolom Excel** (sheet `ALL DATA 2026` bawaan rekap verifikasi):
+`TANGGAL`, `CABANG`, `POP`, `NAMA`, `CID`, `DID`, `SN PELANGGAN`, `ALAMAT`,
+`RT/RW`, `DUKUH`, `DESA ATAU KELUARAHAN`, `KECAMATAN`, `TANGGAL AKTIVASI`,
+`TAGIHAN`, `PPN`, `TOTAL TAGIHAN`, `NOMOR TELP`, `ALAT`, `PIC`.
+
+**CID dipakai APA ADANYA** (tidak digenerate ulang lewat `CustomerCidService`)
+— CID di rekap ini sudah pernah di-assign manual/legacy. Kalau rekapnya punya
+baris dengan CID bentrok (dua nama beda pakai CID sama — typo input kolektor),
+**wajib** dikoreksi dulu lewat `--config` sebelum `--apply`, bukan ditebak
+command:
+
+```json
+{
+  "name_cid_overrides": {
+    "nama-persis-seperti-di-kolom-NAMA-excel": "CID-YANG-BENAR"
+  },
+  "exclude_names": [
+    "nama-persis-yang-bukan-pelanggan-cabang-ini"
+  ]
+}
+```
+
+Baris yang CID-nya masih bentrok setelah override (atau nama+CID sama persis
+di dua baris — dianggap duplikat rekap, baris kedua otomatis dilewati) tetap
+dilaporkan di tabel "Dilewati", tidak pernah ditebak otomatis. Lihat contoh
+nyata `docs/database/excel/pacitan-nov2026-config.json`.
+
+**`exclude_names`** — baris yang CID-nya memang BENAR tapi ternyata milik
+Cabang LAIN yang sudah ada di sistem (rekap kolektor salah tempat, bukan typo
+CID — kasus nyata Pacitan: "rajif-zaky-mubarok" CID `C1X4DRQ000100` ternyata
+pelanggan Cabang Jetis, "novita-sari" CID `H3X8ARQ001072` pelanggan Cabang
+lain). Dikeluarkan total dari import ini (bukan diimport lalu dihapus
+manual) — kalau memang perlu masuk sistem, lakukan lewat import Cabang
+asalnya, bukan command ini.
+
+**`--pusat-code`** — wajib diisi (pop_code dari Pop `type=pusat` yang sudah
+ada) kalau Cabang tujuan (`--pop-name`) belum ada di Master POP. Sama seperti
+`app:import-legacy-sql` — Cabang baru jadi anak (`parent_id`) Pusat itu, tidak
+ada Cabang orphan tanpa induk hierarki. Diabaikan kalau Cabang-nya sudah ada
+(ketemu lewat `--pop-name`).
+
+**Idempotent** — baris dengan CID yang SUDAH ada di `customers` dilewati, aman
+dijalankan ulang (mis. lanjut setelah sebagian baris di-skip lalu config-nya
+dilengkapi).
+
+```bash
+# 1. Dry-run dulu (wajib, cek tabel "siap diimport" + "Dilewati")
+docker compose exec -u www-data app php artisan app:customer-onboard-verifikasi-excel \
+  "docs/database/excel/paket-internet/LAPORAN_VERIFIKASI_Pacitan.xlsx" \
+  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --mini-pop-code=K1 \
+  --package-code=NetP110 --config=docs/database/excel/pacitan-nov2026-config.json
+
+# 2. Cari user id pelaku (dicatat sebagai created_by)
+docker compose exec -u www-data app php artisan tinker --execute \
+  'echo App\Models\User::where("email","<email>")->value("id");'
+
+# 3. Kalau dry-run aman, jalankan beneran
+docker compose exec -u www-data app php artisan app:customer-onboard-verifikasi-excel \
+  "docs/database/excel/paket-internet/LAPORAN_VERIFIKASI_Pacitan.xlsx" \
+  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --mini-pop-code=K1 \
+  --package-code=NetP110 --config=docs/database/excel/pacitan-nov2026-config.json \
+  --apply --actor-id=<id>
+```
+
+`--pop-code`/`--cid-prefix`/`--mini-pop-code` hanya dipakai kalau Cabang/Mini
+POP-nya belum ada — kalau sudah ada (nama Cabang ketemu persis via
+`--pop-name`, atau Mini POP ketemu via `pop_code`), command langsung
+memakainya, opsi itu diabaikan.
+
+**Catatan data yang sengaja tidak dipetakan**: kolom `TANGGAL LAHIR` tidak
+dipetakan — Customer belum punya kolom `birth_date` di sistem. Kolom
+`KECAMATAN`/`DESA` dibuat sebagai master wilayah baru **apa adanya** sesuai
+tulisan Excel, walau isinya kadang tidak konsisten dengan `ALAMAT` (keputusan
+user 2026-11-26, bukan tugas command menebak wilayah yang benar).
 
 ---
 

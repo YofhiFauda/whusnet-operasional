@@ -55,195 +55,195 @@
 
 
 <div class="bg-surface border border-border rounded-xl shadow-sm p-6 mb-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-            </div>
-            <div>
-                <h2 class="text-lg font-bold text-text-main"><?php echo e($customer->full_name); ?></h2>
-                <div class="flex items-center gap-3 mt-1 flex-wrap">
-                    <span class="text-xs font-mono text-text-muted"><?php echo e($customer->display_id); ?></span>
-                    <span class="text-text-disabled">·</span>
-                    <span class="text-xs text-text-secondary"><?php echo e($customer->primary_phone); ?></span>
-                    <span class="text-text-disabled">·</span>
-                    <span class="text-xs text-text-secondary"><?php echo e($customer->pop->name ?? '-'); ?></span>
-                </div>
-            </div>
-        </div>
-        <div class="flex items-center gap-3">
-            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide uppercase bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900">
-                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <?php echo e($stageBadgeLabel); ?>
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center shrink-0">
+<svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+</div>
+<div>
+<h2 class="text-lg font-bold text-text-main"><?php echo e($customer->full_name); ?></h2>
+<div class="flex items-center gap-3 mt-1 flex-wrap">
+<span class="text-xs font-mono text-text-muted"><?php echo e($customer->display_id); ?></span>
+<span class="text-text-disabled">·</span>
+<span class="text-xs text-text-secondary"><?php echo e($customer->primary_phone); ?></span>
+<span class="text-text-disabled">·</span>
+<span class="text-xs text-text-secondary"><?php echo e($customer->pop->name ?? '-'); ?></span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide uppercase bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+<?php echo e($stageBadgeLabel); ?>
 
-            </span>
-            <a href="<?php echo e(route('customers.show', $customer)); ?>" class="text-xs font-semibold text-text-secondary hover:text-primary transition-colors px-3 py-1.5 border border-border rounded-md hover:border-primary-border hover:bg-primary-soft">
+</span>
+<a href="<?php echo e(route('customers.show', $customer)); ?>" class="text-xs font-semibold text-text-secondary hover:text-primary transition-colors px-3 py-1.5 border border-border rounded-md hover:border-primary-border hover:bg-primary-soft">
                 Detail Profil →
-            </a>
-        </div>
-    </div>
+</a>
+</div>
+</div>
 </div>
 
 
 <div class="mb-6">
-    <div class="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
-        <div class="flex flex-wrap md:flex-nowrap border-b border-border" id="tab-nav">
-            <button type="button" onclick="switchTab('registrasi')" id="tab-btn-registrasi"
-                class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-primary text-primary bg-primary-soft/40 transition-all focus:outline-none">
-                <span class="flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+<div class="bg-surface border border-border rounded-xl shadow-sm overflow-hidden">
+<div class="flex flex-wrap md:flex-nowrap border-b border-border" id="tab-nav">
+<button type="button" onclick="switchTab('registrasi')" id="tab-btn-registrasi"
+class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-primary text-primary bg-primary-soft/40 transition-all focus:outline-none">
+<span class="flex items-center justify-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                     Data Registrasi
-                </span>
-            </button>
-            <?php if($showTabSurvey): ?>
-            <button type="button" onclick="switchTab('survey')" id="tab-btn-survey"
-                class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-transparent text-text-secondary hover:text-text-main hover:bg-surface-muted/50 transition-all focus:outline-none">
-                <span class="flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
-                    Survey
-                </span>
-            </button>
-            <?php endif; ?>
-            <?php if($showTabPemasangan): ?>
-            <button type="button" onclick="switchTab('pemasangan')" id="tab-btn-pemasangan"
-                class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-transparent text-text-secondary hover:text-text-main hover:bg-surface-muted/50 transition-all focus:outline-none">
-                <span class="flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                    Pemasangan
-                </span>
-            </button>
-            <?php endif; ?>
-            <?php if($showTabPengujian): ?>
-            <button type="button" onclick="switchTab('pengujian')" id="tab-btn-pengujian"
-                class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-transparent text-text-secondary hover:text-text-main hover:bg-surface-muted/50 transition-all focus:outline-none">
-                <span class="flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    Pengujian
-                </span>
-            </button>
-            <?php endif; ?>
-            <?php if($showTabVerifikasi): ?>
-            <button type="button" onclick="switchTab('verifikasi')" id="tab-btn-verifikasi"
-                class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-transparent text-text-secondary hover:text-text-main hover:bg-surface-muted/50 transition-all focus:outline-none">
-                <span class="flex items-center justify-center gap-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    Aktivasi
-                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-warning-bg text-warning border border-warning-border uppercase tracking-wide">Aksi</span>
-                </span>
-            </button>
-            <?php endif; ?>
-        </div>
+</span>
+</button>
+<?php if($showTabSurvey): ?>
+<button type="button" onclick="switchTab('survey')" id="tab-btn-survey"
+class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-transparent text-text-secondary hover:text-text-main hover:bg-surface-muted/50 transition-all focus:outline-none">
+<span class="flex items-center justify-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
+Survey
+</span>
+</button>
+<?php endif; ?>
+<?php if($showTabPemasangan): ?>
+<button type="button" onclick="switchTab('pemasangan')" id="tab-btn-pemasangan"
+class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-transparent text-text-secondary hover:text-text-main hover:bg-surface-muted/50 transition-all focus:outline-none">
+<span class="flex items-center justify-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+Pemasangan
+</span>
+</button>
+<?php endif; ?>
+<?php if($showTabPengujian): ?>
+<button type="button" onclick="switchTab('pengujian')" id="tab-btn-pengujian"
+class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-transparent text-text-secondary hover:text-text-main hover:bg-surface-muted/50 transition-all focus:outline-none">
+<span class="flex items-center justify-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+Pengujian
+</span>
+</button>
+<?php endif; ?>
+<?php if($showTabVerifikasi): ?>
+<button type="button" onclick="switchTab('verifikasi')" id="tab-btn-verifikasi"
+class="tab-btn flex-1 px-4 py-4 text-sm font-semibold text-center border-b-2 border-transparent text-text-secondary hover:text-text-main hover:bg-surface-muted/50 transition-all focus:outline-none">
+<span class="flex items-center justify-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+Aktivasi
+<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-warning-bg text-warning border border-warning-border uppercase tracking-wide">Aksi</span>
+</span>
+</button>
+<?php endif; ?>
+</div>
 
         
         
         
-        <div id="tab-registrasi" class="tab-panel p-6 md:p-8">
-            <?php echo $__env->make('verifications.partials._registration-info', [
+<div id="tab-registrasi" class="tab-panel p-6 md:p-8">
+<?php echo $__env->make('verifications.partials._registration-info', [
                 'canEditVerificationData' => auth()->user()->hasPermission('customers.detail.installation.validate'),
                 'identityUpdateRoute' => 'customers.verification.update-identity',
                 'packageUpdateRoute' => 'customers.verification.update-package',
                 'verifCities' => $verifCities ?? [],
                 'verifPackages' => $verifPackages ?? [],
             ], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
-        </div>
+</div>
 
         
         
         
-        <div id="tab-survey" class="tab-panel p-6 md:p-8 hidden">
-            <?php
+<div id="tab-survey" class="tab-panel p-6 md:p-8 hidden">
+<?php
                 $survey = $customer->latestSurvey;
             ?>
 
-            <?php if($survey): ?>
-            <div class="mb-6 bg-primary-soft border border-primary-border rounded-xl p-5">
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Status Survey</span>
-                        <?php
+<?php if($survey): ?>
+<div class="mb-6 bg-primary-soft border border-primary-border rounded-xl p-5">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Status Survey</span>
+<?php
                             $sStatus = $survey->survey_status ?? 'pending';
                             $sc = ['completed' => 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900', 'failed' => 'bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-400 border-red-200 dark:border-red-900', 'in_progress' => 'bg-sky-100 dark:bg-sky-950/40 text-sky-850 dark:text-sky-400 border-sky-200 dark:border-sky-900', 'scheduled' => 'bg-surface-muted text-text-secondary border-border'];
                         ?>
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide border <?php echo e($sc[$sStatus] ?? $sc['scheduled']); ?>">
-                            <?php echo e(ucfirst($sStatus)); ?>
+<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide border <?php echo e($sc[$sStatus] ?? $sc['scheduled']); ?>">
+<?php echo e(ucfirst($sStatus)); ?>
 
-                        </span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Mulai Survey</span>
-                        <span class="block text-sm font-mono font-bold text-text-main">
-                            <?php echo e($survey->started_at ? $survey->started_at->format('d M Y, H:i') : '-'); ?>
+</span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Mulai Survey</span>
+<span class="block text-sm font-mono font-bold text-text-main">
+<?php echo e($survey->started_at ? $survey->started_at->format('d M Y, H:i') : '-'); ?>
 
-                        </span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Selesai Survey</span>
-                        <span class="block text-sm font-mono font-bold text-text-main">
-                            <?php echo e($survey->completed_at ? $survey->completed_at->format('d M Y, H:i') : '-'); ?>
+</span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Selesai Survey</span>
+<span class="block text-sm font-mono font-bold text-text-main">
+<?php echo e($survey->completed_at ? $survey->completed_at->format('d M Y, H:i') : '-'); ?>
 
-                        </span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Durasi Survey</span>
-                        <span class="block text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                            <?php echo e($survey->duration_minutes ? $survey->duration_minutes . ' Menit' : '-'); ?>
+</span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Durasi Survey</span>
+<span class="block text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
+<?php echo e($survey->duration_minutes ? $survey->duration_minutes . ' Menit' : '-'); ?>
 
-                        </span>
-                    </div>
-                </div>
-            </div>
+</span>
+</div>
+</div>
+</div>
 
-            <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4 flex items-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                 Tim Surveyor
-            </h4>
-            <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5 mb-6">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Teknisi Utama</span>
-                        <span class="block text-sm font-bold text-text-main"><?php echo e($survey->technician->name ?? '-'); ?></span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Teknisi Kedua</span>
-                        <span class="block text-sm text-text-main"><?php echo e($survey->surveyor2->name ?? '-'); ?></span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Teknisi Ketiga</span>
-                        <span class="block text-sm text-text-main"><?php echo e($survey->surveyor3->name ?? '-'); ?></span>
-                    </div>
-                </div>
-            </div>
+</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5 mb-6">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Teknisi Utama</span>
+<span class="block text-sm font-bold text-text-main"><?php echo e($survey->technician->name ?? '-'); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Teknisi Kedua</span>
+<span class="block text-sm text-text-main"><?php echo e($survey->surveyor2->name ?? '-'); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Teknisi Ketiga</span>
+<span class="block text-sm text-text-main"><?php echo e($survey->surveyor3->name ?? '-'); ?></span>
+</div>
+</div>
+</div>
 
-            <?php
+<?php
                 $canEditSurveyData = auth()->user()->hasPermission('customers.detail.installation.validate');
             ?>
-            <div <?php if($canEditSurveyData): ?> x-data="{ editingSurvey: false }" <?php endif; ?>>
-                <div class="flex items-center justify-between mb-4">
-                    <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+<div <?php if($canEditSurveyData): ?> x-data="{ editingSurvey: false }" <?php endif; ?>>
+<div class="flex items-center justify-between mb-4">
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider flex items-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                         Hasil Survey Teknis
-                    </h4>
-                    <?php if($canEditSurveyData): ?>
-                        <button type="button" @click="editingSurvey = ! editingSurvey"
-                                class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-hover px-3 py-1.5 rounded-lg border border-primary-border hover:bg-primary-soft transition-colors">
-                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                            <span x-text="editingSurvey ? 'Batal' : 'Edit Data Survey'"></span>
-                        </button>
-                    <?php endif; ?>
-                </div>
+</h4>
+<?php if($canEditSurveyData): ?>
+<button type="button" @click="editingSurvey = ! editingSurvey"
+class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-hover px-3 py-1.5 rounded-lg border border-primary-border hover:bg-primary-soft transition-colors">
+<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+<span x-text="editingSurvey ? 'Batal' : 'Edit Data Survey'"></span>
+</button>
+<?php endif; ?>
+</div>
 
-                <?php if($canEditSurveyData): ?>
-                    <form action="<?php echo e(route('customers.verification.update-survey-data', $customer)); ?>" method="POST"
-                          x-show="editingSurvey" x-cloak x-collapse
-                          class="mb-4 p-4 sm:p-5 rounded-xl border border-primary-border bg-primary-soft/30 space-y-3.5">
-                        <?php echo csrf_field(); ?>
-                        <?php echo method_field('PUT'); ?>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                            <div>
-                                <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">ODP Terdekat</label>
-                                <input type="text" name="nearest_odp" value="<?php echo e(old('nearest_odp', $survey->nearest_odp)); ?>" maxlength="255"
-                                       class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                                <?php $__errorArgs = ['nearest_odp'];
+<?php if($canEditSurveyData): ?>
+<form action="<?php echo e(route('customers.verification.update-survey-data', $customer)); ?>" method="POST"
+x-show="editingSurvey" x-cloak x-collapse
+class="mb-4 p-4 sm:p-5 rounded-xl border border-primary-border bg-primary-soft/30 space-y-3.5">
+<?php echo csrf_field(); ?>
+<?php echo method_field('PUT'); ?>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">ODP Terdekat</label>
+<input type="text" name="nearest_odp" value="<?php echo e(old('nearest_odp', $survey->nearest_odp)); ?>" maxlength="255"
+class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+<?php $__errorArgs = ['nearest_odp'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -251,12 +251,12 @@ $message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 fon
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                            </div>
-                            <div>
-                                <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Estimasi Kabel (Meter)</label>
-                                <input type="number" name="cable_estimation_meter" value="<?php echo e(old('cable_estimation_meter', $survey->cable_estimation_meter)); ?>" min="0"
-                                       class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                                <?php $__errorArgs = ['cable_estimation_meter'];
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Estimasi Kabel (Meter)</label>
+<input type="number" name="cable_estimation_meter" value="<?php echo e(old('cable_estimation_meter', $survey->cable_estimation_meter)); ?>" min="0"
+class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+<?php $__errorArgs = ['cable_estimation_meter'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -264,12 +264,12 @@ $message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 fon
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                            </div>
-                            <div>
-                                <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Request Pemasangan Pelanggan</label>
-                                <input type="date" name="requested_installation_date" value="<?php echo e(old('requested_installation_date', $survey->requested_installation_date?->toDateString())); ?>"
-                                       class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                                <?php $__errorArgs = ['requested_installation_date'];
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Request Pemasangan Pelanggan</label>
+<input type="date" name="requested_installation_date" value="<?php echo e(old('requested_installation_date', $survey->requested_installation_date?->toDateString())); ?>"
+class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+<?php $__errorArgs = ['requested_installation_date'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -277,12 +277,12 @@ $message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 fon
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                            </div>
-                            <div class="md:col-span-3">
-                                <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Catatan Surveyor</label>
-                                <textarea name="survey_note" rows="3"
+</div>
+<div class="md:col-span-3">
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Catatan Surveyor</label>
+<textarea name="survey_note" rows="3"
                                           class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20"><?php echo e(old('survey_note', $survey->survey_note)); ?></textarea>
-                                <?php $__errorArgs = ['survey_note'];
+<?php $__errorArgs = ['survey_note'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -290,162 +290,162 @@ $message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 fon
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                            </div>
-                        </div>
-                        <div class="flex justify-end gap-2 pt-1">
-                            <button type="button" @click="editingSurvey = false" class="px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-main border border-border rounded-lg bg-surface">Batal</button>
-                            <button type="submit" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors">Simpan Data Survey</button>
-                        </div>
-                    </form>
-                <?php endif; ?>
-            </div>
+</div>
+</div>
+<div class="flex justify-end gap-2 pt-1">
+<button type="button" @click="editingSurvey = false" class="px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-main border border-border rounded-lg bg-surface">Batal</button>
+<button type="submit" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors">Simpan Data Survey</button>
+</div>
+</form>
+<?php endif; ?>
+</div>
 
-            <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5 mb-6">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">ODP Terdekat</span>
-                        <span class="block text-sm font-mono font-bold text-text-main"><?php echo e($survey->nearest_odp ?? '-'); ?></span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Estimasi Kabel (Meter)</span>
-                        <span class="block text-sm font-mono font-bold text-text-main"><?php echo e($survey->cable_estimation_meter ?? '-'); ?> Meter</span>
-                    </div>
-                    <div>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5 mb-6">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">ODP Terdekat</span>
+<span class="block text-sm font-mono font-bold text-text-main"><?php echo e($survey->nearest_odp ?? '-'); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Estimasi Kabel (Meter)</span>
+<span class="block text-sm font-mono font-bold text-text-main"><?php echo e($survey->cable_estimation_meter ?? '-'); ?> Meter</span>
+</div>
+<div>
                         
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">FOP Penanggung Jawab</span>
-                        <span class="block text-sm text-text-main"><?php echo e($survey->fop->name ?? '-'); ?></span>
-                    </div>
-                    <?php if($survey->requested_installation_date): ?>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Request Pemasangan Pelanggan</span>
-                        <span class="block text-sm font-mono font-bold text-text-main"><?php echo e(\App\Support\IndonesianDate::date($survey->requested_installation_date)); ?></span>
-                    </div>
-                    <?php endif; ?>
-                    <?php if($survey->required_tools): ?>
-                    <div class="md:col-span-3">
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">FOP Penanggung Jawab</span>
+<span class="block text-sm text-text-main"><?php echo e($survey->fop->name ?? '-'); ?></span>
+</div>
+<?php if($survey->requested_installation_date): ?>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Request Pemasangan Pelanggan</span>
+<span class="block text-sm font-mono font-bold text-text-main"><?php echo e(\App\Support\IndonesianDate::date($survey->requested_installation_date)); ?></span>
+</div>
+<?php endif; ?>
+<?php if($survey->required_tools): ?>
+<div class="md:col-span-3">
                         
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Catatan Kendala Peralatan</span>
-                        <p class="text-sm text-text-secondary whitespace-pre-wrap"><?php echo e($survey->required_tools); ?></p>
-                    </div>
-                    <?php endif; ?>
-                    <?php if($survey->survey_note): ?>
-                    <div class="md:col-span-3 pt-4 border-t border-border mt-2">
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Catatan Surveyor</span>
-                        <p class="text-sm text-text-secondary whitespace-pre-wrap"><?php echo e($survey->survey_note); ?></p>
-                    </div>
-                    <?php endif; ?>
-                </div>
-            </div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Catatan Kendala Peralatan</span>
+<p class="text-sm text-text-secondary whitespace-pre-wrap"><?php echo e($survey->required_tools); ?></p>
+</div>
+<?php endif; ?>
+<?php if($survey->survey_note): ?>
+<div class="md:col-span-3 pt-4 border-t border-border mt-2">
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Catatan Surveyor</span>
+<p class="text-sm text-text-secondary whitespace-pre-wrap"><?php echo e($survey->survey_note); ?></p>
+</div>
+<?php endif; ?>
+</div>
+</div>
 
-            <?php echo $__env->make('verifications.partials.materials', [
+<?php echo $__env->make('verifications.partials.materials', [
                 'title' => 'Estimasi Material Hasil Survey',
                 'emptyText' => 'Surveyor tidak mencatat estimasi material.',
                 'rows' => $surveyMaterials,
             ], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
-            <?php echo $__env->make('verifications.partials.work-tools', [
+<?php echo $__env->make('verifications.partials.work-tools', [
                 'title' => 'Alat Kerja Opsional · Survey',
                 'rows' => $surveyWorkTools,
             ], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
-            <?php
+<?php
                 $surveyPhotoUrl = foto_publik($survey->survey_photo);
                 $surveyHousePhotoUrl = foto_publik($survey->house_photo);
             ?>
-            <?php if($surveyPhotoUrl || $surveyHousePhotoUrl): ?>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <?php if($surveyPhotoUrl): ?>
-                <div>
-                    <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Lokasi / Survey</h4>
-                    <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center inline-block w-full">
-                        <img src="<?php echo e($surveyPhotoUrl); ?>" alt="Foto Survey" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('<?php echo e($surveyPhotoUrl); ?>', 'Foto Survey')">
-                    </div>
-                </div>
-                <?php endif; ?>
-                <?php if($surveyHousePhotoUrl): ?>
-                <div>
-                    <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Rumah</h4>
-                    <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center inline-block w-full">
-                        <img src="<?php echo e($surveyHousePhotoUrl); ?>" alt="Foto Rumah" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('<?php echo e($surveyHousePhotoUrl); ?>', 'Foto Rumah')">
-                    </div>
-                </div>
-                <?php endif; ?>
-            </div>
-            <?php endif; ?>
+<?php if($surveyPhotoUrl || $surveyHousePhotoUrl): ?>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<?php if($surveyPhotoUrl): ?>
+<div>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Lokasi / Survey</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center inline-block w-full">
+<img src="<?php echo e($surveyPhotoUrl); ?>" alt="Foto Survey" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('<?php echo e($surveyPhotoUrl); ?>', 'Foto Survey')">
+</div>
+</div>
+<?php endif; ?>
+<?php if($surveyHousePhotoUrl): ?>
+<div>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Rumah</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center inline-block w-full">
+<img src="<?php echo e($surveyHousePhotoUrl); ?>" alt="Foto Rumah" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('<?php echo e($surveyHousePhotoUrl); ?>', 'Foto Rumah')">
+</div>
+</div>
+<?php endif; ?>
+</div>
+<?php endif; ?>
 
-            <?php if($isWaitingAccStage): ?>
-                <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('customers.detail.installation.validate')): ?>
-                <div class="mt-6 p-5 bg-warning-bg border border-warning-border rounded-xl flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div>
-                        <h5 class="text-sm font-bold text-warning">Persetujuan Hasil Survey</h5>
-                        <p class="text-xs text-warning mt-0.5">Survey telah selesai dilaporkan. Periksa data registrasi dan hasil survey di atas, lalu tentukan keputusan persetujuan.</p>
-                    </div>
-                    <div class="flex items-center gap-3">
-                        <button type="button" onclick="openRejectModal()" class="px-4 py-2 bg-error-bg hover:bg-error-bg/80 text-error border border-error-border text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer">
+<?php if($isWaitingAccStage): ?>
+<?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('customers.detail.installation.validate')): ?>
+<div class="mt-6 p-5 bg-warning-bg border border-warning-border rounded-xl flex flex-col md:flex-row items-center justify-between gap-4">
+<div>
+<h5 class="text-sm font-bold text-warning">Persetujuan Hasil Survey</h5>
+<p class="text-xs text-warning mt-0.5">Survey telah selesai dilaporkan. Periksa data registrasi dan hasil survey di atas, lalu tentukan keputusan persetujuan.</p>
+</div>
+<div class="flex items-center gap-3">
+<button type="button" onclick="openRejectModal()" class="px-4 py-2 bg-error-bg hover:bg-error-bg/80 text-error border border-error-border text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer">
                             Batalkan / Gagal
-                        </button>
-                        <form action="<?php echo e(route('customers.verification.process-to-team', $customer)); ?>" method="POST" onsubmit="event.preventDefault(); window.confirmAction('Setujui hasil survey dan proses pelanggan ini ke tim pemasangan?', this);">
-                            <?php echo csrf_field(); ?>
-                            <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors cursor-pointer">
+</button>
+<form action="<?php echo e(route('customers.verification.process-to-team', $customer)); ?>" method="POST" onsubmit="event.preventDefault(); window.confirmAction('Setujui hasil survey dan proses pelanggan ini ke tim pemasangan?', this);">
+<?php echo csrf_field(); ?>
+<button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors cursor-pointer">
                                 Setujui & Proses ke Tim Pemasangan
-                            </button>
-                        </form>
-                    </div>
-                </div>
-                <?php endif; ?>
-            <?php endif; ?>
+</button>
+</form>
+</div>
+</div>
+<?php endif; ?>
+<?php endif; ?>
 
-            <?php else: ?>
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 flex items-center gap-3">
-                <svg class="w-6 h-6 text-warning shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                <p class="text-sm text-warning font-medium">Tidak ada data laporan survey untuk pelanggan ini.</p>
-            </div>
-            <?php endif; ?>
-        </div>
+<?php else: ?>
+<div class="bg-amber-50 border border-amber-200 rounded-xl p-5 flex items-center gap-3">
+<svg class="w-6 h-6 text-warning shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+<p class="text-sm text-warning font-medium">Tidak ada data laporan survey untuk pelanggan ini.</p>
+</div>
+<?php endif; ?>
+</div>
 
         
         
         
-        <div id="tab-pemasangan" class="tab-panel p-6 md:p-8 hidden">
+<div id="tab-pemasangan" class="tab-panel p-6 md:p-8 hidden">
 
-            <?php
+<?php
                 $installation = $customer->latestInstallation;
                 $device = $customer->customerDevice;
                 $techDetail = $customer->customerTechnicalDetail;
             ?>
 
             
-            <?php if($installation): ?>
-            <div class="mb-6 bg-primary-soft border border-primary-border rounded-xl p-5">
-                <div class="flex flex-wrap gap-6">
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Mulai Pemasangan</span>
-                        <span class="block text-sm font-mono font-bold text-text-main">
-                            <?php echo e($installation->started_at ? $installation->started_at->format('d M Y, H:i') : '-'); ?>
+<?php if($installation): ?>
+<div class="mb-6 bg-primary-soft border border-primary-border rounded-xl p-5">
+<div class="flex flex-wrap gap-6">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Mulai Pemasangan</span>
+<span class="block text-sm font-mono font-bold text-text-main">
+<?php echo e($installation->started_at ? $installation->started_at->format('d M Y, H:i') : '-'); ?>
 
-                        </span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Selesai Pemasangan</span>
-                        <span class="block text-sm font-mono font-bold text-text-main">
-                            <?php echo e($installation->completed_at ? $installation->completed_at->format('d M Y, H:i') : '-'); ?>
+</span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Selesai Pemasangan</span>
+<span class="block text-sm font-mono font-bold text-text-main">
+<?php echo e($installation->completed_at ? $installation->completed_at->format('d M Y, H:i') : '-'); ?>
 
-                        </span>
-                    </div>
-                    <?php if($installation->started_at && $installation->completed_at): ?>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Durasi (SLA)</span>
-                        <?php
+</span>
+</div>
+<?php if($installation->started_at && $installation->completed_at): ?>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Durasi (SLA)</span>
+<?php
                             $duration = $installation->started_at->diff($installation->completed_at);
                         ?>
-                        <span class="block text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
-                            <?php echo e($duration->h); ?>j <?php echo e($duration->i); ?>m <?php echo e($duration->s); ?>d
-                        </span>
-                    </div>
-                    <?php endif; ?>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Status Pemasangan</span>
-                        <?php
+<span class="block text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">
+<?php echo e($duration->h); ?>j <?php echo e($duration->i); ?>m <?php echo e($duration->s); ?>d
+</span>
+</div>
+<?php endif; ?>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Status Pemasangan</span>
+<?php
                             $statusMap = [
                                 'completed' => ['label' => 'Selesai', 'class' => 'bg-success-bg text-success border-success-border'], 
                                 'failed' => ['label' => 'Gagal', 'class' => 'bg-error-bg text-error border-error-border'], 
@@ -454,52 +454,52 @@ unset($__errorArgs, $__bag); ?>
                             ];
                             $statusInfo = $statusMap[$installation->installation_status] ?? ['label' => ucfirst($installation->installation_status ?? '-'), 'class' => 'bg-surface-muted text-text-secondary border-border'];
                         ?>
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide border <?php echo e($statusInfo['class']); ?>">
-                            <?php echo e($statusInfo['label']); ?>
+<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide border <?php echo e($statusInfo['class']); ?>">
+<?php echo e($statusInfo['label']); ?>
 
-                        </span>
-                    </div>
-                </div>
-                <?php if($installation->installation_note): ?>
-                <div class="mt-4 pt-4 border-t border-primary-border">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Catatan Pemasangan</span>
-                    <p class="text-sm text-text-secondary whitespace-pre-wrap"><?php echo e($installation->installation_note); ?></p>
-                </div>
-                <?php endif; ?>
-            </div>
-            <?php else: ?>
-            <div class="mb-6 bg-warning-bg border border-warning-border rounded-xl p-4 flex items-center gap-3">
-                <svg class="w-5 h-5 text-warning shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                <p class="text-sm text-warning font-medium">Data riwayat pemasangan tidak ditemukan untuk pelanggan ini.</p>
-            </div>
-            <?php endif; ?>
+</span>
+</div>
+</div>
+<?php if($installation->installation_note): ?>
+<div class="mt-4 pt-4 border-t border-primary-border">
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Catatan Pemasangan</span>
+<p class="text-sm text-text-secondary whitespace-pre-wrap"><?php echo e($installation->installation_note); ?></p>
+</div>
+<?php endif; ?>
+</div>
+<?php else: ?>
+<div class="mb-6 bg-warning-bg border border-warning-border rounded-xl p-4 flex items-center gap-3">
+<svg class="w-5 h-5 text-warning shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+<p class="text-sm text-warning font-medium">Data riwayat pemasangan tidak ditemukan untuk pelanggan ini.</p>
+</div>
+<?php endif; ?>
 
-            <?php if($canEditDeviceData): ?>
-            <div class="mb-6" x-data="{ editingInstallation: false }">
-                <div class="flex items-center justify-between mb-3">
-                    <p class="text-xs text-text-muted">Data Perangkat & Distribusi Jaringan bisa dikoreksi selama Validasi Admin.</p>
-                    <button type="button" @click="editingInstallation = ! editingInstallation"
-                            class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-hover px-3 py-1.5 rounded-lg border border-primary-border hover:bg-primary-soft transition-colors">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        <span x-text="editingInstallation ? 'Batal' : 'Edit Data Pemasangan'"></span>
-                    </button>
-                </div>
-                <form action="<?php echo e(route('customers.verification.update-installation-data', $customer)); ?>" method="POST"
-                      x-show="editingInstallation" x-cloak x-collapse
-                      class="mb-6 p-4 sm:p-5 rounded-xl border border-primary-border bg-primary-soft/30 space-y-3.5">
-                    <?php echo csrf_field(); ?>
-                    <?php echo method_field('PUT'); ?>
-                    <h5 class="text-[10px] font-bold uppercase tracking-wider text-primary">Data Perangkat</h5>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Jenis Perangkat</label>
-                            <select name="device_type" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
-                                <option value="">-</option>
-                                <?php $__currentLoopData = ['modem' => 'Modem', 'ont' => 'ONT', 'onu' => 'ONU', 'router' => 'Router', 'other' => 'Lainnya']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $val => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                    <option value="<?php echo e($val); ?>" <?php echo e(old('device_type', $device?->device_type) === $val ? 'selected' : ''); ?>><?php echo e($label); ?></option>
-                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                            </select>
-                            <?php $__errorArgs = ['device_type'];
+<?php if($canEditDeviceData): ?>
+<div class="mb-6" x-data="{ editingInstallation: false }">
+<div class="flex items-center justify-between mb-3">
+<p class="text-xs text-text-muted">Data Perangkat & Distribusi Jaringan bisa dikoreksi selama Validasi Admin.</p>
+<button type="button" @click="editingInstallation = ! editingInstallation"
+class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-hover px-3 py-1.5 rounded-lg border border-primary-border hover:bg-primary-soft transition-colors">
+<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+<span x-text="editingInstallation ? 'Batal' : 'Edit Data Pemasangan'"></span>
+</button>
+</div>
+<form action="<?php echo e(route('customers.verification.update-installation-data', $customer)); ?>" method="POST"
+x-show="editingInstallation" x-cloak x-collapse
+class="mb-6 p-4 sm:p-5 rounded-xl border border-primary-border bg-primary-soft/30 space-y-3.5">
+<?php echo csrf_field(); ?>
+<?php echo method_field('PUT'); ?>
+<h5 class="text-[10px] font-bold uppercase tracking-wider text-primary">Data Perangkat</h5>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Jenis Perangkat</label>
+<select name="device_type" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
+<option value="">-</option>
+<?php $__currentLoopData = ['modem' => 'Modem', 'ont' => 'ONT', 'onu' => 'ONU', 'router' => 'Router', 'other' => 'Lainnya']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $val => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+<option value="<?php echo e($val); ?>" <?php echo e(old('device_type', $device?->device_type) === $val ? 'selected' : ''); ?>><?php echo e($label); ?></option>
+<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+</select>
+<?php $__errorArgs = ['device_type'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -507,32 +507,32 @@ $message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 fon
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Mode Koneksi</label>
-                            <select name="connection_mode" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
-                                <option value="">-</option>
-                                <?php $__currentLoopData = ['bridge' => 'Bridge', 'router' => 'Router', 'pppoe' => 'PPPoE', 'static' => 'Static', 'dhcp' => 'DHCP', 'other' => 'Lainnya']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $val => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                    <option value="<?php echo e($val); ?>" <?php echo e(old('connection_mode', $device?->connection_mode) === $val ? 'selected' : ''); ?>><?php echo e($label); ?></option>
-                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Merk</label>
-                            <input type="text" name="brand" value="<?php echo e(old('brand', $device?->brand)); ?>" maxlength="100" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Tipe / Model</label>
-                            <input type="text" name="model" value="<?php echo e(old('model', $device?->model)); ?>" maxlength="100" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Serial Number</label>
-                            <input type="text" name="serial_number" value="<?php echo e(old('serial_number', $device?->serial_number)); ?>" maxlength="100" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">MAC Address</label>
-                            <input type="text" name="mac_address" value="<?php echo e(old('mac_address', $device?->mac_address)); ?>" placeholder="AA:BB:CC:DD:EE:FF" maxlength="17" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                            <?php $__errorArgs = ['mac_address'];
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Mode Koneksi</label>
+<select name="connection_mode" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
+<option value="">-</option>
+<?php $__currentLoopData = ['bridge' => 'Bridge', 'router' => 'Router', 'pppoe' => 'PPPoE', 'static' => 'Static', 'dhcp' => 'DHCP', 'other' => 'Lainnya']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $val => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+<option value="<?php echo e($val); ?>" <?php echo e(old('connection_mode', $device?->connection_mode) === $val ? 'selected' : ''); ?>><?php echo e($label); ?></option>
+<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+</select>
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Merk</label>
+<input type="text" name="brand" value="<?php echo e(old('brand', $device?->brand)); ?>" maxlength="100" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Tipe / Model</label>
+<input type="text" name="model" value="<?php echo e(old('model', $device?->model)); ?>" maxlength="100" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Serial Number</label>
+<input type="text" name="serial_number" value="<?php echo e(old('serial_number', $device?->serial_number)); ?>" maxlength="100" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">MAC Address</label>
+<input type="text" name="mac_address" value="<?php echo e(old('mac_address', $device?->mac_address)); ?>" placeholder="AA:BB:CC:DD:EE:FF" maxlength="17" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+<?php $__errorArgs = ['mac_address'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -540,83 +540,83 @@ $message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 fon
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Username PPPoE</label>
-                            <input type="text" name="pppoe_username" value="<?php echo e(old('pppoe_username', $device?->pppoe_username)); ?>" maxlength="150" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Password PPPoE</label>
-                            <input type="text" name="pppoe_password" value="<?php echo e(old('pppoe_password', $device?->pppoe_password)); ?>" maxlength="150" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">SSID WiFi</label>
-                            <input type="text" name="wifi_ssid" value="<?php echo e(old('wifi_ssid', $device?->wifi_ssid)); ?>" maxlength="150" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Password WiFi</label>
-                            <input type="text" name="wifi_password" value="<?php echo e(old('wifi_password', $device?->wifi_password)); ?>" maxlength="150" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                    </div>
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Username PPPoE</label>
+<input type="text" name="pppoe_username" value="<?php echo e(old('pppoe_username', $device?->pppoe_username)); ?>" maxlength="150" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Password PPPoE</label>
+<input type="text" name="pppoe_password" value="<?php echo e(old('pppoe_password', $device?->pppoe_password)); ?>" maxlength="150" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">SSID WiFi</label>
+<input type="text" name="wifi_ssid" value="<?php echo e(old('wifi_ssid', $device?->wifi_ssid)); ?>" maxlength="150" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Password WiFi</label>
+<input type="text" name="wifi_password" value="<?php echo e(old('wifi_password', $device?->wifi_password)); ?>" maxlength="150" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+</div>
 
-                    <h5 class="text-[10px] font-bold uppercase tracking-wider text-primary pt-2">Distribusi Jaringan (ODP / OLT)</h5>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Nomor ODP</label>
-                            <input type="text" name="odp_number" value="<?php echo e(old('odp_number', $techDetail?->odp_number)); ?>" maxlength="100" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Port ODP</label>
-                            <input type="text" name="odp_port" value="<?php echo e(old('odp_port', $techDetail?->odp_port)); ?>" maxlength="50" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Nomor OLT</label>
-                            <input type="text" name="olt_number" value="<?php echo e(old('olt_number', $techDetail?->olt_number)); ?>" maxlength="50" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Slot OLT</label>
-                            <input type="text" name="olt_slot" value="<?php echo e(old('olt_slot', $techDetail?->olt_slot)); ?>" maxlength="20" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Port OLT</label>
-                            <input type="text" name="olt_port" value="<?php echo e(old('olt_port', $techDetail?->olt_port)); ?>" maxlength="50" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">VLAN</label>
-                            <input type="text" name="vlan" value="<?php echo e(old('vlan', $techDetail?->vlan)); ?>" maxlength="20" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Nomor Router</label>
-                            <input type="text" name="router_number" value="<?php echo e(old('router_number', $techDetail?->router_number)); ?>" maxlength="50" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Redaman Awal (dBm)</label>
-                            <input type="text" name="initial_attenuation" value="<?php echo e(old('initial_attenuation', $techDetail?->initial_attenuation)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                    </div>
+<h5 class="text-[10px] font-bold uppercase tracking-wider text-primary pt-2">Distribusi Jaringan (ODP / OLT)</h5>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Nomor ODP</label>
+<input type="text" name="odp_number" value="<?php echo e(old('odp_number', $techDetail?->odp_number)); ?>" maxlength="100" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Port ODP</label>
+<input type="text" name="odp_port" value="<?php echo e(old('odp_port', $techDetail?->odp_port)); ?>" maxlength="50" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Nomor OLT</label>
+<input type="text" name="olt_number" value="<?php echo e(old('olt_number', $techDetail?->olt_number)); ?>" maxlength="50" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Slot OLT</label>
+<input type="text" name="olt_slot" value="<?php echo e(old('olt_slot', $techDetail?->olt_slot)); ?>" maxlength="20" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Port OLT</label>
+<input type="text" name="olt_port" value="<?php echo e(old('olt_port', $techDetail?->olt_port)); ?>" maxlength="50" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">VLAN</label>
+<input type="text" name="vlan" value="<?php echo e(old('vlan', $techDetail?->vlan)); ?>" maxlength="20" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Nomor Router</label>
+<input type="text" name="router_number" value="<?php echo e(old('router_number', $techDetail?->router_number)); ?>" maxlength="50" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Redaman Awal (dBm)</label>
+<input type="text" name="initial_attenuation" value="<?php echo e(old('initial_attenuation', $techDetail?->initial_attenuation)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+</div>
 
-                    <div>
-                        <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Catatan Pemasangan</label>
-                        <textarea name="installation_note" rows="2" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20"><?php echo e(old('installation_note', $installation?->installation_note)); ?></textarea>
-                    </div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Catatan Pemasangan</label>
+<textarea name="installation_note" rows="2" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20"><?php echo e(old('installation_note', $installation?->installation_note)); ?></textarea>
+</div>
 
-                    <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" @click="editingInstallation = false" class="px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-main border border-border rounded-lg bg-surface">Batal</button>
-                        <button type="submit" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors">Simpan Data Pemasangan</button>
-                    </div>
-                </form>
-            </div>
-            <?php endif; ?>
+<div class="flex justify-end gap-2 pt-1">
+<button type="button" @click="editingInstallation = false" class="px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-main border border-border rounded-lg bg-surface">Batal</button>
+<button type="submit" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors">Simpan Data Pemasangan</button>
+</div>
+</form>
+</div>
+<?php endif; ?>
 
             
-            <div class="mb-6">
-                <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2v-4M9 21H5a2 2 0 01-2-2v-4m0 0h18"/></svg>
+<div class="mb-6">
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4 flex items-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2v-4M9 21H5a2 2 0 01-2-2v-4m0 0h18"/></svg>
                     Data Perangkat
-                </h4>
-                <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5">
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
-                        <?php
+</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
+<?php
                             $deviceFields = [
                                 ['label' => 'Jenis Perangkat', 'value' => strtoupper($device->device_type ?? '-')],
                                 ['label' => 'Mode Koneksi', 'value' => strtoupper($device->connection_mode ?? '-')],
@@ -630,24 +630,24 @@ unset($__errorArgs, $__bag); ?>
                                 ['label' => 'Password WiFi', 'value' => $device->wifi_password ?? '-'],
                             ];
                         ?>
-                        <?php $__currentLoopData = $deviceFields; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $field): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                        <div>
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1"><?php echo e($field['label']); ?></span>
-                            <span class="block text-sm <?php echo e(($field['mono'] ?? false) ? 'font-mono' : ''); ?> text-text-main font-medium">
-                                <?php echo e($field['value']); ?>
+<?php $__currentLoopData = $deviceFields; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $field): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1"><?php echo e($field['label']); ?></span>
+<span class="block text-sm <?php echo e(($field['mono'] ?? false) ? 'font-mono' : ''); ?> text-text-main font-medium">
+<?php echo e($field['value']); ?>
 
-                            </span>
-                        </div>
-                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                    </div>
-                </div>
-            </div>
+</span>
+</div>
+<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+</div>
+</div>
+</div>
 
-            <?php echo $__env->make('verifications.partials.installed-devices', [
+<?php echo $__env->make('verifications.partials.installed-devices', [
                 'rows' => $installedSerials,
             ], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
-            <?php echo $__env->make('verifications.partials.materials', [
+<?php echo $__env->make('verifications.partials.materials', [
                 'title' => 'Material Terpakai Saat Pemasangan',
                 'emptyText' => 'Tim pemasangan tidak mencatat material terpakai.',
                 'rows' => $installationMaterials,
@@ -655,56 +655,56 @@ unset($__errorArgs, $__bag); ?>
 
             
             
-            <?php if(!empty($materialVariance)): ?>
-            <div class="mb-6">
-                <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+<?php if(!empty($materialVariance)): ?>
+<div class="mb-6">
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4 flex items-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
                     Material — Estimasi vs Terpakai
-                </h4>
-                <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5 overflow-x-auto">
-                    <table class="w-full text-sm min-w-[480px]">
-                        <thead>
-                            <tr class="text-[10px] font-bold uppercase tracking-wider text-text-muted border-b border-border">
-                                <th class="text-left pb-2">Barang</th>
-                                <th class="text-right pb-2">Estimasi</th>
-                                <th class="text-right pb-2">Terpakai</th>
-                                <th class="text-right pb-2">Selisih</th>
-                                <th class="text-left pb-2 pl-4">Satuan</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-border">
-                            <?php $__currentLoopData = $materialVariance; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                            <tr>
-                                <td class="py-2 text-text-main font-medium"><?php echo e($row['label']); ?></td>
-                                <td class="py-2 text-right font-mono text-text-muted"><?php echo e(rtrim(rtrim(number_format($row['estimasi'], 2, ',', '.'), '0'), ',')); ?></td>
-                                <td class="py-2 text-right font-mono text-text-main font-semibold"><?php echo e(rtrim(rtrim(number_format($row['terpakai'], 2, ',', '.'), '0'), ',')); ?></td>
-                                <td class="py-2 text-right font-mono font-semibold <?php echo e($row['selisih'] > 0 ? 'text-error' : ($row['selisih'] < 0 ? 'text-success' : 'text-text-muted')); ?>">
-                                    <?php echo e($row['selisih'] > 0 ? '+' : ''); ?><?php echo e(rtrim(rtrim(number_format($row['selisih'], 2, ',', '.'), '0'), ',')); ?>
+</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5 overflow-x-auto">
+<table class="w-full text-sm min-w-[480px]">
+<thead>
+<tr class="text-[10px] font-bold uppercase tracking-wider text-text-muted border-b border-border">
+<th class="text-left pb-2">Barang</th>
+<th class="text-right pb-2">Estimasi</th>
+<th class="text-right pb-2">Terpakai</th>
+<th class="text-right pb-2">Selisih</th>
+<th class="text-left pb-2 pl-4">Satuan</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-border">
+<?php $__currentLoopData = $materialVariance; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+<tr>
+<td class="py-2 text-text-main font-medium"><?php echo e($row['label']); ?></td>
+<td class="py-2 text-right font-mono text-text-muted"><?php echo e(rtrim(rtrim(number_format($row['estimasi'], 2, ',', '.'), '0'), ',')); ?></td>
+<td class="py-2 text-right font-mono text-text-main font-semibold"><?php echo e(rtrim(rtrim(number_format($row['terpakai'], 2, ',', '.'), '0'), ',')); ?></td>
+<td class="py-2 text-right font-mono font-semibold <?php echo e($row['selisih'] > 0 ? 'text-error' : ($row['selisih'] < 0 ? 'text-success' : 'text-text-muted')); ?>">
+<?php echo e($row['selisih'] > 0 ? '+' : ''); ?><?php echo e(rtrim(rtrim(number_format($row['selisih'], 2, ',', '.'), '0'), ',')); ?>
 
-                                </td>
-                                <td class="py-2 pl-4 text-text-muted"><?php echo e($row['unit']); ?></td>
-                            </tr>
-                            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <?php endif; ?>
+</td>
+<td class="py-2 pl-4 text-text-muted"><?php echo e($row['unit']); ?></td>
+</tr>
+<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+</tbody>
+</table>
+</div>
+</div>
+<?php endif; ?>
 
-            <?php echo $__env->make('verifications.partials.work-tools', [
+<?php echo $__env->make('verifications.partials.work-tools', [
                 'title' => 'Alat Kerja Opsional · Pemasangan',
                 'rows' => $installationWorkTools,
             ], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
             
-            <div class="mb-6">
-                <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+<div class="mb-6">
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4 flex items-center gap-2">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
                     Informasi Distribusi Jaringan (ODP / OLT)
-                </h4>
-                <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5">
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
-                        <?php
+</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
+<?php
                             $netFields = [
                                 ['label' => 'Nomor ODP', 'value' => $techDetail->odp_number ?? '-', 'mono' => true],
                                 ['label' => 'Port ODP', 'value' => $techDetail->odp_port ?? '-', 'mono' => true],
@@ -716,91 +716,91 @@ unset($__errorArgs, $__bag); ?>
                                 ['label' => 'Redaman Awal (dBm)', 'value' => $techDetail->initial_attenuation ?? '-', 'mono' => true],
                             ];
                         ?>
-                        <?php $__currentLoopData = $netFields; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $field): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                        <div>
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1"><?php echo e($field['label']); ?></span>
-                            <span class="block text-sm <?php echo e(($field['mono'] ?? false) ? 'font-mono' : ''); ?> text-text-main font-medium">
-                                <?php echo e($field['value']); ?>
+<?php $__currentLoopData = $netFields; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $field): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1"><?php echo e($field['label']); ?></span>
+<span class="block text-sm <?php echo e(($field['mono'] ?? false) ? 'font-mono' : ''); ?> text-text-main font-medium">
+<?php echo e($field['value']); ?>
 
-                            </span>
-                        </div>
-                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                    </div>
-                </div>
-            </div>
+</span>
+</div>
+<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+</div>
+</div>
+</div>
 
             
-            <?php if($installation): ?>
-            <?php
+<?php if($installation): ?>
+<?php
                 $installationPhotoUrl = foto_publik($installation->installation_photo);
                 $contractPhotoUrl = foto_publik($installation->contract_photo);
                 $signaturePhotoUrl = foto_publik($installation->signature_photo);
             ?>
-            <?php if($installationPhotoUrl || $contractPhotoUrl || $signaturePhotoUrl): ?>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <?php if($installationPhotoUrl): ?>
-                <div>
-                    <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Pemasangan</h4>
-                    <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
-                        <img src="<?php echo e($installationPhotoUrl); ?>" 
-                             alt="Foto Pemasangan" 
-                             class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
-                             onclick="openPhotoLightbox('<?php echo e($installationPhotoUrl); ?>', 'Foto Pemasangan')">
-                    </div>
-                </div>
-                <?php endif; ?>
-                <?php if($contractPhotoUrl): ?>
-                <div>
-                    <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Kontrak</h4>
-                    <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
-                        <img src="<?php echo e($contractPhotoUrl); ?>" 
-                             alt="Foto Kontrak" 
-                             class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
-                             onclick="openPhotoLightbox('<?php echo e($contractPhotoUrl); ?>', 'Foto Kontrak')">
-                    </div>
-                </div>
-                <?php endif; ?>
-                <?php if($signaturePhotoUrl): ?>
-                <div>
-                    <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto TTD Pelanggan</h4>
-                    <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
-                        <img src="<?php echo e($signaturePhotoUrl); ?>" 
-                             alt="Foto TTD Pelanggan" 
-                             class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
-                             onclick="openPhotoLightbox('<?php echo e($signaturePhotoUrl); ?>', 'Foto TTD Pelanggan')">
-                    </div>
-                </div>
-                <?php endif; ?>
-            </div>
-            <?php endif; ?>
-            <?php endif; ?>
-        </div>
+<?php if($installationPhotoUrl || $contractPhotoUrl || $signaturePhotoUrl): ?>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<?php if($installationPhotoUrl): ?>
+<div>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Pemasangan</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
+<img src="<?php echo e($installationPhotoUrl); ?>" 
+alt="Foto Pemasangan" 
+class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
+onclick="openPhotoLightbox('<?php echo e($installationPhotoUrl); ?>', 'Foto Pemasangan')">
+</div>
+</div>
+<?php endif; ?>
+<?php if($contractPhotoUrl): ?>
+<div>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Kontrak</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
+<img src="<?php echo e($contractPhotoUrl); ?>" 
+alt="Foto Kontrak" 
+class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
+onclick="openPhotoLightbox('<?php echo e($contractPhotoUrl); ?>', 'Foto Kontrak')">
+</div>
+</div>
+<?php endif; ?>
+<?php if($signaturePhotoUrl): ?>
+<div>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto TTD Pelanggan</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
+<img src="<?php echo e($signaturePhotoUrl); ?>" 
+alt="Foto TTD Pelanggan" 
+class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
+onclick="openPhotoLightbox('<?php echo e($signaturePhotoUrl); ?>', 'Foto TTD Pelanggan')">
+</div>
+</div>
+<?php endif; ?>
+</div>
+<?php endif; ?>
+<?php endif; ?>
+</div>
 
         
         
         
-        <div id="tab-pengujian" class="tab-panel p-6 md:p-8 hidden">
+<div id="tab-pengujian" class="tab-panel p-6 md:p-8 hidden">
 
-            <?php if($canEditDeviceData): ?>
-            <div class="mb-6" x-data="{ editingTestReport: false }">
-                <div class="flex items-center justify-between mb-3">
-                    <p class="text-xs text-text-muted">Hasil speedtest & kualitas sinyal bisa dikoreksi selama Validasi Admin.</p>
-                    <button type="button" @click="editingTestReport = ! editingTestReport"
-                            class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-hover px-3 py-1.5 rounded-lg border border-primary-border hover:bg-primary-soft transition-colors">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                        <span x-text="editingTestReport ? 'Batal' : 'Edit Data Pengujian'"></span>
-                    </button>
-                </div>
-                <form action="<?php echo e(route('customers.verification.update-test-report', $customer)); ?>" method="POST"
-                      x-show="editingTestReport" x-cloak x-collapse
-                      class="mb-6 p-4 sm:p-5 rounded-xl border border-primary-border bg-primary-soft/30 space-y-3.5">
-                    <?php echo csrf_field(); ?>
-                    <?php echo method_field('PUT'); ?>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Download (Mbps)</label>
-                            <input type="number" step="0.01" name="test_download" value="<?php echo e(old('test_download', $techDetail?->test_download)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                            <?php $__errorArgs = ['test_download'];
+<?php if($canEditDeviceData): ?>
+<div class="mb-6" x-data="{ editingTestReport: false }">
+<div class="flex items-center justify-between mb-3">
+<p class="text-xs text-text-muted">Hasil speedtest & kualitas sinyal bisa dikoreksi selama Validasi Admin.</p>
+<button type="button" @click="editingTestReport = ! editingTestReport"
+class="shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:text-primary-hover px-3 py-1.5 rounded-lg border border-primary-border hover:bg-primary-soft transition-colors">
+<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+<span x-text="editingTestReport ? 'Batal' : 'Edit Data Pengujian'"></span>
+</button>
+</div>
+<form action="<?php echo e(route('customers.verification.update-test-report', $customer)); ?>" method="POST"
+x-show="editingTestReport" x-cloak x-collapse
+class="mb-6 p-4 sm:p-5 rounded-xl border border-primary-border bg-primary-soft/30 space-y-3.5">
+<?php echo csrf_field(); ?>
+<?php echo method_field('PUT'); ?>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Download (Mbps)</label>
+<input type="number" step="0.01" name="test_download" value="<?php echo e(old('test_download', $techDetail?->test_download)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+<?php $__errorArgs = ['test_download'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -808,23 +808,23 @@ $message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 fon
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Upload (Mbps)</label>
-                            <input type="number" step="0.01" name="test_upload" value="<?php echo e(old('test_upload', $techDetail?->test_upload)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Latency (ms)</label>
-                            <input type="number" step="0.01" name="latency_ms" value="<?php echo e(old('latency_ms', $techDetail?->latency_ms)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Jitter (ms)</label>
-                            <input type="number" step="0.01" name="jitter_ms" value="<?php echo e(old('jitter_ms', $techDetail?->jitter_ms)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Packet Loss (%)</label>
-                            <input type="number" step="0.01" name="packet_loss_percent" value="<?php echo e(old('packet_loss_percent', $techDetail?->packet_loss_percent)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                            <?php $__errorArgs = ['packet_loss_percent'];
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Upload (Mbps)</label>
+<input type="number" step="0.01" name="test_upload" value="<?php echo e(old('test_upload', $techDetail?->test_upload)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Latency (ms)</label>
+<input type="number" step="0.01" name="latency_ms" value="<?php echo e(old('latency_ms', $techDetail?->latency_ms)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Jitter (ms)</label>
+<input type="number" step="0.01" name="jitter_ms" value="<?php echo e(old('jitter_ms', $techDetail?->jitter_ms)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Packet Loss (%)</label>
+<input type="number" step="0.01" name="packet_loss_percent" value="<?php echo e(old('packet_loss_percent', $techDetail?->packet_loss_percent)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+<?php $__errorArgs = ['packet_loss_percent'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -832,25 +832,25 @@ $message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 fon
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Redaman Aktual (dBm)</label>
-                            <input type="number" step="0.01" name="actual_attenuation" value="<?php echo e(old('actual_attenuation', $techDetail?->actual_attenuation)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
-                        </div>
-                    </div>
-                    <p class="text-[11px] text-text-muted">% Sesuai Paket dihitung ulang otomatis dari Download & paket pelanggan.</p>
-                    <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" @click="editingTestReport = false" class="px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-main border border-border rounded-lg bg-surface">Batal</button>
-                        <button type="submit" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors">Simpan Data Pengujian</button>
-                    </div>
-                </form>
-            </div>
-            <?php endif; ?>
+</div>
+<div>
+<label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Redaman Aktual (dBm)</label>
+<input type="number" step="0.01" name="actual_attenuation" value="<?php echo e(old('actual_attenuation', $techDetail?->actual_attenuation)); ?>" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+</div>
+</div>
+<p class="text-[11px] text-text-muted">% Sesuai Paket dihitung ulang otomatis dari Download & paket pelanggan.</p>
+<div class="flex justify-end gap-2 pt-1">
+<button type="button" @click="editingTestReport = false" class="px-3.5 py-2 text-xs font-semibold text-text-secondary hover:text-text-main border border-border rounded-lg bg-surface">Batal</button>
+<button type="submit" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold uppercase tracking-wider rounded-lg shadow-sm transition-colors">Simpan Data Pengujian</button>
+</div>
+</form>
+</div>
+<?php endif; ?>
 
-            <?php if($techDetail): ?>
+<?php if($techDetail): ?>
             
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <?php
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+<?php
                     $package = $customer->internetPackage;
                     $downloadSpeed = $techDetail->test_download;
                     $uploadSpeed = $techDetail->test_upload;
@@ -859,110 +859,110 @@ unset($__errorArgs, $__bag); ?>
                     $downloadColor = $conformity >= 90 ? 'emerald' : ($conformity >= 70 ? 'amber' : 'red');
                 ?>
 
-                <div class="bg-primary-soft border border-primary-border rounded-xl p-4 text-center">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Download</span>
-                    <span class="block text-2xl font-extrabold font-mono text-primary"><?php echo e($downloadSpeed ?? '-'); ?></span>
-                    <span class="block text-xs text-text-muted mt-1">Mbps</span>
-                </div>
+<div class="bg-primary-soft border border-primary-border rounded-xl p-4 text-center">
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Download</span>
+<span class="block text-2xl font-extrabold font-mono text-primary"><?php echo e($downloadSpeed ?? '-'); ?></span>
+<span class="block text-xs text-text-muted mt-1">Mbps</span>
+</div>
 
-                <div class="bg-primary-soft border border-primary-border rounded-xl p-4 text-center">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Upload</span>
-                    <span class="block text-2xl font-extrabold font-mono text-primary"><?php echo e($uploadSpeed ?? '-'); ?></span>
-                    <span class="block text-xs text-text-muted mt-1">Mbps</span>
-                </div>
+<div class="bg-primary-soft border border-primary-border rounded-xl p-4 text-center">
+<span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Upload</span>
+<span class="block text-2xl font-extrabold font-mono text-primary"><?php echo e($uploadSpeed ?? '-'); ?></span>
+<span class="block text-xs text-text-muted mt-1">Mbps</span>
+</div>
 
-                <div class="bg-warning-bg border border-warning-border rounded-xl p-4 text-center">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-warning mb-1">Latency</span>
-                    <span class="block text-2xl font-extrabold font-mono text-warning"><?php echo e($techDetail->latency_ms ?? '-'); ?></span>
-                    <span class="block text-xs text-text-muted mt-1">ms</span>
-                </div>
+<div class="bg-warning-bg border border-warning-border rounded-xl p-4 text-center">
+<span class="block text-[10px] font-bold uppercase tracking-wider text-warning mb-1">Latency</span>
+<span class="block text-2xl font-extrabold font-mono text-warning"><?php echo e($techDetail->latency_ms ?? '-'); ?></span>
+<span class="block text-xs text-text-muted mt-1">ms</span>
+</div>
 
-                <div class="bg-info-bg border border-info-border rounded-xl p-4 text-center">
-                    <span class="block text-[10px] font-bold uppercase tracking-wider text-info mb-1">Jitter</span>
-                    <span class="block text-2xl font-extrabold font-mono text-info"><?php echo e($techDetail->jitter_ms ?? '-'); ?></span>
-                    <span class="block text-xs text-text-muted mt-1">ms</span>
-                </div>
-            </div>
+<div class="bg-info-bg border border-info-border rounded-xl p-4 text-center">
+<span class="block text-[10px] font-bold uppercase tracking-wider text-info mb-1">Jitter</span>
+<span class="block text-2xl font-extrabold font-mono text-info"><?php echo e($techDetail->jitter_ms ?? '-'); ?></span>
+<span class="block text-xs text-text-muted mt-1">ms</span>
+</div>
+</div>
 
             
-            <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5 mb-6">
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Packet Loss</span>
-                        <span class="block text-sm font-mono font-bold <?php echo e(($techDetail->packet_loss_percent ?? 0) <= 1 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'); ?>">
-                            <?php echo e($techDetail->packet_loss_percent !== null ? $techDetail->packet_loss_percent . '%' : '-'); ?>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5 mb-6">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Packet Loss</span>
+<span class="block text-sm font-mono font-bold <?php echo e(($techDetail->packet_loss_percent ?? 0) <= 1 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'); ?>">
+<?php echo e($techDetail->packet_loss_percent !== null ? $techDetail->packet_loss_percent . '%' : '-'); ?>
 
-                        </span>
-                    </div>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Redaman Aktual (dBm)</span>
-                        <span class="block text-sm font-mono font-bold text-text-main"><?php echo e($techDetail->actual_attenuation ?? '-'); ?></span>
-                    </div>
-                    <?php if($package): ?>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Paket (Target)</span>
-                        <span class="block text-sm font-bold text-text-main"><?php echo e($package->name); ?> (<?php echo e($package->download_speed_mbps ?? '-'); ?> Mbps)</span>
-                    </div>
-                    <?php endif; ?>
-                    <?php if($conformity !== null): ?>
-                    <div>
-                        <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">% Sesuai Paket</span>
-                        <span class="block text-xl font-extrabold font-mono <?php echo e($downloadColor === 'emerald' ? 'text-emerald-700 dark:text-emerald-400' : ($downloadColor === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400')); ?>">
-                            <?php echo e(number_format($conformity, 1)); ?>%
-                        </span>
-                    </div>
-                    <?php endif; ?>
-                </div>
+</span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Redaman Aktual (dBm)</span>
+<span class="block text-sm font-mono font-bold text-text-main"><?php echo e($techDetail->actual_attenuation ?? '-'); ?></span>
+</div>
+<?php if($package): ?>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Paket (Target)</span>
+<span class="block text-sm font-bold text-text-main"><?php echo e($package->name); ?> (<?php echo e($package->download_speed_mbps ?? '-'); ?> Mbps)</span>
+</div>
+<?php endif; ?>
+<?php if($conformity !== null): ?>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">% Sesuai Paket</span>
+<span class="block text-xl font-extrabold font-mono <?php echo e($downloadColor === 'emerald' ? 'text-emerald-700 dark:text-emerald-400' : ($downloadColor === 'amber' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400')); ?>">
+<?php echo e(number_format($conformity, 1)); ?>%
+</span>
+</div>
+<?php endif; ?>
+</div>
 
                 
-                <?php if($conformity !== null): ?>
-                <div class="mt-4 pt-4 border-t border-border">
-                    <div class="flex justify-between items-center mb-2">
-                        <span class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Kesesuaian Kecepatan Paket</span>
-                        <span class="text-xs font-bold font-mono <?php echo e($downloadColor === 'emerald' ? 'text-emerald-600 dark:text-emerald-400' : ($downloadColor === 'amber' ? 'text-amber-650 dark:text-amber-400' : 'text-red-600 dark:text-red-400')); ?>"><?php echo e(number_format($conformity, 1)); ?>%</span>
-                    </div>
-                    <div class="w-full bg-surface-muted rounded-full h-2.5 overflow-hidden">
-                        <div class="h-full rounded-full transition-all duration-700 <?php echo e($downloadColor === 'emerald' ? 'bg-emerald-500' : ($downloadColor === 'amber' ? 'bg-amber-400' : 'bg-red-500')); ?>"
-                             style="width: <?php echo e(min(100, $conformity)); ?>%">
-                        </div>
-                    </div>
-                    <div class="flex justify-between text-[9px] text-text-muted mt-1">
-                        <span>0%</span>
-                        <span class="text-amber-500">70% (Min)</span>
-                        <span class="text-emerald-500">90% (Ideal)</span>
-                        <span>100%</span>
-                    </div>
-                </div>
-                <?php endif; ?>
-            </div>
+<?php if($conformity !== null): ?>
+<div class="mt-4 pt-4 border-t border-border">
+<div class="flex justify-between items-center mb-2">
+<span class="text-[10px] font-bold uppercase tracking-wider text-text-muted">Kesesuaian Kecepatan Paket</span>
+<span class="text-xs font-bold font-mono <?php echo e($downloadColor === 'emerald' ? 'text-emerald-600 dark:text-emerald-400' : ($downloadColor === 'amber' ? 'text-amber-650 dark:text-amber-400' : 'text-red-600 dark:text-red-400')); ?>"><?php echo e(number_format($conformity, 1)); ?>%</span>
+</div>
+<div class="w-full bg-surface-muted rounded-full h-2.5 overflow-hidden">
+<div class="h-full rounded-full transition-all duration-700 <?php echo e($downloadColor === 'emerald' ? 'bg-emerald-500' : ($downloadColor === 'amber' ? 'bg-amber-400' : 'bg-red-500')); ?>"
+style="width: <?php echo e(min(100, $conformity)); ?>%">
+</div>
+</div>
+<div class="flex justify-between text-[9px] text-text-muted mt-1">
+<span>0%</span>
+<span class="text-amber-500">70% (Min)</span>
+<span class="text-emerald-500">90% (Ideal)</span>
+<span>100%</span>
+</div>
+</div>
+<?php endif; ?>
+</div>
 
             
-            <?php if($speedtestPhotoUrl = foto_publik($techDetail->speedtest_photo)): ?>
-            <div>
-                <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Hasil Speedtest</h4>
-                <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 inline-block">
-                    <img src="<?php echo e($speedtestPhotoUrl); ?>"
-                         alt="Foto Speedtest"
-                         class="max-h-64 max-w-full rounded-lg object-contain border border-border shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
-                         onclick="openPhotoLightbox('<?php echo e($speedtestPhotoUrl); ?>', 'Foto Speedtest')">
-                </div>
-            </div>
-            <?php endif; ?>
+<?php if($speedtestPhotoUrl = foto_publik($techDetail->speedtest_photo)): ?>
+<div>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Hasil Speedtest</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 inline-block">
+<img src="<?php echo e($speedtestPhotoUrl); ?>"
+alt="Foto Speedtest"
+class="max-h-64 max-w-full rounded-lg object-contain border border-border shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
+onclick="openPhotoLightbox('<?php echo e($speedtestPhotoUrl); ?>', 'Foto Speedtest')">
+</div>
+</div>
+<?php endif; ?>
 
-            <?php else: ?>
-            <div class="bg-warning-bg border border-warning-border rounded-xl p-5 flex items-center gap-3">
-                <svg class="w-6 h-6 text-warning shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-                <p class="text-sm text-warning font-medium">Data pengujian (speedtest) belum tersedia untuk pelanggan ini. Pastikan teknisi telah mengisi laporan pemasangan dengan hasil speedtest.</p>
-            </div>
-            <?php endif; ?>
-        </div>
+<?php else: ?>
+<div class="bg-warning-bg border border-warning-border rounded-xl p-5 flex items-center gap-3">
+<svg class="w-6 h-6 text-warning shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+<p class="text-sm text-warning font-medium">Data pengujian (speedtest) belum tersedia untuk pelanggan ini. Pastikan teknisi telah mengisi laporan pemasangan dengan hasil speedtest.</p>
+</div>
+<?php endif; ?>
+</div>
 
         
         
         
-        <div id="tab-verifikasi" class="tab-panel p-6 md:p-8 hidden">
+<div id="tab-verifikasi" class="tab-panel p-6 md:p-8 hidden">
 
-            <?php
+<?php
                 $service = $customer->customerService;
                 // Harga modem "Beli dari Gudang" — angka & keterangan SAMA dengan
                 // yang ditagih finalVerify() (CustomerInstallation::modemSaleAmountForInvoice()).
@@ -974,498 +974,552 @@ unset($__errorArgs, $__bag); ?>
                 $isWaitingBdStage =$customer->status === \App\Enums\WorkflowTransition::WAITING_BUSINESS_DEVELOPMENT_VERIFICATION->value;
             ?>
 
-            <?php if($isWaitingBdStage): ?>
+<?php if($isWaitingBdStage): ?>
                 
-                <div class="mb-6 bg-success-bg border border-success-border rounded-xl p-4">
-                    <div class="flex items-start gap-3">
-                        <svg class="w-5 h-5 text-success shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        <div>
-                            <p class="text-sm font-semibold text-success dark:text-white">Langkah Terakhir: Verifikasi BD</p>
-                            <p class="text-xs text-success dark:text-white mt-1">CS sudah menerbitkan tagihan awal &amp; menyelesaikan teknis (lihat tab sebelumnya). Isi Biaya Instalasi lalu tekan "Verifikasi &amp; Aktifkan" untuk menerbitkan tagihan Biaya Instalasi sekaligus mengaktifkan pelanggan ini. <span class="font-semibold">Tidak ada jalur tolak</span> — pastikan nominalnya benar sebelum submit.</p>
-                        </div>
-                    </div>
-                </div>
+<div class="mb-6 bg-success-bg border border-success-border rounded-xl p-4">
+<div class="flex items-start gap-3">
+<svg class="w-5 h-5 text-success shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+<div>
+<p class="text-sm font-semibold text-success dark:text-white">Langkah Terakhir: Verifikasi BD</p>
+<p class="text-xs text-success dark:text-white mt-1">CS sudah menerbitkan tagihan awal &amp; menyelesaikan teknis (lihat tab sebelumnya). Isi Biaya Instalasi lalu tekan "Verifikasi &amp; Aktifkan" untuk menerbitkan tagihan Biaya Instalasi sekaligus mengaktifkan pelanggan ini. <span class="font-semibold">Tidak ada jalur tolak</span> — pastikan nominalnya benar sebelum submit.</p>
+</div>
+</div>
+</div>
 
-                <?php if($service): ?>
-                <div class="mb-6">
-                    <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Ringkasan Layanan</h4>
-                    <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5">
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Paket Internet</span>
-                                <span class="block text-sm font-bold text-text-main"><?php echo e($customer->internetPackage->name ?? '-'); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Biaya Bulanan</span>
-                                <span class="block text-sm font-mono font-bold text-text-main">Rp <?php echo e(number_format($service->total_monthly_bill ?? 0, 0, ',', '.')); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Diskon</span>
-                                <span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format($service->discount ?? 0, 0, ',', '.')); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">PPN</span>
-                                <span class="block text-sm font-mono text-text-main"><?php echo e(number_format($service->ppn ?? 0, 0, ',', '.')); ?>%</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <?php endif; ?>
+<?php if($service): ?>
+<div class="mb-6">
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Ringkasan Layanan</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Paket Internet</span>
+<span class="block text-sm font-bold text-text-main"><?php echo e($customer->internetPackage->name ?? '-'); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Biaya Bulanan</span>
+<span class="block text-sm font-mono font-bold text-text-main">Rp <?php echo e(number_format($service->total_monthly_bill ?? 0, 0, ',', '.')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Diskon</span>
+<span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format($service->discount ?? 0, 0, ',', '.')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">PPN</span>
+<span class="block text-sm font-mono text-text-main"><?php echo e(number_format($service->ppn ?? 0, 0, ',', '.')); ?>%</span>
+</div>
+</div>
+</div>
+</div>
+<?php endif; ?>
 
                 
-                <?php if($initialInvoice): ?>
-                <div class="mb-6">
-                    <div class="flex flex-wrap gap-2 items-center justify-between mb-3">
-                        <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider">Hasil Verifikasi CS — <?php echo e($initialInvoice->invoice_number); ?></h4>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide <?php echo e($initialInvoice->invoice_status->value === 'lunas' ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'); ?>">
-                            <?php echo e($initialInvoice->invoice_status->label()); ?>
+<?php if($initialInvoice): ?>
+<div class="mb-6">
+<div class="flex flex-wrap gap-2 items-center justify-between mb-3">
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider">Hasil Verifikasi CS — <?php echo e($initialInvoice->invoice_number); ?></h4>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide <?php echo e($initialInvoice->invoice_status->value === 'lunas' ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'); ?>">
+<?php echo e($initialInvoice->invoice_status->label()); ?>
 
-                        </span>
-                    </div>
-                    <div class="bg-surface border border-border rounded-xl p-5">
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4 mb-4">
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Tanggal Aktivasi</span>
-                                <span class="block text-sm font-bold text-text-main"><?php echo e($initialInvoice->issue_date?->translatedFormat('d F Y') ?? '-'); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Prorata</span>
-                                <span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format((float) $initialInvoice->prorate_amount, 0, ',', '.')); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Biaya Pemasangan (CS)</span>
-                                <span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format((float) $initialInvoice->extra_installation_fee, 0, ',', '.')); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Total Tagihan Awal</span>
-                                <span class="block text-sm font-mono font-bold text-primary">Rp <?php echo e(number_format((float) $initialInvoice->total_amount, 0, ',', '.')); ?></span>
-                            </div>
-                        </div>
-                        <a href="<?php echo e(route('invoices.show', $initialInvoice)); ?>" class="text-xs font-semibold text-primary hover:underline">
-                            Lihat Detail Tagihan Awal →
-                        </a>
-                    </div>
-                </div>
-                <?php elseif($pendingInitialInvoice): ?>
-                
-                <div class="mb-6">
-                    <div class="flex flex-wrap gap-2 items-center justify-between mb-3">
-                        <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider">Hasil Verifikasi CS</h4>
-                        <span class="px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800">
-                            Belum Terbit
-                        </span>
-                    </div>
-                    <div class="bg-surface border border-border rounded-xl p-5">
-                        <p class="text-xs text-text-muted mb-4">Tagihan awal baru terbit setelah Anda verifikasi di bawah, digabung SATU invoice dengan Biaya Instalasi yang Anda isi — angka berikut hasil hitung CS saat verifikasi, belum termasuk Biaya Instalasi.</p>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4">
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Tanggal Aktivasi</span>
-                                <span class="block text-sm font-bold text-text-main"><?php echo e(\Illuminate\Support\Carbon::parse($pendingInitialInvoice['issue_date'])->translatedFormat('d F Y')); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Prorata</span>
-                                <span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format((float) $pendingInitialInvoice['billing']['prorate_amount'], 0, ',', '.')); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Biaya Pemasangan (CS)</span>
-                                <span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format((float) $pendingInitialInvoice['billing']['extra_installation_fee'], 0, ',', '.')); ?></span>
-                            </div>
-                            <div>
-                                <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Subtotal CS (Estimasi, Belum + Biaya Instalasi)</span>
-                                <span class="block text-sm font-mono font-bold text-primary">Rp <?php echo e(number_format((float) $pendingInitialInvoice['billing']['total_amount'], 0, ',', '.')); ?></span>
-                            </div>
-                        </div>
+</span>
+</div>
+<div class="bg-surface border border-border rounded-xl p-5">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4 mb-4">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Tanggal Aktivasi</span>
+<span class="block text-sm font-bold text-text-main"><?php echo e($initialInvoice->issue_date?->translatedFormat('d F Y') ?? '-'); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Prorata</span>
+<span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format((float) $initialInvoice->prorate_amount, 0, ',', '.')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Biaya Pemasangan (CS)</span>
+<span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format((float) $initialInvoice->extra_installation_fee, 0, ',', '.')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Total Tagihan Awal</span>
+<span class="block text-sm font-mono font-bold text-primary">Rp <?php echo e(number_format((float) $initialInvoice->total_amount, 0, ',', '.')); ?></span>
+</div>
+</div>
                         
-                        <?php $modemSaleAmount = (float) ($pendingInitialInvoice['billing']['modem_sale_amount'] ?? 0); ?>
-                        <?php if($modemSaleAmount > 0): ?>
-                        <div class="mt-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800 dark:border-sky-900 dark:bg-slate-800 dark:text-sky-300">
+<?php if((float) $initialInvoice->extra_cable_fee > 0): ?>
+<div class="mb-4 rounded-lg border border-border bg-surface-muted dark:bg-transparent p-3 text-xs text-text-main" data-testid="bd-cable-overage">
+                            Kabel Tambahan <strong>Rp <?php echo e(number_format((float) $initialInvoice->extra_cable_fee, 0, ',', '.')); ?></strong>
+                            — <?php echo e($initialInvoice->items()->whereHas('subcategory', fn ($q) => $q->where('code', 'tambah_kabel'))->value('description') ?? 'Tambahan kabel saat pemasangan'); ?>
+
+</div>
+<?php endif; ?>
+<a href="<?php echo e(route('invoices.show', $initialInvoice)); ?>" class="text-xs font-semibold text-primary hover:underline">
+                            Lihat Detail Tagihan Awal →
+</a>
+</div>
+</div>
+<?php elseif($pendingInitialInvoice): ?>
+                
+<div class="mb-6">
+<div class="flex flex-wrap gap-2 items-center justify-between mb-3">
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider">Hasil Verifikasi CS</h4>
+<span class="px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800">
+                            Belum Terbit
+</span>
+</div>
+<div class="bg-surface border border-border rounded-xl p-5">
+<p class="text-xs text-text-muted mb-4">Tagihan awal baru terbit setelah Anda verifikasi di bawah, digabung SATU invoice dengan Biaya Instalasi yang Anda isi — angka berikut hasil hitung CS saat verifikasi, belum termasuk Biaya Instalasi.</p>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Tanggal Aktivasi</span>
+<span class="block text-sm font-bold text-text-main"><?php echo e(\Illuminate\Support\Carbon::parse($pendingInitialInvoice['issue_date'])->translatedFormat('d F Y')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Prorata</span>
+<span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format((float) $pendingInitialInvoice['billing']['prorate_amount'], 0, ',', '.')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Biaya Pemasangan (CS)</span>
+<span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format((float) $pendingInitialInvoice['billing']['extra_installation_fee'], 0, ',', '.')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Subtotal CS (Estimasi, Belum + Biaya Instalasi)</span>
+<span class="block text-sm font-mono font-bold text-primary">Rp <?php echo e(number_format((float) $pendingInitialInvoice['billing']['total_amount'], 0, ',', '.')); ?></span>
+</div>
+</div>
+                        
+<?php $modemSaleAmount = (float) ($pendingInitialInvoice['billing']['modem_sale_amount'] ?? 0); ?>
+<?php if($modemSaleAmount > 0): ?>
+<div class="mt-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800 dark:border-sky-900 dark:bg-slate-800 dark:text-sky-300">
                             Modem terjual: <?php echo e($pendingInitialInvoice['billing']['modem_sale_description'] ?? 'Beli dari Gudang'); ?> — <strong>Rp <?php echo e(number_format($modemSaleAmount, 0, ',', '.')); ?></strong> akan ikut masuk Invoice Awal bersama Biaya Instalasi di bawah.
-                        </div>
-                        <?php endif; ?>
-                    </div>
-                </div>
-                <?php endif; ?>
+</div>
+<?php endif; ?>
+                        
+<?php
+                            $pendingCableFee = (float) ($pendingInitialInvoice['billing']['extra_cable_fee'] ?? 0);
+                            $pendingCableOverage = $pendingInitialInvoice['billing']['cable_overage'] ?? null;
+                        ?>
+<?php if($pendingCableFee > 0 || ($pendingCableOverage['over_meters'] ?? 0) > 0): ?>
+<div class="mt-4 rounded-lg border border-border bg-surface-muted dark:bg-transparent p-3 text-xs text-text-main" data-testid="bd-cable-overage">
+                            Over kabel:
+<?php if(($pendingCableOverage['over_meters'] ?? 0) > 0): ?>
+<strong><?php echo e($pendingCableOverage['over_meters']); ?> m</strong>
+                                (terpakai <?php echo e(rtrim(rtrim(number_format((float) $pendingCableOverage['used_meters'], 2, ',', '.'), '0'), ',')); ?> m, jatah <?php echo e(rtrim(rtrim(number_format((float) $pendingCableOverage['free_meters'], 2, ',', '.'), '0'), ',')); ?> m)
+<?php endif; ?>
+                            — Kabel Tambahan <strong>Rp <?php echo e(number_format($pendingCableFee, 0, ',', '.')); ?></strong>
+<?php if(($pendingCableOverage['over_meters'] ?? 0) > 0 && ! \App\Support\Money::equals($pendingCableFee, $pendingCableOverage['amount'] ?? 0)): ?>
+<span class="ml-1 text-amber-700 dark:text-amber-400">(disesuaikan admin)</span>
+<?php endif; ?>
+                            , ikut masuk Invoice Awal.
+</div>
+<?php endif; ?>
+</div>
+</div>
+<?php endif; ?>
 
-                <?php if($customer->canInstallationFeeBeValidatedBy(auth()->user())): ?>
-                    <form method="POST" action="<?php echo e(route('business-development-verifications.verify', $customer)); ?>" class="space-y-6">
-                        <?php echo csrf_field(); ?>
-                        <?php echo method_field('PUT'); ?>
+<?php if($customer->canInstallationFeeBeValidatedBy(auth()->user())): ?>
+<form method="POST" action="<?php echo e(route('business-development-verifications.verify', $customer)); ?>" class="space-y-6">
+<?php echo csrf_field(); ?>
+<?php echo method_field('PUT'); ?>
 
-                        <div>
-                            <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Form Verifikasi BD</h4>
-                            <div class="bg-surface border border-border rounded-xl p-6 space-y-5 shadow-sm">
-                                <div>
-                                    <label for="installation_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">BIAYA INSTALASI <span class="text-red-500">*</span></label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
+<div>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Form Verifikasi BD</h4>
+<div class="bg-surface border border-border rounded-xl p-6 space-y-5 shadow-sm">
+<div>
+<label for="installation_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">BIAYA INSTALASI <span class="text-red-500">*</span></label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
                                         
-                                        <input type="text" inputmode="decimal" data-rupiah name="installation_fee" id="installation_fee"
-                                            value="<?php echo e(old('installation_fee', \App\Helpers\FormatHelper::rupiahInput($customer->customerService?->internetPackage?->installation_fee ?? 0))); ?>" required autofocus
-                                            class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25">
-                                    </div>
-                                    <?php $__errorArgs = ['installation_fee'];
+<input type="text" inputmode="decimal" data-rupiah name="installation_fee" id="installation_fee"
+value="<?php echo e(old('installation_fee', \App\Helpers\FormatHelper::rupiahInput($customer->customerService?->internetPackage?->installation_fee ?? 0))); ?>" required autofocus
+class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25">
+</div>
+<?php $__errorArgs = ['installation_fee'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
 $message = $__bag->first($__errorArgs[0]); ?>
-                                        <p class="text-xs text-error mt-1"><?php echo e($message); ?></p>
-                                    <?php unset($message);
+<p class="text-xs text-error mt-1"><?php echo e($message); ?></p>
+<?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                                    <p class="text-[11px] text-text-muted mt-1">Terisi otomatis dari biaya instalasi bawaan paket — boleh diubah kalau ada nego harga. Submit langsung menerbitkan tagihan Insidental (kategori Jasa Instalasi), terpisah dari Tagihan Awal yang dibuat CS.</p>
-                                </div>
-                            </div>
-                        </div>
+<p class="text-[11px] text-text-muted mt-1">Terisi otomatis dari biaya instalasi bawaan paket — boleh diubah kalau ada nego harga. Submit langsung menerbitkan tagihan Insidental (kategori Jasa Instalasi), terpisah dari Tagihan Awal yang dibuat CS.</p>
+</div>
+</div>
+</div>
 
-                        <div class="pt-5 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4">
-                            <a href="<?php echo e(route('business-development-verifications.index')); ?>"
-                                class="text-sm font-medium text-text-secondary hover:text-text-main transition-colors px-4 py-2 border border-border rounded-lg hover:bg-surface-muted">
+<div class="pt-5 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4">
+<a href="<?php echo e(route('business-development-verifications.index')); ?>"
+class="text-sm font-medium text-text-secondary hover:text-text-main transition-colors px-4 py-2 border border-border rounded-lg hover:bg-surface-muted">
                                 ← Kembali ke Antrean
-                            </a>
-                            <button type="submit"
-                                class="flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
-                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+</a>
+<button type="submit"
+class="flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                 Verifikasi & Aktifkan
-                            </button>
-                        </div>
-                    </form>
-                <?php else: ?>
-                    <div class="bg-surface-muted border border-border rounded-xl p-5 text-sm text-text-secondary">
+</button>
+</div>
+</form>
+<?php else: ?>
+<div class="bg-surface-muted border border-border rounded-xl p-5 text-sm text-text-secondary">
                         Anda tidak punya izin memvalidasi Biaya Instalasi kategori paket ini.
-                    </div>
-                <?php endif; ?>
-            <?php else: ?>
+</div>
+<?php endif; ?>
+<?php else: ?>
             
-            <div class="mb-6 bg-success-bg border border-success-border rounded-xl p-4">
-                <div class="flex items-start gap-3">
-                    <svg class="w-5 h-5 text-success shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <div>
-                        <?php if($customer->needsBusdevInstallationFeeVerification()): ?>
-                            <p class="text-sm font-semibold text-success dark:text-white">Langkah Terakhir: Verifikasi CS (Kategori Bisnis — Lanjut ke BD)</p>
-                            <p class="text-xs text-success dark:text-white mt-1">Periksa kembali data pemasangan dan pengujian di tab sebelumnya, kemudian isi form di bawah ini untuk menerbitkan tagihan pertama. Pelanggan kategori Bisnis <span class="font-semibold">belum resmi Aktif</span> setelah ini — menunggu Business Development (BD) verifikasi Biaya Instalasi dulu.</p>
-                        <?php else: ?>
-                            <p class="text-sm font-semibold text-success dark:text-white">Langkah Terakhir: Verifikasi & Aktivasi Pelanggan</p>
-                            <p class="text-xs text-success dark:text-white mt-1">Periksa kembali data pemasangan dan pengujian di tab sebelumnya, kemudian isi form di bawah ini untuk mengaktifkan pelanggan dan menerbitkan tagihan pertama.</p>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </div>
+<div class="mb-6 bg-success-bg border border-success-border rounded-xl p-4">
+<div class="flex items-start gap-3">
+<svg class="w-5 h-5 text-success shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+<div>
+<?php if($customer->needsBusdevInstallationFeeVerification()): ?>
+<p class="text-sm font-semibold text-success dark:text-white">Langkah Terakhir: Verifikasi CS (Kategori Bisnis — Lanjut ke BD)</p>
+<p class="text-xs text-success dark:text-white mt-1">Periksa kembali data pemasangan dan pengujian di tab sebelumnya, kemudian isi form di bawah ini untuk menerbitkan tagihan pertama. Pelanggan kategori Bisnis <span class="font-semibold">belum resmi Aktif</span> setelah ini — menunggu Business Development (BD) verifikasi Biaya Instalasi dulu.</p>
+<?php else: ?>
+<p class="text-sm font-semibold text-success dark:text-white">Langkah Terakhir: Verifikasi & Aktivasi Pelanggan</p>
+<p class="text-xs text-success dark:text-white mt-1">Periksa kembali data pemasangan dan pengujian di tab sebelumnya, kemudian isi form di bawah ini untuk mengaktifkan pelanggan dan menerbitkan tagihan pertama.</p>
+<?php endif; ?>
+</div>
+</div>
+</div>
 
             
-            <?php if($service): ?>
-            <div class="mb-6">
-                <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Ringkasan Layanan</h4>
-                <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5">
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
-                        <div>
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Paket Internet</span>
-                            <span class="block text-sm font-bold text-text-main"><?php echo e($customer->internetPackage->name ?? '-'); ?></span>
-                        </div>
-                        <div>
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Biaya Bulanan</span>
-                            <span class="block text-sm font-mono font-bold text-text-main">Rp <?php echo e(number_format($service->total_monthly_bill ?? 0, 0, ',', '.')); ?></span>
-                        </div>
-                        <div>
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Diskon</span>
-                            <span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format($service->discount ?? 0, 0, ',', '.')); ?></span>
-                        </div>
-                        <div>
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">PPN</span>
-                            <span class="block text-sm font-mono text-text-main"><?php echo e(number_format($service->ppn ?? 0, 0, ',', '.')); ?>%</span>
-                        </div>
+<?php if($service): ?>
+<div class="mb-6">
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Ringkasan Layanan</h4>
+<div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-5">
+<div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Paket Internet</span>
+<span class="block text-sm font-bold text-text-main"><?php echo e($customer->internetPackage->name ?? '-'); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Biaya Bulanan</span>
+<span class="block text-sm font-mono font-bold text-text-main">Rp <?php echo e(number_format($service->total_monthly_bill ?? 0, 0, ',', '.')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Diskon</span>
+<span class="block text-sm font-mono text-text-main">Rp <?php echo e(number_format($service->discount ?? 0, 0, ',', '.')); ?></span>
+</div>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">PPN</span>
+<span class="block text-sm font-mono text-text-main"><?php echo e(number_format($service->ppn ?? 0, 0, ',', '.')); ?>%</span>
+</div>
                         
-                        <div>
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Jenis Kontrak</span>
-                            <span class="block text-sm font-bold text-text-main"><?php echo e(match ($service->contract_type) { 'beli' => 'Beli Putus', 'sewa' => 'Sewa', default => '-' }); ?></span>
-                        </div>
-                        <div class="col-span-2 md:col-span-3">
-                            <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Modem</span>
-                            <span class="block text-sm font-bold text-text-main">
-                                <?php echo e($verifModemInstallation?->modemAcquisitionLabel() ?? ($service->contract_type === 'sewa' ? 'Sewa Gudang' : '-')); ?>
+<div>
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Jenis Kontrak</span>
+<span class="block text-sm font-bold text-text-main"><?php echo e(match ($service->contract_type) { 'beli' => 'Beli Putus', 'sewa' => 'Sewa', default => '-' }); ?></span>
+</div>
+<div class="col-span-2 md:col-span-3">
+<span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Modem</span>
+<span class="block text-sm font-bold text-text-main">
+<?php echo e($verifModemInstallation?->modemAcquisitionLabel() ?? ($service->contract_type === 'sewa' ? 'Sewa Gudang' : '-')); ?>
 
-                                <?php if($verifModemSaleAmount > 0): ?>
+<?php if($verifModemSaleAmount > 0): ?>
                                     — <span class="font-mono text-primary">Rp <?php echo e(number_format($verifModemSaleAmount, 0, ',', '.')); ?></span>
-                                    <span class="block text-[11px] font-normal text-text-muted"><?php echo e($verifModemSaleDescription); ?> · ikut ditagihkan di Tagihan Pertama.</span>
-                                <?php endif; ?>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <?php endif; ?>
+<span class="block text-[11px] font-normal text-text-muted"><?php echo e($verifModemSaleDescription); ?> · ikut ditagihkan di Tagihan Pertama.</span>
+<?php endif; ?>
+</span>
+</div>
+</div>
+</div>
+</div>
+<?php endif; ?>
 
             
 
 
-            <form id="verifyForm" method="POST" action="<?php echo e(route('customers.verification.final', $customer)); ?>" class="space-y-6"
-                  data-needs-bd="<?php echo e($customer->needsBusdevInstallationFeeVerification() ? '1' : '0'); ?>">
-                <?php echo csrf_field(); ?>
+<form id="verifyForm" method="POST" action="<?php echo e(route('customers.verification.final', $customer)); ?>" class="space-y-6"
+data-needs-bd="<?php echo e($customer->needsBusdevInstallationFeeVerification() ? '1' : '0'); ?>">
+<?php echo csrf_field(); ?>
 
-                <div>
-                    <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Form Penerbitan Tagihan Pertama</h4>
-                    <div class="bg-surface border border-border rounded-xl p-6 space-y-5 shadow-sm">
+<div>
+<h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Form Penerbitan Tagihan Pertama</h4>
+<div class="bg-surface border border-border rounded-xl p-6 space-y-5 shadow-sm">
 
                         
-                        <div class="mb-5">
-                            <label for="issue_date" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">TANGGAL AKTIVASI <span class="text-red-500">*</span></label>
-                            <input type="date" name="issue_date" id="issue_date"
-                                class="w-full text-sm px-3 py-2.5 border border-border rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 bg-surface text-text-main"
+<div class="mb-5">
+<label for="issue_date" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">TANGGAL AKTIVASI <span class="text-red-500">*</span></label>
+<input type="date" name="issue_date" id="issue_date"
+class="w-full text-sm px-3 py-2.5 border border-border rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 bg-surface text-text-main"
                                 required value="<?php echo e(old('issue_date', date('Y-m-d'))); ?>" onchange="resetProrateOverride(); calculateFees();">
-                            <p class="text-[10px] text-text-muted mt-1">
+<p class="text-[10px] text-text-muted mt-1">
                                 Menentukan tagihan prorata, periode tagihan (<span id="derived_period_info" class="font-semibold text-text-secondary">—</span>),
                                 dan jatuh tempo. Tagihan pertama dibayar saat aktivasi, jadi jatuh temponya tanggal ini juga.
-                            </p>
-                        </div>
+</p>
+</div>
 
-                        <div class="border-t border-border pt-5">
+<div class="border-t border-border pt-5">
                             
-                            <div id="billing_params" class="hidden"
-                                data-monthly-price="<?php echo e($service->monthly_price ?? 0); ?>"
-                                data-discount="<?php echo e($service->discount ?? 0); ?>"
-                                data-ppn="<?php echo e($service->ppn ?? 0); ?>"></div>
+<div id="billing_params" class="hidden"
+data-monthly-price="<?php echo e($service->monthly_price ?? 0); ?>"
+data-discount="<?php echo e($service->discount ?? 0); ?>"
+data-ppn="<?php echo e($service->ppn ?? 0); ?>"></div>
 
-                            <h5 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Biaya Sekali Bayar</h5>
+<h5 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Biaya Sekali Bayar</h5>
 
-                            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
-                                <div>
-                                    <label for="extra_installation_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">BIAYA PEMASANGAN</label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
-                                        <?php if($customer->needsBusdevInstallationFeeVerification()): ?>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+<div>
+<label for="extra_installation_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">BIAYA PEMASANGAN</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
+<?php if($customer->needsBusdevInstallationFeeVerification()): ?>
                                             
-                                            <input type="text" disabled
-                                                class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface-muted font-mono text-text-disabled cursor-not-allowed"
-                                                value="0">
-                                            <input type="hidden" name="extra_installation_fee" value="0">
-                                        <?php else: ?>
+<input type="text" disabled
+class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface-muted font-mono text-text-disabled cursor-not-allowed"
+value="0">
+<input type="hidden" name="extra_installation_fee" value="0">
+<?php else: ?>
                                             
-                                            <input type="text" inputmode="decimal" data-rupiah name="extra_installation_fee" id="fv_extra_installation_fee"
-                                                class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
-                                                value="<?php echo e(old('extra_installation_fee', \App\Helpers\FormatHelper::rupiahInput($customer->internetPackage->installation_fee ?? 0))); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
-                                        <?php endif; ?>
-                                    </div>
-                                    <?php if($customer->needsBusdevInstallationFeeVerification()): ?>
-                                        <p class="text-[11px] text-text-muted mt-1">Kategori Bisnis — biaya instalasi diisi &amp; ditagih BD setelah pelanggan ini diverifikasi.</p>
-                                    <?php endif; ?>
-                                </div>
-                                <div>
-                                    <label for="other_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">MATERAI</label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
+<input type="text" inputmode="decimal" data-rupiah name="extra_installation_fee" id="fv_extra_installation_fee"
+class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+value="<?php echo e(old('extra_installation_fee', \App\Helpers\FormatHelper::rupiahInput($customer->internetPackage->installation_fee ?? 0))); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
+<?php endif; ?>
+</div>
+<?php if($customer->needsBusdevInstallationFeeVerification()): ?>
+<p class="text-[11px] text-text-muted mt-1">Kategori Bisnis — biaya instalasi diisi &amp; ditagih BD setelah pelanggan ini diverifikasi.</p>
+<?php endif; ?>
+</div>
+<div>
+<label for="other_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">MATERAI</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
                                         
-                                        <input type="text" inputmode="decimal" data-rupiah name="other_fee" id="fv_other_fee"
-                                            class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
-                                            value="<?php echo e(old('other_fee', 0)); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
-                                    </div>
-                                </div>
-                                <div>
-                                    <label for="extra_cable_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">KABEL TAMBAHAN</label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
-                                        <input type="text" inputmode="decimal" data-rupiah name="extra_cable_fee" id="fv_extra_cable_fee"
-                                            class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
-                                            value="<?php echo e(old('extra_cable_fee', 0)); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
-                                    </div>
-                                </div>
-                                <div>
-                                    <label for="extra_pole_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">TAMBAHAN TIANG</label>
-                                    <div class="relative">
-                                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
-                                        <input type="text" inputmode="decimal" data-rupiah name="extra_pole_fee" id="fv_extra_pole_fee"
-                                            class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
-                                            value="<?php echo e(old('extra_pole_fee', 0)); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="mb-5">
-                                <label for="fv_prorate_amount" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">BIAYA BERLANGGANAN (PRORATA)</label>
-                                <div class="relative">
-                                    <span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
-                                    
-                                    <input type="text" inputmode="decimal" data-rupiah name="prorate_amount_override" id="fv_prorate_amount"
-                                        class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
-                                        value="<?php echo e(old('prorate_amount_override', '')); ?>" oninput="onProrateManualEdit()">
-                                </div>
-                                <p class="text-[10px] text-text-muted mt-1">Otomatis dari prorata (<span id="prorate_auto_hint">—</span>). Bisa diedit manual bila perlu.</p>
-                            </div>
+<input type="text" inputmode="decimal" data-rupiah name="other_fee" id="fv_other_fee"
+class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+value="<?php echo e(old('other_fee', 0)); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
+</div>
+</div>
+<div>
+<label for="extra_cable_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">KABEL TAMBAHAN</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
+                                        
+<input type="text" inputmode="decimal" data-rupiah name="extra_cable_fee" id="fv_extra_cable_fee"
+data-auto-amount="<?php echo e($cableOverage['amount']); ?>"
+class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+value="<?php echo e(old('extra_cable_fee', \App\Helpers\FormatHelper::rupiahInput($cableOverage['amount']))); ?>" onkeyup="calculateFees(); markCableFeeEdited()" onchange="calculateFees(); markCableFeeEdited()">
+</div>
+</div>
+<div>
+<label for="extra_pole_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">TAMBAHAN TIANG</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
+<input type="text" inputmode="decimal" data-rupiah name="extra_pole_fee" id="fv_extra_pole_fee"
+class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+value="<?php echo e(old('extra_pole_fee', 0)); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
+</div>
+</div>
+</div>
 
                             
-                            <?php if($verifModemSaleAmount > 0): ?>
-                            <div class="mt-4">
-                                <label for="fv_modem_sale_amount" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">HARGA MODEM (BELI DARI GUDANG)</label>
-                                <div class="relative">
-                                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-sm text-text-muted pointer-events-none">Rp</span>
-                                    <input type="text" inputmode="decimal" data-rupiah name="modem_sale_amount" id="fv_modem_sale_amount"
-                                        class="w-full text-sm pl-9 pr-3 py-2.5 border border-border rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 bg-surface text-text-main font-mono"
-                                        value="<?php echo e(old('modem_sale_amount', \App\Helpers\FormatHelper::rupiahInput($verifModemSaleAmount))); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
-                                </div>
-                                <p class="text-[10px] text-text-muted mt-1"><?php echo e($verifModemSaleDescription); ?>. Diisi teknisi saat pemasangan — ubah bila harga disepakati berbeda.</p>
-                                <?php $__errorArgs = ['modem_sale_amount'];
+<div class="mb-5 rounded-lg border border-border bg-surface-muted dark:bg-transparent p-4 text-xs" id="cable_overage_summary">
+<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+<span class="font-bold uppercase tracking-wider text-text-muted text-[10px]">Over Kabel</span>
+<span id="cable_fee_edited_badge" class="hidden px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-800">Disesuaikan admin</span>
+</div>
+<?php if(! $cableOverage['configured']): ?>
+<p class="text-amber-700 dark:text-amber-400">Tarif over kabel belum diatur<?php echo e(auth()->user()->hasPermission('cable_overage_settings.view') ? '' : ' — hubungi admin'); ?>. Isi Kabel Tambahan secara manual.
+<?php if(auth()->user()->hasPermission('cable_overage_settings.view')): ?>
+<a href="<?php echo e(route('master.over-kabel.index')); ?>" class="font-semibold underline">Buka Pengaturan Over Kabel</a>
+<?php endif; ?>
+</p>
+<?php elseif($cableOverage['used_meters'] === null): ?>
+<p class="text-text-muted">Meter kabel (potong roll) tidak tercatat di laporan pemasangan — over kabel tidak bisa dihitung otomatis. Isi Kabel Tambahan secara manual bila ada.</p>
+<?php else: ?>
+<dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+<div><dt class="text-[10px] font-sans text-text-muted">Terpakai (potong roll)</dt><dd class="text-text-main font-semibold"><?php echo e(rtrim(rtrim(number_format($cableOverage['used_meters'], 2, ',', '.'), '0'), ',')); ?> m</dd></div>
+<div><dt class="text-[10px] font-sans text-text-muted">Jatah gratis</dt><dd class="text-text-main"><?php echo e(rtrim(rtrim(number_format($cableOverage['free_meters'], 2, ',', '.'), '0'), ',')); ?> m</dd></div>
+<div><dt class="text-[10px] font-sans text-text-muted">Over kabel</dt><dd class="font-semibold <?php echo e($cableOverage['over_meters'] > 0 ? 'text-error' : 'text-text-main'); ?>"><?php echo e($cableOverage['over_meters']); ?> m × Rp <?php echo e(number_format($cableOverage['price_per_meter'], 0, ',', '.')); ?></dd></div>
+<div><dt class="text-[10px] font-sans text-text-muted">Nominal otomatis</dt><dd class="text-primary font-bold">Rp <?php echo e(number_format($cableOverage['amount'], 0, ',', '.')); ?></dd></div>
+</dl>
+<p class="text-[10px] text-text-muted mt-2">Kelebihan dibulatkan ke atas ke meter utuh. Nominal di field Kabel Tambahan boleh diubah untuk nego/koreksi.</p>
+<?php endif; ?>
+</div>
+
+<div class="mb-5">
+<label for="fv_prorate_amount" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">BIAYA BERLANGGANAN (PRORATA)</label>
+<div class="relative">
+<span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
+                                    
+<input type="text" inputmode="decimal" data-rupiah name="prorate_amount_override" id="fv_prorate_amount"
+class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
+value="<?php echo e(old('prorate_amount_override', '')); ?>" oninput="onProrateManualEdit()">
+</div>
+<p class="text-[10px] text-text-muted mt-1">Otomatis dari prorata (<span id="prorate_auto_hint">—</span>). Bisa diedit manual bila perlu.</p>
+</div>
+
+                            
+<?php if($verifModemSaleAmount > 0): ?>
+<div class="mt-4">
+<label for="fv_modem_sale_amount" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">HARGA MODEM (BELI DARI GUDANG)</label>
+<div class="relative">
+<span class="absolute inset-y-0 left-0 pl-3 flex items-center text-sm text-text-muted pointer-events-none">Rp</span>
+<input type="text" inputmode="decimal" data-rupiah name="modem_sale_amount" id="fv_modem_sale_amount"
+class="w-full text-sm pl-9 pr-3 py-2.5 border border-border rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 bg-surface text-text-main font-mono"
+value="<?php echo e(old('modem_sale_amount', \App\Helpers\FormatHelper::rupiahInput($verifModemSaleAmount))); ?>" onkeyup="calculateFees()" onchange="calculateFees()">
+</div>
+<p class="text-[10px] text-text-muted mt-1"><?php echo e($verifModemSaleDescription); ?>. Diisi teknisi saat pemasangan — ubah bila harga disepakati berbeda.</p>
+<?php $__errorArgs = ['modem_sale_amount'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
 $message = $__bag->first($__errorArgs[0]); ?>
-                                    <p class="text-xs text-red-500 mt-1"><?php echo e($message); ?></p>
-                                <?php unset($message);
+<p class="text-xs text-red-500 mt-1"><?php echo e($message); ?></p>
+<?php unset($message);
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
-                            </div>
-                            <?php endif; ?>
+</div>
+<?php endif; ?>
 
                             
-                            <div class="mt-6 rounded-xl border border-border bg-surface-muted dark:bg-transparent p-5">
-                                <p id="kwitansi_header" class="text-xs font-semibold text-text-muted mb-4">—</p>
+<div class="mt-6 rounded-xl border border-border bg-surface-muted dark:bg-transparent p-5">
+<p id="kwitansi_header" class="text-xs font-semibold text-text-muted mb-4">—</p>
 
-                                <dl class="space-y-2 text-sm">
-                                    <div class="flex justify-between gap-4">
-                                        <dt id="kwitansi_langganan_label" class="text-text-secondary">Langganan bulan ini</dt>
-                                        <dd id="kwitansi_prorata" class="font-mono text-text-main shrink-0">Rp 0</dd>
-                                    </div>
-                                    <div class="flex justify-between gap-4">
-                                        <dt class="text-text-secondary">Biaya pemasangan</dt>
-                                        <dd id="kwitansi_pemasangan" class="font-mono text-text-main shrink-0">Rp 0</dd>
-                                    </div>
-                                    <div class="flex justify-between gap-4">
-                                        <dt class="text-text-secondary">Materai</dt>
-                                        <dd id="kwitansi_materai" class="font-mono text-text-main shrink-0">Rp 0</dd>
-                                    </div>
-                                    <div class="flex justify-between gap-4">
-                                        <dt class="text-text-secondary">Kabel tambahan</dt>
-                                        <dd id="kwitansi_kabel" class="font-mono text-text-main shrink-0">Rp 0</dd>
-                                    </div>
-                                    <div class="flex justify-between gap-4">
-                                        <dt class="text-text-secondary">Tiang tambahan</dt>
-                                        <dd id="kwitansi_tiang" class="font-mono text-text-main shrink-0">Rp 0</dd>
-                                    </div>
-                                    <?php if($verifModemSaleAmount > 0): ?>
-                                    <div class="flex justify-between gap-4">
-                                        <dt class="text-text-secondary"><?php echo e($verifModemSaleDescription); ?></dt>
-                                        <dd id="kwitansi_modem" class="font-mono text-text-main shrink-0">Rp 0</dd>
-                                    </div>
-                                    <?php endif; ?>
+<dl class="space-y-2 text-sm">
+<div class="flex justify-between gap-4">
+<dt id="kwitansi_langganan_label" class="text-text-secondary">Langganan bulan ini</dt>
+<dd id="kwitansi_prorata" class="font-mono text-text-main shrink-0">Rp 0</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-text-secondary">Biaya pemasangan</dt>
+<dd id="kwitansi_pemasangan" class="font-mono text-text-main shrink-0">Rp 0</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-text-secondary">Materai</dt>
+<dd id="kwitansi_materai" class="font-mono text-text-main shrink-0">Rp 0</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-text-secondary">Kabel tambahan</dt>
+<dd id="kwitansi_kabel" class="font-mono text-text-main shrink-0">Rp 0</dd>
+</div>
+<div class="flex justify-between gap-4">
+<dt class="text-text-secondary">Tiang tambahan</dt>
+<dd id="kwitansi_tiang" class="font-mono text-text-main shrink-0">Rp 0</dd>
+</div>
+<?php if($verifModemSaleAmount > 0): ?>
+<div class="flex justify-between gap-4">
+<dt class="text-text-secondary"><?php echo e($verifModemSaleDescription); ?></dt>
+<dd id="kwitansi_modem" class="font-mono text-text-main shrink-0">Rp 0</dd>
+</div>
+<?php endif; ?>
 
                                     
-                                    <?php if((float) ($service->discount ?? 0) > 0): ?>
-                                    <div class="flex justify-between gap-4">
-                                        <dt class="text-text-secondary">Diskon</dt>
-                                        <dd id="kwitansi_diskon" class="font-mono text-success shrink-0">Rp 0</dd>
-                                    </div>
-                                    <?php endif; ?>
+<?php if((float) ($service->discount ?? 0) > 0): ?>
+<div class="flex justify-between gap-4">
+<dt class="text-text-secondary">Diskon</dt>
+<dd id="kwitansi_diskon" class="font-mono text-success shrink-0">Rp 0</dd>
+</div>
+<?php endif; ?>
 
-                                    <?php if((float) ($service->ppn ?? 0) > 0): ?>
-                                    <div class="flex justify-between gap-4">
-                                        <dt class="text-text-secondary">PPN <?php echo e(rtrim(rtrim(number_format($service->ppn, 2, ',', '.'), '0'), ',')); ?>%</dt>
-                                        <dd id="kwitansi_ppn" class="font-mono text-text-main shrink-0">Rp 0</dd>
-                                    </div>
-                                    <?php endif; ?>
-                                </dl>
+<?php if((float) ($service->ppn ?? 0) > 0): ?>
+<div class="flex justify-between gap-4">
+<dt class="text-text-secondary">PPN <?php echo e(rtrim(rtrim(number_format($service->ppn, 2, ',', '.'), '0'), ',')); ?>%</dt>
+<dd id="kwitansi_ppn" class="font-mono text-text-main shrink-0">Rp 0</dd>
+</div>
+<?php endif; ?>
+</dl>
 
-                                <div class="mt-4 pt-4 border-t border-border flex justify-between gap-4 items-baseline">
-                                    <span class="text-xs font-bold uppercase tracking-wider text-text-secondary">Tagihan Pertama</span>
-                                    <span id="kwitansi_total" class="text-xl font-extrabold font-mono text-primary shrink-0">Rp 0</span>
-                                </div>
+<div class="mt-4 pt-4 border-t border-border flex justify-between gap-4 items-baseline">
+<span class="text-xs font-bold uppercase tracking-wider text-text-secondary">Tagihan Pertama</span>
+<span id="kwitansi_total" class="text-xl font-extrabold font-mono text-primary shrink-0">Rp 0</span>
+</div>
 
-                                <p class="text-xs text-text-muted mt-2">Dibayar saat aktivasi.</p>
-                                <p id="kwitansi_bulan_depan" class="text-xs text-text-muted mt-1">—</p>
-                            </div>
-                        </div>
+<p class="text-xs text-text-muted mt-2">Dibayar saat aktivasi.</p>
+<p id="kwitansi_bulan_depan" class="text-xs text-text-muted mt-1">—</p>
+</div>
+</div>
 
                         
-                        <div class="pt-5 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4">
-                            <a href="<?php echo e(route('verifications.queue')); ?>"
-                                class="text-sm font-medium text-text-secondary hover:text-text-main transition-colors px-4 py-2 border border-border rounded-lg hover:bg-surface-muted">
+<div class="pt-5 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4">
+<a href="<?php echo e(route('verifications.queue')); ?>"
+class="text-sm font-medium text-text-secondary hover:text-text-main transition-colors px-4 py-2 border border-border rounded-lg hover:bg-surface-muted">
                                 ← Kembali ke Antrean
-                            </a>
-                            <div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-                                <button type="button" onclick="openRejectModal()" class="flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-error bg-surface border border-error-border rounded-lg hover:bg-error-bg/20 transition-all shadow-sm active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-error/25">
-                                    Tolak
-                                </button>
-                                <button type="button" onclick="openRevisiModal()" class="flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-text-main bg-surface border border-border rounded-lg hover:bg-surface-muted transition-all shadow-sm active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/25">
+</a>
+<div class="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+<button type="button" onclick="openRejectModal()" class="flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-error bg-surface border border-error-border rounded-lg hover:bg-error-bg/20 transition-all shadow-sm active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-error/25">
+Tolak
+</button>
+<button type="button" onclick="openRevisiModal()" class="flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-text-main bg-surface border border-border rounded-lg hover:bg-surface-muted transition-all shadow-sm active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/25">
                                     Revisi Pemasangan
-                                </button>
-                                <button type="submit" id="btn-activate"
-                                    class="flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
-                                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+</button>
+<button type="submit" id="btn-activate"
+class="flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-all shadow-sm hover:shadow-md active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+<svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                     
-                                    <?php echo e($customer->needsBusdevInstallationFeeVerification() ? 'Verifikasi & Terbitkan Tagihan' : 'Aktivasi & Terbitkan Tagihan'); ?>
+<?php echo e($customer->needsBusdevInstallationFeeVerification() ? 'Verifikasi & Terbitkan Tagihan' : 'Aktivasi & Terbitkan Tagihan'); ?>
 
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </form>
-            <?php endif; ?>
-        </div>
-    </div>
+</button>
+</div>
+</div>
+</div>
+</div>
+</form>
+<?php endif; ?>
+</div>
+</div>
 </div>
 
 
 <div id="photo-lightbox" class="fixed inset-0 z-[200] hidden items-center justify-center bg-black/80 backdrop-blur-sm" onclick="closePhotoLightbox()">
-    <div class="relative max-w-3xl max-h-[85vh] mx-4">
-        <button type="button" onclick="closePhotoLightbox()" class="absolute -top-10 right-0 text-white text-2xl font-bold hover:text-slate-300 transition-colors focus:outline-none">✕</button>
-        <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl border border-white/10">
-        <p id="lightbox-caption" class="text-center text-white text-xs font-semibold mt-3 uppercase tracking-wider"></p>
-    </div>
+<div class="relative max-w-3xl max-h-[85vh] mx-4">
+<button type="button" onclick="closePhotoLightbox()" class="absolute -top-10 right-0 text-white text-2xl font-bold hover:text-slate-300 transition-colors focus:outline-none">✕</button>
+<img id="lightbox-img" src="" alt="" class="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl border border-white/10">
+<p id="lightbox-caption" class="text-center text-white text-xs font-semibold mt-3 uppercase tracking-wider"></p>
+</div>
 </div>
 
 
 <div id="revisiModal" class="fixed inset-0 z-[100] flex items-center justify-center hidden bg-black/50 backdrop-blur-sm transition-opacity opacity-0 duration-300">
-    <div class="bg-surface rounded-xl border border-border shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-300">
-        <div class="flex justify-between items-center px-6 py-4 border-b border-border bg-warning-bg">
-            <h3 class="text-lg font-bold text-warning">Revisi Pemasangan</h3>
-            <button type="button" onclick="closeRevisiModal()" class="text-text-muted hover:text-text-main transition-colors focus:outline-none rounded-md hover:bg-surface-muted p-1 cursor-pointer">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-        </div>
-        <form id="revisiForm" method="POST" action="<?php echo e(route('customers.verification.revisi', $customer->id)); ?>">
-            <?php echo csrf_field(); ?>
-            <div class="p-6">
-                <p class="text-sm text-text-secondary mb-4">Pelanggan akan dikembalikan ke antrean pemasangan. Silakan tulis catatan perbaikan untuk teknisi:</p>
-                <div class="mb-4">
-                    <label for="reason" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Catatan Revisi <span class="text-red-500">*</span></label>
-                    <textarea name="reason" id="reason" rows="3" class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" required placeholder="Contoh: Kabel perlu dirapikan, redaman terlalu tinggi, dll."></textarea>
-                </div>
-            </div>
+<div class="bg-surface rounded-xl border border-border shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-300">
+<div class="flex justify-between items-center px-6 py-4 border-b border-border bg-warning-bg">
+<h3 class="text-lg font-bold text-warning">Revisi Pemasangan</h3>
+<button type="button" onclick="closeRevisiModal()" class="text-text-muted hover:text-text-main transition-colors focus:outline-none rounded-md hover:bg-surface-muted p-1 cursor-pointer">
+<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+</button>
+</div>
+<form id="revisiForm" method="POST" action="<?php echo e(route('customers.verification.revisi', $customer->id)); ?>">
+<?php echo csrf_field(); ?>
+<div class="p-6">
+<p class="text-sm text-text-secondary mb-4">Pelanggan akan dikembalikan ke antrean pemasangan. Silakan tulis catatan perbaikan untuk teknisi:</p>
+<div class="mb-4">
+<label for="reason" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Catatan Revisi <span class="text-red-500">*</span></label>
+<textarea name="reason" id="reason" rows="3" class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" required placeholder="Contoh: Kabel perlu dirapikan, redaman terlalu tinggi, dll."></textarea>
+</div>
+</div>
             
-            <div class="px-6 py-4 border-t border-border bg-surface-muted dark:bg-transparent flex justify-end gap-3">
-                <button type="button" onclick="closeRevisiModal()" class="px-5 py-2 text-sm font-medium text-text-secondary bg-surface border border-border rounded-md hover:bg-surface-muted transition-colors cursor-pointer">Batal</button>
-                <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-warning hover:bg-warning/90 transition-colors shadow-sm cursor-pointer">Kirim ke Teknisi</button>
-            </div>
-        </form>
-    </div>
+<div class="px-6 py-4 border-t border-border bg-surface-muted dark:bg-transparent flex justify-end gap-3">
+<button type="button" onclick="closeRevisiModal()" class="px-5 py-2 text-sm font-medium text-text-secondary bg-surface border border-border rounded-md hover:bg-surface-muted transition-colors cursor-pointer">Batal</button>
+<button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-warning hover:bg-warning/90 transition-colors shadow-sm cursor-pointer">Kirim ke Teknisi</button>
+</div>
+</form>
+</div>
 </div>
 
 
 <div id="rejectModal" class="fixed inset-0 z-[100] flex items-center justify-center hidden bg-black/50 backdrop-blur-sm transition-opacity opacity-0 duration-300">
-    <div class="bg-surface rounded-xl border border-border shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-300">
-        <div class="flex justify-between items-center px-6 py-4 border-b border-border bg-error-bg">
-            <h3 class="text-lg font-bold text-error">Tolak Pelanggan</h3>
-            <button type="button" onclick="closeRejectModal()" class="text-text-muted hover:text-text-main transition-colors focus:outline-none rounded-md hover:bg-surface-muted p-1 cursor-pointer">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-            </button>
-        </div>
-        <form id="rejectForm" method="POST" action="<?php echo e(route('customers.verification.reject', $customer->id)); ?>">
-            <?php echo csrf_field(); ?>
-            <div class="p-6">
-                <p class="text-sm text-error bg-error-bg/60 border border-error-border rounded-lg px-3 py-2 mb-4 font-medium">
+<div class="bg-surface rounded-xl border border-border shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-300">
+<div class="flex justify-between items-center px-6 py-4 border-b border-border bg-error-bg">
+<h3 class="text-lg font-bold text-error">Tolak Pelanggan</h3>
+<button type="button" onclick="closeRejectModal()" class="text-text-muted hover:text-text-main transition-colors focus:outline-none rounded-md hover:bg-surface-muted p-1 cursor-pointer">
+<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+</button>
+</div>
+<form id="rejectForm" method="POST" action="<?php echo e(route('customers.verification.reject', $customer->id)); ?>">
+<?php echo csrf_field(); ?>
+<div class="p-6">
+<p class="text-sm text-error bg-error-bg/60 border border-error-border rounded-lg px-3 py-2 mb-4 font-medium">
                     Ini keputusan <span class="font-bold">final</span>. Pelanggan tidak bisa dibuka lagi — masuk daftar Pelanggan Gagal, dan kalau mau lanjut harus registrasi ulang dari awal.
-                </p>
-                <div class="mb-4">
-                    <label for="reject_reason" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Alasan Penolakan <span class="text-red-500">*</span></label>
-                    <textarea name="reason" id="reject_reason" rows="3" class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" required placeholder="Contoh: Pelanggan tidak memenuhi kriteria / belum melunasi pembayaran."></textarea>
-                </div>
-            </div>
+</p>
+<div class="mb-4">
+<label for="reject_reason" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Alasan Penolakan <span class="text-red-500">*</span></label>
+<textarea name="reason" id="reject_reason" rows="3" class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" required placeholder="Contoh: Pelanggan tidak memenuhi kriteria / belum melunasi pembayaran."></textarea>
+</div>
+</div>
 
-            <div class="px-6 py-4 border-t border-border bg-surface-muted dark:bg-transparent flex justify-end gap-3">
-                <button type="button" onclick="closeRejectModal()" class="px-5 py-2 text-sm font-medium text-text-secondary bg-surface border border-border rounded-md hover:bg-surface-muted transition-colors cursor-pointer">Batal</button>
-                <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-error hover:bg-error/90 transition-colors shadow-sm cursor-pointer">Tolak Final</button>
-            </div>
-        </form>
-    </div>
+<div class="px-6 py-4 border-t border-border bg-surface-muted dark:bg-transparent flex justify-end gap-3">
+<button type="button" onclick="closeRejectModal()" class="px-5 py-2 text-sm font-medium text-text-secondary bg-surface border border-border rounded-md hover:bg-surface-muted transition-colors cursor-pointer">Batal</button>
+<button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-error hover:bg-error/90 transition-colors shadow-sm cursor-pointer">Tolak Final</button>
+</div>
+</form>
+</div>
 </div>
 
 <?php $__env->stopSection(); ?>
@@ -1558,6 +1612,22 @@ unset($__errorArgs, $__bag); ?>
     function onProrateManualEdit() {
         document.getElementById('fv_prorate_amount').dataset.dirty = '1';
         calculateFees();
+    }
+
+    // Tanda "Disesuaikan admin" di ringkasan Over Kabel (ADHOC-334) — muncul
+    // kalau isian Kabel Tambahan beda dari nominal otomatis. Cuma penanda UI;
+    // deskripsi tagihan "nominal disesuaikan admin" tetap diputuskan server
+    // (CableOverageService::description()).
+    function markCableFeeEdited() {
+        const el = document.getElementById('fv_extra_cable_fee');
+        const badge = document.getElementById('cable_fee_edited_badge');
+        if (!el || !badge) {
+            return;
+        }
+
+        const typed = (window.Rupiah ? window.Rupiah.angka(el.value) : parseFloat(el.value)) || 0;
+        const auto = parseFloat(el.dataset.autoAmount) || 0;
+        badge.classList.toggle('hidden', auto <= 0 || Math.round(typed * 100) === Math.round(auto * 100));
     }
 
     function resetProrateOverride() {
@@ -1721,6 +1791,7 @@ unset($__errorArgs, $__bag); ?>
     window.onPageReady(function () {
         // Initial calculation
         calculateFees();
+        markCableFeeEdited();
 
         const verifyForm = document.getElementById('verifyForm');
         if (verifyForm) {

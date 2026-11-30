@@ -30,6 +30,7 @@ class CustomerPackageChange extends Model
         'total_recomputed',
         'previously_paid',
         'resulting_invoice_id',
+        'surcharge_invoice_id',
         'deposit_mutation_id',
         'created_by',
     ];
@@ -88,6 +89,19 @@ class CustomerPackageChange extends Model
     public function resultingInvoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class, 'resulting_invoice_id');
+    }
+
+    /**
+     * Tagihan OTH "Upgrade Paket" yang terbit karena upgrade dilakukan saat
+     * tagihan periode berjalan sudah lunas (revisi-skema-upgrade-downgrade.md).
+     * Null untuk ganti paket yang dihitung ulang di tagihan ACT/TAG itu sendiri
+     * atau yang menghasilkan deposit.
+     *
+     * @return BelongsTo<Invoice, $this>
+     */
+    public function surchargeInvoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'surcharge_invoice_id');
     }
 
     /**

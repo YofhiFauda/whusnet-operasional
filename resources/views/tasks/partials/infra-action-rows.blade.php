@@ -69,7 +69,7 @@
                             <select x-model="row.roll_id" :name="'infra_actions['+index+'][roll_id]'" class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
                                 <option value="">Tidak pakai roll</option>
                                 @foreach($eligibleInfraRolls as $roll)
-                                    <option value="{{ $roll->id }}">{{ $roll->roll_code }} · sisa {{ $roll->length_remaining }} m</option>
+                                    <option value="{{ $roll->id }}">{{ $roll->roll_code }} · sisa {{ \App\Helpers\FormatHelper::angka($roll->length_remaining) }} m</option>
                                 @endforeach
                             </select>
                         </label>

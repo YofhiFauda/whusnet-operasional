@@ -1,4 +1,6 @@
-            @forelse($inspectorNodes ?? $nodes as $node)
+            {{-- Hanya node yang sedang dibuka (P4 analisa skala 10k) — perangkat lain
+                 dimuat saat diklik lewat `network.nodes.inspector`. --}}
+            @forelse($inspectorNodes as $node)
             @php
                 $usagePercent = $node->ports_count > 0 ? round($node->used_ports_count / $node->ports_count * 100) : 0;
                 $isRedZone = $node->isInRedZone();
@@ -692,9 +694,13 @@
                 </div>
             </div>
             @empty
+            {{-- Kosong juga saat yang dipilih Slot/PON (panel posisi) — pesan "belum ada
+                 node" hanya kalau memang tidak ada perangkat sama sekali. --}}
+            @if(($nodes ?? null)?->isEmpty())
             <div class="rounded-lg border border-border bg-surface p-12 text-center text-xs text-text-muted space-y-2">
                 <p class="font-bold text-text-main text-sm">Belum ada node jaringan pada POP yang dapat Anda akses.</p>
                 <p>Klik tombol "+ Tambah Titik Node Baru" di atas untuk menambahkan titik jaringan pertama Anda.</p>
             </div>
+            @endif
             @endforelse
 

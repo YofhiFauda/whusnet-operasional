@@ -196,9 +196,9 @@ class ExactInfrastructureAssetLocationTest extends TestCase
     }
 
     #[Test]
-    public function sfp_aset_perusahaan_di_port_switch_memakai_fk_port(): void
+    public function sfp_di_port_switch_memakai_fk_port(): void
     {
-        $sfp = $this->item('SFP-1', 'sfp_transceiver', 'company_asset', InfrastructureLocationKind::PORT);
+        $sfp = $this->item('SFP-1', 'sfp_transceiver', 'infrastructure_asset', InfrastructureLocationKind::PORT);
         $serial = $this->issued($sfp, 'SN-SFP');
 
         $tx = $this->deploy($serial, $this->loc(InfrastructureLocation::PORT, $this->switchPort->id));
@@ -235,7 +235,9 @@ class ExactInfrastructureAssetLocationTest extends TestCase
             'kartu ke mini pop' => [$this->item('X1', 'olt_module', 'infrastructure_asset', InfrastructureLocationKind::SLOT), InfrastructureLocation::MINI_POP, $this->miniPop->id],
             'slot olt bukan modul olt' => [$this->item('X2', 'sfp_transceiver', 'infrastructure_asset', InfrastructureLocationKind::SLOT), InfrastructureLocation::SLOT, $this->slot1->id],
             'modem pelanggan' => [$this->item('X3', 'modem_ont', 'installable', null), InfrastructureLocation::MINI_POP, $this->miniPop->id],
-            'aset perusahaan tanpa posisi eksplisit' => [$this->item('X4', 'switch_jaringan', 'company_asset', null), InfrastructureLocation::NODE, $this->switch->id],
+            // "Dipasang di: ODP" — hanya node ODP, bukan PON/Port.
+            'khusus odp bukan port' => [$this->item('X4', 'switch_jaringan', 'infrastructure_asset', null, 'odp'), InfrastructureLocation::PORT, $this->switchPort->id],
+            'khusus odp bukan olt' => [$this->item('X6', 'switch_jaringan', 'infrastructure_asset', null, 'odp'), InfrastructureLocation::NODE, $this->olt->id],
             'pop cabang bukan lokasi aset' => [$this->item('X5', 'infra_rack', 'infrastructure_asset', InfrastructureLocationKind::MINI_POP), InfrastructureLocation::POP, $this->cabang->id],
         ];
 
@@ -246,6 +248,55 @@ class ExactInfrastructureAssetLocationTest extends TestCase
                 $this->fail("Kasus '{$label}' seharusnya ditolak.");
             } catch (InvalidArgumentException) {
                 $this->assertSame(SerialStatus::ISSUED, $serial->fresh()->status, $label);
+            }
+        }
+    }
+
+    // Keputusan user 2026-11-26 (ADHOC-331): "Dipasang di: Semua node" berarti
+    // benar-benar semua — OLT, Slot, PON termasuk — dan OLT bukan lagi khusus
+    // kategori «OLT / OLT Module» satu SN. Barang "Semua node" yang dicatat di
+    // PON tidak menempati soket SFP-nya.
+    #[Test]
+    public function semua_node_boleh_di_olt_slot_dan_pon_tanpa_memblokir_soket(): void
+    {
+        $router = $this->item('RTR', 'router_gateway', 'infrastructure_asset', null);
+        foreach (['SN-R1' => [InfrastructureLocation::NODE, $this->olt->id], 'SN-R2' => [InfrastructureLocation::NODE, $this->olt->id],
+            'SN-R3' => [InfrastructureLocation::SLOT, $this->slot1->id], 'SN-R4' => [InfrastructureLocation::PORT, $this->switchPort->id]] as $sn => [$kind, $id]) {
+            $this->deploy($this->issued($router, $sn), $this->loc($kind, $id));
+            $this->assertSame(SerialStatus::DEPLOYED, InventorySerial::where('serial_number', $sn)->value('status'), $sn);
+        }
+
+        // Kartu & SFP tetap bisa masuk soketnya walau ada router "Semua node" di sana.
+        $this->deploy($this->issued($this->item('CARD', 'olt_module', 'infrastructure_asset', InfrastructureLocationKind::SLOT), 'SN-CARD'), $this->loc(InfrastructureLocation::SLOT, $this->slot1->id));
+        $this->deploy($this->issued($this->item('SFP', 'sfp_transceiver', 'infrastructure_asset', InfrastructureLocationKind::PORT), 'SN-SFP-X'), $this->loc(InfrastructureLocation::PORT, $this->switchPort->id));
+        $this->assertSame(SerialStatus::DEPLOYED, InventorySerial::where('serial_number', 'SN-SFP-X')->value('status'));
+    }
+
+    #[Test]
+    public function barang_dipasang_di_olt_tidak_harus_kategori_modul_olt(): void
+    {
+        $odc = $this->item('ODC-OLT', 'infra_rack', 'infrastructure_asset', InfrastructureLocationKind::NODE, 'olt_chassis');
+        $this->deploy($this->issued($odc, 'SN-ODC1'), $this->loc(InfrastructureLocation::NODE, $this->olt->id));
+        $this->deploy($this->issued($odc, 'SN-ODC2'), $this->loc(InfrastructureLocation::NODE, $this->olt->id));
+
+        $this->assertSame(2, InventorySerial::where('current_network_node_id', $this->olt->id)->count());
+    }
+
+    // ADHOC-332 K4: skala POP hanya untuk barang SN dan kabel.
+    #[Test]
+    public function barang_qty_tidak_bisa_dipasang_langsung_di_pop(): void
+    {
+        $qty = Item::create([
+            'code' => 'PIGTAIL', 'name' => 'Pigtail', 'unit' => 'pcs', 'item_category_id' => ItemCategory::firstOrCreate(['code' => 'pigtail'], ['name' => 'Pigtail', 'default_unit' => 'pcs'])->id,
+            'tracking_type' => 'quantity', 'ownership_mode' => 'infrastructure_asset',
+        ]);
+
+        foreach ([[InfrastructureLocation::MINI_POP, $this->miniPop->id], [InfrastructureLocation::POP, $this->cabang->id]] as [$kind, $id]) {
+            try {
+                $this->inventory()->deployQuantityAt([$this->technician], $qty, 1, $this->loc($kind, $id), $this->fopTask, $this->technician);
+                $this->fail("Qty di {$kind} seharusnya ditolak.");
+            } catch (InvalidArgumentException $exception) {
+                $this->assertStringContainsString('tidak bisa dipasang langsung', $exception->getMessage());
             }
         }
     }
@@ -323,7 +374,7 @@ class ExactInfrastructureAssetLocationTest extends TestCase
     public function deploy_ke_pon_node_menyimpan_id_node_di_kolom_port_dan_menjaga_satu_aset_per_pon(): void
     {
         $pon = NetworkNode::factory()->pon($this->slot1, 1)->create();
-        $sfp = $this->item('SFP-PON', 'sfp_transceiver', 'company_asset', InfrastructureLocationKind::PORT);
+        $sfp = $this->item('SFP-PON', 'sfp_transceiver', 'infrastructure_asset', InfrastructureLocationKind::PORT);
 
         $serial = $this->issued($sfp, 'SN-PON-1');
         $tx = $this->deploy($serial, $this->loc(InfrastructureLocation::PORT, $pon->id));
@@ -342,7 +393,7 @@ class ExactInfrastructureAssetLocationTest extends TestCase
     {
         $pon = NetworkNode::factory()->pon($this->slot1, 2)->create();
         $card = $this->item('CARD-SALAH', 'olt_module', 'infrastructure_asset', InfrastructureLocationKind::SLOT);
-        $sfp = $this->item('SFP-SALAH', 'sfp_transceiver', 'company_asset', InfrastructureLocationKind::PORT);
+        $sfp = $this->item('SFP-SALAH', 'sfp_transceiver', 'infrastructure_asset', InfrastructureLocationKind::PORT);
 
         // Lokasi dirakit tangan dengan jenis yang tidak sesuai tipe node aslinya: guard Gudang
         // tidak boleh percaya jenis lokasi dari pemanggil saja.

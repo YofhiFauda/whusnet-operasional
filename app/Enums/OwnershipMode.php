@@ -21,12 +21,14 @@ enum OwnershipMode: string
      */
     case INSTALLABLE = 'installable';
 
-    /**
-     * TIDAK PERNAH boleh transisi ke INSTALLED — tetap aset perusahaan
-     * selamanya, cuma dipinjam-pakaikan (ISSUED) lalu wajib balik
-     * (RETURNED). OTDR, laptop, Optical Power Meter, alat kerja lain.
+    /*
+     * `company_asset` ("Aset Perusahaan (Alat Kerja)") DIHAPUS 2026-11-24
+     * (ADHOC-321, keputusan user): alat kerja sudah punya Master Alat Kerja
+     * (`work_tools`), dan semua barang yang memakainya ternyata perangkat
+     * infrastruktur salah tempat sehingga tak bisa dipasang. Data lama
+     * dikonversi migrasi `convert_company_asset_items_to_infrastructure_asset`.
+     * Jangan dihidupkan lagi tanpa keputusan baru.
      */
-    case COMPANY_ASSET = 'company_asset';
 
     /**
      * Boleh transisi ke DEPLOYED (bukan INSTALLED) — aset netap di infrastruktur
@@ -37,15 +39,46 @@ enum OwnershipMode: string
      */
     case INFRASTRUCTURE_ASSET = 'infrastructure_asset';
 
+    /**
+     * Barang QUANTITY/ROLL yang di lapangan dipakai di DUA tempat (patch
+     * cord, pigtail, isolasi — keputusan user 2026-11-24). Tujuan akhirnya
+     * sudah tercatat per transaksi (pemakaian pelanggan vs DEPLOY ke titik +
+     * `infrastructure_balances`), jadi mode eksklusif cuma memaksa admin
+     * memecah SKU dan teknisi bingung barangnya "hilang" dari salah satu
+     * laporan. TIDAK berlaku untuk SERIALIZED: satu SN satu tempat, dan
+     * aturan pelanggan (SN INSTALLED) vs infrastruktur (SN DEPLOYED) beda
+     * guard — `ItemController::validateItem()` menolaknya.
+     */
+    case DUAL_USE = 'dual_use';
+
     case NOT_APPLICABLE = 'not_applicable';
 
     public function label(): string
     {
         return match ($this) {
             self::INSTALLABLE => 'Dipasang ke Pelanggan',
-            self::COMPANY_ASSET => 'Aset Perusahaan (Alat Kerja)',
             self::INFRASTRUCTURE_ASSET => 'Aset Infrastruktur (Terpasang Netap)',
+            self::DUAL_USE => 'Pelanggan & Infrastruktur',
             self::NOT_APPLICABLE => 'Tidak berlaku',
         };
+    }
+
+    /**
+     * Satu-satunya jawaban "boleh dipasang/di-deploy ke titik jaringan?"
+     * untuk barang QUANTITY/ROLL. SN tetap cek `INFRASTRUCTURE_ASSET` persis.
+     */
+    public function deploysToInfrastructure(): bool
+    {
+        return $this === self::INFRASTRUCTURE_ASSET || $this === self::DUAL_USE;
+    }
+
+    /**
+     * Nilai yang tersimpan dan boleh di-deploy ke infrastruktur (untuk query).
+     *
+     * @return list<string>
+     */
+    public static function infrastructureDeployableValues(): array
+    {
+        return [self::INFRASTRUCTURE_ASSET->value, self::DUAL_USE->value];
     }
 }

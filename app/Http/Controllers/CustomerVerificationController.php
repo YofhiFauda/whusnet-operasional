@@ -15,6 +15,7 @@ use App\Models\InventorySerialSale;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\AppNotification;
+use App\Services\CableOverageService;
 use App\Services\CustomerCidService;
 use App\Services\CustomerVerificationDetailService;
 use App\Services\CustomerVerificationEditService;
@@ -404,6 +405,19 @@ class CustomerVerificationController extends Controller
             $modemSaleDescription,
             $modemSaleId
         );
+
+        // Over kabel (ADHOC-334): nominal akhir = isian admin (`extra_cable_fee`,
+        // boleh dinego), tapi DASAR hitungannya dihitung ulang di server dari
+        // laporan pemasangan + pengaturan yang berlaku, bukan dipercaya dari
+        // klien. Keduanya dititipkan di $billing: deskripsi baris tagihan
+        // (tercetak di kwitansi) dan rincian meter untuk tab BD lewat
+        // snapshot pending_initial_invoice.
+        $cableOverageService = app(CableOverageService::class);
+        $cableOverage = $cableOverageService->forInstallation($latestInstallation);
+        $billing['cable_overage'] = $cableOverage;
+        $billing['extra_cable_description'] = $billing['extra_cable_fee'] > 0
+            ? $cableOverageService->description($cableOverage, (float) $billing['extra_cable_fee'])
+            : null;
 
         $pop = $customer->pop;
         if (! $pop || ! $pop->cid_prefix) {

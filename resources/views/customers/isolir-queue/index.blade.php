@@ -11,6 +11,9 @@
     $canUnmark = auth()->user()->hasPermission('customers.isolir_queue.delete');
     $canDecide = auth()->user()->hasPermission('customers.isolir_queue.create');
     $canViewCustomerDetail = auth()->user()->hasPermission('customers.detail.view');
+    // Klaim Bayar NOC (2026-11-30) — pelanggan bayar di luar jam kerja admin.
+    $canClaimPayment = auth()->user()->hasPermission('customers.isolir_payment_claims.create');
+    $canViewClaims = auth()->user()->hasPermission('customers.isolir_payment_claims.view');
 
     // Dua antrean terpisah (follow-up 2026-11-19, diperkuat lagi hari ini) —
     // "Menunggu Isolir" = antrean REVIEW Admin, "Siap Isolir" = antrean
@@ -353,68 +356,10 @@
                             @endif
                         </td>
                         <td class="px-4 py-3.5 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-2">
-                                @if($canViewCustomerDetail)
-                                <a href="{{ route('customers.show', $customer->id) }}"
-                                   class="px-2.5 py-1 text-xs font-medium text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/30 transition-colors">
-                                    Detail
-                                </a>
-                                @endif
-                                @if($canDecide && $customer->status === 'active' && in_array($case->status->value, $waitingStatusValues, true))
-                                <form action="{{ route('customers.isolir-queue.decide', $case->service_id) }}" method="POST">
-                                    @csrf
-                                    <input type="hidden" name="decision" value="execute">
-                                    <button type="submit" class="px-2.5 py-1 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer">
-                                        Eksekusi
-                                    </button>
-                                </form>
-                                <button type="button" class="px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors cursor-pointer"
-                                        onclick="openToleransiDialog('{{ route('customers.isolir-queue.decide', $case->service_id) }}', @js($customer->full_name))">
-                                    Toleransi
-                                </button>
-                                @endif
-                                @if($canDecide && $customer->status === 'active' && in_array($case->status->value, $readyStatusValues, true))
-                                <form action="{{ route('customers.isolir-queue.decide', $case->service_id) }}" method="POST"
-                                      onsubmit="event.preventDefault(); window.confirmAction(@js('Tarik kasus '.$customer->full_name.' balik ke Menunggu Isolir? NOC tidak bisa isolir lagi sampai Admin mengeksekusi ulang.'), this);">
-                                    @csrf
-                                    <input type="hidden" name="decision" value="tolerate">
-                                    <input type="hidden" name="note" value="Ditarik kembali ke Menunggu Isolir dari tab Siap Isolir">
-                                    <button type="submit" class="px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                                        Tarik ke Menunggu
-                                    </button>
-                                </form>
-                                @endif
-                                @if($canExecuteIsolir && $customer->status === 'active' && $decisionReady($case))
-                                <form action="{{ route('customers.toggle-suspend', $customer->id) }}" method="POST"
-                                      onsubmit="event.preventDefault(); window.confirmAction(@js('Isolir layanan pelanggan '.$customer->full_name.'?'), this);">
-                                    @csrf
-                                    <input type="hidden" name="note" value="Isolir Layanan dari Monitoring Isolir">
-                                    <button type="submit" class="px-2.5 py-1 text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors cursor-pointer">
-                                        Isolir
-                                    </button>
-                                </form>
-                                @endif
-                                @if($canExecuteIsolir && $customer->status === 'suspended')
-                                <form action="{{ route('customers.toggle-suspend', $customer->id) }}" method="POST"
-                                      onsubmit="event.preventDefault(); window.confirmAction(@js('Aktifkan kembali layanan pelanggan '.$customer->full_name.'?'), this);">
-                                    @csrf
-                                    <input type="hidden" name="note" value="Aktifkan Kembali dari Monitoring Isolir">
-                                    <button type="submit" class="px-2.5 py-1 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer">
-                                        Aktifkan Kembali
-                                    </button>
-                                </form>
-                                @endif
-                                @if($canUnmark && (in_array($case->status->value, $waitingStatusValues, true) || in_array($case->status->value, $readyStatusValues, true)))
-                                <form action="{{ route('customers.isolir-queue.destroy', $case->service_id) }}" method="POST"
-                                      onsubmit="event.preventDefault(); window.confirmAction(@js('Batalkan kasus isolir '.$customer->full_name.'?'), this);">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                                        Batalkan
-                                    </button>
-                                </form>
-                                @endif
-                            </div>
+                            {{-- Menu Aksi ▾ (konsep Worksheet NOC, 2026-11-30) — isi di _row-actions. --}}
+                            <x-row-action-menu>
+                                @include('customers.isolir-queue._row-actions')
+                            </x-row-action-menu>
                         </td>
                     </tr>
                 @empty
@@ -474,67 +419,10 @@
                         @endif
                     </dl>
 
-                    <div class="border-t border-slate-100 dark:border-slate-800/80 pt-3 flex flex-wrap gap-2 justify-end">
-                        @if($canViewCustomerDetail)
-                        <a href="{{ route('customers.show', $customer->id) }}"
-                           class="flex-1 sm:flex-none h-10 px-3.5 text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800 rounded-lg hover:bg-sky-50 dark:hover:bg-sky-950/30 transition-colors flex items-center justify-center cursor-pointer">
-                            Detail
-                        </a>
-                        @endif
-                        @if($canDecide && $customer->status === 'active' && in_array($case->status->value, $waitingStatusValues, true))
-                        <form action="{{ route('customers.isolir-queue.decide', $case->service_id) }}" method="POST" class="flex-1 sm:flex-none flex">
-                            @csrf
-                            <input type="hidden" name="decision" value="execute">
-                            <button type="submit" class="w-full h-10 px-3.5 text-xs font-bold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer">
-                                Eksekusi
-                            </button>
-                        </form>
-                        <button type="button" class="flex-1 sm:flex-none h-10 px-3.5 text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded-lg hover:bg-amber-50 dark:hover:bg-amber-950/30 transition-colors cursor-pointer"
-                                onclick="openToleransiDialog('{{ route('customers.isolir-queue.decide', $case->service_id) }}', @js($customer->full_name))">
-                            Toleransi
-                        </button>
-                        @endif
-                        @if($canDecide && $customer->status === 'active' && in_array($case->status->value, $readyStatusValues, true))
-                        <form action="{{ route('customers.isolir-queue.decide', $case->service_id) }}" method="POST" class="flex-1 sm:flex-none flex"
-                              onsubmit="event.preventDefault(); window.confirmAction(@js('Tarik kasus '.$customer->full_name.' balik ke Menunggu Isolir?'), this);">
-                            @csrf
-                            <input type="hidden" name="decision" value="tolerate">
-                            <input type="hidden" name="note" value="Ditarik kembali ke Menunggu Isolir dari tab Siap Isolir">
-                            <button type="submit" class="w-full h-10 px-3.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                                Tarik ke Menunggu
-                            </button>
-                        </form>
-                        @endif
-                        @if($canExecuteIsolir && $customer->status === 'active' && $decisionReady($case))
-                        <form action="{{ route('customers.toggle-suspend', $customer->id) }}" method="POST" class="flex-1 sm:flex-none flex"
-                              onsubmit="event.preventDefault(); window.confirmAction(@js('Isolir layanan pelanggan '.$customer->full_name.'?'), this);">
-                            @csrf
-                            <input type="hidden" name="note" value="Isolir Layanan dari Monitoring Isolir">
-                            <button type="submit" class="w-full h-10 px-3.5 text-xs font-bold uppercase tracking-wider text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors cursor-pointer">
-                                Isolir
-                            </button>
-                        </form>
-                        @endif
-                        @if($canExecuteIsolir && $customer->status === 'suspended')
-                        <form action="{{ route('customers.toggle-suspend', $customer->id) }}" method="POST" class="flex-1 sm:flex-none flex"
-                              onsubmit="event.preventDefault(); window.confirmAction(@js('Aktifkan kembali layanan pelanggan '.$customer->full_name.'?'), this);">
-                            @csrf
-                            <input type="hidden" name="note" value="Aktifkan Kembali dari Monitoring Isolir">
-                            <button type="submit" class="w-full h-10 px-3.5 text-xs font-bold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors cursor-pointer">
-                                Aktifkan Kembali
-                            </button>
-                        </form>
-                        @endif
-                        @if($canUnmark && (in_array($case->status->value, $waitingStatusValues, true) || in_array($case->status->value, $readyStatusValues, true)))
-                        <form action="{{ route('customers.isolir-queue.destroy', $case->service_id) }}" method="POST" class="flex-1 sm:flex-none flex"
-                              onsubmit="event.preventDefault(); window.confirmAction(@js('Batalkan kasus isolir '.$customer->full_name.'?'), this);">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="w-full h-10 px-3.5 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer">
-                                Batalkan
-                            </button>
-                        </form>
-                        @endif
+                    <div class="border-t border-slate-100 dark:border-slate-800/80 pt-3 flex justify-end">
+                        <x-row-action-menu block>
+                            @include('customers.isolir-queue._row-actions')
+                        </x-row-action-menu>
                     </div>
                 </article>
             @empty
@@ -616,13 +504,11 @@
          kelihatan di halaman ini (dari filter/daftar) cukup, tidak perlu
          daftar POP pengguna secara penuh. --}}
     (function () {
-        if (window.__isolirQueuePageRefreshBound) {
-            return;
-        }
-        window.__isolirQueuePageRefreshBound = true;
-
         const popIds = @json($pops->pluck('id'));
-        if (popIds.length === 0) {
+        // Hanya channel yang izinnya dipegang user — lihat
+        // App\Support\IsolirQueueRealtimeChannels.
+        const channels = @json((object) \App\Support\IsolirQueueRealtimeChannels::for(auth()->user()));
+        if (popIds.length === 0 || Object.keys(channels).length === 0) {
             return;
         }
 
@@ -637,15 +523,18 @@
             }
         };
 
+        // pageEcho, bukan Echo.private + guard global: guard lama membuat
+        // listener halaman ini hidup sepanjang tab — toast "Monitoring Isolir"
+        // ikut muncul di halaman lain setelah pindah lewat hx-boost, dan
+        // kunjungan kedua tak memasang ulang apa pun (ADHOC-297 P4).
         const attach = () => {
-            if (window.__isolirQueuePageEchoBound || typeof window.Echo === 'undefined') {
+            if (typeof window.Echo === 'undefined') {
                 return;
             }
-            window.__isolirQueuePageEchoBound = true;
             popIds.forEach((popId) => {
-                window.Echo.private('isolation-cases.' + popId).listen('.IsolationCaseQueueChanged', notify);
-                window.Echo.private('customers-list.' + popId).listen('.CustomerVerificationStatusChanged', notify);
-                window.Echo.private('invoices.' + popId).listen('.InvoiceStatusUpdated', notify);
+                Object.entries(channels).forEach(([prefix, event]) => {
+                    window.pageEcho(prefix + '.' + popId).listen(event, notify);
+                });
             });
         };
 

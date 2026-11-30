@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Stok QUANTITY/ROLL yang SAAT INI dideploy ke titik infrastruktur jaringan
- * (ODC/ODP/splitter) — proyeksi yang DITURUNKAN dari `inventory_transactions`
+ * (ODC/ODP/splitter). Kabel ikut sejak B1 analisa skala 10k (2026-11-25,
+ * keputusan user membalik §16.4 #2): `lot_no` = kode roll, qty = meter. Proyeksi yang DITURUNKAN dari `inventory_transactions`
  * (tipe DEPLOY/RETRIEVE_INFRA), bukan sumber kebenaran sendiri. Jangan
  * pernah di-`update()` qty-nya langsung dari Controller — itu tugas Service
  * yang JUGA menulis baris ledger di transaksi yang sama.
@@ -28,10 +29,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'pop_id',
     'infrastructure_slot_id',
     'infrastructure_port_id',
+    'infrastructure_cable_id',
+    'location_key',
     'qty',
 ])]
 class InfrastructureBalance extends Model
 {
+    /**
+     * `location_key` SELALU diturunkan dari kolom lokasi — tidak pernah diisi
+     * tangan — supaya unique key `(item_id, lot_no, location_key)` tidak bisa
+     * dilewati baris yang lupa mengisinya (default '' akan saling tabrak).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $balance): void {
+            $balance->location_key = self::locationKeyFor($balance->only([
+                'network_node_id', 'pop_id', 'infrastructure_slot_id', 'infrastructure_port_id', 'infrastructure_cable_id',
+            ]));
+        });
+    }
+
     /**
      * @return array<string, string>
      */
@@ -70,5 +87,39 @@ class InfrastructureBalance extends Model
     public function infrastructurePort(): BelongsTo
     {
         return $this->belongsTo(NetworkNode::class, 'infrastructure_port_id');
+    }
+
+    /**
+     * Ruas kabel pemilik meter ini (ADHOC-326). Terisi = saldo milik kabel,
+     * kolom lokasi node lainnya kosong.
+     */
+    public function infrastructureCable(): BelongsTo
+    {
+        return $this->belongsTo(InfrastructureCable::class);
+    }
+
+    /**
+     * Kunci lokasi satu baris saldo ("port:12", "slot:7", "node:3", "pop:2"),
+     * prioritas posisi terdalam — sama dengan urutan baca lokasi saldo di
+     * Gudang/Peta. Ada karena unique key `(item_id, lot_no, location_key)`:
+     * unique di atas empat kolom nullable TIDAK menolak dobel (NULL ≠ NULL di
+     * MySQL/SQLite), padahal dobel itulah yang dulu bisa muncul saat dua
+     * transaksi membuat baris saldo bersamaan.
+     *
+     * Kabel ("cable:5", ADHOC-326) didahulukan: meter yang dipasang lewat
+     * ruas kabel milik kabel itu, bukan node tempat teknisi berdiri.
+     *
+     * @param  array{network_node_id?: ?int, pop_id?: ?int, infrastructure_slot_id?: ?int, infrastructure_port_id?: ?int, infrastructure_cable_id?: ?int}  $columns
+     */
+    public static function locationKeyFor(array $columns): string
+    {
+        return match (true) {
+            ($columns['infrastructure_cable_id'] ?? null) !== null => 'cable:'.$columns['infrastructure_cable_id'],
+            ($columns['infrastructure_port_id'] ?? null) !== null => 'port:'.$columns['infrastructure_port_id'],
+            ($columns['infrastructure_slot_id'] ?? null) !== null => 'slot:'.$columns['infrastructure_slot_id'],
+            ($columns['network_node_id'] ?? null) !== null => 'node:'.$columns['network_node_id'],
+            ($columns['pop_id'] ?? null) !== null => 'pop:'.$columns['pop_id'],
+            default => '',
+        };
     }
 }

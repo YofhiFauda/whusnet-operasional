@@ -112,9 +112,18 @@
                     @if($activeFopTeams->count() > 0)
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         @foreach($activeFopTeams as $team)
+                        {{-- Event baris task DIDELEGASIKAN ke kartu ini (onBoardDragStart/
+                             onBoardClick membaca data-* baris). Dulu tiap baris membawa
+                             @dragstart/@dragend/@click + :class reaktif yang bergantung pada
+                             `dragging` — di data 50k (87 tim, 545 task) itu ±2.700 directive
+                             yang di-init Alpine saat load dan 545 ekspresi :class yang
+                             dievaluasi ulang tiap drag dimulai (audit Lighthouse 2026-11-24,
+                             TBT 3,4 s). --}}
                         <div @dragover.prevent="onTeamDragOver({{ $team['id'] }})"
                              @dragleave="onTeamDragLeave({{ $team['id'] }})"
                              @drop.prevent="onTeamDrop({{ $team['id'] }})"
+                             @dragstart="onBoardDragStart($event, {{ $team['id'] }})"
+                             @dragend="endTaskDrag()"
                              :class="dragOverTeamId === {{ $team['id'] }} ? 'border-primary ring-4 ring-primary/10 bg-primary/5 shadow-md scale-[1.01]' : 'border-border bg-surface shadow-xs'"
                              class="flex flex-col border rounded-xl overflow-hidden hover:shadow-md hover:border-primary-border/60 transition-all duration-200">
 
@@ -129,25 +138,17 @@
                             </button>
 
                             {{-- Body: list task (draggable di Desktop / Tap-to-move di Mobile) --}}
-                            <div class="p-3 sm:p-4 flex-1 flex flex-col gap-2 max-h-56 overflow-y-auto custom-scrollbar">
+                            <div class="p-3 sm:p-4 flex-1 flex flex-col gap-2 max-h-56 overflow-y-auto custom-scrollbar"
+                                 @click="onBoardClick($event, {{ $team['id'] }})">
                                 @forelse($team['tasks'] as $t)
                                 <div draggable="{{ $t['draggable'] ? 'true' : 'false' }}"
-                                     @dragstart="{{ $t['draggable'] ? 'true' : 'false' }} ? startTaskDrag($event, {{ $t['fop_task_id'] }}, {{ $team['id'] }}, @js($t['tugas'])) : $event.preventDefault()"
-                                     @dragend="endTaskDrag()"
-                                     @click="openTeamDetail({{ $team['id'] }})"
-                                     :class="[
-                                        'flex items-center justify-between text-[11px] rounded-lg p-2 sm:px-2.5 sm:py-2 border transition-all duration-150 shadow-xs',
-                                        dragging && dragging.fopTaskId === {{ $t['fop_task_id'] }}
-                                            ? 'opacity-40 border-dashed bg-slate-100 dark:bg-slate-700/50 border-slate-300 dark:border-slate-600'
-                                            : ({{ $t['draggable'] ? 'true' : 'false' }}
-                                                ? 'cursor-grab hover:bg-slate-100 dark:hover:bg-slate-700/50 border-border hover:border-primary/30'
-                                                : 'cursor-not-allowed bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 opacity-60')
-                                     ]">
+                                     data-board-task="{{ $t['fop_task_id'] }}"
+                                     data-tugas="{{ $t['tugas'] }}"
+                                     @if($t['draggable']) data-draggable @endif
+                                     class="flex items-center justify-between text-[11px] rounded-lg p-2 sm:px-2.5 sm:py-2 border transition-all duration-150 shadow-xs {{ $t['draggable'] ? 'cursor-grab hover:bg-slate-100 dark:hover:bg-slate-700/50 border-border hover:border-primary/30' : 'cursor-not-allowed bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 opacity-60' }}">
                                     <div class="flex items-center gap-2 truncate flex-1 mr-1">
                                         @if($t['draggable'])
-                                        <svg class="hidden md:block h-3.5 w-3.5 text-text-disabled shrink-0 cursor-grab" fill="currentColor" viewBox="0 0 24 24">
-                                            <path d="M8.5 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm-10 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm-10 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/>
-                                        </svg>
+                                        <svg class="hidden md:block h-3.5 w-3.5 text-text-disabled shrink-0 cursor-grab" aria-hidden="true"><use href="#fop-icon-grip"/></svg>
                                         @endif
                                         <div class="flex flex-col gap-0.5 truncate flex-1">
                                             <span class="text-text-main font-semibold truncate">{{ $t['tugas'] }}</span>
@@ -157,7 +158,7 @@
 
                                     <div class="flex items-center gap-1.5 shrink-0 ml-1">
                                         <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border font-sans"
-                                            style="{{ $t['status_style'] }}">
+                                            style="{{ $taskStatusStyles[$t['status_value']] }}">
                                             {{ $t['status'] }}
                                         </span>
 
@@ -173,10 +174,10 @@
                                              duluan, click gak pernah sempat fire. --}}
                                         <button type="button"
                                                 draggable="false"
-                                                @click.stop="openMobileSwitchTeamModal({{ $t['fop_task_id'] }}, {{ $team['id'] }}, @js($t['tugas']))"
+                                                data-board-switch
                                                 class="p-1 rounded-md bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 shrink-0 cursor-pointer shadow-2xs"
                                                 title="Pindahkan ke Tim Lain">
-                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                                            <svg class="w-3.5 h-3.5" aria-hidden="true"><use href="#fop-icon-switch"/></svg>
                                         </button>
                                         @endif
                                     </div>
@@ -224,7 +225,14 @@
             </div>
 
             {{-- 2. TAB CONTENT: Antrean Survey (Preserved for compatibility) --}}
-            <div x-show="activeTacticalTab === 'survey'" class="flex flex-col gap-3">
+            {{-- Dipasang saat tab PERTAMA dibuka: tab ini tersembunyi secara default
+                 tapi dulu tetap ±2.300 elemen (kartu mobile + tabel desktop) dan 100
+                 countdown-timer yang ber-setInterval tiap detik sejak load. Event
+                 realtime yang datang sebelum tab dibuka ditandai `surveyStale` lalu
+                 disegarkan sekali saat dipasang (lihat initDeferredSurvey). --}}
+            <div x-show="activeTacticalTab === 'survey'">
+              <template x-if="surveyMounted">
+              <div class="flex flex-col gap-3">
                 <div class="flex items-center justify-between">
                     <p class="text-[10px] font-bold uppercase tracking-widest text-text-muted font-sans">Antrean Survey (Batas Respon 1×24 Jam)</p>
                 </div>
@@ -314,6 +322,8 @@
                     </div>
                     @endif
                 </div>
+              </div>
+              </template>
             </div>
 
             {{-- 3. TAB CONTENT: Tiket Gangguan & C-REQ --}}
@@ -341,6 +351,13 @@
         </div>
 
     </div>
+
+    {{-- Sprite ikon baris papan: dulu path SVG grip (±560 karakter) & ikon
+         pindah ditulis ulang di SETIAP baris task (545 baris di data 50k). --}}
+    <svg class="hidden" aria-hidden="true">
+        <symbol id="fop-icon-grip" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm-10 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm-10 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm5 0a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/></symbol>
+        <symbol id="fop-icon-switch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></symbol>
+    </svg>
 
     {{-- JSON Payload for Alpine Teams State --}}
     <script type="application/json" id="fop-teams-json">@json($activeFopTeams)</script>
@@ -384,6 +401,9 @@
 
             <div class="p-5 overflow-y-auto space-y-3 flex-1 custom-scrollbar">
                 <label class="block text-xs font-semibold text-text-secondary uppercase tracking-wider">Pilih Tim Tujuan</label>
+                {{-- x-if: tanpa ini daftar tim (87 tombol di data 50k) dirender
+                     sejak load walau modal tertutup. --}}
+                <template x-if="mobileSwitchSelectTeamModal.open">
                 <div class="flex flex-col gap-2">
                     <template x-for="team in teamsData.filter(t => t.id !== mobileSwitchSelectTeamModal.fromTeamId)" :key="team.id">
                         <button type="button"
@@ -397,6 +417,7 @@
                         </button>
                     </template>
                 </div>
+                </template>
             </div>
         </div>
     </div>
@@ -464,13 +485,13 @@
 
                                         <div class="flex items-start justify-between gap-2 mb-2">
                                             <span class="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border font-sans"
-                                                  :class="t.badge_classes"
+                                                  :class="categoryBadges[t.category_label]"
                                                   x-text="t.category_label">
                                             </span>
                                             <div class="flex items-center gap-1.5 shrink-0 font-sans">
                                                 <span class="text-[10px] font-mono text-text-muted font-semibold" x-text="t.task_number"></span>
                                                 <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border font-sans"
-                                                      :style="t.status_style"
+                                                      :style="taskStatusStyles[t.status_value]"
                                                       x-text="t.status">
                                                 </span>
                                             </div>
@@ -611,7 +632,16 @@
 function fopDashboardHandler() {
     return {
         activeTacticalTab: 'teams',
-        teamsData: @json($activeFopTeams),
+        // Diisi di init() dari <script type="application/json" id="fop-teams-json">.
+        // Dulu payload yang sama juga ditulis di sini sebagai literal JS —
+        // dua salinan (±390 KB masing-masing di data 50k), dan literal JS jauh
+        // lebih mahal di-parse daripada JSON.parse.
+        teamsData: [],
+        taskStatusStyles: @json($taskStatusStyles),
+        categoryBadges: @json($categoryBadges),
+        surveyMounted: false,
+        surveyStale: false,
+        _draggedRow: null,
         teamDetail: { open: false, data: null },
         dragOverTeamId: null,
         dragging: null,
@@ -670,6 +700,28 @@ function fopDashboardHandler() {
             };
         },
 
+        // ── Delegasi event baris task papan (lihat komentar di kartu tim) ──
+        onBoardClick(event, teamId) {
+            const row = event.target.closest('[data-board-task]');
+            if (!row) return;
+            if (event.target.closest('[data-board-switch]')) {
+                this.openMobileSwitchTeamModal(Number(row.dataset.boardTask), teamId, row.dataset.tugas);
+                return;
+            }
+            this.openTeamDetail(teamId);
+        },
+
+        onBoardDragStart(event, teamId) {
+            const row = event.target.closest?.('[data-board-task]');
+            if (!row || !row.hasAttribute('data-draggable')) {
+                event.preventDefault();
+                return;
+            }
+            this.startTaskDrag(event, Number(row.dataset.boardTask), teamId, row.dataset.tugas);
+            this._draggedRow = row;
+            row.classList.add('opacity-40', 'border-dashed');
+        },
+
         // ── Drag & Drop: Switch Task antar Team (Desktop) ───────────
         startTaskDrag(event, fopTaskId, fromTeamId, tugas) {
             this.dragging = { fopTaskId, fromTeamId, tugas };
@@ -706,6 +758,8 @@ function fopDashboardHandler() {
         },
 
         endTaskDrag() {
+            this._draggedRow?.classList.remove('opacity-40', 'border-dashed');
+            this._draggedRow = null;
             this.dragging = null;
             this.dragOverTeamId = null;
         },
@@ -804,8 +858,40 @@ function fopDashboardHandler() {
         },
 
         init() {
+            this.teamsData = this.readTeamsJson(document);
+            this.initDeferredSurvey();
             this.initEchoListeners();
             window.pageListen(window, 'dragover', (e) => this.autoScrollOnDragOver(e));
+        },
+
+        readTeamsJson(doc) {
+            const el = doc.getElementById('fop-teams-json');
+            if (!el) return [];
+            try { return JSON.parse(el.textContent); } catch (e) { return []; }
+        },
+
+        initDeferredSurvey() {
+            this.$watch('activeTacticalTab', (tab) => {
+                if (tab !== 'survey' || this.surveyMounted) return;
+                this.surveyMounted = true;
+                if (this.surveyStale) {
+                    this.surveyStale = false;
+                    this.$nextTick(() => this.refreshDashboardContainers());
+                }
+            });
+        },
+
+        // Container yang dipasang tertunda (tab Antrean Survey) ada di dalam
+        // <template> pada halaman hasil fetch — getElementById dokumen tidak
+        // menembus template.content, jadi cari juga di sana.
+        findInFetchedDoc(doc, id) {
+            const direct = doc.getElementById(id);
+            if (direct) return direct;
+            for (const tpl of doc.querySelectorAll('template')) {
+                const found = tpl.content.querySelector('#' + id);
+                if (found) return found;
+            }
+            return null;
         },
 
         initEchoListeners() {
@@ -863,9 +949,11 @@ function fopDashboardHandler() {
                 const html = await res.text();
                 const doc = new DOMParser().parseFromString(html, 'text/html');
 
+                if (!this.surveyMounted) this.surveyStale = true;
+
                 ['stat-cards-container', 'antrian-survey-container', 'status-teknisi-container', 'emergency-ticker-container', 'customer-pipeline-funnel'].forEach(id => {
                     const el = document.getElementById(id);
-                    const newEl = doc.getElementById(id);
+                    const newEl = this.findInFetchedDoc(doc, id);
                     if (el && newEl) el.innerHTML = newEl.innerHTML;
                 });
             } catch (e) {
@@ -881,10 +969,8 @@ function fopDashboardHandler() {
 
                 const newBoard = doc.getElementById('fop-teams-board');
                 const currentBoard = document.getElementById('fop-teams-board');
-                const newTeamsJson = doc.getElementById('fop-teams-json');
-
-                if (newTeamsJson) {
-                    this.teamsData = JSON.parse(newTeamsJson.textContent);
+                if (doc.getElementById('fop-teams-json')) {
+                    this.teamsData = this.readTeamsJson(doc);
                 }
 
                 if (newBoard && currentBoard && window.Alpine) {

@@ -21,8 +21,7 @@ class TaskInfrastructureAction extends Model
         'task_id', 'fop_task_id', 'action_key', 'action_type', 'network_node_id', 'device_network_node_id',
         'work_pop_id', 'work_infrastructure_slot_id', 'work_infrastructure_port_id',
         'work_latitude', 'work_longitude', 'work_location_snapshot',
-        'end_from_pop_id', 'end_from_network_node_id', 'end_from_infrastructure_port_id',
-        'end_to_pop_id', 'end_to_network_node_id', 'end_to_infrastructure_port_id',
+        'infrastructure_cable_id',
         'mutation_hash', 'mutation', 'scope_snapshot', 'result_note', 'performed_by', 'performed_at',
     ];
 
@@ -40,12 +39,7 @@ class TaskInfrastructureAction extends Model
             'work_infrastructure_port_id' => 'integer',
             'work_latitude' => 'decimal:7',
             'work_longitude' => 'decimal:7',
-            'end_from_pop_id' => 'integer',
-            'end_from_network_node_id' => 'integer',
-            'end_from_infrastructure_port_id' => 'integer',
-            'end_to_pop_id' => 'integer',
-            'end_to_network_node_id' => 'integer',
-            'end_to_infrastructure_port_id' => 'integer',
+            'infrastructure_cable_id' => 'integer',
         ];
     }
 
@@ -76,6 +70,15 @@ class TaskInfrastructureAction extends Model
         return $this->belongsTo(NetworkNode::class, 'work_infrastructure_port_id');
     }
 
+    /**
+     * Ruas kabel yang dikerjakan aksi ini (ADHOC-326) — pengganti kolom
+     * "ujung sambungan" lama: ujung A/B dibaca dari master kabel.
+     */
+    public function cable(): BelongsTo
+    {
+        return $this->belongsTo(InfrastructureCable::class, 'infrastructure_cable_id');
+    }
+
     public function technician(): BelongsTo
     {
         return $this->belongsTo(User::class, 'performed_by');
@@ -90,6 +93,9 @@ class TaskInfrastructureAction extends Model
             'inspect' => 'Periksa',
             'port_connect' => 'Sambung Port',
             'port_release' => 'Lepas Port',
+            'cable_install' => 'Pasang Kabel',
+            'cable_repair' => 'Perbaikan Kabel',
+            'cable_dismantle' => 'Bongkar Kabel',
             default => $this->action_type,
         };
     }

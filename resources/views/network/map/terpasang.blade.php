@@ -151,6 +151,9 @@
                                     @else
                                         {{ $row['reference'] ?? '—' }}
                                     @endif
+                                    @if($row['cable'] ?? null)
+                                        <div class="font-sans text-[11px] text-slate-500 dark:text-slate-400">{{ $row['cable'] }}</div>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3">{{ $row['amount'] ?? '—' }}</td>
                                 <td class="max-w-[360px] px-4 py-3 whitespace-normal break-words font-mono text-[11px] text-slate-600 dark:text-slate-300">{{ $row['path'] ?? '—' }}</td>

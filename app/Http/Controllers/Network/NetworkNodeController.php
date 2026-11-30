@@ -20,6 +20,7 @@ use App\Services\InfrastructureHierarchyService;
 use App\Services\InfrastructurePositionService;
 use App\Services\MasterRecordRemovalService;
 use App\Services\NetworkNodeAttentionService;
+use App\Services\NetworkNodeSearchService;
 use App\Services\NetworkNodeService;
 use App\Services\NetworkPortAssignmentService;
 use App\Services\PonCapacityService;
@@ -28,6 +29,7 @@ use App\Support\MasterNodeInspector;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -51,31 +53,50 @@ class NetworkNodeController extends Controller
 
     public function __construct(private readonly EffectiveAccessService $access) {}
 
-    public function index(NetworkNodeAttentionService $attention): View
+    /**
+     * Relasi berat yang cuma dibutuhkan blok inspector (grid port + penghuni,
+     * aset terpasang). Dimuat untuk SATU node yang sedang dibuka — bukan
+     * seluruh `$nodes` (P4 analisa skala 10k, ADHOC-318 lanjutan). Dulu
+     * index memuat ini untuk semua perangkat sekaligus karena tiap perangkat
+     * dirender jadi blok inspector tersembunyi: ribuan port + pelanggan per
+     * request walau user cuma melihat satu node.
+     *
+     * @var list<string>
+     */
+    private const INSPECTOR_RELATIONS = [
+        'ports.activeAssignment.customer', 'ports.activeAssignment.targetNode',
+        'deployedSerials.item', 'infrastructureBalances.item',
+    ];
+
+    /**
+     * Daftar perangkat Master Node (tanpa Slot/PON/Port dan ODP anak PON)
+     * versi RINGAN — cukup untuk pohon, penghitung, dan pilihan relokasi.
+     * Satu sumber untuk `index()` dan `inspector()` supaya inspector yang
+     * dimuat lazy identik dengan yang dirender server saat `?node=`.
+     *
+     * @return array{nodes: \Illuminate\Database\Eloquent\Collection<int, NetworkNode>, cabangByNodeId: Collection<int, ?int>}
+     */
+    private function deviceListing(): array
     {
         $user = auth()->user();
         $positionCodes = NetworkNode::positionTypeCodes();
         // Slot/PON/Port dan apa pun yang tergantung di bawahnya (ODP anak PON)
-        // SENGAJA tidak dimuat: tiap node di sini dirender jadi satu blok
-        // inspector lengkap, jadi memuat ~10 ribu baris posisi (16 Slot × 8
-        // PON × 60 OLT, rancangan §8) membuat halaman O(N²) — inspector per
-        // node × select relokasi berisi semua node. Posisi & ODP-nya dibuka
-        // dari pohon (lazy) dan halaman Detail masing-masing.
+        // SENGAJA tidak dimuat: memuat ~10 ribu baris posisi (16 Slot × 8
+        // PON × 60 OLT, rancangan §8) membuat halaman O(N²) — select relokasi
+        // berisi semua node. Posisi & ODP-nya dibuka dari pohon (lazy) dan
+        // halaman Detail masing-masing.
         $nodes = NetworkNode::query()
             ->when(! $this->access->hasAllPopAccess($user), fn ($query) => $query->inPops($this->access->getAllowedPopIds($user)))
             ->whereDoesntHave('nodeType', fn ($query) => $query->whereIn('code', $positionCodes))
             ->where(fn ($query) => $query->whereNull('parent_id')
                 ->orWhereDoesntHave('parent.nodeType', fn ($type) => $type->whereIn('code', $positionCodes)))
-            ->with(
-                'nodeType', 'ports.activeAssignment.customer', 'ports.activeAssignment.targetNode',
-                'anchorPop.parent', 'parent', 'deployedSerials.item', 'infrastructureBalances.item'
-            )
+            ->with('nodeType', 'anchorPop.parent', 'parent')
             ->withCount(['ports', 'ports as used_ports_count' => fn ($query) => $query->where('is_used', true)])
             ->orderBy('code')
             ->get();
         // Sambungkan relasi `parent` ke instance yang SUDAH dimuat: tanpa ini
-        // `effectiveLocation()`/`resolvePop()` di tiap blok inspector naik
-        // rantai induk lewat `find()` per leluhur (N query per node).
+        // `effectiveLocation()`/`resolvePop()` di blok inspector naik rantai
+        // induk lewat `find()` per leluhur (N query per node).
         $loadedById = $nodes->keyBy('id');
         foreach ($nodes as $loaded) {
             if ($loaded->parent_id !== null && $loadedById->has($loaded->parent_id)) {
@@ -83,8 +104,8 @@ class NetworkNodeController extends Controller
             }
         }
         // Cabang tiap node dihitung SEKALI per anchor POP (memo), bukan
-        // `Pop::resolveCabangId($node->resolvePop()?->id)` di tiap blok
-        // inspector — itu 2-3 query per node.
+        // `Pop::resolveCabangId($node->resolvePop()?->id)` per node — itu
+        // 2-3 query per node.
         $cabangIdByAnchor = [];
         $cabangByNodeId = $nodes->mapWithKeys(function (NetworkNode $node) use (&$cabangIdByAnchor): array {
             $top = $node;
@@ -98,13 +119,61 @@ class NetworkNodeController extends Controller
 
             return [$node->id => $cabangIdByAnchor[$top->anchor_pop_id] ??= Pop::resolveCabangId($top->anchor_pop_id)];
         });
+
+        return ['nodes' => $nodes, 'cabangByNodeId' => $cabangByNodeId];
+    }
+
+    /**
+     * Label breadcrumb tiap perangkat ("Cabang / Mini POP / OLT / ..."),
+     * dihitung di memori dari `$nodes` yang sudah dimuat.
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, NetworkNode>  $nodes
+     * @return array<int, string>
+     */
+    private function deviceBreadcrumbLabels(\Illuminate\Database\Eloquent\Collection $nodes): array
+    {
+        $nodesById = $nodes->keyBy('id');
+        $labels = [];
+        $labelFor = function (NetworkNode $node) use (&$labelFor, &$labels, $nodesById): string {
+            if (isset($labels[$node->id])) {
+                return $labels[$node->id];
+            }
+
+            $parent = $node->parent_id ? $nodesById->get($node->parent_id) : null;
+            $anchor = $node->anchorPop;
+            $prefix = $parent ? $labelFor($parent) : implode(' / ', array_filter([$anchor?->parent?->name, $anchor?->name]));
+
+            return $labels[$node->id] = trim($prefix.' / '.$node->name, ' /');
+        };
+        foreach ($nodes as $node) {
+            $labelFor($node);
+        }
+
+        return $labels;
+    }
+
+    /**
+     * Target relokasi "node induk" = node non-ODP (perangkat/Server/node
+     * lama). ODP tidak pernah jadi induk node lain di model baru; PON tujuan
+     * relokasi ODP dicari di server (`network.nodes.pon-search`).
+     *
+     * @param  \Illuminate\Database\Eloquent\Collection<int, NetworkNode>  $nodes
+     * @return \Illuminate\Database\Eloquent\Collection<int, NetworkNode>
+     */
+    private function relocateTargets(\Illuminate\Database\Eloquent\Collection $nodes): \Illuminate\Database\Eloquent\Collection
+    {
+        return $nodes->reject(fn (NetworkNode $node): bool => $node->nodeType?->code === 'odp')->values();
+    }
+
+    public function index(NetworkNodeAttentionService $attention): View
+    {
+        $user = auth()->user();
+        ['nodes' => $nodes, 'cabangByNodeId' => $cabangByNodeId] = $this->deviceListing();
+        $loadedById = $nodes->keyBy('id');
         $pops = Pop::forUser($user)->where('status', 'active')->orderBy('name')->get();
         $nodeTypes = NetworkNodeType::where('is_active', true)->orderBy('sort_order')->get();
         $parentOptions = $nodes;
-        // Target relokasi "node induk" = node non-ODP (perangkat/Server/node
-        // lama). ODP tidak pernah jadi induk node lain di model baru; PON
-        // tujuan relokasi ODP dicari di server (`network.nodes.pon-search`).
-        $relocateTargets = $nodes->reject(fn (NetworkNode $node): bool => $node->nodeType?->code === 'odp')->values();
+        $relocateTargets = $this->relocateTargets($nodes);
         $treeChildren = $parentOptions->groupBy(fn (NetworkNode $node) => $node->parent_id ?? 0);
         $nodesById = $parentOptions->keyBy('id');
         $topologyPops = Pop::forUser($user)
@@ -131,21 +200,7 @@ class NetworkNodeController extends Controller
             ->filter(fn (NetworkNode $node): bool => $node->parent_id === null || ! $nodesById->has($node->parent_id))
             ->groupBy(fn (NetworkNode $node): int => (int) $node->anchor_pop_id);
 
-        $breadcrumbLabels = [];
-        $labelFor = function (NetworkNode $node) use (&$labelFor, &$breadcrumbLabels, $nodesById): string {
-            if (isset($breadcrumbLabels[$node->id])) {
-                return $breadcrumbLabels[$node->id];
-            }
-
-            $parent = $node->parent_id ? $nodesById->get($node->parent_id) : null;
-            $anchor = $node->anchorPop;
-            $prefix = $parent ? $labelFor($parent) : implode(' / ', array_filter([$anchor?->parent?->name, $anchor?->name]));
-
-            return $breadcrumbLabels[$node->id] = trim($prefix.' / '.$node->name, ' /');
-        };
-        foreach ($parentOptions as $option) {
-            $labelFor($option);
-        }
+        $breadcrumbLabels = $this->deviceBreadcrumbLabels($nodes);
 
         $totalNodesCount = $parentOptions->count();
         $totalPortsCount = (int) $parentOptions->sum('ports_count');
@@ -196,20 +251,21 @@ class NetworkNodeController extends Controller
         // nya (dites). Ditaruh di `$inspectorNodes`, BUKAN di `$nodes`: `$nodes`
         // juga sumber pohon/penghitung — induk PON-nya tidak ada di sana, jadi
         // ODP itu akan muncul sebagai node akar palsu dan ikut terhitung.
-        $inspectorNodes = $nodes;
+        $inspectorNodes = collect();
         $inspectorPopLabels = [];
         $treeOpenIds = [];
         $selectedOdp = $requestedNodeId > 0 && $selectedPosition === null && ! $nodes->contains('id', $requestedNodeId)
             ? $this->selectedOdpUnderPon($requestedNodeId)
             : null;
         if ($selectedOdp !== null) {
-            $pon = $selectedOdp->parent;
+            // uplinkPon(), bukan parent: ODP bertingkat induknya ODP (ADHOC-325).
+            $pon = $selectedOdp->uplinkPon();
             $slot = $pon->parent;
             $device = $slot?->parent_id !== null ? $loadedById->get($slot->parent_id) : null;
             if ($slot !== null && $device !== null) {
                 $slot->setRelation('parent', $device);
             }
-            $devicePart = $device !== null ? $labelFor($device) : (string) $slot?->parent?->code;
+            $devicePart = $device !== null ? ($breadcrumbLabels[$device->id] ?? $device->name) : (string) $slot?->parent?->code;
             $breadcrumbLabels[$selectedOdp->id] = trim(implode(' / ', array_filter([
                 $devicePart, $slot?->displayName(), $pon->displayName(), $selectedOdp->name,
             ])), ' /');
@@ -219,7 +275,7 @@ class NetworkNodeController extends Controller
             // ODP anak PON tidak punya anchor sendiri — header "POP:" memakai
             // cabang hasil resolusi rantai induk, bukan "—".
             $inspectorPopLabels[$selectedOdp->id] = $selectedOdp->resolvePop()?->name;
-            $inspectorNodes = $nodes->concat([$selectedOdp]);
+            $inspectorNodes = collect([$selectedOdp]);
             $treeOpenIds = array_values(array_filter([$slot?->parent_id, $slot?->id, $pon->id]));
         } elseif ($selectedPosition !== null) {
             $treeOpenIds = $this->ancestorIds($requestedNodeId);
@@ -229,36 +285,59 @@ class NetworkNodeController extends Controller
             ? $requestedNodeId
             : $nodes->first(fn (NetworkNode $candidate): bool => ! in_array($candidate->nodeType?->code, ['pon_port', 'olt_card', 'aggregation_switch', 'backbone', 'feeder', 'drop_cable'], true))?->id;
 
+        // Inspector dirender server HANYA untuk perangkat terpilih; perangkat
+        // lain dimuat saat diklik lewat `inspector()` (URL dari `$inspectorUrls`,
+        // dirender server — klien tidak merakit path).
+        if ($selectedOdp === null && $loadedById->has($selectedNodeId)) {
+            $inspectorNodes = collect([$loadedById->get($selectedNodeId)->load(self::INSPECTOR_RELATIONS)]);
+        }
+        $inspectorUrls = $nodes->mapWithKeys(fn (NetworkNode $node): array => [$node->id => route('network.nodes.inspector', $node)]);
+
         return view('network.nodes.index', compact(
             'nodes', 'pops', 'nodeTypes', 'parentOptions', 'treeChildren', 'breadcrumbLabels',
             'totalNodesCount', 'totalPortsCount', 'totalUsedPortsCount', 'redZoneNodesCount',
             'topologyPops', 'topologyPopChildren', 'uplinkPopChildren', 'rootNodesByPop', 'availableCustomers', 'hierarchy',
             'unseenNodeIds', 'relocateTargets', 'cabangByNodeId', 'selectedNodeId', 'selectedPosition',
-            'inspectorNodes', 'inspectorPopLabels', 'treeOpenIds'
+            'inspectorNodes', 'inspectorPopLabels', 'treeOpenIds', 'inspectorUrls'
         ));
     }
 
     /**
-     * Potongan inspector untuk satu ODP anak PON. Memakai loader ter-scope
-     * yang sama dengan pemilihan langsung lewat ?node=, sehingga klik di
-     * pohon tidak perlu memuat ulang seluruh halaman Master Node. ODP di luar
-     * scope / bukan anak PON → 404 (tidak membocorkan keberadaannya).
+     * Potongan inspector untuk SATU node, dimuat saat node diklik di pohon
+     * (P4 analisa skala 10k): perangkat Master Node, atau ODP anak PON.
+     * Memakai loader ter-scope yang sama dengan pemilihan lewat `?node=`,
+     * jadi isinya identik dengan yang dirender server. Node di luar scope /
+     * posisi (Slot/PON) → 404 (tidak membocorkan keberadaannya).
      */
     public function inspector(NetworkNode $node): View
     {
         $odp = $this->selectedOdpUnderPon($node->id);
-        abort_if($odp === null, 404);
+        if ($odp !== null) {
+            $pop = $odp->resolvePop();
 
-        $pop = $odp->resolvePop();
+            return view('network.nodes._inspector-node', [
+                'inspectorNodes' => collect([$odp]),
+                'treeChildren' => collect(),
+                'breadcrumbLabels' => [$odp->id => $this->positionPath($odp->parent).' / '.$odp->name],
+                'cabangByNodeId' => collect([$odp->id => Pop::resolveCabangId($pop?->id)]),
+                'inspectorPopLabels' => [$odp->id => $pop?->name],
+                'relocateTargets' => collect(),
+                'pops' => collect(),
+            ]);
+        }
+
+        ['nodes' => $nodes, 'cabangByNodeId' => $cabangByNodeId] = $this->deviceListing();
+        $device = $nodes->firstWhere('id', $node->id);
+        abort_if($device === null, 404);
 
         return view('network.nodes._inspector-node', [
-            'inspectorNodes' => collect([$odp]),
-            'treeChildren' => collect(),
-            'breadcrumbLabels' => [$odp->id => $this->positionPath($odp->parent).' / '.$odp->name],
-            'cabangByNodeId' => collect([$odp->id => Pop::resolveCabangId($pop?->id)]),
-            'inspectorPopLabels' => [$odp->id => $pop?->name],
-            'relocateTargets' => collect(),
-            'pops' => collect(),
+            'inspectorNodes' => collect([$device->load(self::INSPECTOR_RELATIONS)]),
+            'treeChildren' => $nodes->groupBy(fn (NetworkNode $candidate) => $candidate->parent_id ?? 0),
+            'breadcrumbLabels' => $this->deviceBreadcrumbLabels($nodes),
+            'cabangByNodeId' => $cabangByNodeId,
+            'inspectorPopLabels' => [],
+            'relocateTargets' => $this->relocateTargets($nodes),
+            'pops' => Pop::forUser(auth()->user())->where('status', 'active')->orderBy('name')->get(),
         ]);
     }
 
@@ -283,7 +362,7 @@ class NetworkNodeController extends Controller
             ->withCount(['ports', 'ports as used_ports_count' => fn ($query) => $query->where('is_used', true)])
             ->find($nodeId);
 
-        return $odp !== null && $odp->parent?->isPon() ? $odp : null;
+        return $odp !== null && $odp->uplinkPon() !== null ? $odp : null;
     }
 
     /**
@@ -381,8 +460,9 @@ class NetworkNodeController extends Controller
         // (bukan cuma lewat `network_node_type_rules`) supaya pesannya jelas
         // dan tidak bergantung ke baris aturan lama (`odc`) yang sengaja
         // ditutup tapi belum tentu ikut dihapus dari tabel aturan.
-        if ($nodeType->code === 'odp' && ($parent === null || ! $parent->isPon())) {
-            throw ValidationException::withMessages(['parent_id' => 'ODP wajib dibuat sebagai anak langsung PON.']);
+        // ADHOC-325: induk ODP boleh ODP lain (bertingkat) asal rantainya ke PON.
+        if ($nodeType->code === 'odp' && ! NetworkNodeService::isValidOdpParent($parent)) {
+            throw ValidationException::withMessages(['parent_id' => 'ODP wajib dibuat di bawah PON, atau di bawah ODP lain yang tersambung ke PON.']);
         }
 
         if (in_array($nodeType->code, InfrastructureCutover::LEGACY_NODE_TYPES, true)) {
@@ -649,6 +729,41 @@ class NetworkNodeController extends Controller
     }
 
     /**
+     * "Cari Titik" (F3 analisa skala 10k): pencarian node lintas tipe dan
+     * kedalaman, dibatasi 20 baris. Logic di `NetworkNodeSearchService`.
+     * `within` di luar scope user → 403 lewat `authorizeNodeScope()`, sama
+     * dengan endpoint node lain, supaya keberadaan node cabang lain tidak
+     * bisa ditebak dari hasil kosong vs error.
+     */
+    public function search(Request $request, NetworkNodeSearchService $nodeSearch): JsonResponse
+    {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'types' => ['nullable', 'array', 'max:10'],
+            'types.*' => ['string', 'max:50'],
+            'within' => ['nullable', 'integer'],
+        ]);
+
+        $within = null;
+        if (isset($validated['within'])) {
+            $within = NetworkNode::query()->findOrFail($validated['within']);
+            $this->authorizeNodeScope($within);
+        }
+
+        // `open_url` dirender server (konvensi: klien tidak merakit path) —
+        // kotak Cari Titik di Master Node membuka node lewat deep link `?node=`.
+        return response()->json(['options' => array_map(
+            fn (array $option): array => $option + ['open_url' => route('network.nodes.index', ['node' => $option['id']])],
+            $nodeSearch->search(
+                $request->user(),
+                (string) ($validated['q'] ?? ''),
+                array_values($validated['types'] ?? []),
+                $within,
+            ),
+        )]);
+    }
+
+    /**
      * Panel "Manajemen Node — <tipe>" per level untuk inspector Master Node
      * (spesifikasi user 2026-10-26, putaran UI 2): tiap level HANYA
      * menampilkan anak langsungnya beserta kapasitasnya —
@@ -699,9 +814,12 @@ class NetworkNodeController extends Controller
         }
 
         abort_unless($node->isPon(), 404);
-        $odps = $node->children()->with('nodeType')
+        // Semua ODP milik PON ini, termasuk ODP bertingkat (ADHOC-325) — tanpa
+        // ini ODP B yang dipindah ke bawah ODP A "hilang" dari panel PON dan
+        // jumlah pelanggan per ODP tidak lagi sama dengan `used` PON.
+        $odps = NetworkNode::query()->odpsOfPon($node)->with('nodeType', 'parent')
             ->withCount(['ports', 'ports as used_ports_count' => fn ($query) => $query->where('is_used', true)])
-            ->orderBy('code')
+            ->orderBy('path_label')->orderBy('code')
             ->get();
 
         return view('network.nodes._panel-pon-odps', [

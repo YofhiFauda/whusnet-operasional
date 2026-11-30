@@ -157,9 +157,16 @@ Broadcast::channel('fop-tasks.{popId}', function ($user, $popId) {
  * diam gak dapet broadcast walau tetap punya akses lewat EffectiveAccessService
  * (lihat CLAUDE.md § POP Scope, docs/plan/analisa-status-implementasi-notifikasi.md §6.4).
  * Diseragamkan ke pola yang sama dengan channel lain di file ini.
+ *
+ * Gate `task.view.all` = gate route /fop (fop.dashboard). Dulu di sini
+ * `fop.dashboard` — itu NAMA ROUTE, bukan permission di katalog fitur ⇒
+ * semua role selain Owner (`*`) ditolak 403 dan dashboard FOP tak pernah
+ * live (audit Coolify 2026-11-24). Sengaja TIDAK dibuka ke task.view.own:
+ * payload-nya memuat task & nama pelanggan se-POP; teknisi mendengar
+ * teknisi.{user_id} miliknya sendiri.
  */
 Broadcast::channel('fop.{pop_id}', function ($user, $popId) {
-    if (! $user->hasPermission('fop.dashboard')) {
+    if (! $user->hasPermission('task.view.all')) {
         return false;
     }
 

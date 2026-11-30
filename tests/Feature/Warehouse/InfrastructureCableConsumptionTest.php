@@ -31,10 +31,11 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Kabel = saldo SISA roll (§11.2, §16.4 #2): pemakaian hanya mengurangi
- * `length_remaining` lewat transaksi append-only, TANPA saldo kabel terpasang
- * di lokasi kerja. Harga per meter = snapshot intake roll, tidak dihitung
- * ulang. Barang qty non-kabel tetap memakai saldo lokasi.
+ * Kabel (§11.2): pemakaian mengurangi `length_remaining` lewat transaksi
+ * append-only DAN menambah saldo terpasang di lokasi kerja (lot = kode roll).
+ * Saldo lokasi kabel ada sejak B1 analisa skala 10k (2026-11-25) — dulu
+ * §16.4 #2 sengaja tanpa saldo. Harga per meter = snapshot intake roll,
+ * tidak dihitung ulang.
  */
 class InfrastructureCableConsumptionTest extends TestCase
 {
@@ -84,6 +85,21 @@ class InfrastructureCableConsumptionTest extends TestCase
         $this->slot = app(InfrastructurePositionService::class)->createSlot($olt, 1);
     }
 
+    /**
+     * Seluruh saldo kabel roll uji yang qty > 0, kunci = `location_key`.
+     *
+     * @param  array<string, float>  $expected
+     */
+    private function assertCableBalance(array $expected): void
+    {
+        $actual = InfrastructureBalance::query()->where('qty', '>', 0)->get()
+            ->each(fn (InfrastructureBalance $balance) => $this->assertSame($this->roll->roll_code, $balance->lot_no))
+            ->mapWithKeys(fn (InfrastructureBalance $balance): array => [$balance->location_key => (float) $balance->qty])
+            ->all();
+
+        $this->assertEquals($expected, $actual);
+    }
+
     private function loc(string $kind, int $id): InfrastructureLocation
     {
         return app(InfrastructureLocationResolver::class)->resolve($kind, $id);
@@ -98,7 +114,7 @@ class InfrastructureCableConsumptionTest extends TestCase
     }
 
     #[Test]
-    public function roll_100_m_dipakai_35_m_bersisa_65_m_tanpa_saldo_terpasang(): void
+    public function roll_100_m_dipakai_35_m_bersisa_65_m_dan_saldo_terpasang_35_m(): void
     {
         $tx = $this->consume(35);
 
@@ -109,7 +125,7 @@ class InfrastructureCableConsumptionTest extends TestCase
         $this->assertEquals(35, $tx->qty);
         $this->assertSame($this->miniPop->id, $tx->to_mini_pop_id);
         $this->assertSame($this->cabang->id, $tx->to_pop_id);
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalance(['pop:'.$this->miniPop->id => 35.0]);
     }
 
     #[Test]
@@ -172,12 +188,12 @@ class InfrastructureCableConsumptionTest extends TestCase
     }
 
     #[Test]
-    public function kabel_di_slot_mencatat_lokasi_kerja_slot_tanpa_saldo_slot(): void
+    public function kabel_di_slot_mencatat_saldo_terpasang_di_slot(): void
     {
         $tx = $this->consume(3, $this->loc(InfrastructureLocation::SLOT, $this->slot->id));
 
         $this->assertSame($this->slot->id, $tx->to_infrastructure_slot_id);
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalance(['slot:'.$this->slot->id => 3.0]);
     }
 
     #[Test]
@@ -190,7 +206,7 @@ class InfrastructureCableConsumptionTest extends TestCase
     }
 
     #[Test]
-    public function koreksi_jumlah_kabel_memulihkan_sisa_roll_tanpa_saldo(): void
+    public function koreksi_jumlah_kabel_memulihkan_sisa_roll_dan_menurunkan_saldo(): void
     {
         $source = $this->consume(35);
 
@@ -202,7 +218,7 @@ class InfrastructureCableConsumptionTest extends TestCase
         );
 
         $this->assertEquals(80, $this->roll->refresh()->length_remaining);
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalance(['pop:'.$this->miniPop->id => 20.0]);
         $this->assertSame(2, InventoryTransaction::where('type', InventoryTransactionType::ADJUSTMENT->value)->count());
     }
 
@@ -221,27 +237,26 @@ class InfrastructureCableConsumptionTest extends TestCase
         $this->assertEquals(65, $this->roll->refresh()->length_remaining);
     }
 
+    // ADHOC-332 K4 (keputusan user 2026-11-28): skala POP hanya untuk barang
+    // SN dan kabel. Dulu test ini memastikan qty boleh tercatat di POP/Mini POP.
     #[Test]
-    public function barang_qty_non_kabel_di_pop_memakai_saldo_lokasi_pop(): void
+    public function barang_qty_non_kabel_ditolak_di_pop_tanpa_memotong_custody(): void
     {
         $item = Item::create(['code' => 'KLEM', 'name' => 'Klem', 'unit' => 'pcs', 'item_category_id' => ItemCategory::firstOrFail()->id,
             'tracking_type' => 'quantity', 'ownership_mode' => 'infrastructure_asset']);
-        TechnicianCustody::create(['technician_id' => $this->technician->id, 'issued_from_pop_id' => $this->cabang->id, 'item_id' => $item->id,
+        $custody = TechnicianCustody::create(['technician_id' => $this->technician->id, 'issued_from_pop_id' => $this->cabang->id, 'item_id' => $item->id,
             'qty_remaining' => 10, 'status' => CustodyStatus::ISSUED, 'issued_at' => now()]);
 
-        app(InventoryService::class)->deployQuantityAt([$this->technician], $item, 3, $this->loc(InfrastructureLocation::POP, $this->cabang->id), $this->fopTask, $this->technician);
-        $lots = app(InventoryService::class)->deployQuantityAt([$this->technician], $item, 2, $this->loc(InfrastructureLocation::MINI_POP, $this->miniPop->id), $this->fopTask, $this->technician);
+        foreach ([$this->loc(InfrastructureLocation::POP, $this->cabang->id), $this->loc(InfrastructureLocation::MINI_POP, $this->miniPop->id)] as $location) {
+            try {
+                app(InventoryService::class)->deployQuantityAt([$this->technician], $item, 3, $location, $this->fopTask, $this->technician);
+                $this->fail('Qty di POP seharusnya ditolak.');
+            } catch (InvalidArgumentException) {
+            }
+        }
 
-        $this->assertEquals(3, InfrastructureBalance::where('item_id', $item->id)->where('pop_id', $this->cabang->id)->whereNull('network_node_id')->value('qty'));
-        $this->assertEquals(2, InfrastructureBalance::where('item_id', $item->id)->where('pop_id', $this->miniPop->id)->value('qty'));
-
-        $source = InventoryTransaction::findOrFail($lots[0]['transaction_id']);
-        app(InfrastructureMaterialService::class)->correct(
-            $source, $this->loc(InfrastructureLocation::POP, $this->cabang->id), 2, $this->fopTask, $this->technician, 'Salah lokasi', 'qty-pop-1'
-        );
-
-        $this->assertEquals(0, InfrastructureBalance::where('item_id', $item->id)->where('pop_id', $this->miniPop->id)->value('qty'));
-        $this->assertEquals(5, InfrastructureBalance::where('item_id', $item->id)->where('pop_id', $this->cabang->id)->value('qty'));
+        $this->assertSame(0, InfrastructureBalance::where('item_id', $item->id)->count());
+        $this->assertEquals(10, $custody->refresh()->qty_remaining);
     }
 
     #[Test]
@@ -257,6 +272,6 @@ class InfrastructureCableConsumptionTest extends TestCase
         $tx = $this->consume(2, $this->loc(InfrastructureLocation::PORT, $port->id));
 
         $this->assertSame($port->id, $tx->to_infrastructure_port_id);
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalance(['port:'.$port->id => 2.0]);
     }
 }

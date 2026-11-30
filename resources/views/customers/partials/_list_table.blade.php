@@ -11,6 +11,14 @@
     // List-only (tanpa customers.detail.view) — triggerDetail() di Quick Hub
     // early-return kalau kosong, dan tombolnya sendiri sudah disembunyikan.
     $canViewCustomerDetail = auth()->user()->hasPermission('customers.detail.view');
+
+    // Kelengkapan dihitung SEKALI per pelanggan — dulu dipanggil di loop tabel
+    // desktop DAN loop kartu mobile (2× CustomerValidationService::validate()
+    // per baris untuk hasil yang sama).
+    $completenessByCustomer = [];
+    foreach ($customers as $customerForCompleteness) {
+        $completenessByCustomer[$customerForCompleteness->id] = $customerForCompleteness->dataCompleteness();
+    }
 @endphp
         <!-- DESKTOP TABLE VIEW (hidden di mobile & tablet portrait) -->
         <div class="hidden lg:block overflow-x-auto">
@@ -56,7 +64,7 @@
                     @forelse($customers as $customer)
                     @php
                         $displayId = $customer->display_id;
-                        $completeness = $customer->dataCompleteness();
+                        $completeness = $completenessByCustomer[$customer->id];
                         $cleanPhone = preg_replace('/[^0-9]/', '', $customer->primary_phone ?? '');
                         if (str_starts_with($cleanPhone, '0')) {
                             $cleanPhone = '62' . substr($cleanPhone, 1);
@@ -81,12 +89,21 @@
         </div>
 
         <!-- MOBILE & TABLET PORTRAIT CARD VIEW (block di mobile & tablet) -->
-        <div class="block lg:hidden p-3 sm:p-4">
+        {{-- Kartu dibungkus <template>: di desktop (≥1024px, tempat kartu toh
+             disembunyikan lg:hidden) node-nya TIDAK pernah masuk DOM. Dulu
+             tabel + kartu sama-sama dirender — DOM ±2.300 node untuk 10 baris
+             (audit Lighthouse 2026-11-24). Script tepat sesudah template
+             memasangnya SINKRON saat parse kalau layar <1024px (tanpa nunggu
+             Alpine/DOMContentLoaded ⇒ tanpa kedip/geser), atau begitu layar
+             di-resize ke bawah 1024px. Isi template tetap ada di HTML, jadi
+             jumlah baris & isinya tidak berubah. --}}
+        <div class="block lg:hidden p-3 sm:p-4" id="customer-cards-container">
+            <template id="customer-cards-template">
             <div class="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-3">
                 @forelse($customers as $customer)
                 @php
                     $displayId = $customer->display_id;
-                    $completeness = $customer->dataCompleteness();
+                    $completeness = $completenessByCustomer[$customer->id];
                     $isActive = $customer->status === 'active';
                     $isSuspended = $customer->status === 'suspended';
                     $isPaid = $customer->latestInvoice && $customer->latestInvoice->invoice_status === \App\Enums\InvoiceStatus::LUNAS;
@@ -138,7 +155,7 @@
                             </div>
                             <div class="col-span-2">
                                 <span class="text-slate-600 dark:text-slate-400 text-[10px] block font-medium">Paket Internet</span>
-                                <span class="font-mono text-slate-600 dark:text-slate-300">{{ $customer->internetPackage ? $customer->internetPackage->package_code . ' - ' . $customer->internetPackage->name : '-' }}</span>
+                                <span class="font-mono text-slate-600 dark:text-slate-300">{{ $customer->internetPackage?->display_label ?? '-' }}</span>
                                 <x-warehouse.acquisition-badge :device="$customer->customerDevice" class="block mt-1 w-fit" />
                             </div>
                         </div>
@@ -178,7 +195,7 @@
                                 data-raw-status="{{ $customer->status }}"
                                 data-pop="{{ $customer->pop->name ?? '-' }}"
                                 data-reg="{{ \App\Support\IndonesianDate::date($customer->registration_date) }}"
-                                data-package="{{ $customer->internetPackage ? $customer->internetPackage->package_code . ' - ' . $customer->internetPackage->name : '-' }}"
+                                data-package="{{ $customer->internetPackage?->display_label ?? '-' }}"
                                 data-bandwidth="{{ $customer->internetPackage?->speed_mbps ? $customer->internetPackage->speed_mbps . ' Mbps' : '-' }}"
                                 data-price="{{ $customer->internetPackage ? 'Rp ' . number_format($customer->internetPackage->monthly_price, 0, ',', '.') : '-' }}"
                                 data-due-date="{{ $customer->latestInvoice ? \App\Support\IndonesianDate::date($customer->latestInvoice->due_date) : '-' }}"
@@ -207,6 +224,7 @@
                                     data-network-data-url="{{ route('customers.network-assignment.data', $customer->id) }}"
                                     data-package-update-url="{{ route('customers.package.update', $customer->id) }}"
                                     data-package-preview-url="{{ route('customers.package.preview', $customer->id) }}"
+                                    data-package-request-url="{{ $customer->customerService ? route('package-change-requests.create', $customer->id) : '' }}"
                                     data-current-package-id="{{ $customer->customerService->internet_package_id ?? '' }}"
                                     data-toggle-suspend-url="{{ route('customers.toggle-suspend', $customer->id) }}"
                                     data-terminate-url="{{ route('customers.terminate', $customer->id) }}"
@@ -222,4 +240,25 @@
                 <div class="p-8 text-center text-slate-400 text-xs">Tidak ada data pelanggan yang cocok.</div>
                 @endforelse
             </div>
+            </template>
+            <script>
+                (function () {
+                    var template = document.getElementById('customer-cards-template');
+                    if (!template) return;
+                    // Ambang sama dengan `lg:` Tailwind (64rem = 1024px).
+                    var mobile = window.matchMedia('(max-width: 1023.98px)');
+                    var mount = function () {
+                        if (!template.isConnected || template.dataset.mounted === '1') return;
+                        template.dataset.mounted = '1';
+                        template.parentNode.insertBefore(template.content.cloneNode(true), template);
+                    };
+                    if (mobile.matches) {
+                        mount();
+                    } else {
+                        window.pageListen(mobile, 'change', function (event) {
+                            if (event.matches) mount();
+                        });
+                    }
+                })();
+            </script>
         </div>

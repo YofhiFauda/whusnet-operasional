@@ -87,7 +87,7 @@
     @endif
 
     {{-- ══ Quick Segmented Status Tabs (Horizontal Scroll on Mobile) ══ --}}
-    <div class="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar -mx-1 px-1">
+    <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
         <a href="{{ route('fop-tasks.index', array_merge(request()->except(['status', 'page']), ['status' => ''])) }}"
            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all shadow-2xs {{ empty($currentStatus) ? 'bg-sky-600 text-white shadow-sky-600/20' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50' }}">
             <span>Semua Aktif</span>
@@ -170,6 +170,9 @@
     </div>
 
     {{-- ══ Desktop Filters Form (Desktop View) ══ --}}
+    {{-- Dipasang hanya >=768px (±530 elemen, 518 opsi Desa) — mobile memakai
+         drawer Filter. Pemasang: skrip di bawah tabel desktop. --}}
+    <template data-mount-when="(min-width: 768px)">
     <form method="GET" action="{{ route('fop-tasks.index') }}" class="hidden md:flex flex-col gap-3 pb-2">
         <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
             <div>
@@ -235,8 +238,11 @@
             </div>
         </div>
     </form>
+    </template>
 
     {{-- ══ Mobile Filter Drawer (Slide-Up Bottom Sheet on Mobile) ══ --}}
+    {{-- Dipasang saat pertama dibuka — lihat initDeferredPanels(). --}}
+    <template x-if="filterDrawerMounted">
     <div x-show="filterDrawerOpen"
          class="fixed inset-0 z-50 overflow-hidden flex items-end md:hidden p-0"
          x-transition:enter="transition ease-out duration-200"
@@ -327,9 +333,16 @@
             </form>
         </div>
     </div>
+    </template>
 
     {{-- ══ MOBILE TASK FEED (< 768px) ══ --}}
+    {{-- Kartu (<768px) dan tabel (>=768px) dulu SAMA-SAMA dirender walau cuma
+         satu yang tampil — ±1.400 elemen tersembunyi + direktif Alpine di tiap
+         viewport (audit Lighthouse 2026-11-24). Sekarang di <template
+         data-mount-when> dan dipasang sesuai lebar layar oleh skrip di bawah
+         tabel; resize melintasi 768px memasang sisi lainnya sekali. --}}
     <div class="block md:hidden space-y-3.5" id="fop-tasks-mobile-feed">
+        <template data-mount-when="(max-width: 767.98px)">
         @forelse($fopTasks as $task)
             @include('fop_tasks.partials.mobile-card', ['task' => $task, 'isHistory' => false])
         @empty
@@ -341,6 +354,7 @@
                 <p class="text-[11px] mt-1 text-slate-400 dark:text-slate-500 font-ui">Silakan buat task baru atau sesuaikan filter pencarian.</p>
             </div>
         @endforelse
+        </template>
     </div>
 
     {{-- ══ DESKTOP TABLE PANEL (>= 768px) ══ --}}
@@ -366,6 +380,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 text-[11px] text-slate-700 dark:text-slate-300 font-ui">
+                    <template data-mount-when="(min-width: 768px)">
                     @forelse($fopTasks as $task)
                         @php
                             $isTaskToday = $task->task_date && $task->task_date->isToday();
@@ -481,7 +496,7 @@
                                         Terkunci
                                     </span>
                                     @else
-                                    <button @click="openEditModal({{ json_encode($task) }}, {{ json_encode($task->technicians->pluck('id')) }}, '{{ route('fop-tasks.update', $task->id) }}')"
+                                    <button @click="openEditModal({{ json_encode($task->editModalPayload()) }}, {{ json_encode($task->technicians->pluck('id')) }}, '{{ route('fop-tasks.update', $task->id) }}')"
                                             class="text-slate-400 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors bg-slate-100 dark:bg-slate-700/60 hover:bg-blue-50 dark:hover:bg-blue-950/40 p-1.5 rounded cursor-pointer"
                                             title="Edit">
                                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -522,10 +537,39 @@
                             </td>
                         </tr>
                     @endforelse
+                    </template>
                 </tbody>
             </table>
         </div>
     </div>
+
+    <script>
+        // Pasang kartu/tabel sesuai lebar layar — lihat komentar di atas
+        // #fop-tasks-mobile-feed. Sinkron (sebelum Alpine start) supaya isi
+        // yang terpasang ikut diinisialisasi komponen halaman; pemasangan
+        // belakangan (resize) diinisialisasi MutationObserver Alpine.
+        (function () {
+            document.querySelectorAll('template[data-mount-when]').forEach(function (template) {
+                const media = window.matchMedia(template.dataset.mountWhen);
+                const mount = function () {
+                    if (template.dataset.mounted === '1') {
+                        return;
+                    }
+                    template.dataset.mounted = '1';
+                    template.parentNode.insertBefore(template.content.cloneNode(true), template);
+                };
+                if (media.matches) {
+                    mount();
+                } else {
+                    window.pageListen(media, 'change', function (event) {
+                        if (event.matches) {
+                            mount();
+                        }
+                    });
+                }
+            });
+        })();
+    </script>
 
     {{-- Pagination Links --}}
     @if($fopTasks->hasPages())
@@ -568,6 +612,8 @@
         Samakan sumber tinggi di satu tempat (wrapper), kotak modal tinggal ngikut
         lewat stretch.
     --}}
+    {{-- Dipasang saat pertama dibuka — lihat initDeferredPanels(). --}}
+    <template x-if="modalMounted">
     <div x-show="modal.open"
          class="fixed inset-0 z-50 flex items-stretch md:items-center justify-center p-0 md:p-4 overflow-hidden h-dvh md:h-auto"
          x-transition:enter="transition ease-out duration-200"
@@ -667,9 +713,11 @@
                                 </template>
                             </select>
                         </div>
-                        <div>
+                        {{-- ADHOC-330: pekerjaan jaringan menempel ke titik/kabel, bukan desa
+                             pelanggan — Desa disembunyikan & tidak dikirim untuk O-REQ/INFR. --}}
+                        <div x-show="!isInfraCategory">
                             <label class="block text-xs font-semibold text-text-secondary mb-1">Area (Desa) <span class="text-error">*</span></label>
-                            <select name="village_id" x-model="modal.data.village_id" :disabled="isEditingLockedSurveyPsb" :required="!isTicketMode" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
+                            <select name="village_id" x-model="modal.data.village_id" :disabled="isEditingLockedSurveyPsb || isInfraCategory" :required="!isTicketMode && !isInfraCategory" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
                                 <option value="">Pilih Desa</option>
                                 @foreach($villages as $v)
                                     <option value="{{ $v->id }}">{{ $v->name }}</option>
@@ -683,23 +731,154 @@
                          Opsi dari server per induk; kosong = scope berhenti di tingkat atasnya. --}}
                     <div x-show="isInfraCategory && !isTicketMode" x-cloak class="border border-border rounded-lg px-3 py-3"
                          data-scope-options-url="{{ route('fop-tasks.infrastructure-scope-options') }}" x-ref="infraScopeBox">
-                        <p class="text-xs font-semibold text-text-secondary">Lokasi kerja (akar scope)</p>
-                        <p class="mt-0.5 text-[10px] text-text-muted">Pilih tingkat terdalam yang memang dikerjakan. Teknisi hanya bisa melapor di lokasi ini dan turunannya.</p>
-                        <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <template x-for="level in infraScopeLevels" :key="level">
-                                <label class="block text-[11px] font-medium text-text-secondary">
-                                    <span x-text="infraScopeNames[level]"></span>
-                                    <select x-model="infraScope.values[level]" @change="infraScopeChanged(level)"
-                                            :disabled="!infraScopeEnabled(level)"
-                                            class="mt-1 w-full text-sm bg-surface text-text-main border border-border rounded-lg px-2 py-1.5 disabled:bg-surface-muted disabled:text-text-muted">
-                                        <option value="" x-text="infraScope.states[level].disabled ? 'Tidak tersedia' : 'Tidak dipilih (berhenti di atas)'"></option>
-                                        <template x-for="option in infraScope.states[level].options" :key="option.id">
-                                            <option :value="String(option.id)" x-text="option.label" :selected="String(option.id) === infraScope.values[level]"></option>
-                                        </template>
-                                    </select>
-                                </label>
-                            </template>
+                        {{-- Dulu "Lokasi kerja (akar scope)" + 5 dropdown wajib klik: istilah
+                             kode & jaringan yang tidak dipahami FOP, sering salah pilih titik
+                             (temuan user 2026-11-24, ADHOC-323). Sekarang satu kotak cari +
+                             satu kalimat hasil; dropdown bertingkat cuma cadangan "Pilih manual".
+                             Aturan area kerja TIDAK berubah — nilai tetap dikirim lewat hidden
+                             scope_*_id di bawah. --}}
+                        {{-- ADHOC-326: FOP bisa menjadwalkan ke KABEL (A → B). Area kerja
+                             dihitung server dari kedua ujung — FOP tidak memilih area
+                             manual, karena area salah pilih (cuma ODP A) itulah yang
+                             membuat laporan kabel ODP A → ODP B buntu. --}}
+                        <fieldset class="mb-3">
+                            <legend class="block text-xs font-semibold text-text-secondary">Yang dikerjakan</legend>
+                            <div class="mt-1 flex flex-wrap gap-4 text-sm text-text-main">
+                                <label class="inline-flex items-center gap-1.5"><input type="radio" value="point" x-model="infraWorkMode" @change="chooseInfraWorkMode('point')"> Titik jaringan</label>
+                                <label class="inline-flex items-center gap-1.5"><input type="radio" value="cable" x-model="infraWorkMode" @change="chooseInfraWorkMode('cable')"> Kabel</label>
+                            </div>
+                        </fieldset>
+                        <div x-show="infraWorkMode === 'cable'" x-cloak>
+                            <label for="infra-cable-search" class="block text-xs font-semibold text-text-secondary">Kabel</label>
+                            <p class="mt-0.5 text-[11px] text-text-muted">Ketik kode kabel atau kode ODP/node ujungnya. Kabel baru dibuat dulu di Master Kabel.</p>
+                            <div class="relative mt-2" @click.outside="infraCable.open = false">
+                                <input type="search" id="infra-cable-search" x-model="infraCable.q" @input.debounce.300ms="searchInfraCable()"
+                                       @focus="searchInfraCable()"
+                                       @keydown.enter.prevent @keydown.escape="infraCable.open = false"
+                                       :disabled="!modal.data.pop_id" autocomplete="off" placeholder="Contoh: DC-8C-I1-1 · ODP I1-1"
+                                       class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
+                                <div x-show="infraCable.open" x-cloak class="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+                                    <template x-for="option in infraCable.results" :key="option.id">
+                                        <button type="button" @click="chooseInfraCable(option)" class="block w-full px-3 py-2 text-left hover:bg-surface-muted">
+                                            <span class="block text-sm font-medium text-text-main font-mono" x-text="option.code"></span>
+                                            <span class="block text-[11px] text-text-muted" x-text="option.route + ' · ' + option.status"></span>
+                                        </button>
+                                    </template>
+                                    <p x-show="infraCable.searched && !infraCable.results.length" class="px-3 py-2 text-xs text-text-muted">Kabel tidak ditemukan di Cabang ini.</p>
+                                </div>
+                            </div>
+                            <div class="mt-3" role="status" aria-live="polite">
+                                <template x-if="infraCable.picked">
+                                    <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+                                        <p class="font-semibold">✅ Teknisi bekerja di kabel <span x-text="infraCable.picked.label"></span></p>
+                                        <p class="mt-1">Teknisi boleh mencatat di kedua ujung kabel; area kerja diatur otomatis.</p>
+                                        <button type="button" @click="infraCable.picked = null" class="mt-1 text-[11px] font-medium underline">Hapus pilihan</button>
+                                    </div>
+                                </template>
+                                <p x-show="!infraCable.picked" class="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs text-text-secondary">Belum ada kabel dipilih.</p>
+                            </div>
                         </div>
+                        <div x-show="infraWorkMode === 'point'">
+                        <label for="infra-scope-search" class="block text-xs font-semibold text-text-secondary">Titik yang dikerjakan</label>
+                        <p class="mt-0.5 text-[11px] text-text-muted">Ketik nama Mini POP, OLT/Switch, Slot, PON, atau ODP tempat teknisi bekerja. Boleh beberapa kata, mis. "OLT4 PON 1".</p>
+                        <div class="relative mt-2" @click.outside="infraScopeSearch.open = false">
+                            <input type="search" id="infra-scope-search" x-model="infraScopeSearch.q" @input.debounce.300ms="searchInfraScope()"
+                                   @focus="infraScopeSearch.open = infraScopeSearch.results.length > 0" @keydown.enter.prevent @keydown.escape="infraScopeSearch.open = false"
+                                   :disabled="!modal.data.pop_id" autocomplete="off" placeholder="Contoh: ODP I1-1 · OLT4 · OLT4 PON 1"
+                                   class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
+                            <div x-show="infraScopeSearch.open" x-cloak class="absolute z-30 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-border bg-surface shadow-lg">
+                                <template x-for="option in infraScopeSearch.results" :key="option.type + '-' + option.id">
+                                    <button type="button" @click="applyInfraScopePath(option.path)" class="block w-full px-3 py-2 text-left hover:bg-surface-muted">
+                                        <span class="flex items-center gap-2">
+                                            <span class="shrink-0 rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase text-text-secondary" x-text="infraScopeTypeName(option.type)"></span>
+                                            <span class="text-sm font-medium text-text-main" x-text="infraScopeTitle(option.label)"></span>
+                                        </span>
+                                        <span class="block text-[11px] text-text-muted" x-text="infraScopeTrail(option.label)"></span>
+                                    </button>
+                                </template>
+                                <p x-show="infraScopeSearch.searched && !infraScopeSearch.results.length" class="px-3 py-2 text-xs text-text-muted">Tidak ditemukan. Coba ketik sebagian nama saja, mis. "I1-1".</p>
+                            </div>
+                            <p x-show="!modal.data.pop_id" class="mt-1 text-[11px] text-text-muted">Pilih Cabang dulu.</p>
+                        </div>
+                        <div x-show="modal.data.pop_id" class="mt-3" role="status" aria-live="polite">
+                            <p x-show="!infraScope.ready" class="text-[11px] text-text-muted">Memuat pilihan…</p>
+                            <template x-if="infraScope.ready && infraScopeChosen()">
+                                <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
+                                    <p class="font-semibold">✅ Teknisi bekerja di <span x-text="infraScopeChosen().title"></span></p>
+                                    <p class="mt-0.5 text-[11px] opacity-80" x-text="'(' + infraScopeChosen().trail + ')'"></p>
+                                    <p class="mt-1">Teknisi juga boleh mencatat di titik yang menempel di <span x-text="infraScopeChosen().title"></span>.</p>
+                                    {{-- ADHOC-325: area ODP A sudah cukup untuk kabel ODP A → ODP B
+                                         satu PON (B otomatis jadi anak A saat laporan) — FOP tidak
+                                         perlu melebarkan area ke PON. --}}
+                                    <p x-show="infraScopeChosen().level === 'odp'" class="mt-1">Termasuk menyambung kabel dari <span x-text="infraScopeChosen().title"></span> ke ODP lain di PON yang sama.</p>
+                                    <button type="button" @click="clearInfraScope()" class="mt-1 text-[11px] font-medium underline">Hapus pilihan</button>
+                                </div>
+                            </template>
+                            {{-- T6 ADHOC-331 (disetujui user 2026-11-28): area di PON 1 padahal
+                                 ODP targetnya sudah ada → teknisi menebak ODP mana (TASK-000327).
+                                 Saran, bukan wajib: satu klik menurunkan area ke titik target. --}}
+                            <div x-show="infraScope.ready && infraScopeDeeper()" x-cloak class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                                <p class="font-semibold"><span x-text="infraScopeChosen()?.title"></span> punya <span x-text="infraScopeDeeper()?.total"></span> <span x-text="infraScopeDeeper()?.name"></span>. Pilih <span x-text="infraScopeDeeper()?.name"></span> targetnya supaya teknisi tidak menebak:</p>
+                                <div class="mt-1.5 flex flex-wrap gap-1.5">
+                                    <template x-for="option in (infraScopeDeeper()?.options || [])" :key="option.id">
+                                        <button type="button" @click="pickInfraScopeDeeper(option)" class="rounded border border-amber-300 bg-white px-2 py-1 font-medium text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-transparent dark:text-amber-100" x-text="option.label"></button>
+                                    </template>
+                                </div>
+                                <p x-show="infraScopeDeeper()?.total > infraScopeDeeper()?.options.length" class="mt-1">Lainnya: ketik namanya di kotak cari di atas.</p>
+                                <p class="mt-1 opacity-80">Biarkan bila pekerjaannya memang di <span x-text="infraScopeChosen()?.title"></span> sendiri.</p>
+                            </div>
+                            <p x-show="infraScope.ready && !infraScopeChosen()" class="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs text-text-secondary">
+                                Belum dipilih. Tanpa pilihan, teknisi boleh mencatat di seluruh Cabang <span x-text="infraScopeCabangName()"></span>.
+                            </p>
+                        </div>
+                        <details class="mt-3 text-[11px] text-text-secondary">
+                            <summary class="cursor-pointer font-medium text-primary">Pilih manual</summary>
+                            <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <template x-for="level in infraScopeLevels" :key="level">
+                                    <label class="block text-[11px] font-medium text-text-secondary">
+                                        <span x-text="infraScopeNames[level]"></span>
+                                        <select x-model="infraScope.values[level]" @change="infraScopeChanged(level)"
+                                                :disabled="!infraScopeEnabled(level)"
+                                                class="mt-1 w-full text-sm bg-surface text-text-main border border-border rounded-lg px-2 py-1.5 disabled:bg-surface-muted disabled:text-text-muted">
+                                            <option value="" x-text="infraScopeNoneLabel(level)"></option>
+                                            <template x-for="option in infraScope.states[level].options" :key="option.id">
+                                                <option :value="String(option.id)" x-text="option.label" :selected="String(option.id) === infraScope.values[level]"></option>
+                                            </template>
+                                        </select>
+                                    </label>
+                                </template>
+                            </div>
+                        </details>
+                        </div>
+                        {{-- Rencana kerja (ADHOC-330): APA yang dikerjakan. Laporan teknisi
+                             dibuka dengan baris tindakan ini sudah disiapkan — pengisi awal,
+                             bukan pembatas. fieldset disabled = tidak terkirim untuk O-REQ. --}}
+                        <fieldset x-show="isInfrPlanCategory" :disabled="!isInfrPlanCategory" class="mt-4 border-t border-border pt-3">
+                            <legend class="block text-xs font-semibold text-text-secondary">Rencana pekerjaan</legend>
+                            <p class="mt-0.5 text-[11px] text-text-muted">Laporan teknisi dibuka dengan tindakan ini sudah disiapkan. Teknisi tetap bisa mengubah atau menambah tindakan lain.</p>
+                            <div class="mt-2 flex flex-wrap gap-4 text-sm text-text-main">
+                                <label class="inline-flex items-center gap-1.5"><input type="radio" name="infra_plan_mode" value="single_action" x-model="modal.data.infra_plan_mode"> Satu tindakan</label>
+                                <label class="inline-flex items-center gap-1.5"><input type="radio" name="infra_plan_mode" value="undecided" x-model="modal.data.infra_plan_mode"> Belum pasti</label>
+                            </div>
+                            <div x-show="modal.data.infra_plan_mode === 'single_action'" class="mt-2">
+                                <select name="infra_plan_action_type" x-model="modal.data.infra_plan_action_type" :disabled="modal.data.infra_plan_mode !== 'single_action'" :required="isInfrPlanCategory && modal.data.infra_plan_mode === 'single_action'"
+                                        class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                                    <option value="">Pilih tindakan</option>
+                                    <template x-for="action in infraPlanActions" :key="action.value">
+                                        <option :value="action.value" x-text="action.label" :selected="action.value === modal.data.infra_plan_action_type"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <p x-show="modal.data.infra_plan_mode === 'undecided'" class="mt-2 text-[11px] text-text-muted">Teknisi memilih tindakan sendiri saat mengisi laporan.</p>
+                            {{-- T6: tindakan kabel tanpa kabel terpilih = teknisi mencari ruas sendiri. --}}
+                            <div x-show="infraPlanNeedsCable()" x-cloak class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+                                <p>Tindakan kabel: pilih kabelnya supaya teknisi langsung tahu ruas mana yang dikerjakan.</p>
+                                <button type="button" x-show="infraWorkMode !== 'cable'" @click="chooseInfraWorkMode('cable')" class="mt-1 font-semibold underline">Pilih kabel</button>
+                            </div>
+                        </fieldset>
+                        {{-- Kabel dikirim kosong saat mode Titik supaya pilihan kabel lama
+                             di modal Edit benar-benar terhapus (server: kabel menang atas titik). --}}
+                        <input type="hidden" name="scope_infrastructure_cable_id" :value="infraWorkMode === 'cable' && infraCable.picked ? infraCable.picked.id : ''" :disabled="!isInfraCategory || isTicketMode || !((infraWorkMode === 'cable' && infraCable.picked) || infraScope.ready)">
                         {{-- Hidden scope HANYA dikirim setelah dropdown selesai dimuat
                              (infraScope.ready). Tanpa ini, simpan cepat di modal Edit
                              sebelum fetch async selesai mengirim semua tingkat kosong dan
@@ -716,14 +895,19 @@
                     {{-- Tugas/Issue generik: cuma buat tipe non-Ticketing --}}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" x-show="!isTicketMode">
                         <div class="relative" @click.away="customerSearchResults = []">
-                            <label class="block text-xs font-semibold text-text-secondary mb-1">Penugasan / Pelanggan <span class="text-error">*</span></label>
+                            {{-- ADHOC-330: INFR tidak punya pelanggan — judul boleh kosong,
+                                 server menyusunnya dari rencana + titik/kabel. --}}
+                            <label class="block text-xs font-semibold text-text-secondary mb-1">
+                                <span x-show="!isInfrPlanCategory">Penugasan / Pelanggan <span class="text-error">*</span></span>
+                                <span x-show="isInfrPlanCategory" x-cloak>Judul tugas <span class="font-normal text-text-muted">(opsional — kosong = dibuat otomatis)</span></span>
+                            </label>
                             <input type="text" name="tugas" x-model="modal.data.tugas"
-                                   @input.debounce.300ms="searchCustomer()"
+                                   @input.debounce.300ms="if (!isInfrPlanCategory) searchCustomer()"
                                    @keydown.escape="customerSearchResults = []"
                                    autocomplete="off"
                                    :disabled="isEditingLockedSurveyPsb"
-                                   :required="!isTicketMode"
-                                   placeholder="Ketik tugas / nama..." class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
+                                   :required="!isTicketMode && !isInfrPlanCategory"
+                                   :placeholder="isInfrPlanCategory ? 'Mis. Pasang ODP baru · ODP-A' : 'Ketik tugas / nama...'" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
 
                             <div x-show="!isEditingLockedSurveyPsb && customerSearchResults.length > 0" class="absolute z-50 w-full bg-surface border border-border rounded-lg mt-1 max-h-48 overflow-y-auto shadow-lg" style="display: none;">
                                 <template x-for="c in customerSearchResults" :key="c.id">
@@ -1103,6 +1287,7 @@
             </form>
         </div>
     </div>
+    </template>
 
     {{-- ══ CANCEL TASK MODAL (Adaptive Mobile Bottom-Sheet) ══ --}}
     <div x-show="cancelModal.open"
@@ -1309,13 +1494,14 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-text-secondary mb-1">Task Tujuan <span class="text-error">*</span></label>
-                    <select x-model="switchTechModal.toTaskId" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
-                        <option value="">— Pilih Task Tujuan —</option>
+                    <select x-model="switchTechModal.toTaskId" :disabled="switchTechModal.targetsLoading" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60">
+                        <option value="" x-text="switchTechModal.targetsLoading ? 'Memuat task…' : '— Pilih Task Tujuan —'"></option>
                         <template x-for="t in switchTargetTasks" :key="t.id">
                             <option :value="t.id" x-text="t.task_number + ' — ' + t.tugas"></option>
                         </template>
                     </select>
-                    <p class="mt-1 text-[10px] text-text-muted" x-show="switchTargetTasks.length === 0">Gak ada task lain di tanggal yang sama (<span x-text="switchTechModal.fromTaskDate"></span>) buat dijadikan tujuan.</p>
+                    <p class="mt-1 text-[10px] text-error" x-show="switchTechModal.targetsError" x-cloak>Gagal memuat daftar task. Tutup lalu buka lagi modal ini.</p>
+                    <p class="mt-1 text-[10px] text-text-muted" x-show="!switchTechModal.targetsLoading && !switchTechModal.targetsError && switchTargetTasks.length === 0">Gak ada task lain di tanggal yang sama (<span x-text="switchTechModal.fromTaskDate"></span>) buat dijadikan tujuan.</p>
                 </div>
 
                 <div>
@@ -1573,7 +1759,7 @@
 
             // ── Akar scope O-REQ/INFR-REQ ─────────────────────────────
             infraScopeLevels: ['mini_pop', 'device', 'slot', 'port', 'odp'],
-            infraScopeNames: { mini_pop: 'Mini POP', device: 'OLT/Switch', slot: 'Slot', port: 'PON/Port', odp: 'ODP' },
+            infraScopeNames: { mini_pop: 'Mini POP', device: 'Perangkat (OLT/Switch)', slot: 'Slot kartu', port: 'PON / Port', odp: 'ODP' },
             infraScope: {
                 ready: false,
                 values: { mini_pop: '', device: '', slot: '', port: '', odp: '' },
@@ -1585,6 +1771,12 @@
 
             popsData: @json($pops->map->only(['id', 'name'])->values()),
             cabangPopsData: @json($cabangPops->map->only(['id', 'name'])->values()),
+            infraPlanActions: @json($infraPlanOptions['actions']),
+
+            // Rencana kerja hanya INFR REQ — O-REQ tidak punya baris tindakan.
+            get isInfrPlanCategory() {
+                return this.modal.data.category === 'INFR REQ';
+            },
 
             get isInfraCategory() {
                 return ['O-REQ', 'INFR REQ'].includes(this.modal.data.category);
@@ -1601,10 +1793,186 @@
                     this.infraScope.values[level] = '';
                     this.infraScope.states[level] = { options: [], disabled: false };
                 });
+                // Reset penuh = ganti Cabang/Tipe Task/buka modal: hasil cari
+                // lama milik pilihan sebelumnya, dibuang.
+                if (fromIndex === 0) {
+                    this.infraScopeSearch = { q: '', results: [], open: false, searched: false };
+                    // Kabel milik Cabang tertentu — ganti Cabang/Tipe = pilihan kabel gugur.
+                    this.infraCable = { q: '', results: [], open: false, searched: false, picked: null };
+                }
             },
 
+            // ── Kabel yang dikerjakan (ADHOC-326) ──
+            infraWorkMode: 'point',
+            infraCableSearchUrl: @json(route('network.cables.search')),
+            infraCable: { q: '', results: [], open: false, searched: false, picked: null },
+
+            chooseInfraWorkMode(mode) {
+                this.infraWorkMode = mode;
+                if (mode === 'point') this.infraCable = { q: '', results: [], open: false, searched: false, picked: null };
+            },
+
+            async searchInfraCable() {
+                const q = this.infraCable.q.trim();
+                if (!this.modal.data.pop_id) return;
+                const url = new URL(this.infraCableSearchUrl, window.location.origin);
+                url.searchParams.set('pop', this.modal.data.pop_id);
+                if (q !== '') url.searchParams.set('q', q);
+                const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                const data = response.ok ? await response.json() : { options: [] };
+                if (this.infraCable.q.trim() !== q) return;
+                this.infraCable.results = data.options || [];
+                this.infraCable.searched = true;
+                this.infraCable.open = true;
+            },
+
+            chooseInfraCable(option) {
+                this.infraCable.picked = { id: option.id, label: option.label };
+                this.infraCable.q = '';
+                this.infraCable.open = false;
+            },
+
+            // ── Titik yang dikerjakan (ADHOC-323): cari titik + kalimat hasil ──
+            infraScopeSearchUrl: @json(route('fop-tasks.infrastructure-scope-search')),
+            infraScopeSearch: { q: '', results: [], open: false, searched: false },
+
+            infraScopeCabangName() {
+                return this.cabangPopsData.concat(this.popsData).find((pop) => String(pop.id) === String(this.modal.data.pop_id))?.name || '';
+            },
+
+            infraScopeTypeName(type) {
+                return {
+                    mini_pop: 'Mini POP', olt_chassis: 'OLT', switch_mini_pop: 'Switch',
+                    olt_slot: 'Slot', switch_slot: 'Slot', olt_pon: 'PON', switch_port: 'Port', odp: 'ODP',
+                }[type] || 'Titik';
+            },
+
+            // Label hasil cari = breadcrumb "Caruban → I1 → OLT4 → PON 1 → ODP I1-1":
+            // nama titik ditonjolkan, jalurnya jadi keterangan kecil.
+            infraScopeTitle(label) {
+                return String(label || '').split(' → ').pop();
+            },
+
+            infraScopeTrail(label) {
+                const parts = String(label || '').split(' → ');
+                parts.pop();
+                return parts.join(' › ');
+            },
+
+            // Titik terdalam yang terpilih di dropdown (sumber nilai yang dikirim)
+            // → { title, trail } untuk kalimat "Teknisi bekerja di …"; null = belum dipilih.
+            infraScopeChosen() {
+                const trail = [this.infraScopeCabangName()];
+                let title = null;
+                let chosenLevel = null;
+                for (const level of this.infraScopeLevels) {
+                    const value = this.infraScope.values[level];
+                    if (!value) break;
+                    const label = this.infraScope.states[level].options.find((option) => String(option.id) === value)?.label ?? '…';
+                    if (title !== null) trail.push(title);
+                    title = label;
+                    chosenLevel = level;
+                }
+                return title === null ? null : { title, level: chosenLevel, trail: trail.filter(Boolean).join(' › ') };
+            },
+
+            // T6 ADHOC-331: titik terpilih masih punya tingkat lebih dalam (mis.
+            // PON 1 punya 2 ODP) → sarankan targetnya. Opsi tingkat berikut
+            // sudah dimuat dropdown "Pilih manual" (fillInfraScopeLevels /
+            // infraScopeChanged), jadi tidak ada fetch tambahan. Hanya INFR —
+            // O-REQ pekerjaan kantor. Null = tidak ada saran.
+            infraScopeDeeper() {
+                if (!this.isInfrPlanCategory || this.infraWorkMode !== 'point') return null;
+                const chosen = this.infraScopeChosen();
+                if (!chosen) return null;
+                const next = this.infraScopeLevels[this.infraScopeLevels.indexOf(chosen.level) + 1];
+                const state = next ? this.infraScope.states[next] : null;
+                if (!state || state.disabled || !(state.options || []).length) return null;
+                return { level: next, name: this.infraScopeNames[next], options: state.options.slice(0, 8), total: state.options.length };
+            },
+
+            pickInfraScopeDeeper(option) {
+                const deeper = this.infraScopeDeeper();
+                if (!deeper) return;
+                this.infraScope.values[deeper.level] = String(option.id);
+                this.infraScopeChanged(deeper.level);
+            },
+
+            infraPlanNeedsCable() {
+                return this.isInfrPlanCategory && this.modal.data.infra_plan_mode === 'single_action'
+                    && String(this.modal.data.infra_plan_action_type || '').startsWith('cable_')
+                    && !(this.infraWorkMode === 'cable' && this.infraCable.picked);
+            },
+
+            clearInfraScope() {
+                this.resetInfraScope();
+                this.infraScope.ready = true;
+                if (this.modal.data.pop_id) this.loadInfraScopeLevel('mini_pop', this.modal.data.pop_id);
+            },
+
+            // "Semua di OLT4" lebih jelas daripada "Tidak dipilih (berhenti di atas)".
+            infraScopeNoneLabel(level) {
+                if (this.infraScope.states[level].disabled) return 'Tidak tersedia';
+                const index = this.infraScopeLevels.indexOf(level);
+                let parentLabel = null;
+                if (index === 0) {
+                    parentLabel = this.infraScopeCabangName();
+                } else {
+                    const parent = this.infraScopeLevels[index - 1];
+                    parentLabel = this.infraScope.states[parent].options.find((option) => String(option.id) === this.infraScope.values[parent])?.label;
+                }
+                return parentLabel ? `Semua di ${parentLabel}` : 'Semua di tingkat atas';
+            },
+
+            async searchInfraScope() {
+                const q = this.infraScopeSearch.q.trim();
+                if (q.length < 2 || !this.modal.data.pop_id) {
+                    this.infraScopeSearch = { q: this.infraScopeSearch.q, results: [], open: false, searched: false };
+                    return;
+                }
+                const url = new URL(this.infraScopeSearchUrl, window.location.origin);
+                url.searchParams.set('pop_id', this.modal.data.pop_id);
+                url.searchParams.set('q', q);
+                const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                const data = response.ok ? await response.json() : { options: [] };
+                if (this.infraScopeSearch.q.trim() !== q) return; // ketikan sudah berubah
+                this.infraScopeSearch.results = data.options || [];
+                this.infraScopeSearch.searched = true;
+                this.infraScopeSearch.open = true;
+            },
+
+            // Isi dropdown berurutan dari induk ke anak — tiap tingkat dimuat
+            // dulu dari server supaya opsi & nilai tetap sah (bukan disuntik).
+            async fillInfraScopeLevels(chosen) {
+                await this.loadInfraScopeLevel('mini_pop', this.modal.data.pop_id);
+                for (let index = 0; index < this.infraScopeLevels.length; index++) {
+                    const level = this.infraScopeLevels[index];
+                    if (!chosen[level]) break;
+                    this.infraScope.values[level] = chosen[level];
+                    const next = this.infraScopeLevels[index + 1];
+                    if (next) await this.loadInfraScopeLevel(next, chosen[level]);
+                }
+            },
+
+            async applyInfraScopePath(path) {
+                const chosen = {};
+                this.infraScopeLevels.forEach((level) => { if (path?.[level]) chosen[level] = String(path[level].id); });
+                this.resetInfraScope();
+                this.infraScope.ready = false;
+                try {
+                    await this.fillInfraScopeLevels(chosen);
+                } finally {
+                    this.infraScope.ready = true;
+                }
+            },
+
+            // URL dari data komponen, bukan $refs.infraScopeBox: kotak itu ada
+            // di modal yang baru dipasang saat pertama dibuka, sedangkan
+            // openEditModal() memanggil initInfraScope() di tick yang sama.
+            infraScopeOptionsUrl: @json(route('fop-tasks.infrastructure-scope-options')),
+
             async loadInfraScopeLevel(level, parent) {
-                const base = this.$refs.infraScopeBox?.dataset.scopeOptionsUrl;
+                const base = this.infraScopeOptionsUrl;
                 if (!base || !this.modal.data.pop_id || !parent) return;
                 const url = new URL(base, window.location.origin);
                 url.searchParams.set('pop_id', this.modal.data.pop_id);
@@ -1636,7 +2004,7 @@
                 } catch (error) {
                     // Gagal memuat: scope lama TIDAK dikirim (ready tetap false),
                     // server mempertahankan akar yang tersimpan.
-                    this.showToast?.('error', 'Gagal memuat lokasi kerja; akar scope lama dipertahankan.');
+                    this.showToast?.('error', 'Gagal memuat titik yang dikerjakan; pilihan lama tetap dipakai.');
                 }
             },
 
@@ -1649,14 +2017,7 @@
                     if (ancestor.kind === 'port') { chosen.port = String(ancestor.id); afterPort = true; }
                     if (ancestor.kind === 'node') chosen[afterPort ? 'odp' : 'device'] = String(ancestor.id);
                 });
-                await this.loadInfraScopeLevel('mini_pop', this.modal.data.pop_id);
-                for (let index = 0; index < this.infraScopeLevels.length; index++) {
-                    const level = this.infraScopeLevels[index];
-                    if (!chosen[level]) break;
-                    this.infraScope.values[level] = chosen[level];
-                    const next = this.infraScopeLevels[index + 1];
-                    if (next) await this.loadInfraScopeLevel(next, chosen[level]);
-                }
+                await this.fillInfraScopeLevels(chosen);
             },
 
             cancelModal: {
@@ -1711,7 +2072,11 @@
                 });
             },
 
-            allTasksData: @json($switchTargetTasks),
+            // Kandidat "Task Tujuan" diambil per tanggal saat modal Switch
+            // Teknisi dibuka (FopTaskController::switchTargets) — dulu SEMUA
+            // task aktif di-embed di sini (±430 KB HTML di data 50k).
+            switchTargetsUrl: @json(route('fop-tasks.switch-targets')),
+            switchTargetsByDate: {},
             techniciansData: @json($technicians),
             techFilter: 'all',
             searchTech: '',
@@ -1766,6 +2131,8 @@
                 toTaskId: '',
                 replacementId: '',
                 isSubmitting: false,
+                targetsLoading: false,
+                targetsError: false,
             },
 
             openSwitchModal(taskId, taskNumber, taskTugas, taskDate, techId, techName) {
@@ -1780,14 +2147,46 @@
                     toTaskId: '',
                     replacementId: '',
                     isSubmitting: false,
+                    targetsLoading: false,
+                    targetsError: false,
                 };
+                this.loadSwitchTargets(taskDate);
+            },
+
+            // Selalu ambil ulang per pembukaan modal (bukan cache lintas
+            // pembukaan): task tujuan bisa berubah sejak halaman dimuat, dan
+            // versi embed lama juga cuma sesegar saat halaman dirender.
+            async loadSwitchTargets(date) {
+                if (!date) {
+                    this.switchTargetsByDate = {};
+                    return;
+                }
+                this.switchTechModal.targetsLoading = true;
+                try {
+                    const url = new URL(this.switchTargetsUrl, window.location.origin);
+                    url.searchParams.set('date', date);
+                    const res = await fetch(url, { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                    if (!res.ok) {
+                        throw new Error('HTTP ' + res.status);
+                    }
+                    const data = await res.json();
+                    this.switchTargetsByDate = { [date]: data.tasks || [] };
+                } catch (e) {
+                    this.switchTargetsByDate = {};
+                    // Tanggal modal sudah berganti ⇒ abaikan galat respons lama.
+                    if (this.switchTechModal.fromTaskDate === date) {
+                        this.switchTechModal.targetsError = true;
+                    }
+                } finally {
+                    if (this.switchTechModal.fromTaskDate === date) {
+                        this.switchTechModal.targetsLoading = false;
+                    }
+                }
             },
 
             get switchTargetTasks() {
-                return this.allTasksData.filter(t =>
-                    t.task_date === this.switchTechModal.fromTaskDate &&
-                    t.id !== this.switchTechModal.fromTaskId
-                );
+                return (this.switchTargetsByDate[this.switchTechModal.fromTaskDate] || [])
+                    .filter(t => t.id !== this.switchTechModal.fromTaskId);
             },
 
             get switchReplacementCandidates() {
@@ -1856,6 +2255,39 @@
                 if (this.teamConflictModal.conflicts.length > 0) {
                     this.teamConflictModal.open = true;
                 }
+                this.initDeferredPanels();
+            },
+
+            // Modal Tambah/Edit (±720 elemen, termasuk ±520 opsi Desa) dan
+            // drawer Filter mobile (±610 elemen) dulu ikut di DOM sejak awal
+            // walau jarang dibuka — Alpine harus menginisialisasi semuanya
+            // sebelum halaman responsif (audit Lighthouse 2026-11-24: TBT
+            // mobile 620 ms). Sekarang di <template x-if="…Mounted"> dan
+            // dipasang SEKALI saat pertama dibuka, lalu dibiarkan (state form
+            // & transisi tutup tetap utuh untuk pembukaan berikutnya).
+            // Semua pembuka cukup mengubah modal.open/filterDrawerOpen — watcher
+            // ini yang memasangnya, jadi tidak ada pembuka yang terlewat.
+            modalMounted: false,
+            filterDrawerMounted: false,
+
+            // Pembukaan PERTAMA: pasang dalam keadaan tertutup, baru buka di task
+            // berikutnya (setTimeout 0). Klik yang membuka masih merambat ke
+            // window saat isi <template x-if> terpasang — @click.away kotak
+            // modal/drawer yang baru lahir menangkap klik itu dan langsung
+            // menutupnya lagi (modal "tidak mau terbuka" di klik pertama).
+            initDeferredPanels() {
+                this.$watch('modal.open', (open) => {
+                    if (!open || this.modalMounted) return;
+                    this.modal.open = false;
+                    this.modalMounted = true;
+                    setTimeout(() => { this.modal.open = true; }, 0);
+                });
+                this.$watch('filterDrawerOpen', (open) => {
+                    if (!open || this.filterDrawerMounted) return;
+                    this.filterDrawerOpen = false;
+                    this.filterDrawerMounted = true;
+                    setTimeout(() => { this.filterDrawerOpen = true; }, 0);
+                });
             },
 
             resolveTeamConflict(taskId, teamId) {
@@ -2181,7 +2613,9 @@
                     status: 'terjadwal',
                     priority: 'low',
                     pending_reason: '',
-                    client_request_date: ''
+                    client_request_date: '',
+                    infra_plan_mode: 'undecided',
+                    infra_plan_action_type: ''
                 };
                 this.modal.techs = [];
                 this.modal.originalTechCount = 0;
@@ -2189,6 +2623,7 @@
                 this.searchTech = '';
                 this.techFilter = 'all';
                 this.resetInfraScope();
+                this.infraWorkMode = 'point';
                 this.infraScope.ready = true;
                 this.modal.open = true;
                 this.fetchTechAvailability(nowIso.slice(0, 10));
@@ -2265,12 +2700,16 @@
                     status: task.status?.value ?? task.status,
                     priority: task.priority?.value ?? task.priority,
                     pending_reason: task.pending_reason || '',
-                    client_request_date: reqDateStr
+                    client_request_date: reqDateStr,
+                    infra_plan_mode: task.infra_plan_action_type ? 'single_action' : 'undecided',
+                    infra_plan_action_type: task.infra_plan_action_type || ''
                 };
                 this.modal.techs = techIds ? [...techIds] : [];
                 this.modal.originalTechCount = this.modal.techs.length;
                 this.modal.open = true;
                 this.initInfraScope(task.scope_snapshot || null);
+                this.infraCable = { q: '', results: [], open: false, searched: false, picked: task.scope_cable || null };
+                this.infraWorkMode = task.scope_cable ? 'cable' : 'point';
                 if (dateStr) {
                     this.fetchTechAvailability(dateStr.slice(0, 10), task.id);
                 }
@@ -2369,9 +2808,10 @@
             initFopTaskEchoListeners() {
                 if (typeof window.Echo === 'undefined' || !window.Echo) return;
 
-                const popIds = [...new Set(
-                    Array.from(document.querySelectorAll('[data-pop-id]')).map(el => el.getAttribute('data-pop-id'))
-                )];
+                // Dari server, bukan [data-pop-id] di DOM: baris tabel/kartu
+                // dipasang sesuai lebar layar, jadi DOM tak lagi selalu memuat
+                // keduanya.
+                const popIds = @json($fopTasks->pluck('pop_id')->filter()->unique()->values());
 
                 popIds.forEach(popId => {
                     window.pageEcho('fop-tasks.' + popId)

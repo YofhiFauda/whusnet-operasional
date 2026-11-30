@@ -7,6 +7,7 @@ use App\Enums\IsolationActionType;
 use App\Enums\IsolationAdminDecision;
 use App\Enums\IsolationCaseStatus;
 use App\Enums\IsolationEventType;
+use App\Enums\IsolationPaymentClaimStatus;
 use App\Enums\IsolationTriggerType;
 use App\Events\IsolationCaseQueueChanged;
 use App\Events\IsolationCaseReadyForExecution;
@@ -17,6 +18,7 @@ use App\Models\IsolationAction;
 use App\Models\IsolationCase;
 use App\Models\IsolationCaseInvoice;
 use App\Models\IsolationEvent;
+use App\Models\IsolationPaymentClaim;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -387,6 +389,19 @@ class IsolationCaseService
                 'remaining_amount' => (float) $invoice->remaining_amount,
             ]);
 
+            // Klaim bayar NOC (2026-11-30): layanan SUDAH aktif, jadi cabang
+            // pemulihan di bawah (SUSPENDED → RESTORATION_PENDING, piutang
+            // muncul lagi → balik SUSPENDED) tidak berlaku. Yang menentukan
+            // kasus selesai = invoice SNAPSHOT klaim, bukan
+            // `current_outstanding_amount` — tagihan yang baru jatuh tempo
+            // selama klaim menunggu tidak ikut (masuk kasus baru lewat
+            // sinkronisasi biasa). WAJIB return di sini apa pun hasilnya.
+            if ($case->status === IsolationCaseStatus::RESTORED_UNVERIFIED) {
+                $this->settleRestoredUnverified($case);
+
+                return;
+            }
+
             // Fix bug 2026-11-20: kasus `restoration_pending` artinya "sudah
             // kecek lunas, nunggu NOC konfirmasi" — tapi billing TETAP jalan
             // walau layanan masih suspended, jadi bisa ada tagihan BARU yang
@@ -431,6 +446,143 @@ class IsolationCaseService
                 $this->recordEvent($case, IsolationEventType::RESTORATION_QUEUED, null, null, $fromStatus, IsolationCaseStatus::RESTORATION_PENDING);
             }
         });
+    }
+
+    /**
+     * Klaim bayar NOC dicatat & layanan sudah diaktifkan oleh
+     * `IsolationPaymentClaimService::claim()` (dalam transaksi yang sama).
+     * Kasus TIDAK ditutup — uangnya belum sah sampai admin approve.
+     */
+    public function markRestoredUnverified(IsolationCase $case, User $actor, IsolationPaymentClaim $claim): IsolationCase
+    {
+        $fromStatus = $case->status;
+
+        $this->recordAction($case, IsolationActionType::RESTORE, $actor);
+
+        $case->status = IsolationCaseStatus::RESTORED_UNVERIFIED;
+        $case->restoration_started_at ??= now();
+        $case->restored_at = now();
+        $case->syncActiveSlot();
+        $case->save();
+
+        $this->recordEvent($case, IsolationEventType::PAYMENT_CLAIMED, $actor, $claim->notes, $fromStatus, IsolationCaseStatus::RESTORED_UNVERIFIED, [
+            'claim_id' => $claim->id,
+            'amount' => (float) $claim->amount,
+            'payment_method' => $claim->payment_method->value,
+        ]);
+
+        IsolationCaseQueueChanged::dispatch($case->pop_id);
+
+        return $case;
+    }
+
+    /**
+     * Jejak keputusan admin di timeline kasus. Penutupan kasusnya sendiri
+     * TIDAK di sini — terjadi otomatis lewat `handlePaymentVerified()` begitu
+     * payment hasil approve melunasi invoice snapshot klaim.
+     */
+    public function recordClaimApproved(IsolationCase $case, User $actor, IsolationPaymentClaim $claim): void
+    {
+        $this->recordEvent($case, IsolationEventType::PAYMENT_CLAIM_APPROVED, $actor, null, null, null, [
+            'claim_id' => $claim->id,
+            'amount' => (float) $claim->amount,
+        ]);
+    }
+
+    /**
+     * Admin menolak klaim bayar NOC — keputusan user 2026-11-30: tagihan
+     * tetap ada & pelanggan diisolir lagi. Kasus LANGSUNG ke antrean
+     * eksekusi NOC (READY_FOR_ISOLATION + admin_decision EXECUTE), tanpa
+     * review Admin ulang: menolak klaim itu sendiri sudah keputusan Admin.
+     *
+     * Dicek ulang dulu: kalau invoice snapshot klaim ternyata sudah lunas
+     * lewat jalur lain, pelanggan tidak boleh diisolir ulang — kasus
+     * diselesaikan saja.
+     */
+    public function reopenAfterClaimRejected(IsolationCase $case, User $actor, IsolationPaymentClaim $claim, string $reason): IsolationCase
+    {
+        $this->syncInvoices($case);
+
+        $fromStatus = $case->status;
+
+        if ($claim->allInvoicesSettled()) {
+            $this->recordEvent($case, IsolationEventType::PAYMENT_CLAIM_REJECTED, $actor, $reason, null, null, ['claim_id' => $claim->id]);
+            $this->completeRestoredCase($case, null, 'Klaim NOC ditolak, tetapi tagihannya sudah lunas lewat jalur lain.');
+
+            return $case;
+        }
+
+        $case->status = IsolationCaseStatus::READY_FOR_ISOLATION;
+        $case->admin_decision = IsolationAdminDecision::EXECUTE;
+        $case->admin_decision_note = 'Klaim bayar NOC ditolak: '.$reason;
+        $case->admin_decision_until = null;
+        $case->admin_decided_by = $actor->id;
+        $case->admin_decided_at = now();
+        $case->restored_at = null;
+        $case->syncActiveSlot();
+        $case->save();
+
+        $this->recordEvent($case, IsolationEventType::PAYMENT_CLAIM_REJECTED, $actor, $reason, $fromStatus, IsolationCaseStatus::READY_FOR_ISOLATION, ['claim_id' => $claim->id]);
+
+        IsolationCaseQueueChanged::dispatch($case->pop_id);
+
+        $case->loadMissing(['customer', 'service.internetPackage']);
+        IsolationCaseReadyForExecution::dispatch($case);
+
+        return $case;
+    }
+
+    /**
+     * Sinkronkan invoice + piutang kasus terbaru — dipakai klaim bayar NOC
+     * untuk menghitung nominal yang wajib dibayar SAAT klaim dibuat.
+     */
+    public function refreshInvoices(IsolationCase $case): IsolationCase
+    {
+        $this->syncInvoices($case);
+
+        return $case;
+    }
+
+    /**
+     * Cabang `handlePaymentVerified()` untuk kasus RESTORED_UNVERIFIED.
+     * Kalau invoice snapshot klaim sudah lunas semua: klaim yang MASIH
+     * menunggu berarti lunasnya lewat jalur lain (approve sudah mengubah
+     * status klaim SEBELUM membuat payment) → klaim dibatalkan, supaya admin
+     * tidak bisa approve dobel. Lalu kasus ditutup.
+     */
+    private function settleRestoredUnverified(IsolationCase $case): void
+    {
+        $claim = $case->paymentClaims()->latest('id')->first();
+
+        if (! $claim || ! $claim->allInvoicesSettled()) {
+            return;
+        }
+
+        if ($claim->isPending()) {
+            $claim->status = IsolationPaymentClaimStatus::DIBATALKAN;
+            $claim->cancellation_reason = 'lunas_jalur_lain';
+            $claim->syncPendingSlot();
+            $claim->save();
+
+            $this->recordEvent($case, IsolationEventType::PAYMENT_CLAIM_CANCELLED, null, null, null, null, ['claim_id' => $claim->id]);
+        }
+
+        $this->completeRestoredCase($case, null, null);
+    }
+
+    private function completeRestoredCase(IsolationCase $case, ?User $actor, ?string $description): void
+    {
+        $fromStatus = $case->status;
+
+        $case->status = IsolationCaseStatus::COMPLETED;
+        $case->paid_at ??= now();
+        $case->closed_at = now();
+        $case->syncActiveSlot();
+        $case->save();
+
+        $this->recordEvent($case, IsolationEventType::RESTORATION_SUCCEEDED, $actor, $description, $fromStatus, IsolationCaseStatus::COMPLETED);
+
+        IsolationCaseQueueChanged::dispatch($case->pop_id);
     }
 
     /**

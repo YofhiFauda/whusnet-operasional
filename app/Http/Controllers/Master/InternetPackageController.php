@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Master;
 use App\Http\Controllers\Controller;
 use App\Models\InternetPackage;
 use App\Models\PackageCategory;
+use App\Models\PackageGroup;
 use App\Services\MasterRecordRemovalService;
 use App\Support\LikeSearch;
 use App\Support\RupiahInput;
@@ -29,7 +30,6 @@ class InternetPackageController extends Controller
                         ->orWhere('package_group', 'like', "%{$search}%")
                         ->orWhere('bandwidth_label', 'like', "%{$search}%")
                         ->orWhere('profile', 'like', "%{$search}%")
-                        ->orWhere('technical_profile', 'like', "%{$search}%")
                         ->orWhere('description', 'like', "%{$search}%");
                 });
             })
@@ -56,7 +56,12 @@ class InternetPackageController extends Controller
 
     public function create(): View
     {
-        return view('master.paket.create', ['categories' => PackageCategory::options()]);
+        $categories = PackageCategory::options();
+
+        return view('master.paket.create', [
+            'categories' => $categories,
+            'groupOptions' => PackageCategory::groupOptionsFor($categories),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -84,7 +89,17 @@ class InternetPackageController extends Controller
             }
         }
 
-        return view('master.paket.edit', compact('paket', 'categories'));
+        // Sama alasannya untuk group: paket lama bisa memakai group legacy
+        // (teks bebas sebelum master `package_groups` ada) atau group yang
+        // sudah dinonaktifkan — tetap disisipkan sebagai pilihan supaya
+        // membuka & menyimpan Edit tidak memaksa admin mengganti group.
+        $groupOptions = PackageCategory::groupOptionsFor($categories);
+        if ($paket->package_group !== null && $paket->package_group !== ''
+            && ! in_array($paket->package_group, $groupOptions[$paket->category] ?? [], true)) {
+            $groupOptions[$paket->category][] = $paket->package_group;
+        }
+
+        return view('master.paket.edit', compact('paket', 'categories', 'groupOptions'));
     }
 
     public function update(Request $request, InternetPackage $paket): RedirectResponse
@@ -147,7 +162,30 @@ class InternetPackageController extends Controller
             ],
             'name' => 'required|string|max:150',
             'category' => ['required', 'string', Rule::exists('package_categories', 'name')],
-            'package_group' => 'required|string|max:150',
+            'package_group' => [
+                'required',
+                'string',
+                'max:150',
+                // Group wajib terdaftar di master untuk KATEGORI YANG DIPILIH —
+                // bukan sekadar ada di master: group "Penawaran Khusus" milik
+                // Home Broadband tidak boleh nyasar ke paket Dedicated.
+                // Pengecualian: paket existing yang kategori+group-nya tidak
+                // diubah (nilai legacy / group nonaktif) tetap boleh disimpan.
+                function (string $attribute, mixed $value, \Closure $fail) use ($request, $package): void {
+                    $category = $request->input('category');
+                    if (! is_string($value) || ! is_string($category)) {
+                        return;
+                    }
+
+                    $unchanged = $package !== null
+                        && $package->category === $category
+                        && $package->package_group === $value;
+
+                    if (! $unchanged && ! PackageGroup::existsForCategory($category, $value)) {
+                        $fail('Group paket tidak terdaftar untuk kategori yang dipilih.');
+                    }
+                },
+            ],
             'bandwidth_label' => 'required|string|max:50',
             'download_speed_mbps' => 'nullable|numeric|min:0|max:100000',
             'upload_speed_mbps' => 'nullable|numeric|min:0|max:100000',
@@ -184,8 +222,10 @@ class InternetPackageController extends Controller
             'contract_period_months' => 'nullable|integer|min:1|max:120',
             'installation_fee' => 'nullable|numeric|min:0',
             'installation_fee_label' => 'nullable|string|max:150',
+            // `technical_profile` sengaja tidak divalidasi/diterima lagi —
+            // duplikat `profile` & tak pernah terisi (ADHOC-341). Kolomnya
+            // dibiarkan di DB sampai diputuskan dihapus.
             'profile' => 'nullable|string|max:100',
-            'technical_profile' => 'nullable|string|max:100',
             'terms' => 'nullable|string',
             'description' => 'nullable|string',
             'is_active' => 'required|boolean',

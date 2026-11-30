@@ -63,11 +63,16 @@
 >
     {{-- TERLAMBAT state --}}
     <template x-if="isLate">
+        {{-- Teks pakai red-700/red-300, bukan --color-error (#EF4444 di atas
+             --color-error-bg cuma 3,3:1 — gagal WCAG AA). Denyut dipindah ke
+             titik indikator: animate-pulse di badge menurunkan opasitas TEKS
+             sampai 50% sehingga kontrasnya anjlok (audit Lighthouse 2026-11-24). --}}
         <span
-            class="inline-flex items-center gap-1 font-semibold rounded-full border animate-pulse"
+            class="inline-flex items-center gap-1 font-semibold rounded-full border text-red-700 dark:text-red-300"
             :class="{{ $compact ? '\'text-[10px] px-1.5 py-0.5\'' : '\'text-xs px-2 py-0.5\'' }}"
-            style="background:var(--color-error-bg); color:var(--color-error); border-color:var(--color-error-border)"
+            style="background:var(--color-error-bg); border-color:var(--color-error-border)"
         >
+            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shrink-0" aria-hidden="true"></span>
             @if(!$compact)
             <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />

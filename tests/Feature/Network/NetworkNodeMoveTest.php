@@ -494,10 +494,38 @@ class NetworkNodeMoveTest extends TestCase
                 $moved = true;
             } catch (InvalidArgumentException $exception) {
                 $moved = false;
-                $this->assertSame('ODP wajib berinduk PON.', $exception->getMessage());
+                // ADHOC-325: pesan menyebut opsi ODP bertingkat; POP/OLT/Slot tetap ditolak.
+                $this->assertStringStartsWith('ODP wajib berinduk PON', $exception->getMessage());
             }
             $this->assertFalse($moved);
             $this->assertSame($pon->id, $odp->fresh()->parent_id);
         }
+    }
+
+    /**
+     * ADHOC-325: ODP bertingkat — ODP boleh pindah ke bawah ODP lain yang
+     * tersambung ke PON, tapi tidak ke bawah ODP yatim (tanpa PON di ujung).
+     */
+    #[Test]
+    public function odp_boleh_berinduk_odp_lain_yang_tersambung_ke_pon(): void
+    {
+        $this->seed(NetworkNodeTypeSeeder::class);
+        $cabang = Pop::factory()->create(['type' => 'cabang']);
+        $odpType = NetworkNodeType::where('code', 'odp')->firstOrFail();
+        $olt = NetworkNode::factory()->create(['node_type_id' => NetworkNodeType::where('code', 'olt_chassis')->firstOrFail()->id,
+            'anchor_pop_id' => $cabang->id]);
+        $pon = NetworkNode::factory()->pon(NetworkNode::factory()->slot($olt, 1)->create(), 1)->create();
+        $odpA = NetworkNode::factory()->create(['node_type_id' => $odpType->id, 'parent_id' => $pon->id, 'anchor_pop_id' => null]);
+        $odpB = NetworkNode::factory()->create(['node_type_id' => $odpType->id, 'parent_id' => $pon->id, 'anchor_pop_id' => null]);
+        $actor = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
+
+        app(NetworkNodeService::class)->move($odpB, $odpA, null, $actor);
+
+        $this->assertSame($odpA->id, $odpB->fresh()->parent_id);
+        $this->assertSame($pon->id, $odpB->fresh()->uplinkPon()?->id);
+
+        // Balik: A ke bawah B (anaknya sendiri) = siklus, tetap ditolak.
+        $this->expectException(InvalidArgumentException::class);
+        app(NetworkNodeService::class)->move($odpA, $odpB->fresh(), null, $actor);
     }
 }

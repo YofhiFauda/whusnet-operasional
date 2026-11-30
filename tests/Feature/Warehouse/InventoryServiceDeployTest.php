@@ -263,9 +263,11 @@ class InventoryServiceDeployTest extends TestCase
         $this->assertSame(RollStatus::IN_USE, $roll->status);
         $this->assertSame($this->technician->id, (int) $roll->current_technician_id);
 
-        // Rancangan hierarki §16.4 #2: kabel tidak punya saldo terpasang —
-        // saldo kabel yang sah hanya sisa roll; lokasi kerja ada di ledger.
-        $this->assertSame(0, InfrastructureBalance::count());
+        // B1 analisa skala 10k (dulu §16.4 #2 tanpa saldo): meter yang dipotong
+        // tercatat sebagai saldo terpasang di node, lot = kode roll.
+        $balance = InfrastructureBalance::query()->sole();
+        $this->assertSame(['ROLL-DPL-001', 'node:'.$this->odc->id], [$balance->lot_no, $balance->location_key]);
+        $this->assertEquals(40, $balance->qty);
         $this->assertSame($this->odc->id, $transaction->to_network_node_id);
 
         $this->assertSame(InventoryTransactionType::DEPLOY, $transaction->type);
@@ -279,7 +281,8 @@ class InventoryServiceDeployTest extends TestCase
         $roll->refresh();
         $this->assertEquals(0, $roll->length_remaining);
         $this->assertSame(RollStatus::DEPLETED, $roll->status);
-        $this->assertSame(0, InfrastructureBalance::count());
+        // Dua potongan dari roll yang sama ke node yang sama = SATU baris saldo (unique key).
+        $this->assertEquals(100, InfrastructureBalance::query()->sole()->qty);
     }
 
     #[Test]

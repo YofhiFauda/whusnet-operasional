@@ -144,6 +144,54 @@ class ReceiptPresenter
     }
 
     /**
+     * Isi contoh untuk pratinjau Pengaturan Kwitansi (ADHOC-335). Sengaja
+     * data karangan, BUKAN pembayaran asli: halaman pengaturan global tidak
+     * terikat POP, jadi mengambil pembayaran nyata = membocorkan data
+     * pelanggan lintas cabang ke siapa pun yang boleh mengatur kwitansi.
+     * Baris Lebih Bayar & Titip Saldo diisi supaya labelnya ikut terlihat.
+     *
+     * @return ReceiptData
+     */
+    public static function sample(): array
+    {
+        return [
+            'nomor' => 'PAY-TAG-20261101-000001-01',
+            'status' => 'Valid',
+            'status_valid' => true,
+            'keterangan_cicilan' => 'Melunasi Tagihan',
+            'tanggal_bayar' => now()->format('d/m/Y'),
+            'tanggal_ditagih' => now()->format('d/m/Y'),
+            'jatuh_tempo' => now()->startOfMonth()->addDays(9)->format('d/m/Y'),
+            'metode' => 'Tunai',
+            'pop' => 'Contoh Cabang',
+            'pelanggan' => [
+                'nama' => 'Nama Pelanggan Contoh',
+                'cid' => 'C1X4ARQ000001',
+                'hp' => '081200000000',
+                'alamat' => 'Dsn. Contoh RT. 001/RW. 002, Desa Contoh, Kec. Contoh, Kabupaten Ponorogo',
+                'alamat_baris' => ['Dsn. Contoh RT. 001/RW. 002, Desa Contoh', 'Kec. Contoh, Kabupaten Ponorogo'],
+            ],
+            'invoice' => [
+                'ada' => true,
+                'nomor' => 'TAG-20261101-000001',
+                'periode' => now()->format('Y-m'),
+                'paket' => 'Net150',
+                'total' => 'Rp 166.500',
+                'sisa' => 'Rp 0',
+                'lunas' => true,
+            ],
+            'keterangan_item' => 'Pembayaran Layanan Internet Bulan '.now()->locale('id')->translatedFormat('F').' (Pelunasan)',
+            'dibayar' => 'Rp 166.500',
+            'lebih_bayar' => 'Rp 10.000',
+            'titip_saldo' => 'Rp 50.000',
+            'penerima' => 'Kasir Contoh',
+            'penagih' => 'Kasir POP Contoh Cabang',
+            'catatan' => null,
+            'dicetak' => now()->format('d/m/Y H:i'),
+        ];
+    }
+
+    /**
      * "Melunasi Tagihan" vs "Cicilan Ke-N" — dipakai ketiga bentuk cetakan
      * supaya pembayaran sebagian tidak tercetak seolah pelunasan penuh.
      */

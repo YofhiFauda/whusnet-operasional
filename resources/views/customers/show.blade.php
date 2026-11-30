@@ -82,7 +82,7 @@
         <div class="flex items-center gap-x-3 gap-y-1.5 flex-wrap text-xs text-slate-500 dark:text-slate-400">
             <span class="inline-flex items-center gap-1.5">
                 <i class="fa-solid fa-wifi text-sky-500 text-[11px]"></i>
-                <span>Paket: <strong class="text-slate-800 dark:text-slate-200 font-semibold">{{ $customer->internetPackage ? ($customer->internetPackage->package_code . ' - ' . $customer->internetPackage->name) : 'Belum Ada Paket' }}</strong></span>
+                <span>Paket: <strong class="text-slate-800 dark:text-slate-200 font-semibold">{{ $customer->internetPackage?->display_label ?? 'Belum Ada Paket' }}</strong></span>
                 <span class="text-slate-500 dark:text-slate-400 font-mono">(Rp {{ number_format($totalBill, 0, ',', '.') }}/bln)</span>
             </span>
             <span class="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
@@ -347,13 +347,80 @@
             </div>
 
             <!-- CARD RINGKASAN WAKTU & PENANGGUNG JAWAB PER TAHAP -->
-            <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800 shadow-sm">
-                <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700">
-                    <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-                        <i class="fa-solid fa-clock-rotate-left text-sky-600 mr-1.5"></i> Ringkasan Waktu &amp; Penanggung Jawab Per Tahap Workflow
-                    </h2>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Rekapitulasi timestamp eksekusi dan PIC penanggung jawab dari tahap pendaftaran hingga verifikasi aktivasi.</p>
+            @php
+                $timelineDateFields = [
+                    'registration_at' => 'Registrasi & Input Pelanggan',
+                    'survey_at' => 'Survey Lokasi',
+                    'admin_filter_at' => 'Review & Filter Admin',
+                    'installation_at' => 'Proses Pemasangan Perangkat',
+                    'activation_at' => 'Aktivasi Layanan & Verifikasi Final',
+                ];
+                $canCorrectTimeline = auth()->user()->hasPermission('customers.detail.timeline.update');
+                $timelineHasErrors = $errors->hasAny(array_merge(array_keys($timelineDateFields), ['timeline', 'reason']));
+            @endphp
+            <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800 shadow-sm"
+                 x-data="{ editTimeline: @js($timelineHasErrors) }">
+                <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                        <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+                            <i class="fa-solid fa-clock-rotate-left text-sky-600 mr-1.5"></i> Ringkasan Waktu &amp; Penanggung Jawab Per Tahap Workflow
+                        </h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Rekapitulasi timestamp eksekusi dan PIC penanggung jawab dari tahap pendaftaran hingga verifikasi aktivasi.</p>
+                    </div>
+                    @if($canCorrectTimeline)
+                        <button type="button" @click="editTimeline = !editTimeline"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer">
+                            <i class="fa-solid fa-pen-to-square text-sky-600"></i>
+                            <span x-text="editTimeline ? 'Tutup Koreksi' : 'Koreksi Tanggal'">Koreksi Tanggal</span>
+                        </button>
+                    @endif
                 </div>
+
+                @if($canCorrectTimeline)
+                    {{-- Koreksi Tanggal Tahapan (ADHOC-342) — inline toggle (pola 3:
+                         aksi lanjutan di halaman Detail miliknya sendiri). Kosongkan
+                         field = tanggal tahap itu tidak diubah. --}}
+                    <form x-show="editTimeline" x-cloak method="POST"
+                          action="{{ route('customers.timeline-dates.update', $customer) }}"
+                          class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 bg-sky-50/40 dark:bg-slate-900/40 space-y-4">
+                        @csrf
+                        @method('PUT')
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300">
+                            Samakan tanggal tahap dengan data resmi. Field yang dikosongkan tidak diubah.
+                            Tagihan yang sudah terbit <span class="font-semibold">tidak</span> ikut berubah; tanggal aktivasi hanya bisa dikoreksi setelah Verifikasi Final.
+                        </p>
+                        @error('timeline')
+                            <p class="text-[11px] text-rose-600">{{ $message }}</p>
+                        @enderror
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            @foreach($timelineDateFields as $field => $label)
+                                <div>
+                                    <label for="timeline_{{ $field }}" class="block mb-1 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-300">{{ $label }}</label>
+                                    <input type="datetime-local" name="{{ $field }}" id="timeline_{{ $field }}"
+                                           value="{{ old($field, $timelineDateDefaults[$field] ?? null) }}"
+                                           max="{{ now()->format('Y-m-d\TH:i') }}"
+                                           class="w-full text-xs px-3 py-2 border @error($field) border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20">
+                                    @error($field)
+                                        <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                            @endforeach
+                        </div>
+                        <div>
+                            <label for="timeline_reason" class="block mb-1 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-300">Alasan Koreksi <span class="text-rose-500">*</span></label>
+                            <textarea name="reason" id="timeline_reason" rows="2" required maxlength="500"
+                                      placeholder="Mis. disamakan dengan Excel data resmi cabang"
+                                      class="w-full text-xs px-3 py-2 border @error('reason') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20">{{ old('reason') }}</textarea>
+                            @error('reason')
+                                <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" @click="editTimeline = false" class="px-3.5 py-2 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer">Batal</button>
+                            <button type="submit" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shadow-sm cursor-pointer">Simpan Koreksi</button>
+                        </div>
+                    </form>
+                @endif
 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-xs">
@@ -423,7 +490,7 @@
                 <!-- Active Subscription card -->
                 <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
                     <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">LANGGANAN AKTIF</span>
-                    <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100 searchable-text">{{ $customer->internetPackage ? ($customer->internetPackage->package_code . ' - ' . $customer->internetPackage->name) : 'Belum Ada Paket' }}</h3>
+                    <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100 searchable-text">{{ $customer->internetPackage?->display_label ?? 'Belum Ada Paket' }}</h3>
                     <p class="text-xs text-slate-500 mt-1">Kategori: {{ $customer->internetPackage->category ?? '-' }}</p>
                     <div class="flex items-baseline mt-3">
                         <span class="text-lg font-bold text-slate-900 dark:text-slate-100 font-mono searchable-text">Rp {{ number_format($totalBill, 0, ',', '.') }}</span>
@@ -765,7 +832,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50/50 dark:bg-slate-900/30">
                             <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">KODE LAYANAN</span>
-                            <span class="font-mono font-semibold text-slate-900 dark:text-slate-100 mt-1 block searchable-text">{{ $customer->internetPackage->package_code }} - {{ $customer->internetPackage->name }}</span>
+                            <span class="font-mono font-semibold text-slate-900 dark:text-slate-100 mt-1 block searchable-text">{{ $customer->internetPackage->display_label }}</span>
                         </div>
                         <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50/50 dark:bg-slate-900/30">
                             <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">KATEGORI LAYANAN</span>
@@ -785,6 +852,15 @@
                     @else
                     <div class="p-4 text-center text-slate-500 dark:text-slate-400">
                         Belum ada paket internet yang terpilih.
+                    </div>
+                    @endif
+
+                    @if($customer->customerService && auth()->user()->hasPermission('customers.package_change_requests.create'))
+                    {{-- Request Upgrade/Downgrade (2026-11-30): CS mengajukan, NOC
+                         mengeksekusi dari List — paket belum berubah saat diajukan. --}}
+                    <div class="flex items-center justify-between border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
+                        <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">REQUEST UPGRADE / DOWNGRADE KE NOC</span>
+                        <a href="{{ route('package-change-requests.create', $customer->id) }}" class="text-[11px] font-bold text-sky-600 hover:text-sky-700 dark:text-sky-400">Ajukan</a>
                     </div>
                     @endif
 
@@ -817,6 +893,13 @@
                                         <option value="{{ $package->id }}" @selected($customer->customerService->internet_package_id === $package->id)>{{ $package->name }} — {{ $package->download_speed_mbps }}/{{ $package->upload_speed_mbps }} Mbps — Rp {{ number_format((float) $package->monthly_price, 0, ',', '.') }}</option>
                                         @endforeach
                                     </select>
+                                    {{-- Kategori ganti paket — dipakai Laporan CS (PackageChangeCategory). --}}
+                                    <select name="category_id" required class="sm:w-44 text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-200">
+                                        <option value="">Kategori...</option>
+                                        @foreach(\App\Models\PackageChangeCategory::query()->active()->ordered()->get(['id', 'name']) as $category)
+                                        <option value="{{ $category->id }}">{{ $category->name }}</option>
+                                        @endforeach
+                                    </select>
                                     <div class="flex gap-2">
                                         <button type="submit" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-lg whitespace-nowrap">Simpan</button>
                                         <button type="button" @click="open = false" class="px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">Batal</button>
@@ -843,15 +926,78 @@
                                                         <span class="font-mono shrink-0" x-text="formatRupiah(segment.amount)"></span>
                                                     </div>
                                                 </template>
+                                                {{-- Biaya paket ditonjolkan, biaya aktivasi dipisah: aktivasi cuma
+                                                     dibayar sekali dan tidak dihitung ulang saat ganti paket. Dulu
+                                                     yang tampil total invoice AWAL (mis. 1.949.000) sehingga terkesan
+                                                     ganti paket ikut "harga aktivasi" (laporan user 2026-11-28). --}}
                                                 <div class="flex items-center justify-between gap-2 border-t border-sky-200 dark:border-sky-900/50 pt-1 font-bold">
-                                                    <span>Total tagihan periode ini</span>
-                                                    <span class="font-mono shrink-0" x-text="formatRupiah(preview.total_invoice_periode)"></span>
+                                                    <span>Total biaya paket periode ini</span>
+                                                    <span class="font-mono shrink-0" x-text="formatRupiah(preview.subtotal_paket)"></span>
                                                 </div>
-                                                <template x-if="preview.deposit_baru > 0">
-                                                    <p class="text-emerald-600 dark:text-emerald-400">Tagihan ini sudah lunas lebih bayar — kelebihan <span x-text="formatRupiah(preview.deposit_baru)"></span> jadi deposit pengurang tagihan berikutnya.</p>
+
+                                                {{-- Prabayar (tagihan periode ini lunas): tagihan itu tidak disentuh.
+                                                     Porsi paket yang sudah dibayar ditampilkan supaya asal selisih
+                                                     jelas — total paket baru − sudah dibayar = tagihan Upgrade Paket
+                                                     (TAG) / deposit (keputusan user 2026-11-28). Sama dengan
+                                                     renderPackagePreview() di resources/js/customer-list.js. --}}
+                                                <template x-if="preview.is_prepaid">
+                                                    <div class="space-y-1.5">
+                                                        <div class="flex items-center justify-between gap-2">
+                                                            <span>Sudah dibayar untuk paket periode ini</span>
+                                                            <span class="font-mono shrink-0" x-text="'− ' + formatRupiah(preview.paket_sudah_dibayar)"></span>
+                                                        </div>
+                                                        <template x-if="preview.deposit_baru > 0">
+                                                            <div class="flex items-center justify-between gap-2 border-t border-sky-200 dark:border-sky-900/50 pt-1 font-bold text-emerald-600 dark:text-emerald-400">
+                                                                <span>Kelebihan → jadi deposit</span>
+                                                                <span class="font-mono shrink-0" x-text="formatRupiah(preview.deposit_baru)"></span>
+                                                            </div>
+                                                        </template>
+                                                        <template x-if="preview.deposit_baru <= 0">
+                                                            <div class="flex items-center justify-between gap-2 border-t border-sky-200 dark:border-sky-900/50 pt-1 font-bold text-sky-700 dark:text-sky-300">
+                                                                <span x-text="preview.sisa_tagih > 0 ? 'Selisih upgrade (tagihan baru)' : 'Selisih'"></span>
+                                                                <span class="font-mono shrink-0" x-text="formatRupiah(preview.sisa_tagih)"></span>
+                                                            </div>
+                                                        </template>
+                                                        <p class="text-slate-500 dark:text-slate-400" x-text="preview.deposit_baru > 0 ? 'Saldo memotong tagihan berikutnya. Tidak ada tagihan baru.' : (preview.sisa_tagih > 0 ? 'Terbit sebagai tagihan &quot;Upgrade Paket&quot; bernomor TAG-….' : '')"></p>
+                                                        <p class="text-slate-500 dark:text-slate-400">Tagihan <span class="font-mono" x-text="preview.invoice_number"></span> sudah lunas dan tidak diubah.</p>
+                                                        <template x-if="preview.one_time_fees > 0">
+                                                            <div class="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+                                                                <span>Biaya aktivasi (sudah lunas, tidak ditagih ulang)</span>
+                                                                <span class="font-mono shrink-0" x-text="formatRupiah(preview.one_time_fees)"></span>
+                                                            </div>
+                                                        </template>
+                                                    </div>
                                                 </template>
-                                                <template x-if="preview.deposit_baru <= 0 && preview.sisa_tagih > 0">
-                                                    <p>Sisa yang harus dibayar: <span class="font-mono font-bold" x-text="formatRupiah(preview.sisa_tagih)"></span></p>
+
+                                                {{-- Pascabayar: dihitung ulang di tempat. Uang yang sudah masuk
+                                                     menutup tagihan utuh (paket + biaya aktivasi), jadi pengurangnya
+                                                     dari total tagihan, bukan total paket. --}}
+                                                <template x-if="!preview.is_prepaid">
+                                                    <div class="space-y-1.5">
+                                                        <template x-if="preview.one_time_fees > 0">
+                                                            <div class="space-y-1.5">
+                                                                <div class="flex items-center justify-between gap-2 text-slate-500 dark:text-slate-400">
+                                                                    <span>Biaya aktivasi (sekali bayar, tidak berubah)</span>
+                                                                    <span class="font-mono shrink-0" x-text="formatRupiah(preview.one_time_fees)"></span>
+                                                                </div>
+                                                                <div class="flex items-center justify-between gap-2 border-t border-sky-200 dark:border-sky-900/50 pt-1 font-bold">
+                                                                    <span>Total tagihan periode ini</span>
+                                                                    <span class="font-mono shrink-0" x-text="formatRupiah(preview.total_invoice_periode)"></span>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                        <template x-if="preview.previously_paid > 0">
+                                                            <div class="flex items-center justify-between gap-2">
+                                                                <span>Sudah dibayar (tagihan <span class="font-mono" x-text="preview.invoice_number"></span>)</span>
+                                                                <span class="font-mono shrink-0" x-text="'− ' + formatRupiah(preview.previously_paid)"></span>
+                                                            </div>
+                                                        </template>
+                                                        <div class="flex items-center justify-between gap-2 border-t border-sky-200 dark:border-sky-900/50 pt-1 font-bold" :class="preview.deposit_baru > 0 ? 'text-emerald-600 dark:text-emerald-400' : ''">
+                                                            <span x-text="preview.deposit_baru > 0 ? 'Kelebihan → jadi deposit' : 'Sisa yang harus dibayar'"></span>
+                                                            <span class="font-mono shrink-0" x-text="formatRupiah(preview.deposit_baru > 0 ? preview.deposit_baru : preview.sisa_tagih)"></span>
+                                                        </div>
+                                                        <p class="text-slate-500 dark:text-slate-400">Tagihan <span class="font-mono" x-text="preview.invoice_number"></span> belum lunas — nominalnya dihitung ulang.</p>
+                                                    </div>
                                                 </template>
                                             </div>
                                         </template>
@@ -860,7 +1006,7 @@
                                 </div>
                             </div>
                         </template>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2" x-show="open" x-cloak>Kalau tagihan periode ini sudah terbit, nominalnya dihitung ulang prorata (pilih paket di atas buat lihat rinciannya) — bukan otomatis full harga baru.</p>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2" x-show="open" x-cloak>Hari ini masih dihitung paket lama; paket baru berlaku mulai besok. Tagihan periode ini yang sudah lunas tidak diubah — selisih upgrade terbit sebagai tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit. Yang belum lunas dihitung ulang prorata. Harga penuh paket baru berlaku mulai tagihan bulan depan.</p>
                     </div>
                     @endif
 
@@ -1843,6 +1989,11 @@
         // onPageReady, bukan DOMContentLoaded: event itu cuma nyala sekali per
         // tab — buka halaman ini lewat navigasi boost ⇒ listener tak pernah
         // terpasang dan update realtime mati diam-diam (ADHOC-297 P4).
+        // Hanya bila user memegang invoices.view (gate channel invoices.{pop}
+        // di routes/channels.php). Halaman ini dibuka dengan
+        // customers.detail.view; dulu tetap subscribe ⇒ FOP/Sales/CS kena 403
+        // tiap buka detail (audit Coolify 2026-11-24).
+        @if(auth()->user()->hasPermission('invoices.view'))
         window.onPageReady(function () {
             if (typeof window.Echo === 'undefined' || !window.Echo) {
                 return;
@@ -1851,6 +2002,7 @@
             window.pageEcho('invoices.{{ $customer->pop_id }}')
                 .listen('.InvoiceStatusUpdated', applyCustomerInvoiceUpdate);
         });
+        @endif
     </script>
 @endpush
 

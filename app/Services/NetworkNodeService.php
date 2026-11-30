@@ -68,8 +68,11 @@ class NetworkNodeService
             // bebas), jadi DB yang barisnya terhapus/belum di-seed akan
             // meloloskan ODP pindah ke POP atau ke ODP lain. Sama dengan guard
             // di `NetworkNodeController::store()`.
-            if ($node->nodeType?->code === 'odp' && ($newParent === null || ! $newParent->isPon())) {
-                throw new InvalidArgumentException('ODP wajib berinduk PON.');
+            // ADHOC-325: ODP bertingkat — induk boleh ODP lain asal rantainya
+            // tetap berakhir di PON (`uplinkPon()`), supaya kapasitas PON &
+            // area kerja tetap bisa dihitung.
+            if ($node->nodeType?->code === 'odp' && ! self::isValidOdpParent($newParent)) {
+                throw new InvalidArgumentException('ODP wajib berinduk PON, atau ODP lain yang tersambung ke PON.');
             }
 
             $this->assertTypePlacement($node->nodeType, $newParent, $newPop);
@@ -139,6 +142,23 @@ class NetworkNodeService
                 'created_at' => now(),
             ]);
         });
+    }
+
+    /**
+     * Induk sah ODP: PON, atau ODP lain yang rantainya berakhir di PON
+     * (ODP bertingkat, ADHOC-325). Dipakai Master Node (`store`), `move()`,
+     * dan sambung port laporan supaya aturannya satu.
+     */
+    public static function isValidOdpParent(?NetworkNode $parent): bool
+    {
+        if ($parent === null) {
+            return false;
+        }
+        if ($parent->isPon()) {
+            return true;
+        }
+
+        return $parent->nodeType?->code === 'odp' && $parent->uplinkPon() !== null;
     }
 
     /**

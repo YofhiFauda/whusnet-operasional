@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CableStatus;
 use App\Enums\CReqCategory;
 use App\Enums\CReqVerificationStatus;
 use App\Enums\DeviceOwnership;
@@ -9,7 +10,6 @@ use App\Enums\EquipmentClass;
 use App\Enums\FopTaskPriority;
 use App\Enums\InfrastructurePortKind;
 use App\Enums\InfrastructureSlotKind;
-use App\Enums\InventoryTransactionType;
 use App\Enums\MaterialKind;
 use App\Enums\OwnershipMode;
 use App\Enums\RollStatus;
@@ -20,13 +20,13 @@ use App\Enums\TrackingType;
 use App\Http\Controllers\Warehouse\Concerns\AuthorizesWarehousePop;
 use App\Models\CustomerAdditionalDevice;
 use App\Models\FopTask;
+use App\Models\InfrastructureCable;
 use App\Models\InventoryRoll;
 use App\Models\InventorySerial;
 use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\NetworkNode;
-use App\Models\NetworkNodePort;
 use App\Models\Pop;
 use App\Models\Task;
 use App\Models\TaskCreqDetail;
@@ -38,6 +38,7 @@ use App\Services\AdditionalDeviceCustodyService;
 use App\Services\AdditionalDeviceReplacementService;
 use App\Services\EffectiveAccessService;
 use App\Services\FileUploadService;
+use App\Services\FopTaskInfrastructurePlanService;
 use App\Services\FopTaskInfrastructureScopeService;
 use App\Services\FopTaskProvisioningService;
 use App\Services\InfrastructureLocationOptionsService;
@@ -68,7 +69,7 @@ class TaskMaintenanceController extends Controller
     /**
      * SN Perangkat Aktif yang boleh dipasang lewat laporan Maintenance ini —
      * custody anggota tim task, status ISSUED, item-nya installable (bukan
-     * company_asset kayak OTDR). Pola SAMA persis dengan
+     * aset infrastruktur). Pola SAMA persis dengan
      * `CustomerInstallationController::eligibleSerialsForTeam()` (ADHOC-54),
      * tapi di sini BEDA sifat: OPSIONAL, bukan wajib — teknisi maintenance
      * gak selalu ganti modem, kadang cuma cek/betulin sambungan. Kalau gak
@@ -231,15 +232,14 @@ class TaskMaintenanceController extends Controller
         return InventorySerial::query()
             ->whereIn('current_technician_id', $teamTechnicianIds)
             ->where('status', SerialStatus::ISSUED->value)
-            // Aset perusahaan (Switch/SFP) ikut HANYA bila Master Barang
-            // menyatakan posisi pemasangan — aturan sama dengan
-            // InventoryService::assertSerialItemFitsLocation().
-            ->whereHas('item', fn ($q) => $q->where('ownership_mode', OwnershipMode::INFRASTRUCTURE_ASSET->value)
-                ->orWhere(fn ($q2) => $q2->where('ownership_mode', OwnershipMode::COMPANY_ASSET->value)->whereNotNull('infrastructure_location_kind')))
+            // Aturan sama dengan InventoryService::assertSerialItemFitsLocation()
+            // (dulu `company_asset` + posisi juga ikut — mode itu dihapus ADHOC-321).
+            ->whereHas('item', fn ($q) => $q->where('ownership_mode', OwnershipMode::INFRASTRUCTURE_ASSET->value))
             ->when($targetCabangId !== null, fn ($q) => $q->where(function ($q2) use ($targetCabangId) {
                 $q2->whereNull('issued_from_pop_id')->orWhere('issued_from_pop_id', $targetCabangId);
             }))
-            ->with('item.infrastructureNodeType')
+            // `item.category` = label <optgroup> dropdown SN di Laporan Infra.
+            ->with(['item.infrastructureNodeType', 'item.category'])
             ->get();
     }
 
@@ -271,7 +271,7 @@ class TaskMaintenanceController extends Controller
             ->get()
             ->filter(fn (TechnicianCustody $custody) => $custody->item
                 && $custody->item->tracking_type === TrackingType::QUANTITY
-                && $custody->item->ownership_mode === OwnershipMode::INFRASTRUCTURE_ASSET)
+                && $custody->item->ownership_mode->deploysToInfrastructure())
             ->groupBy('item_id')
             ->map(function ($rows) {
                 $item = $rows->first()->item;
@@ -309,7 +309,7 @@ class TaskMaintenanceController extends Controller
             ->whereIn('current_technician_id', $teamTechnicianIds)
             ->whereIn('status', [RollStatus::ISSUED->value, RollStatus::IN_USE->value])
             ->where('length_remaining', '>', 0)
-            ->whereHas('item', fn ($q) => $q->where('ownership_mode', OwnershipMode::INFRASTRUCTURE_ASSET->value))
+            ->whereHas('item', fn ($q) => $q->whereIn('ownership_mode', OwnershipMode::infrastructureDeployableValues()))
             ->when($targetCabangId !== null, fn ($q) => $q->where(function ($q2) use ($targetCabangId) {
                 $q2->whereNull('issued_from_pop_id')->orWhere('issued_from_pop_id', $targetCabangId);
             }))
@@ -448,27 +448,20 @@ class TaskMaintenanceController extends Controller
         $eligibleInfraSerials = $showsInfraSection ? $this->eligibleInfraSerialsForTeam($task) : collect();
         $eligibleInfraCustody = $showsInfraSection ? $this->eligibleInfraCustodyForTeam($task) : collect();
         $eligibleInfraRolls = $showsInfraSection ? $this->eligibleInfraRollsForTeam($task) : collect();
-        $eligibleInfraRetrievableSerials = $showsInfraSection ? $this->eligibleInfraRetrievableSerialsForTeam($task) : collect();
-        $infraNodeQuery = $showsInfraSection ? $this->infraNodeQueryForTask($task) : null;
-        $infraNodeOptions = $infraNodeQuery
-            ? $infraNodeQuery->with(['nodeType', 'anchorPop.parent', 'parent.anchorPop.parent'])->orderBy('code')->get()
-            : collect();
-        $infraMaterialSources = $showsInfraSection
-            ? InventoryTransaction::query()
-                ->where('type', InventoryTransactionType::DEPLOY->value)
-                ->whereNull('serial_id')
-                ->whereNotNull('to_network_node_id')
-                ->whereIn('to_network_node_id', $infraNodeOptions->pluck('id'))
-                ->with(['item', 'toNetworkNode'])
-                ->orderByDesc('id')
-                ->get()
-            : collect();
-
-        $infraNodeIds = $infraNodeOptions->pluck('id');
-        $infraPortOptions = $showsInfraSection
-            ? NetworkNodePort::query()->whereIn('network_node_id', $infraNodeIds)
-                ->orderBy('network_node_id')->orderBy('number')->get()
-            : collect();
+        // SN yang bisa dicabut kini dibaca per lokasi (`location-assets`
+        // → `direct`), bukan seluruh SN terpasang se-Cabang (L3). Validasi
+        // simpan tetap memakai `eligibleInfraRetrievableSerialsForTeam()`.
+        $eligibleInfraRetrievableSerials = collect();
+        // L3 analisa skala 10k (ADHOC-318): node, port, dan riwayat DEPLOY
+        // Cabang TIDAK lagi ditanam sebagai JSON di halaman — dulu satu
+        // laporan memuat seluruh pohon Cabang + `breadcrumbLabel()` per node.
+        // Kini dimuat per lokasi terpilih lewat `tasks.infrastructure.*`
+        // (location-search, location-assets, material-sources). Variabel
+        // tetap dioper kosong untuk partial lama `maintenance-report` yang
+        // sudah tidak terjangkau O-REQ/INFR.
+        $infraNodeOptions = collect();
+        $infraMaterialSources = collect();
+        $infraPortOptions = collect();
 
         $infraMaterialActionKey = (string) Str::uuid();
 
@@ -478,6 +471,28 @@ class TaskMaintenanceController extends Controller
             ? app(InfrastructureLocationOptionsService::class)->rootPathFor(
                 $fopTask ?? new FopTask(['pop_id' => $task->pop_id, 'category' => $task->task_type])
             )
+            : null;
+
+        // Kabel yang bisa dikerjakan (ADHOC-326): kabel Cabang task yang
+        // belum dibongkar, kabel yang dijadwalkan FOP di urutan pertama.
+        // Dibatasi 200 — Cabang dengan kabel lebih banyak butuh cari server
+        // (fase berikut); kabel task selalu ikut walau di luar 200.
+        $infraScopeCableId = $fopTask?->scope_infrastructure_cable_id;
+        $infraCables = $task->task_type === TaskType::INFR
+            ? InfrastructureCable::query()
+                ->with(['endA:id,code', 'endB:id,code'])
+                ->where('pop_id', Pop::resolveCabangId($task->pop_id))
+                ->where('status', '!=', CableStatus::DIBONGKAR->value)
+                ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$infraScopeCableId ?? 0])
+                ->orderBy('code')
+                ->limit(200)
+                ->get()
+            : collect();
+
+        // Rencana kerja FOP (ADHOC-330): laporan membuka dengan baris tindakan
+        // sesuai rencana — pengisi awal, bukan pembatas. Null = belum pasti.
+        $infraPlan = $showsInfraSection
+            ? app(FopTaskInfrastructurePlanService::class)->reportPayload($fopTask)
             : null;
 
         // Dropdown Kategori C-REQ (docs/plan/task-teknisi/
@@ -491,7 +506,7 @@ class TaskMaintenanceController extends Controller
         $cabangPops = Pop::query()->where('type', 'cabang')->where('status', 'active')
             ->orderBy('name')->get(['id', 'name']);
 
-        return view($showsInfraSection ? 'tasks.infrastructure-report' : 'tasks.maintenance-report', compact('task', 'items', 'itemCategories', 'materialRows', 'workTools', 'workToolRows', 'eligibleSerials', 'eligiblePassiveCustody', 'eligibleRolls', 'replaceableExtraDevices', 'eligibleExtraSerials', 'creqCategories', 'cabangPops', 'eligibleInfraSerials', 'eligibleInfraCustody', 'eligibleInfraRolls', 'eligibleInfraRetrievableSerials', 'infraNodeOptions', 'infraPortOptions', 'infraMaterialSources', 'infraMaterialActionKey', 'infraScope'));
+        return view($showsInfraSection ? 'tasks.infrastructure-report' : 'tasks.maintenance-report', compact('task', 'items', 'itemCategories', 'materialRows', 'workTools', 'workToolRows', 'eligibleSerials', 'eligiblePassiveCustody', 'eligibleRolls', 'replaceableExtraDevices', 'eligibleExtraSerials', 'creqCategories', 'cabangPops', 'eligibleInfraSerials', 'eligibleInfraCustody', 'eligibleInfraRolls', 'eligibleInfraRetrievableSerials', 'infraNodeOptions', 'infraPortOptions', 'infraMaterialSources', 'infraMaterialActionKey', 'infraScope', 'infraCables', 'infraScopeCableId', 'infraPlan'));
     }
 
     public function store(Request $request, Task $task, TaskService $taskService)
@@ -715,7 +730,9 @@ class TaskMaintenanceController extends Controller
         if ($task->task_type === TaskType::INFR) {
             $rules['infra_actions'] = ['nullable', 'array', 'max:30'];
             $rules['infra_actions.*.action_key'] = ['required', 'uuid'];
-            $rules['infra_actions.*.action_type'] = ['required', Rule::in(['inspect', 'install', 'retrieve', 'replace', 'port_connect', 'port_release'])];
+            $rules['infra_actions.*.action_type'] = ['required', Rule::in(array_keys(TaskInfrastructureActionService::ACTION_LABELS))];
+            // Ruas kabel (ADHOC-326) — Cabang/status/scope ujung dicek Service.
+            $rules['infra_actions.*.infrastructure_cable_id'] = ['nullable', 'integer', 'exists:infrastructure_cables,id'];
             $rules['infra_actions.*.network_node_id'] = ['nullable', 'integer', 'exists:network_nodes,id'];
             $rules['infra_actions.*.serial_id'] = ['nullable', 'integer', 'exists:inventory_serials,id'];
             $rules['infra_actions.*.old_serial_id'] = ['nullable', 'integer', 'exists:inventory_serials,id'];
@@ -723,6 +740,10 @@ class TaskMaintenanceController extends Controller
             $rules['infra_actions.*.qty'] = ['nullable', 'numeric', 'min:0.01'];
             $rules['infra_actions.*.roll_id'] = ['nullable', 'integer', 'exists:inventory_rolls,id'];
             $rules['infra_actions.*.meters'] = ['nullable', 'numeric', 'min:0.01'];
+            // Banyak roll per baris kabel (ADHOC-332).
+            $rules['infra_actions.*.rolls'] = ['nullable', 'array', 'max:10'];
+            $rules['infra_actions.*.rolls.*.roll_id'] = ['nullable', 'integer', 'exists:inventory_rolls,id'];
+            $rules['infra_actions.*.rolls.*.meters'] = ['nullable', 'numeric', 'min:0.01'];
             $rules['infra_actions.*.port_id'] = ['nullable', 'integer', 'exists:network_node_ports,id'];
             $rules['infra_actions.*.target_node_id'] = ['nullable', 'integer', 'exists:network_nodes,id'];
             $rules['infra_actions.*.target_port_id'] = ['nullable', 'integer', 'exists:network_node_ports,id'];
@@ -734,8 +755,6 @@ class TaskMaintenanceController extends Controller
             foreach (InfrastructureReportLocationParser::LEVELS as $level) {
                 $rules["infra_actions.*.{$level}"] = ['nullable', 'regex:/^(\d+|none)$/'];
             }
-            $rules['infra_actions.*.end_from'] = ['nullable', 'string', 'max:40'];
-            $rules['infra_actions.*.end_to'] = ['nullable', 'string', 'max:40'];
             $rules['infra_actions.*.work_latitude'] = ['nullable', 'numeric', 'between:-90,90'];
             $rules['infra_actions.*.work_longitude'] = ['nullable', 'numeric', 'between:-180,180'];
 
@@ -916,7 +935,8 @@ class TaskMaintenanceController extends Controller
             $genericItemIds = collect($validated['materials'] ?? [])->pluck('item_id')->filter()->map(fn ($id) => (int) $id);
             $infraSerialIds = $infraRows->pluck('serial_id')->filter()
                 ->merge(array_filter([$validated['infra_selected_serial_id'] ?? null]))->map(fn ($id) => (int) $id);
-            $infraRollIds = $infraRows->pluck('roll_id')->filter()
+            $infraRollIds = $infraRows->pluck('roll_id')
+                ->merge($infraRows->pluck('rolls')->flatten(1)->pluck('roll_id'))->filter()
                 ->merge(array_filter([$validated['infra_selected_roll_id'] ?? null]))->map(fn ($id) => (int) $id);
 
             if ($infraItemIds->intersect($genericItemIds)->isNotEmpty()

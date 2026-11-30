@@ -121,30 +121,9 @@ class InfrastructureReportLocationParser
         return $current;
     }
 
-    /**
-     * Ujung sambungan kabel, format `pop:ID`, `mini_pop:ID`, `node:ID`, atau
-     * `port:ID` (PON/Port kanonis). Tetap wajib di dalam scope task.
-     */
-    public function parseEnd(FopTask $fopTask, ?string $raw, User $actor, string $field = 'infra_actions'): ?InfrastructureLocation
-    {
-        if ($raw === null || trim($raw) === '') {
-            return null;
-        }
-
-        if (! preg_match('/^(pop|mini_pop|node|port):(\d+)$/', trim($raw), $matches)) {
-            $this->fail($field, 'Ujung sambungan tidak dikenali.');
-        }
-
-        try {
-            $location = $this->resolver->resolve($matches[1] === 'mini_pop' ? InfrastructureLocation::POP : $matches[1], (int) $matches[2]);
-        } catch (\Throwable) {
-            $this->fail($field, 'Ujung sambungan tidak ditemukan.');
-        }
-
-        $this->scopes->assertLocationInTaskScope($fopTask, $location, $actor, $field);
-
-        return $location;
-    }
+    // `parseEnd()` ("ujung sambungan" per laporan) DIHAPUS ADHOC-326: ujung
+    // kabel kini milik master kabel (`infrastructure_cables`), bukan isian
+    // laporan yang diulang tiap task.
 
     private function normalize(mixed $raw, string $field): int|string
     {
@@ -228,8 +207,9 @@ class InfrastructureReportLocationParser
                     $this->fail($field, 'Jalur Switch berhenti di Port — ODP tidak tersedia.');
                 }
                 $odp = NetworkNode::query()->with('nodeType')->find($id);
-                // ODP anak langsung PON (parent_id), bukan lagi lewat InfrastructureConnection.
-                $connected = $odp !== null && $odp->nodeType?->code === 'odp' && $odp->parent_id === $port->id;
+                // ODP milik PON ini: anak langsung, atau ODP bertingkat yang
+                // rantainya berakhir di PON ini (`uplinkPon()`, ADHOC-325).
+                $connected = $odp !== null && $odp->nodeType?->code === 'odp' && $odp->uplinkPon()?->id === $port->id;
                 if (! $connected) {
                     $this->fail($field, 'ODP tidak tersambung ke PON terpilih.');
                 }

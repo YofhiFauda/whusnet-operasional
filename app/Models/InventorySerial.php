@@ -212,7 +212,7 @@ class InventorySerial extends Model
 
     /**
      * Predikat doang — BUKAN enforcement. Guard transisi sungguhan (nolak
-     * `INSTALLED` buat `OwnershipMode::COMPANY_ASSET`) wajib ditulis di
+     * `INSTALLED` buat selain `OwnershipMode::INSTALLABLE`) wajib ditulis di
      * Service pas Fase Service, bukan cuma dicek di sini lalu diabaikan.
      * Lihat §16.2 warehouse_inventory_asset_traceability_analysis_advanced.
      */

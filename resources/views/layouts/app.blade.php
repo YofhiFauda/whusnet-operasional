@@ -34,6 +34,9 @@
     {{-- Dibaca resources/js/webpush.js untuk menjawab cek push service worker. --}}
     <meta name="user-id" content="{{ auth()->id() }}">
     @auth
+    {{-- Endpoint batch auth Echo (resources/js/echo.js): semua channel badge
+         + notifikasi diotorisasi dalam satu request, bukan satu per channel. --}}
+    <meta name="broadcast-auth-batch-url" content="{{ route('broadcasting.auth.batch') }}">
     {{-- URL webpush untuk resources/js/webpush.js — dari route(), bukan dirakit klien. --}}
     @php
         $webPushRoutes = [
@@ -317,7 +320,7 @@
 
                     @if(auth()->user()->hasPermission('customers.view') || auth()->user()->hasPermission('customers.create') || auth()->user()->hasPermission('customers.import.import') || auth()->user()->hasPermission('customers.import.view') || auth()->user()->hasPermission('customers.detail.survey.view') || auth()->user()->hasPermission('customers.detail.installation.view') || auth()->user()->hasPermission('customers.terminated.view') || auth()->user()->hasPermission('customers.failed.view') || auth()->user()->hasPermission('customer_cable_crossings.view'))
                     @php
-                        $isPelangganActive = Request::is('customers*') || Request::is('surveys*') || Request::is('verifications*') || Request::is('customer-registration-verifications*') || Request::is('tasks-creq-billing*');
+                        $isPelangganActive = Request::is('customers*') || Request::is('surveys*') || Request::is('verifications*') || Request::is('customer-registration-verifications*') || Request::is('tasks-creq-billing*') || Request::is('isolir-payment-claims*');
                         $badgePelangganTotal = ($badge_registration_verification_count ?? 0) + ($badge_creq_billing_verification_count ?? 0) + ($badge_survey_count ?? 0) + ($badge_verification_count ?? 0);
                     @endphp
                     {{-- Pelanggan collapsible submenu --}}
@@ -423,7 +426,39 @@
                                     <span id="badge-isolir-queue"
                                           data-count-url="{{ route('customers.isolir-queue.badge-count') }}"
                                           data-pop-ids='@json($badge_isolir_queue_pop_ids ?? [])'
+                                          data-channels='@json(\App\Support\IsolirQueueRealtimeChannels::for(auth()->user()))'
                                           class="sidebar-badge rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-600 dark:text-rose-400 {{ ($badge_isolir_queue_count ?? 0) > 0 ? '' : 'hidden' }}">{{ $badge_isolir_queue_count ?? 0 }}</span>
+                                </a>
+                                @endif
+                                @if(auth()->user()->hasPermission('customers.isolir_payment_claims.view'))
+                                @php
+                                    // Klaim Bayar NOC (2026-11-30) — badge cuma untuk yang
+                                    // berhak verifikasi; satu COUNT ber-POP-scope, bukan polling.
+                                    $badgeNocClaimCount = auth()->user()->hasPermission('customers.isolir_payment_claims.approve')
+                                        ? \App\Models\IsolationPaymentClaim::query()->applyUserScope()->where('status', \App\Enums\IsolationPaymentClaimStatus::MENUNGGU_VERIFIKASI->value)->count()
+                                        : 0;
+                                @endphp
+                                <a href="{{ route('isolir-payment-claims.index') }}"
+                                   class="flex items-center justify-between sidebar-subitem {{ Request::routeIs('isolir-payment-claims.*') ? 'sidebar-subitem-active' : '' }}">
+                                    <span>Verifikasi Bayar NOC</span>
+                                    @if($badgeNocClaimCount > 0)
+                                    <span class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400">{{ $badgeNocClaimCount }}</span>
+                                    @endif
+                                </a>
+                                @endif
+                                @if(auth()->user()->hasPermission('customers.package_change_requests.view'))
+                                @php
+                                    // Badge cuma untuk yang bisa eksekusi (NOC/admin); satu COUNT ber-POP-scope.
+                                    $badgePackageRequestCount = auth()->user()->hasPermission('customers.package_change_requests.approve')
+                                        ? \App\Models\PackageChangeRequest::query()->applyUserScope()->where('status', \App\Enums\PackageChangeRequestStatus::MENUNGGU->value)->count()
+                                        : 0;
+                                @endphp
+                                <a href="{{ route('package-change-requests.index') }}"
+                                   class="flex items-center justify-between sidebar-subitem {{ Request::routeIs('package-change-requests.*') ? 'sidebar-subitem-active' : '' }}">
+                                    <span>Request Upgrade/Downgrade</span>
+                                    @if($badgePackageRequestCount > 0)
+                                    <span class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400">{{ $badgePackageRequestCount }}</span>
+                                    @endif
                                 </a>
                                 @endif
 
@@ -718,6 +753,18 @@
                     </a>
                     @endcan
 
+                    @can('network_cables.view')
+                    <a href="{{ route('network.cables.index') }}" title="Master Kabel"
+                       class="sidebar-nav-item {{ Request::routeIs('network.cables.*') ? 'sidebar-nav-item-active' : '' }}">
+                        <div class="flex items-center gap-3 sidebar-item-content">
+                            <svg class="h-5 w-5 shrink-0 {{ Request::routeIs('network.cables.*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M7 6h4a3 3 0 0 1 3 3v6a3 3 0 0 0 3 3"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Master Kabel</span>
+                        </div>
+                    </a>
+                    @endcan
+
                     @if(auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view'))
                     @php
                         $isTicketingActive = Request::is('tickets*') || Request::is('noc/*');
@@ -790,7 +837,7 @@
             @endif
 
             {{-- ── Group: LAPORAN ── --}}
-            @if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('audit_logs.view'))
+            @if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('audit_logs.view'))
             <div>
                 <div class="sidebar-group-header px-2.5 mb-1.5">
                     <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Laporan</p>
@@ -798,7 +845,8 @@
                 </div>
                 <div class="space-y-1">
 
-                    @if(auth()->user()->hasPermission('reports.view'))
+                    {{-- cs_report.view ikut membuka grup: role CS punya Laporan CS tanpa reports.view. --}}
+                    @if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view'))
                     @php
                         $isReportsActive = Request::is('reports*');
                     @endphp
@@ -821,6 +869,13 @@
                         <div id="submenu-laporan"
                              class="submenu-container {{ $isReportsActive ? 'is-open' : '' }}">
                             <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
+                                @if(auth()->user()->hasPermission('cs_report.view'))
+                                <a href="{{ route('reports.cs.index') }}"
+                                   class="flex items-center justify-between sidebar-subitem {{ Request::is('reports/cs*') ? 'sidebar-subitem-active' : '' }}">
+                                    <span>Laporan CS</span>
+                                </a>
+                                @endif
+                                @if(auth()->user()->hasPermission('reports.view'))
                                 <a href="{{ route('reports.customers.index') }}"
                                    class="flex items-center justify-between sidebar-subitem {{ Request::is('reports/customers*') ? 'sidebar-subitem-active' : '' }}">
                                     <span>Laporan Pelanggan</span>
@@ -833,6 +888,7 @@
                                    class="flex items-center justify-between sidebar-subitem {{ Request::is('reports/payments*') ? 'sidebar-subitem-active' : '' }}">
                                     <span>Laporan Pembayaran</span>
                                 </a>
+                                @endif
                                 @if(auth()->user()->hasPermission('collector_report.view'))
                                 <a href="{{ route('reports.collector-monthly.index') }}"
                                    class="flex items-center justify-between sidebar-subitem {{ Request::is('reports/collector-monthly*') ? 'sidebar-subitem-active' : '' }}">
@@ -851,10 +907,12 @@
                                     <span>Rekonsiliasi Modem Terjual</span>
                                 </a>
                                 @endif
+                                @if(auth()->user()->hasPermission('reports.view'))
                                 <a href="{{ route('reports.imports.index') }}"
                                    class="flex items-center justify-between sidebar-subitem {{ Request::is('reports/imports*') ? 'sidebar-subitem-active' : '' }}">
                                     <span>Laporan Import Data</span>
                                 </a>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -876,7 +934,7 @@
             @endif
 
             {{-- ── Group: MASTER & PENGATURAN ── --}}
-            @if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('users.view') || auth()->user()->hasPermission('roles.view'))
+            @if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('cable_overage_settings.view') || auth()->user()->hasPermission('receipt_settings.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('cancel_categories.view') || auth()->user()->hasPermission('package_change_categories.view') || auth()->user()->hasPermission('users.view') || auth()->user()->hasPermission('roles.view'))
             <div>
                 <div class="sidebar-group-header px-2.5 mb-1.5">
                     <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Master &amp; Pengaturan</p>
@@ -884,7 +942,7 @@
                 </div>
                 <div class="space-y-1">
 
-                    @if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('termination_reasons.view'))
+                    @if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('cable_overage_settings.view') || auth()->user()->hasPermission('receipt_settings.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('cancel_categories.view') || auth()->user()->hasPermission('package_change_categories.view'))
                     @php
                         $isMasterActive = Request::is('master*');
                     @endphp
@@ -941,8 +999,19 @@
                                 @if(auth()->user()->hasPermission('master_rekening.view'))
                                 <a href="{{ route('master.rekening.index') }}" class="flex items-center justify-between sidebar-subitem {{ Request::is('master/rekening*') ? 'sidebar-subitem-active' : '' }}"><span>Master Rekening Bank</span></a>
                                 @endif
-                                @if(auth()->user()->hasPermission('termination_reasons.view'))
-                                <a href="{{ route('master.termination-reasons.index') }}" class="flex items-center justify-between sidebar-subitem {{ Request::is('master/termination-reasons*') ? 'sidebar-subitem-active' : '' }}"><span>Master Alasan Putus Langganan</span></a>
+                                @if(auth()->user()->hasPermission('cable_overage_settings.view'))
+                                <a href="{{ route('master.over-kabel.index') }}" class="flex items-center justify-between sidebar-subitem {{ Request::is('master/over-kabel*') ? 'sidebar-subitem-active' : '' }}"><span>Pengaturan Over Kabel</span></a>
+                                @endif
+                                @if(auth()->user()->hasPermission('receipt_settings.view'))
+                                <a href="{{ route('master.kwitansi.index') }}" class="flex items-center justify-between sidebar-subitem {{ Request::is('master/kwitansi*') ? 'sidebar-subitem-active' : '' }}"><span>Pengaturan Kwitansi</span></a>
+                                @endif
+                                @php
+                                    // Satu link untuk 3 tab "Master Alasan & Kategori" — buka tab pertama yang boleh dilihat.
+                                    $alasanKategoriRoute = collect(['termination_reasons' => 'master.termination-reasons', 'cancel_categories' => 'master.cancel-categories', 'package_change_categories' => 'master.package-change-categories'])
+                                        ->first(fn ($route, $permission) => auth()->user()->hasPermission($permission.'.view'));
+                                @endphp
+                                @if($alasanKategoriRoute)
+                                <a href="{{ route($alasanKategoriRoute.'.index') }}" class="flex items-center justify-between sidebar-subitem {{ Request::is('master/termination-reasons*', 'master/cancel-categories*', 'master/package-change-categories*') ? 'sidebar-subitem-active' : '' }}"><span>Master Alasan &amp; Kategori</span></a>
                                 @endif
                             </div>
                         </div>
@@ -1497,6 +1566,11 @@
     }
 
     function openHelp(tab = 'keys') {
+        const template = document.getElementById('shortcuts-modal-template');
+        if (template && template.dataset.mounted !== '1') {
+            template.dataset.mounted = '1';
+            template.parentNode.insertBefore(template.content.cloneNode(true), template);
+        }
         setHelpTab(tab);
         const m = document.getElementById('shortcutsModal');
         if (m) m.classList.remove('hidden');
@@ -1518,7 +1592,9 @@
     window.pageListen(document, 'keydown', e => {
         const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)
                     || document.activeElement.isContentEditable;
-        const helpOpen = !document.getElementById('shortcutsModal')?.classList.contains('hidden');
+        // Modal yang belum dipasang (masih di <template>) = tertutup.
+        const helpModal = document.getElementById('shortcutsModal');
+        const helpOpen = !!helpModal && !helpModal.classList.contains('hidden');
 
         if (e.key === 'Escape' && helpOpen) { closeHelp(); return; }
         if (typing) return;
@@ -1681,6 +1757,10 @@
     }
     html.dark .kbd { border-color: #334155; background: #0f172a; color: #cbd5e1; }
 </style>
+{{-- Modal Bantuan/Pintasan (±215 elemen) disimpan di <template> dan baru
+     dipasang openHelp() saat pertama dibuka — dulu ikut di DOM semua halaman
+     walau hampir tak pernah dibuka (audit Lighthouse 2026-11-24). --}}
+<template id="shortcuts-modal-template">
 <div id="shortcutsModal" onclick="closeHelp()" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle"
      class="hidden fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div onclick="event.stopPropagation()" class="bg-white dark:bg-slate-800 rounded-lg max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -1832,6 +1912,7 @@
         </div>
     </div>
 </div>
+</template>
 
 <script>
     /*
@@ -1862,7 +1943,12 @@
 
         const format = (mentah) => {
             // Satu koma desimal saja; sisanya dibuang supaya "1,5,7" tak lahir.
-            const [utuh, ...ekor] = mentah.replace(/[^\d,]/g, '').split(',');
+            const [utuhMentah, ...ekor] = mentah.replace(/[^\d,]/g, '').split(',');
+            // Nol di depan dibuang ("05" → "5", "0150000" → "150.000"): kolom
+            // default "0" dulu harus dihapus manual dulu, kalau tidak hasil
+            // ketikan jadi "05"/"50". Satu "0" tetap dipertahankan kalau memang
+            // cuma itu isinya (atau sebelum koma: "0,5").
+            const utuh = utuhMentah.replace(/^0+(?=\d)/, '');
             const ribuan = utuh.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
             if (ekor.length === 0) return ribuan;
@@ -1913,7 +1999,11 @@
         const rapikan = (input) => {
             const sebelum = input.value;
             const posisi = input.selectionStart ?? sebelum.length;
-            const digit = digitSebelumKursor(sebelum, posisi);
+            // Nol depan yang dibuang format() ikut dikurangkan dari hitungan
+            // digit sebelum kursor — tanpa ini kursor meloncat satu digit ke
+            // kanan setiap kali "0" di depan hilang.
+            const nolDepanTerbuang = (sebelum.replace(/[^\d,]/g, '').split(',')[0].match(/^0+(?=\d)/) || [''])[0].length;
+            const digit = Math.max(0, digitSebelumKursor(sebelum, posisi) - nolDepanTerbuang);
 
             input.value = format(sebelum);
 
@@ -1926,15 +2016,62 @@
                 if (/\d/.test(input.value[i])) hitung++;
                 if (hitung === digit) { target = i + 1; break; }
             }
-            if (digit === 0) target = input.value.length;
+            // Tak ada digit di kiri kursor ⇒ kursor sebelum digit pertama (mis.
+            // habis hapus digit pertama), bukan dilempar ke ujung kanan.
+            if (digit === 0) {
+                const digitPertama = input.value.search(/\d/);
+                target = digitPertama === -1 ? input.value.length : digitPertama;
+            }
 
             if (document.activeElement === input) {
                 input.setSelectionRange(target, target);
             }
         };
 
+        const kolomRupiah = (el) => el instanceof HTMLInputElement && el.matches('[data-rupiah]');
+        // "0" / "0,00" — nilai bawaan yang mestinya langsung tertimpa ketikan.
+        // Sengaja BUKAN "0," (orang sedang mengetik desimal "0,5").
+        const masihNol = (nilai) => /^[0.\s]+(,00)?$/.test(nilai);
+
+        // Kolom yang masih nol: ketikan digit pertama MENGGANTI nolnya, di mana
+        // pun kursornya. Tanpa ini klik di kiri "0" lalu ketik 5 jadi "50".
+        document.addEventListener('beforeinput', (e) => {
+            if (! kolomRupiah(e.target) || e.inputType !== 'insertText' || ! /^\d+$/.test(e.data ?? '')) return;
+            if (! masihNol(e.target.value)) return;
+
+            e.preventDefault();
+            e.target.value = format(e.data);
+            e.target.setSelectionRange(e.target.value.length, e.target.value.length);
+            e.target.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        // Backspace/Delete tepat di sebelah titik ribuan: hapus DIGIT di
+        // baliknya. Sebelumnya yang terhapus cuma titiknya, lalu format()
+        // memasangnya lagi — kelihatan seperti tombol hapus tidak jalan,
+        // nominal di tengah tidak bisa diedit.
+        document.addEventListener('keydown', (e) => {
+            const input = e.target;
+            if (! kolomRupiah(input) || (e.key !== 'Backspace' && e.key !== 'Delete')) return;
+            const posisi = input.selectionStart;
+            if (posisi === null || posisi !== input.selectionEnd) return;
+
+            if (e.key === 'Backspace' && input.value[posisi - 1] === '.') {
+                input.setSelectionRange(posisi - 1, posisi - 1);
+            } else if (e.key === 'Delete' && input.value[posisi] === '.') {
+                input.setSelectionRange(posisi + 1, posisi + 1);
+            }
+        });
+
+        // Fokus ke kolom bernilai nol ⇒ isinya terseleksi, siap ditimpa.
+        document.addEventListener('focusin', (e) => {
+            if (kolomRupiah(e.target) && masihNol(e.target.value)) {
+                const input = e.target;
+                requestAnimationFrame(() => input.select());
+            }
+        });
+
         document.addEventListener('input', (e) => {
-            if (e.target instanceof HTMLInputElement && e.target.matches('[data-rupiah]')) {
+            if (kolomRupiah(e.target)) {
                 rapikan(e.target);
             }
         });
@@ -2181,7 +2318,11 @@
         }
 
         const popIds = JSON.parse(el.dataset.popIds || '[]');
-        if (popIds.length === 0) {
+        // Hanya channel yang izinnya dipegang user (App\Support\
+        // IsolirQueueRealtimeChannels) — dulu ketiganya selalu di-subscribe
+        // ⇒ 403 per POP di setiap halaman untuk role tanpa invoices.view.
+        const channels = JSON.parse(el.dataset.channels || '{}');
+        if (popIds.length === 0 || Object.keys(channels).length === 0) {
             return;
         }
 
@@ -2221,9 +2362,9 @@
             }
             window.__isolirQueueBadgeBound = true;
             popIds.forEach((popId) => {
-                window.Echo.private('customers-list.' + popId).listen('.CustomerVerificationStatusChanged', refresh);
-                window.Echo.private('invoices.' + popId).listen('.InvoiceStatusUpdated', refresh);
-                window.Echo.private('isolation-cases.' + popId).listen('.IsolationCaseQueueChanged', refresh);
+                Object.entries(channels).forEach(([prefix, event]) => {
+                    window.Echo.private(prefix + '.' + popId).listen(event, refresh);
+                });
             });
         };
 

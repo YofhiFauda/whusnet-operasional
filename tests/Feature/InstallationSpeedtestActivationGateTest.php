@@ -129,12 +129,14 @@ class InstallationSpeedtestActivationGateTest extends TestCase
         $response = $this->actingAs($technician)
             ->post(route('customers.installation.pemasangan', $customer->id), [
                 'device_type' => 'ont',
-                // connection_mode, wifi_ssid, wifi_password, odp sengaja kosong.
+                // connection_mode & odp sengaja kosong.
             ]);
 
         $response->assertSessionHasErrors([
-            'connection_mode', 'wifi_ssid', 'wifi_password', 'odp_number', 'odp_port',
+            'connection_mode', 'odp_number', 'odp_port',
         ]);
+        // SSID/Password WiFi & PPPoE opsional — tidak boleh ikut error.
+        $response->assertSessionDoesntHaveErrors(['wifi_ssid', 'wifi_password', 'pppoe_username', 'pppoe_password']);
 
         $customer->refresh();
         $this->assertEquals('installation_in_progress', $customer->status);
@@ -157,6 +159,29 @@ class InstallationSpeedtestActivationGateTest extends TestCase
                 'odp_number' => 'ODP-01',
                 'odp_port' => '1',
                 // olt_number, olt_slot, olt_port sengaja kosong.
+            ]);
+
+        $response->assertStatus(302);
+        $response->assertSessionHasNoErrors();
+        $response->assertSessionHas('success');
+    }
+
+    /**
+     * SSID/Password WiFi & kredensial PPPoE opsional — pemasangan mode bridge
+     * / router milik pelanggan tidak punya data ini saat laporan dibuat.
+     */
+    public function test_store_pemasangan_succeeds_without_wifi_and_pppoe_fields(): void
+    {
+        [$customer, $technician, , $pusat, $cabang] = $this->setupInProgressInstallation();
+
+        $response = $this->actingAs($technician)
+            ->post(route('customers.installation.pemasangan', $customer->id), [
+                'device_type' => 'ont',
+                'connection_mode' => 'bridge',
+                'selected_inventory_serial_id' => $this->issueActiveSerialTo($technician, $pusat, $cabang, 'ZTEGC0002222')->id,
+                'odp_number' => 'ODP-01',
+                'odp_port' => '1',
+                // wifi_ssid, wifi_password, pppoe_username, pppoe_password sengaja kosong.
             ]);
 
         $response->assertStatus(302);

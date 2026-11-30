@@ -11,6 +11,12 @@
        route tidak boleh diduplikasi di klien, dan form yang action-nya gagal
        terisi diam-diam POST ke URL halaman daftar. ADHOC-20 langkah 3. */
     function openNetworkAssignmentModal(updateUrl, dataUrl) {
+        // List Pelanggan menyimpan modal ini di <template> sampai dibutuhkan
+        // (resources/js/customer-list.js). Di halaman lain fungsinya tak ada
+        // atau no-op — modalnya sudah ada di DOM sejak awal.
+        if (window.ensureCustomerListModals) {
+            window.ensureCustomerListModals();
+        }
         const wrapper = document.getElementById('network-modal-wrapper');
         const form = document.getElementById('network-assignment-form');
         const miniPopSelect = document.getElementById('na-mini-pop-select');

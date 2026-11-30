@@ -159,6 +159,26 @@ class FeatureSeeder extends Seeder
                 'sort_order' => 13,
             ],
             [
+                // Dashboard Laporan CS (template Report-CS 2026.xlsx) —
+                // halaman sendiri, bukan numpang reports.view.
+                'code' => 'cs_report',
+                'name' => 'Dashboard Laporan CS',
+                'type' => FeatureType::ROOT,
+                'sort_order' => 13,
+            ],
+            [
+                'code' => 'cancel_categories',
+                'name' => 'Master Kategori Cancel Registrasi',
+                'type' => FeatureType::ROOT,
+                'sort_order' => 29,
+            ],
+            [
+                'code' => 'package_change_categories',
+                'name' => 'Master Kategori Upgrade/Downgrade',
+                'type' => FeatureType::ROOT,
+                'sort_order' => 29,
+            ],
+            [
                 'code' => 'audit_logs',
                 'name' => 'Audit Log',
                 'type' => FeatureType::ROOT,
@@ -247,6 +267,22 @@ class FeatureSeeder extends Seeder
                 'sort_order' => 6,
             ],
             [
+                // Klaim Bayar NOC (2026-11-30) — lihat config/rbac.php.
+                'parent_code' => 'customers',
+                'code' => 'customers.isolir_payment_claims',
+                'name' => 'Klaim Bayar NOC (Isolir)',
+                'type' => FeatureType::SUB_FEATURE,
+                'sort_order' => 7,
+            ],
+            [
+                // Request Upgrade/Downgrade paket (2026-11-30) — lihat config/rbac.php.
+                'parent_code' => 'customers',
+                'code' => 'customers.package_change_requests',
+                'name' => 'Request Upgrade/Downgrade Paket',
+                'type' => FeatureType::SUB_FEATURE,
+                'sort_order' => 8,
+            ],
+            [
                 // Kemampuan sempit di dalam form Registrasi (bukan halaman
                 // sendiri) — Sales lompat tahap survey lapangan, isi data
                 // survey langsung. Sub-feature sendiri (bukan numpang
@@ -313,6 +349,8 @@ class FeatureSeeder extends Seeder
                 'type' => FeatureType::MINI_FEATURE,
                 'sort_order' => 5,
             ],
+            // 'customers.detail.timeline' (ADHOC-342) ditanam di
+            // CustomerTimelineFeatureSeeder — satu definisi, bukan dua.
         ];
 
         foreach ($miniFeatures as $mf) {

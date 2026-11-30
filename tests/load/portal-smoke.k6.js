@@ -74,14 +74,14 @@ export default function () {
   const account = users[(vu - 1) % users.length];
 
   // 1. /ping — health check publik, tanpa secret sama sekali.
-  const ping = http.get(`${BASE}/api/customer-portal/ping`, { tags: { name: 'ping' } });
+  const ping = http.get(`${BASE}/api/customer-portal/ping`, { tags: { name: 'ping' }, timeout: '15s' });
   check(ping, { 'ping 200': (r) => r.status === 200 });
 
   // 2. Login dengan akun SAH.
   const loginRes = http.post(
     `${BASE}/api/customer-portal/auth/login`,
     JSON.stringify({ login_id: account.login_id, password: account.password }),
-    { headers: headers(), tags: { name: 'auth/login' } }
+    { headers: headers(), tags: { name: 'auth/login' }, timeout: '15s' }
   );
   const loginOk = check(loginRes, { 'login 200': (r) => r.status === 200 });
   if (!loginOk) {
@@ -95,23 +95,23 @@ export default function () {
   const refreshToken = loginRes.json('refresh_token');
 
   // 3. Endpoint /me/* dengan access token dari login.
-  check(http.get(`${BASE}/api/customer-portal/me`, { headers: headers(accessToken), tags: { name: 'me' } }), {
+  check(http.get(`${BASE}/api/customer-portal/me`, { headers: headers(accessToken), tags: { name: 'me' }, timeout: '15s' }), {
     'me 200': (r) => r.status === 200,
   });
   check(
-    http.get(`${BASE}/api/customer-portal/me/invoices`, { headers: headers(accessToken), tags: { name: 'me/invoices' } }),
+    http.get(`${BASE}/api/customer-portal/me/invoices`, { headers: headers(accessToken), tags: { name: 'me/invoices' }, timeout: '15s' }),
     { 'me/invoices 200': (r) => r.status === 200 }
   );
   check(
-    http.get(`${BASE}/api/customer-portal/me/payments`, { headers: headers(accessToken), tags: { name: 'me/payments' } }),
+    http.get(`${BASE}/api/customer-portal/me/payments`, { headers: headers(accessToken), tags: { name: 'me/payments' }, timeout: '15s' }),
     { 'me/payments 200': (r) => r.status === 200 }
   );
   check(
-    http.get(`${BASE}/api/customer-portal/me/balance`, { headers: headers(accessToken), tags: { name: 'me/balance' } }),
+    http.get(`${BASE}/api/customer-portal/me/balance`, { headers: headers(accessToken), tags: { name: 'me/balance' }, timeout: '15s' }),
     { 'me/balance 200': (r) => r.status === 200 }
   );
   check(
-    http.get(`${BASE}/api/customer-portal/me/tickets`, { headers: headers(accessToken), tags: { name: 'me/tickets' } }),
+    http.get(`${BASE}/api/customer-portal/me/tickets`, { headers: headers(accessToken), tags: { name: 'me/tickets' }, timeout: '15s' }),
     { 'me/tickets 200': (r) => r.status === 200 }
   );
 
@@ -123,16 +123,17 @@ export default function () {
   const refreshRes = http.post(
     `${BASE}/api/customer-portal/auth/refresh`,
     JSON.stringify({ refresh_token: refreshToken }),
-    { headers: headers(), tags: { name: 'auth/refresh' } }
+    { headers: headers(), tags: { name: 'auth/refresh' }, timeout: '15s' }
   );
   const refreshOk = check(refreshRes, { 'refresh 200': (r) => r.status === 200 });
 
   // 5. Token baru hasil refresh harus langsung valid (bukan basi/reuse lama).
   if (refreshOk) {
     accessToken = refreshRes.json('access_token');
-    check(http.get(`${BASE}/api/customer-portal/me`, { headers: headers(accessToken), tags: { name: 'me-after-refresh' } }), {
-      'me setelah refresh 200': (r) => r.status === 200,
-    });
+    check(
+      http.get(`${BASE}/api/customer-portal/me`, { headers: headers(accessToken), tags: { name: 'me-after-refresh' }, timeout: '15s' }),
+      { 'me setelah refresh 200': (r) => r.status === 200 }
+    );
   }
 
   // 6. QR resolve — opsional, kode QR sekali pakai jadi gak dipaksa tiap VU.
@@ -140,6 +141,7 @@ export default function () {
     const qrRes = http.get(`${BASE}/api/customer-portal/qr/resolve?code=${encodeURIComponent(QR_CODE)}`, {
       headers: headers(),
       tags: { name: 'qr/resolve' },
+      timeout: '15s',
     });
     check(qrRes, { 'qr/resolve 200 atau 404': (r) => r.status === 200 || r.status === 404 });
   }
@@ -148,5 +150,6 @@ export default function () {
   http.post(`${BASE}/api/customer-portal/auth/logout`, null, {
     headers: headers(accessToken),
     tags: { name: 'auth/logout' },
+    timeout: '15s',
   });
 }

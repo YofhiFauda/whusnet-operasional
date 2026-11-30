@@ -7,9 +7,11 @@ use App\Enums\PaymentStatus;
 use App\Models\Customer;
 use App\Models\CustomerAdditionalDevice;
 use App\Models\CustomerBalanceMutation;
+use App\Models\CustomerPackageChange;
 use App\Models\CustomerService;
 use App\Models\InternetPackage;
 use App\Models\Invoice;
+use App\Models\PackageChangeCategory;
 use App\Models\Payment;
 use App\Models\Pop;
 use App\Services\CustomerPackageService;
@@ -56,7 +58,7 @@ class GantiPaketBulanAktivasiTidakMenghapusBarisJualModemTest extends TestCase
         parent::setUp();
 
         // September 2026 = 30 hari; aktivasi tgl 10 → jendela AWAL Sep11-30
-        // (20 hari), ganti paket efektif Sep15.
+        // (20 hari), ganti paket tgl 15 → efektif Sep16 (hari ganti masih paket lama).
         Carbon::setTestNow(Carbon::parse('2026-09-15 10:00:00'));
 
         $this->seed(FeatureSeeder::class);
@@ -163,13 +165,13 @@ class GantiPaketBulanAktivasiTidakMenghapusBarisJualModemTest extends TestCase
     }
 
     /**
-     * Porsi paket hasil prorate ulang (rumus CustomerPackageService untuk AWAL:
-     * harga / hari-jendela × hari-terpakai; lama Sep11-14 = 4 hari, baru
-     * Sep15-30 = 16 hari).
+     * Porsi paket hasil prorate ulang (revisi-skema-upgrade-downgrade.md: harga /
+     * hari sebulan × hari terpakai; lama Sep11-15 = 5 hari, baru
+     * Sep16-30 = 15 hari).
      */
     private function expectedPaketPortion(InternetPackage $old, InternetPackage $new): float
     {
-        return round(($old->monthly_price / 20) * 4 + ($new->monthly_price / 20) * 16, 2);
+        return round(($old->monthly_price / 30) * 5 + ($new->monthly_price / 30) * 15, 2);
     }
 
     private function assertJualModemSurvived(Invoice $invoice, float $expectedTotal): void
@@ -189,7 +191,7 @@ class GantiPaketBulanAktivasiTidakMenghapusBarisJualModemTest extends TestCase
     {
         [$customer, $invoice] = $this->customerWithAwalInvoice($this->paketMurah, paid: false);
 
-        $this->put(route('customers.package.update', $customer), ['internet_package_id' => $this->paketMahal->id])
+        $this->put(route('customers.package.update', $customer), ['category_id' => PackageChangeCategory::firstWhere('name', 'Klaim Promo')->id, 'internet_package_id' => $this->paketMahal->id])
             ->assertSessionHasNoErrors();
 
         $expectedTotal = $this->expectedPaketPortion($this->paketMurah, $this->paketMahal) + self::INSTALLATION_FEE + self::MODEM_PRICE;
@@ -202,15 +204,21 @@ class GantiPaketBulanAktivasiTidakMenghapusBarisJualModemTest extends TestCase
         [$customer, $invoice] = $this->customerWithAwalInvoice($this->paketMurah, paid: true);
         $paid = (float) $invoice->paid_amount;
 
-        $this->put(route('customers.package.update', $customer), ['internet_package_id' => $this->paketMahal->id])
+        $this->put(route('customers.package.update', $customer), ['category_id' => PackageChangeCategory::firstWhere('name', 'Klaim Promo')->id, 'internet_package_id' => $this->paketMahal->id])
             ->assertSessionHasNoErrors();
 
-        $expectedTotal = $this->expectedPaketPortion($this->paketMurah, $this->paketMahal) + self::INSTALLATION_FEE + self::MODEM_PRICE;
-        $this->assertJualModemSurvived($invoice, $expectedTotal);
+        // Tagihan aktivasi lunas TIDAK disentuh (keputusan user 2026-11-28) —
+        // baris modem & total tetap; selisih paket terbit sebagai tagihan Upgrade Paket (TAG) sendiri.
+        $this->assertJualModemSurvived($invoice, $paid);
+        $this->assertSame('lunas', $invoice->fresh()->invoice_status->value);
 
-        // Upgrade → total naik, tidak ada deposit sama sekali.
+        $expectedTotal = $this->expectedPaketPortion($this->paketMurah, $this->paketMahal) + self::INSTALLATION_FEE + self::MODEM_PRICE;
+        $surchargeId = CustomerPackageChange::query()->value('surcharge_invoice_id');
+        $this->assertNotNull($surchargeId);
+        $this->assertEqualsWithDelta($expectedTotal - $paid, (float) Invoice::find($surchargeId)->total_amount, 1.0, 'Tagihan Upgrade Paket hanya selisih paket, bukan modem/biaya aktivasi.');
+
+        // Upgrade → tidak ada deposit sama sekali.
         $this->assertSame(0, CustomerBalanceMutation::where('customer_id', $customer->id)->count());
-        $this->assertEqualsWithDelta($expectedTotal - $paid, (float) $invoice->fresh()->remaining_amount, 1.0);
     }
 
     #[Test]
@@ -219,12 +227,14 @@ class GantiPaketBulanAktivasiTidakMenghapusBarisJualModemTest extends TestCase
         [$customer, $invoice] = $this->customerWithAwalInvoice($this->paketMahal, paid: true);
         $paid = (float) $invoice->paid_amount;
 
-        $this->put(route('customers.package.update', $customer), ['internet_package_id' => $this->paketMurah->id])
+        $this->put(route('customers.package.update', $customer), ['category_id' => PackageChangeCategory::firstWhere('name', 'Klaim Promo')->id, 'internet_package_id' => $this->paketMurah->id])
             ->assertSessionHasNoErrors();
 
-        $expectedTotal = $this->expectedPaketPortion($this->paketMahal, $this->paketMurah) + self::INSTALLATION_FEE + self::MODEM_PRICE;
-        $this->assertJualModemSurvived($invoice, $expectedTotal);
+        // Tagihan aktivasi lunas tidak disentuh; kelebihan jadi deposit.
+        $this->assertJualModemSurvived($invoice, $paid);
+        $this->assertNull(CustomerPackageChange::query()->value('surcharge_invoice_id'));
 
+        $expectedTotal = $this->expectedPaketPortion($this->paketMahal, $this->paketMurah) + self::INSTALLATION_FEE + self::MODEM_PRICE;
         $expectedDeposit = max(0, round($paid - $expectedTotal, 2));
         $depositTotal = (float) CustomerBalanceMutation::where('customer_id', $customer->id)->sum('amount');
         $this->assertEqualsWithDelta($expectedDeposit, $depositTotal, 1.0, 'Deposit tidak boleh memuat nominal modem yang tetap jadi milik pelanggan.');

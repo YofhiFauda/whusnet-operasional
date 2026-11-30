@@ -24,6 +24,10 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Counter, Trend } from 'k6/metrics';
 import { SharedArray } from 'k6/data';
+import { randomIntBetween } from 'https://jslib.k6.io/k6-utils/1.2.0/index.js';
+import { htmlReport } from "https://raw.githubusercontent.com/benc-uk/k6-reporter/main/dist/bundle.js";
+import { textSummary } from "https://jslib.k6.io/k6-summary/0.0.1/index.js";
+
 
 const BASE = __ENV.BASE_URL;
 const SECRET = __ENV.PORTAL_CLIENT_SECRET;
@@ -48,6 +52,13 @@ const loginLimited = new Counter('login_limited_429');
 const loginServerError = new Counter('login_server_error_5xx');
 const loginDuration = new Trend('login_duration_ms', true);
 
+
+// Membuat 5 tahap fluktuasi VUs acak dari durasi RAMP_MINUTES
+const randomStages = Array.from({ length: 5 }, () => ({
+  duration: `${Math.max(1, Math.round((RAMP_MINUTES * 60) / 5))}s`,
+  target: randomIntBetween(Math.ceil(VUS * 0.2), VUS), // Target acak antara 20% - 100% VUS
+}));
+
 export const options = {
   scenarios:
     MODE === 'ramp'
@@ -56,8 +67,10 @@ export const options = {
             executor: 'ramping-vus',
             startVUs: 0,
             stages: [
-              { duration: `${RAMP_MINUTES}m`, target: VUS },
-              { duration: '1m', target: 0 },
+              ...randomStages,
+              { duration: '1m', target: 0 }, // Ramp-down
+              // { duration: `${RAMP_MINUTES}m`, target: VUS },
+              // { duration: '1m', target: 0 },
             ],
           },
         }
@@ -99,6 +112,7 @@ export default function () {
   const res = http.post(`${BASE}/api/customer-portal/auth/login`, payload, {
     headers: portalHeaders(vu),
     tags: { name: 'auth/login' },
+    timeout: '15s', // jangan ngelilin tanpa batas kalau tunnel/koneksi putus
   });
   loginDuration.add(res.timings.duration);
 
@@ -116,16 +130,26 @@ export default function () {
     const hasToken = check(res, { 'ada access_token': () => !!token });
 
     if (hasToken) {
-      http.get(`${BASE}/api/customer-portal/me`, { headers: portalHeaders(vu, token), tags: { name: 'me' } });
+      http.get(`${BASE}/api/customer-portal/me`, { headers: portalHeaders(vu, token), tags: { name: 'me' }, timeout: '15s' });
       sleep(1);
-      http.get(`${BASE}/api/customer-portal/me/invoices`, { headers: portalHeaders(vu, token), tags: { name: 'me/invoices' } });
-      http.get(`${BASE}/api/customer-portal/me/balance`, { headers: portalHeaders(vu, token), tags: { name: 'me/balance' } });
+      http.get(`${BASE}/api/customer-portal/me/invoices`, { headers: portalHeaders(vu, token), tags: { name: 'me/invoices' }, timeout: '15s' });
+      http.get(`${BASE}/api/customer-portal/me/balance`, { headers: portalHeaders(vu, token), tags: { name: 'me/balance' }, timeout: '15s' });
     }
   }
+
+  
 
   // Jeda antar iterasi: MODE=spike cuma 1 iterasi/VU jadi gak kepake, tapi
   // MODE=ramp mengulang default() tanpa batas selama stage durasi — tanpa
   // jeda ini VU yang gagal login (401/423/429) langsung loop lagi secepat
   // mungkin, jadi stress test murni bukan simulasi pelanggan nyata.
   sleep(1);
+  
+}
+
+export function handleSummary(data) {
+  return {
+    "laporan-k6.html": htmlReport(data),
+    stdout: textSummary(data, { indent: " ", enableColors: true }),
+  };
 }

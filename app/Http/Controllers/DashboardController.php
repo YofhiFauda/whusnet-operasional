@@ -24,6 +24,7 @@ use App\Models\Pop;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\Ticket;
+use App\Services\DashboardBranchInsightService;
 use App\Services\DashboardModuleStatsService;
 use App\Services\EffectiveAccessService;
 use Carbon\Carbon;
@@ -221,6 +222,18 @@ class DashboardController extends Controller
                     $periodTo,
                     $warehousePopIds,
                     $baseStats
+                );
+
+                // Rapor & insight cabang SENGAJA mengabaikan filter POP:
+                // gunanya membandingkan cabang satu sama lain, jadi selalu
+                // seluruh cabang dalam scope user (cabang terpilih di-highlight
+                // di view). Hasilnya array skalar → aman ikut cache ini.
+                $baseStats['branch_insight'] = app(DashboardBranchInsightService::class)->build(
+                    Pop::forUser()->get(['id', 'name', 'type', 'parent_id']),
+                    $periodFrom,
+                    $periodTo,
+                    $canViewTickets,
+                    $canViewFopDelivery
                 );
 
                 $baseStats['operational_pulse'] = $this->operationalPulse(
@@ -775,14 +788,9 @@ class DashboardController extends Controller
         // (bukan whereNotIn selesai/dibatalkan) biar kalau `TaskStatus` nambah
         // case baru, developer WAJIB mutuskan sadar dia masuk antrean atau
         // enggak — bukan ke-include diam-diam lewat NOT IN.
-        $queuedStatuses = [
-            TaskStatus::DRAFT->value,
-            TaskStatus::TERJADWAL->value,
-            TaskStatus::IN_PROGRESS->value,
-            TaskStatus::PENDING->value,
-            // Laporan belum masuk = pekerjaan belum tuntas, tetap dihitung antrean.
-            TaskStatus::LAPOR_NANTI->value,
-        ];
+        // Satu sumber dengan rapor cabang — lihat konstanta itu (LAPOR_NANTI
+        // ikut: laporan belum masuk = pekerjaan belum tuntas).
+        $queuedStatuses = DashboardBranchInsightService::QUEUED_TASK_STATUSES;
 
         $completedPsbTasks = $taskQuery()
             ->where('task_type', TaskType::PEMASANGAN->value)

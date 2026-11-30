@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\InternetPackage;
 use App\Models\PackageCategory;
+use App\Models\PackageGroup;
 use Illuminate\Database\Seeder;
 
 class InternetPackageSeeder extends Seeder
@@ -23,6 +24,17 @@ class InternetPackageSeeder extends Seeder
                     'is_active' => true,
                     'sort_order' => ($index + 1) * 10,
                 ]
+            );
+        }
+
+        // Group tiap paket juga didaftarkan ke master `package_groups`, supaya
+        // paket seeder bisa disimpan ulang dari form Edit (validasi group
+        // wajib terdaftar untuk kategorinya).
+        foreach (collect($packages)->map(fn (array $p) => [$p['category'], $p['package_group']])->unique() as [$categoryName, $groupName]) {
+            $category = PackageCategory::query()->where('name', $categoryName)->first();
+            PackageGroup::query()->firstOrCreate(
+                ['package_category_id' => $category->id, 'name' => $groupName],
+                ['is_active' => true],
             );
         }
 

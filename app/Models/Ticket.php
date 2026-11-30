@@ -169,6 +169,25 @@ class Ticket extends Model
     }
 
     /**
+     * Padanan SQL `isSlaBreached()` untuk MENGHITUNG banyak tiket tanpa
+     * menghidrasinya — dipakai SLA Health Index dashboard FOP, yang dulu
+     * memuat semua tiket terbuka jadi model lalu memfilter di PHP (7.876 tiket
+     * di data 50k, ±300 ms TTFB). Aturannya WAJIB identik dengan
+     * isSlaBreached() di atas — ubah keduanya bersamaan; kesetaraannya dikunci
+     * TicketSlaBreachedScopeSamaDenganMethodTest.
+     */
+    public function scopeSlaBreached(Builder $query): void
+    {
+        $query->whereNotNull('sla_deadline_at')
+            ->where(function (Builder $q) {
+                $q->where(fn (Builder $selesai) => $selesai->whereNotNull('resolved_at')
+                    ->whereColumn('resolved_at', '>', 'sla_deadline_at'))
+                    ->orWhere(fn (Builder $berjalan) => $berjalan->whereNull('resolved_at')
+                        ->where('sla_deadline_at', '<', now()));
+            });
+    }
+
+    /**
      * Label badge SLA — dipakai worksheet (server-precomputed, refresh
      * ngikut reload/broadcast, BUKAN countdown detik-per-detik kayak
      * `<x-countdown-timer>` di halaman Detail Tiket) dan halaman arsip

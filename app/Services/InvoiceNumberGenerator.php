@@ -35,6 +35,25 @@ class InvoiceNumberGenerator
     }
 
     /**
+     * Nomor tagihan selisih upgrade paket (ADHOC-333, keputusan user
+     * 2026-11-28): prefix `TAG`, SATU deret dengan Tagihan Bulanan — selisih
+     * upgrade adalah bagian tagihan langganan, bukan "lain-lain" (`OTH`).
+     *
+     * Jenis tagihannya tetap `InvoiceType::MANUAL` (lihat
+     * `CustomerPackageService::issueSurchargeInvoice()`): kalau dijadikan
+     * `BULANAN`, tagihan ini bentrok dengan guard satu-tagihan-langganan-per-
+     * periode (`Invoice::SUBSCRIPTION_TYPES` + unique index) karena TAG bulan
+     * itu sudah ada. Prefix cuma label penomoran — tidak ada kode yang
+     * menebak jenis tagihan dari prefix.
+     */
+    public function nextForPackageChange(string|DateTimeInterface $issueDate): string
+    {
+        $dateCode = Carbon::parse($issueDate, 'Asia/Jakarta')->format('Ymd');
+
+        return app(NumberSequenceService::class)->invoiceNumber('TAG', $dateCode);
+    }
+
+    /**
      * Pemetaan jenis tagihan → prefix (rancangan §2 + keputusan user
      * 2026-10-01 soal bekas `INSIDENTAL`). Sumber prefix KHUSUS penomoran —
      * bukan `InvoiceType::prefix()` yang dipakai untuk kebutuhan lain

@@ -148,9 +148,25 @@ class TaskInfrastructureDeployReportTest extends TestCase
     }
 
     /**
-     * Kabel tidak punya saldo terpasang (rancangan hierarki §16.4 #2) — lokasi
-     * kerja aktif dibaca dari ledger: koreksi positif terakhir atau transaksi
-     * asal.
+     * Saldo kabel terpasang (B1 analisa skala 10k, 2026-11-25 — dulu §16.4 #2
+     * kabel tanpa saldo lokasi): hanya baris qty > 0, kunci "kode roll@lokasi".
+     * Membandingkan seluruh isi tabel, jadi saldo nyasar ke lokasi lama juga
+     * ketahuan.
+     *
+     * @param  array<string, float>  $expected
+     */
+    private function assertCableBalances(array $expected): void
+    {
+        $actual = InfrastructureBalance::query()->where('qty', '>', 0)->get()
+            ->mapWithKeys(fn (InfrastructureBalance $balance): array => [$balance->lot_no.'@'.$balance->location_key => (float) $balance->qty])
+            ->all();
+
+        $this->assertEquals($expected, $actual);
+    }
+
+    /**
+     * Lokasi kerja aktif kabel dibaca dari ledger: koreksi positif terakhir
+     * atau transaksi asal.
      */
     private function cableWorkNodeId(InventoryTransaction $source): ?int
     {
@@ -220,6 +236,32 @@ class TaskInfrastructureDeployReportTest extends TestCase
         ]);
     }
 
+    /**
+     * Keputusan user 2026-11-28: "01 · Ringkasan pekerjaan" wajib diisi
+     * walau sudah ada baris tindakan — tidak lagi disusun otomatis di Tinjau.
+     */
+    #[Test]
+    public function ringkasan_pekerjaan_wajib_diisi_walau_ada_tindakan(): void
+    {
+        $task = $this->makeTask(TaskType::INFR, false);
+
+        $this->withoutVite();
+        $html = $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $task))
+            ->assertOk()->assertDontSee('Tulis sendiri')->getContent();
+        $this->assertMatchesRegularExpression('/<textarea[^>]*name="kendala_teknis"[^>]*\srequired[\s>]/', $html);
+
+        $this->actingAs($this->technician)->post(route('tasks.maintenance.store', $task), [
+            'kendala_teknis' => '',
+            'infra_actions' => [[
+                'action_key' => 'd83bd300-9bc1-4845-8b11-c03771579555',
+                'action_type' => 'inspect', 'network_node_id' => $this->node->id,
+                'result_note' => 'Kondisi normal.',
+            ]],
+        ])->assertRedirect()->assertSessionHasErrors('kendala_teknis');
+
+        $this->assertDatabaseCount('task_infrastructure_actions', 0);
+    }
+
     #[Test]
     public function baris_kedua_tidak_valid_membatalkan_deploy_baris_pertama(): void
     {
@@ -284,7 +326,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $this->actingAs($this->technician)->get(route('tasks.show', $task))
             ->assertOk()
             ->assertSee('Ringkasan pekerjaan')
-            ->assertSee('Penyambungan port')
+            ->assertSee('Sambung port antar node')
             ->assertSee('Port asal: 1')
             ->assertSee($child->name)
             ->assertDontSee('node #');
@@ -323,7 +365,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
 
         $this->withoutVite();
         $this->actingAs($this->technician)->get(route('tasks.show', $task))
-            ->assertOk()->assertSee('Rincian tindakan')->assertSee('Pemasangan barang jaringan')->assertSee('MULTI-001');
+            ->assertOk()->assertSee('Rincian tindakan')->assertSee('Pasang barang jaringan')->assertSee('MULTI-001');
 
         $this->assertDatabaseCount('task_infrastructure_actions', 2);
         $this->assertDatabaseCount('task_infrastructure_action_transactions', 2);
@@ -471,6 +513,41 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $this->assertSame('', $balance->lot_no);
     }
 
+    /**
+     * Gejala user 2026-11-24: patch cord di custody tidak muncul di Laporan
+     * Infrastruktur karena mode "Dipasang ke Pelanggan". Mode "Pelanggan &
+     * Infrastruktur" (`dual_use`) harus muncul di dropdown QTY laporan dan
+     * bisa dipasang; mode khusus pelanggan tetap tidak muncul.
+     */
+    #[Test]
+    public function infr_req_barang_qty_pelanggan_dan_infrastruktur_muncul_dan_bisa_dipasang(): void
+    {
+        $task = $this->makeTask(TaskType::INFR);
+        $patchCord = $this->makeItem('PC-DUAL-LAP', 'quantity');
+        $patchCord->update(['ownership_mode' => 'dual_use']);
+        $khususPelanggan = $this->makeItem('PC-PLG-LAP', 'quantity');
+        $khususPelanggan->update(['ownership_mode' => 'installable']);
+        foreach ([$patchCord, $khususPelanggan] as $item) {
+            TechnicianCustody::create([
+                'technician_id' => $this->technician->id, 'issued_from_pop_id' => $this->pop->id,
+                'item_id' => $item->id, 'qty_remaining' => 10, 'status' => 'issued', 'issued_at' => now(),
+            ]);
+        }
+
+        $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $task))
+            ->assertOk()
+            ->assertViewHas('eligibleInfraCustody', fn ($rows) => collect($rows)->pluck('code')->all() === ['PC-DUAL-LAP']);
+
+        $this->actingAs($this->technician)->post(route('tasks.maintenance.store', $task), [
+            'kendala_teknis' => 'Pasang patch cord di ODC.',
+            'infra_target_network_node_id' => $this->node->id,
+            'infra_quantity_item_id' => $patchCord->id,
+            'infra_quantity_qty' => 2,
+        ])->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        $this->assertEquals(2, InfrastructureBalance::where('item_id', $patchCord->id)->where('network_node_id', $this->node->id)->sole()->qty);
+    }
+
     #[Test]
     public function infr_req_potong_roll_infrastruktur_hanya_mengurangi_sisa_roll_tanpa_saldo_terpasang(): void
     {
@@ -497,7 +574,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $response->assertSessionMissing('error');
 
         $this->assertEquals(60, $roll->refresh()->length_remaining);
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalances([$roll->roll_code.'@node:'.$this->node->id => 40.0]);
         $deploy = InventoryTransaction::where('roll_id', $roll->id)->sole();
         $this->assertEquals(40, $deploy->qty);
         $this->assertSame($this->node->id, $deploy->to_network_node_id);
@@ -655,7 +732,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $service->correct($original, $actualNode, 40, $anchor, $this->technician, 'Node laporan salah', 'fix-roll-node-01');
         $service->correct($original, $actualNode, 40, $anchor, $this->technician, 'Node laporan salah', 'fix-roll-node-01');
 
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalances([$roll->roll_code.'@node:'.$actualNode->id => 40.0]);
         $this->assertSame($actualNode->id, $this->cableWorkNodeId($original));
         $this->assertEquals(60, $roll->refresh()->length_remaining);
         $this->assertSame(0, InventoryTransaction::where('type', InventoryTransactionType::RETRIEVE_INFRA->value)->count());
@@ -680,7 +757,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $sameRecovery = $service->retrieve($original, 10, $anchor, $this->technician, 'Cabut feeder rusak', 'retrieve-roll-01');
 
         $this->assertSame($recovery->id, $sameRecovery->id);
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalances([$roll->roll_code.'@node:'.$this->node->id => 30.0]);
         $this->assertEquals(60, $roll->refresh()->length_remaining);
         $this->assertSame('pending_inspection', $recovery->status);
         $this->assertSame(1, InventoryTransaction::where('type', InventoryTransactionType::RETRIEVE_INFRA->value)->count());
@@ -709,7 +786,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $service->retrieve($original, 10, $anchor, $this->technician, 'Cabut sepuluh meter', 'repeat-retrieve-1');
         $service->correct($original, $thirdNode, 30, $anchor, $this->technician, 'Salah node kedua', 'repeat-correct-2');
 
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalances([$roll->roll_code.'@node:'.$thirdNode->id => 30.0]);
         $this->assertSame($thirdNode->id, $this->cableWorkNodeId($original));
         $this->assertEquals(30, InventoryTransaction::where('source_inventory_transaction_id', $original->id)
             ->where('reason', 'infra_record_correction')->where('qty', '>', 0)->latest('id')->value('qty'));
@@ -778,7 +855,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $this->assertSame($source->id, $replacement->source_inventory_transaction_id);
         $this->assertEquals(100, $wrongRoll->refresh()->length_remaining);
         $this->assertEquals(60, $rightRoll->refresh()->length_remaining);
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalances([$rightRoll->roll_code.'@node:'.$actualNode->id => 40.0]);
         $this->assertSame($actualNode->id, $replacement->to_network_node_id);
         $this->assertSame($rightRoll->id, $replacement->roll_id);
         $this->assertSame(0, InventoryTransaction::where('type', InventoryTransactionType::RETRIEVE_INFRA->value)->count());
@@ -871,7 +948,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
             'infra_material_reason' => 'Feeder lama rusak',
         ])->assertSessionHas('success')->assertSessionHasNoErrors()->assertSessionMissing('error');
 
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalances([$roll->roll_code.'@node:'.$this->node->id => 30.0]);
         $this->assertEquals(60, $roll->refresh()->length_remaining);
         $this->assertDatabaseHas('infrastructure_recoveries', ['source_transaction_id' => $source->id, 'qty' => 10, 'status' => 'pending_inspection']);
     }
@@ -903,7 +980,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
 
         $this->assertEquals(100, $wrong->refresh()->length_remaining);
         $this->assertEquals(60, $right->refresh()->length_remaining);
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalances([$right->roll_code.'@node:'.$this->node->id => 40.0]);
         $this->assertSame($this->node->id, InventoryTransaction::where('roll_id', $right->id)->sole()->to_network_node_id);
     }
 
@@ -930,7 +1007,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
             'infra_target_network_node_id' => $actualNode->id,
         ])->assertSessionHas('success')->assertSessionHasNoErrors()->assertSessionMissing('error');
 
-        $this->assertSame(0, InfrastructureBalance::count());
+        $this->assertCableBalances([$roll->roll_code.'@node:'.$actualNode->id => 40.0]);
         $this->assertSame($actualNode->id, $this->cableWorkNodeId($source));
         $this->assertSame(0, InventoryTransaction::where('type', InventoryTransactionType::RETRIEVE_INFRA->value)->count());
     }
@@ -1086,11 +1163,20 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $task = $this->makeTask(TaskType::INFR);
         $child = NetworkNode::factory()->child($this->node)->create(['name' => 'ODP Turunan']);
 
+        // Sejak ADHOC-318 (L3) node tidak lagi ditanam di halaman — parent &
+        // child dijangkau lewat "Cari lokasi" (mode titik lama = semua tipe).
         $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $task))
             ->assertOk()
-            ->assertViewHas('infraNodeOptions', fn ($nodes) => $nodes->pluck('id')->contains($this->node->id) && $nodes->pluck('id')->contains($child->id))
-            ->assertSee('Lokasi yang dikerjakan')
-            ->assertSee('ODP Turunan');
+            ->assertSee('Lokasi kerja')
+            ->assertDontSee('ODP Turunan');
+
+        $ids = array_column($this->actingAs($this->technician)
+            ->getJson(route('tasks.infrastructure.location-search', [$task, 'q' => $this->node->code, 'any' => 1]))
+            ->assertOk()->json('options'), 'id');
+        $this->assertContains($this->node->id, $ids);
+        $this->assertContains($child->id, array_column($this->actingAs($this->technician)
+            ->getJson(route('tasks.infrastructure.location-search', [$task, 'q' => 'ODP Turunan', 'any' => 1]))
+            ->assertOk()->json('options'), 'id'));
     }
 
     #[Test]

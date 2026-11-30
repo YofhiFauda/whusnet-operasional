@@ -38,10 +38,15 @@ class PaymentService
      *                                           wajib sudah lolos aturan kondisional
      *                                           per metode (bank_account_id untuk
      *                                           transfer, collected_by untuk kolektor).
+     * @param  int|null  $receivedBy  penerima uang; default user login. Diisi klaim
+     *                                bayar NOC (`IsolationPaymentClaimService::approve()`)
+     *                                supaya tunai yang dipegang NOC tidak tercatat jadi
+     *                                "utang setor" admin yang meng-approve
+     *                                (`AdminCashBalanceService` menghitung per `received_by`).
      */
-    public function record(Invoice $invoice, array $validated, ?string $proofPath): Payment
+    public function record(Invoice $invoice, array $validated, ?string $proofPath, ?int $receivedBy = null): Payment
     {
-        return DB::transaction(function () use ($invoice, $validated, $proofPath): Payment {
+        return DB::transaction(function () use ($invoice, $validated, $proofPath, $receivedBy): Payment {
             $lockedInvoice = Invoice::query()
                 ->whereKey($invoice->id)
                 ->lockForUpdate()
@@ -131,7 +136,7 @@ class PaymentService
                 'balance_used_amount' => $useBalanceAmount,
                 'overpay_amount' => Money::isZero($overpayAmount) ? null : $overpayAmount,
                 'is_advance_payment' => (bool) ($validated['is_advance_payment'] ?? false),
-                'received_by' => auth()->id(),
+                'received_by' => $receivedBy ?? auth()->id(),
                 'collected_by' => $method->requiresCollector() ? ($validated['collected_by'] ?? null) : null,
                 'proof_file' => $proofPath,
                 'payment_status' => PaymentStatus::VALID->value,

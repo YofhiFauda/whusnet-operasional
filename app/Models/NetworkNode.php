@@ -7,6 +7,7 @@ use App\Enums\InfrastructurePortKind;
 use App\Enums\InfrastructureRecordStatus;
 use App\Enums\InfrastructureSlotKind;
 use App\Models\Concerns\RecordsAuditLogs;
+use App\Services\NetworkNodePathService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Pohon simpul jaringan (ODC/ODP/splitter/dst) — model "folder di drive":
@@ -62,6 +62,27 @@ class NetworkNode extends Model
     protected array $auditEvents = ['created'];
 
     /**
+     * Kolom turunan pohon (`path`/`depth`/`root_pop_id`/`path_label`) dirawat
+     * DI SINI, bukan di service pemanggil, supaya semua jalur masuk ikut —
+     * form Tambah Node, Generate Slot & PON, `NetworkNodeService::move()`,
+     * factory test, import nanti. Jalur `DB::table()` mentah (mis.
+     * `DummyScaleSeeder`) WAJIB memanggil `network:rebuild-paths` sesudahnya;
+     * tanpa itu node-nya tersembunyi dari semua scope (fail-closed).
+     */
+    protected static function booted(): void
+    {
+        static::created(function (NetworkNode $node): void {
+            app(NetworkNodePathService::class)->refresh($node);
+        });
+
+        static::updated(function (NetworkNode $node): void {
+            if ($node->wasChanged(['parent_id', 'anchor_pop_id', 'name'])) {
+                app(NetworkNodePathService::class)->refresh($node);
+            }
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -69,6 +90,8 @@ class NetworkNode extends Model
         return [
             'parent_id' => 'integer',
             'anchor_pop_id' => 'integer',
+            'depth' => 'integer',
+            'root_pop_id' => 'integer',
             'node_type_id' => 'integer',
             'capacity' => 'integer',
             'number' => 'integer',
@@ -255,14 +278,35 @@ class NetworkNode extends Model
     }
 
     /**
-     * PON tempat node ini tergantung (parent bila bertipe `olt_pon`); null
-     * bila ditambatkan ke POP/node lain.
+     * PON pemasok node ini: induk langsung bila PON, atau — untuk ODP
+     * bertingkat (ODP B disuplai port ODP A, ADHOC-325) — naik melewati
+     * rantai ODP sampai ketemu PON. Null bila rantainya tidak berakhir di
+     * PON (ditambatkan ke POP/node lain).
+     *
+     * SATU-SATUNYA definisi "ODP ini milik PON mana". Parser laporan, scope
+     * Task FOP, kapasitas PON, dan Detail Pelanggan wajib bertanya ke sini —
+     * dulu masing-masing cek `parent_id === PON` sendiri, sehingga ODP
+     * bertingkat mustahil dicatat di mana pun.
      */
     public function uplinkPon(): ?NetworkNode
     {
-        $parent = $this->resolveParentNode();
+        $node = $this;
+        // Batas langkah = penjaga siklus parent_id (data rusak), bukan aturan bisnis.
+        for ($step = 0; $step < 32; $step++) {
+            $parent = $node->resolveParentNode();
+            if ($parent === null) {
+                return null;
+            }
+            if ($parent->isPon()) {
+                return $parent;
+            }
+            if ($parent->nodeType?->code !== 'odp') {
+                return null;
+            }
+            $node = $parent;
+        }
 
-        return $parent?->isPon() ? $parent : null;
+        return null;
     }
 
     /**
@@ -386,6 +430,16 @@ class NetworkNode extends Model
     public function resolvePop(): ?Pop
     {
         return once(function (): ?Pop {
+            // Jalur cepat: anchor node puncak sudah tersimpan di `root_pop_id`
+            // (dirawat `NetworkNodePathService`) — tanpa naik rantai parent.
+            // Rantai di bawah tetap jadi cadangan untuk instance yang belum
+            // tersimpan / belum di-backfill.
+            if ($this->root_pop_id !== null) {
+                $cabangId = Pop::resolveCabangId($this->root_pop_id);
+
+                return $cabangId === null ? null : Pop::find($cabangId);
+            }
+
             $node = $this;
             while ($node !== null && $node->anchor_pop_id === null) {
                 $node = $node->resolveParentNode();
@@ -442,13 +496,11 @@ class NetworkNode extends Model
     }
 
     /**
-     * Ambil node yang anchor-nya ada di `$popIds`, PLUS semua turunannya di
-     * pohon `network_nodes`, berapapun dalamnya — satu query recursive CTE,
-     * bukan N query jalan-jalan PHP. Divalidasi jalan di sqlite (test) dan
-     * MySQL 8 (produksi), keduanya dukung `WITH RECURSIVE` native.
-     *
-     * Binding `$popIds` SELALU lewat placeholder `?` — jangan diinterpolasi
-     * ke string SQL (celah injection kalau sumbernya input scope POP user).
+     * Node yang node puncaknya ditambatkan ke salah satu `$popIds`, berapapun
+     * dalamnya. Dulu recursive CTE yang mengembalikan SELURUH ID scope ke PHP
+     * lalu `whereIn(ribuan id)` — bahkan untuk cek satu node. Sekarang satu
+     * filter ber-index `root_pop_id IN (...)` (Fase 0 skala 10k, F5);
+     * semantiknya identik karena `root_pop_id` = anchor mentah node puncak.
      *
      * @param  Builder<NetworkNode>  $query
      * @param  list<int>  $popIds
@@ -456,8 +508,6 @@ class NetworkNode extends Model
      */
     public function scopeInPops(Builder $query, array $popIds): Builder
     {
-        $table = $this->getTable();
-
         if ($popIds === []) {
             // Scope kosong = tidak ada POP yang boleh diakses — deny-by-default,
             // bukan "semua node" (array kosong di IN (...) tanpa guard ini
@@ -465,23 +515,40 @@ class NetworkNode extends Model
             return $query->whereRaw('1 = 0');
         }
 
-        $placeholders = implode(',', array_fill(0, count($popIds), '?'));
+        return $query->whereIn($this->qualifyColumn('root_pop_id'), array_values($popIds));
+    }
 
-        $sql = <<<SQL
-            WITH RECURSIVE tree AS (
-                SELECT id FROM {$table} WHERE anchor_pop_id IN ({$placeholders})
-                UNION ALL
-                SELECT n.id FROM {$table} n JOIN tree t ON n.parent_id = t.id
-            )
-            SELECT id FROM tree
-            SQL;
+    /**
+     * `$root` beserta seluruh turunannya — prefix `path LIKE '/12/45/%'`
+     * (ber-index), pengganti jalan-jalan `childrenByNode` di PHP.
+     * Root tanpa path (belum di-backfill) → kosong, fail-closed.
+     *
+     * @param  Builder<NetworkNode>  $query
+     * @return Builder<NetworkNode>
+     */
+    /**
+     * Semua ODP milik `$pon`: anak langsung + ODP bertingkat di subtree-nya
+     * (ADHOC-325). Satu definisi untuk dropdown ODP, panel PON, dan
+     * kapasitas PON. `parent_id` tetap diterima di samping `path` karena
+     * baris lama yang punya anchor DAN parent (XOR dilanggar) path-nya
+     * dimulai dari dirinya sendiri — tanpa ini ODP itu hilang dari PON-nya.
+     */
+    public function scopeOdpsOfPon(Builder $query, NetworkNode $pon): Builder
+    {
+        return $query->whereHas('nodeType', fn (Builder $type) => $type->where('code', 'odp'))
+            ->whereKeyNot($pon->id)
+            ->where(fn (Builder $match) => $match
+                ->where($this->qualifyColumn('parent_id'), $pon->id)
+                ->when($pon->path !== null, fn (Builder $inPath) => $inPath->orWhere($this->qualifyColumn('path'), 'like', $pon->path.'%')));
+    }
 
-        $ids = array_map(
-            static fn (object $row): int => (int) $row->id,
-            DB::select($sql, array_values($popIds)),
-        );
+    public function scopeInSubtree(Builder $query, NetworkNode $root): Builder
+    {
+        if ($root->path === null) {
+            return $query->whereRaw('1 = 0');
+        }
 
-        return $query->whereIn("{$table}.id", $ids);
+        return $query->where($this->qualifyColumn('path'), 'like', $root->path.'%');
     }
 
     /**
@@ -494,6 +561,29 @@ class NetworkNode extends Model
     public function breadcrumbLabel(): string
     {
         $parts = [];
+
+        // Jalur cepat: nama node puncak → node ini sudah tersimpan di
+        // `path_label`; tinggal nama POP anchor (≤ 2 query, bukan 1 query
+        // per level). Nama POP sengaja tidak ikut disimpan — POP bisa
+        // berganti nama tanpa menyentuh `network_nodes`.
+        if ($this->root_pop_id !== null && $this->path_label !== null) {
+            $anchor = $this->relationLoaded('anchorPop') && $this->anchorPop?->id === $this->root_pop_id
+                ? $this->anchorPop
+                : Pop::find($this->root_pop_id);
+
+            if ($anchor !== null) {
+                $anchorParent = $anchor->relationLoaded('parent')
+                    ? $anchor->parent
+                    : ($anchor->parent_id ? Pop::find($anchor->parent_id) : null);
+
+                if ($anchor->parent_id !== null && $anchorParent !== null) {
+                    $parts[] = $anchorParent->name;
+                }
+                $parts[] = $anchor->name;
+            }
+
+            return implode(NetworkNodePathService::LABEL_SEPARATOR, [...$parts, $this->path_label]);
+        }
 
         $top = $this;
         while ($top !== null && $top->anchor_pop_id === null) {

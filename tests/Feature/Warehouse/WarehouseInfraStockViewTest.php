@@ -330,7 +330,7 @@ class WarehouseInfraStockViewTest extends TestCase
     }
 
     #[Test]
-    public function roll_row_links_to_mutation_history_filtered_by_item_and_cabang(): void
+    public function roll_row_links_to_traceability_of_that_roll_and_is_not_listed_under_qty(): void
     {
         $kabel = $this->makeItem('INFRA-ROLL-TRACE', 'roll', 'meter');
         $roll = InventoryRoll::create([
@@ -345,12 +345,21 @@ class WarehouseInfraStockViewTest extends TestCase
         ]);
         app(InventoryService::class)->deployRoll($roll, 40, $this->olt, [$this->technician], $this->fopTask, $this->actor);
 
-        $expectedUrl = route('warehouse.history.index', ['search' => 'INFRA-ROLL-TRACE', 'pop_id' => $this->cabang->id]);
+        // Sejak B1 (saldo kabel per roll per lokasi) satu baris = satu roll fisik.
+        $expectedUrl = route('warehouse.traceability.index', ['roll' => 'ROLL-TRACE-001']);
+        $admin = $this->adminGudang();
 
-        $this->actingAs($this->adminGudang())
+        $this->actingAs($admin)
             ->get(route('warehouse.infra_stock.index', ['tab' => 'roll']))
             ->assertOk()
-            ->assertSee($expectedUrl);
+            ->assertSee($expectedUrl, false)
+            ->assertSee('ROLL-TRACE-001');
+
+        // Saldo kabel ada di tabel yang sama dengan qty — tab Qty tidak boleh ikut menampilkannya.
+        $this->actingAs($admin)
+            ->get(route('warehouse.infra_stock.index', ['tab' => 'qty']))
+            ->assertOk()
+            ->assertDontSee('INFRA-ROLL-TRACE');
     }
 
     #[Test]

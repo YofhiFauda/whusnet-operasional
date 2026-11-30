@@ -39,6 +39,25 @@ class RetargetLocationForeignKeysTest extends TestCase
     private const PORT_IDS = [9101, 9102, 9103];
 
     /**
+     * Kolom "ujung sambungan" `end_*_infrastructure_port_id` DIHAPUS migrasi
+     * ADHOC-326 (ujung kabel pindah ke `infrastructure_cables`), sesudah
+     * migrasi yang diuji di sini. Migrasi lama masih menyebut kolom itu, jadi
+     * skema "saat migrasi ini berjalan" dipasang balik dulu — kolom kosong,
+     * FK & nama indeks sama persis dengan aslinya.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (! Schema::hasColumn('task_infrastructure_actions', 'end_from_infrastructure_port_id')) {
+            Schema::table('task_infrastructure_actions', function (Blueprint $table): void {
+                $table->foreignId('end_from_infrastructure_port_id')->nullable()->constrained('network_nodes', indexName: 'tia_end_from_port_foreign')->restrictOnDelete();
+                $table->foreignId('end_to_infrastructure_port_id')->nullable()->constrained('network_nodes', indexName: 'tia_end_to_port_foreign')->restrictOnDelete();
+            });
+        }
+    }
+
+    /**
      * Kelas anonim migrasi tetap bisa diuji: `require` mengembalikan
      * instance-nya, jadi tes memanggil `up()` / method publik yang sama
      * persis dengan yang dijalankan Migrator — tanpa salinan logika di
@@ -170,9 +189,11 @@ class RetargetLocationForeignKeysTest extends TestCase
             'transaction' => DB::table('inventory_transactions')->insertGetId(['type' => 'deploy', 'item_id' => $itemId, 'qty' => 1,
                 'from_infrastructure_slot_id' => $slot, 'to_infrastructure_slot_id' => $slot2,
                 'from_infrastructure_port_id' => $port, 'to_infrastructure_port_id' => $port2]),
-            'balance_orphan' => DB::table('infrastructure_balances')->insertGetId(['item_id' => $itemId, 'infrastructure_slot_id' => $slot, 'qty' => 3]),
+            // `location_key` (unique sejak B1, 2026-11-25) diisi beda: baris mentah
+            // ini meniru keadaan sebelum kolom itu ada.
+            'balance_orphan' => DB::table('infrastructure_balances')->insertGetId(['item_id' => $itemId, 'infrastructure_slot_id' => $slot, 'location_key' => 'legacy-orphan', 'qty' => 3]),
             'balance_located' => DB::table('infrastructure_balances')->insertGetId(['item_id' => $itemId, 'network_node_id' => $chassis->id,
-                'infrastructure_port_id' => $port, 'qty' => 2]),
+                'infrastructure_port_id' => $port, 'location_key' => 'legacy-located', 'qty' => 2]),
             'fop_task' => $fopTaskId = DB::table('fop_tasks')->insertGetId(['task_number' => 'TFOP-RT-1', 'category' => 'INFR REQ', 'tugas' => 'Retarget',
                 'scope_infrastructure_slot_id' => $slot, 'scope_infrastructure_port_id' => $port]),
             'action' => DB::table('task_infrastructure_actions')->insertGetId(['task_id' => $taskId, 'fop_task_id' => $fopTaskId,

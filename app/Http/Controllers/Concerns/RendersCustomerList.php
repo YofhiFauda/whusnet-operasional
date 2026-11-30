@@ -98,6 +98,18 @@ trait RendersCustomerList
         // hanya yang dirender + accessor (display_id butuh cid/customer_code/
         // distribution_id/status + relasi) + FK untuk eager load. FK WAJIB ikut,
         // kalau tidak relasi belongsTo-nya gagal dimuat.
+        //
+        // Pengecualian: kolom yang dibaca CustomerValidationService::isFieldFilled()
+        // (latitude/longitude/ont_sn/odp_code/olt_code/vlan_id) WAJIB ikut.
+        // Tiap baris memanggil dataCompleteness() untuk kolom Berkas — tanpa
+        // kolom ini nilainya null di list, sehingga persen kelengkapan di list
+        // lebih rendah dari halaman Detail untuk pelanggan yang sama.
+        //
+        // `customerTechnicalDetail` + `person` juga wajib di-eager-load karena
+        // alasan yang sama: validate() melakukan loadMissing() ke keduanya, jadi
+        // kalau tidak dimuat di sini, tiap baris menembak 2 query sendiri (N+1,
+        // ketahuan dari audit Lighthouse 2026-11-24). Penjaga:
+        // ListPelangganQueryTidakBertambahPerBarisTest.
         $query = Customer::query()
             ->applyUserScope()
             ->select([
@@ -106,13 +118,14 @@ trait RendersCustomerList
                 'full_name', 'primary_phone', 'email', 'identity_number', 'gender',
                 'status', 'data_completeness_status', 'registration_date',
                 'rejected_at', 'terminated_at', 'address',
+                'latitude', 'longitude', 'ont_sn', 'odp_code', 'olt_code', 'vlan_id',
                 'pop_id', 'distribution_id', 'mini_pop_id', 'collector_id',
                 'city_id', 'district_id', 'village_id', 'internet_package_id',
                 'sales_user_id', 'termination_reason_id', 'termination_note',
                 'registered_by_name', 'created_by',
                 'created_at', 'updated_at',
             ])
-            ->with(['city', 'district', 'village', 'internetPackage', 'subscriptionStatus', 'pop', 'distribution', 'customerAddress', 'customerService', 'customerDevice', 'latestInvoice', 'latestPayment', 'collector:id,name']);
+            ->with(['city', 'district', 'village', 'internetPackage', 'subscriptionStatus', 'pop', 'distribution', 'customerAddress', 'customerService', 'customerDevice', 'customerTechnicalDetail', 'person', 'latestInvoice', 'latestPayment', 'collector:id,name']);
 
         // Relasi tambahan hanya dimuat kalau kolomnya sedang tampil — user
         // dengan kolom default tidak menanggung query ekstra.

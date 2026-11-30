@@ -56,6 +56,8 @@ class RolePermissionSeeder extends Seeder
             ],
 
             'atasan' => [
+                'cs_report.view', // Dashboard Laporan CS — atasan memantau laporan CS
+                'cs_report.export', // Export Laporan CS (.xlsx) — sama dengan yang boleh lihat
                 'agents.view',
                 'audit_logs.export', // assuming audit_logs has export
                 'audit_logs.view',
@@ -78,6 +80,7 @@ class RolePermissionSeeder extends Seeder
                 'dashboard.view',
                 'fop_analytics.view',
                 'network_nodes.view',
+                'network_cables.view', // ADHOC-326 — sejajar network_nodes.view
                 'fop_tasks.view',
                 'invoices.print',
                 'invoices.view',
@@ -119,8 +122,20 @@ class RolePermissionSeeder extends Seeder
             ],
 
             'admin' => [
+                'cs_report.view', // Dashboard Laporan CS
+                'cs_report.export', // Export Laporan CS (.xlsx) — sama dengan yang boleh lihat
+                'cancel_categories.create', // Master Kategori Cancel Registrasi (Laporan CS)
+                'cancel_categories.delete',
+                'cancel_categories.update',
+                'cancel_categories.view',
+                'package_change_categories.create', // Master Kategori Upgrade/Downgrade (Laporan CS)
+                'package_change_categories.delete',
+                'package_change_categories.update',
+                'package_change_categories.view',
                 'billing_waivers.create',
                 'billing_waivers.delete',
+                'cable_overage_settings.update', // Pengaturan Over Kabel (ADHOC-334) — admin verifikasi yang memakai tarifnya
+                'cable_overage_settings.view',
                 'cash_deposit.create',
                 'collector_payment_report.export',
                 'collector_payment_report.view',
@@ -143,6 +158,7 @@ class RolePermissionSeeder extends Seeder
                 'customers.detail.identity.view',
                 'customers.detail.packages.view',
                 'customers.detail.view',
+                'customers.detail.timeline.update', // Koreksi Tanggal Tahapan (ADHOC-342) — juga di-grant CustomerTimelineFeatureSeeder
                 'customers.failed.view', // List Pelanggan Gagal — permission sendiri, bukan wildcard customers.detail.*
                 // Isolir/aktivasi-kembali & Antrean Isolir (docs/plan/
                 // rancangan-list-isolir.md, keputusan user 2026-11-18):
@@ -152,6 +168,15 @@ class RolePermissionSeeder extends Seeder
                 'customers.isolir_queue.create',
                 'customers.isolir_queue.delete',
                 'customers.isolir_queue.view',
+                // Klaim Bayar NOC (2026-11-30) — admin memverifikasi
+                // pembayaran yang diterima NOC di luar jam kerja.
+                'customers.isolir_payment_claims.approve',
+                'customers.isolir_payment_claims.view',
+                // Request Upgrade/Downgrade paket (2026-11-30) — admin penuh.
+                'customers.package_change_requests.approve',
+                'customers.package_change_requests.cancel',
+                'customers.package_change_requests.create',
+                'customers.package_change_requests.view',
                 'customers.qr.create',
                 'customers.qr.print',
                 'customers.qr.view',
@@ -181,6 +206,8 @@ class RolePermissionSeeder extends Seeder
                 'payments.view',
                 'pops.update',
                 'pops.view',
+                'receipt_settings.update', // Pengaturan Kwitansi (ADHOC-335) — admin billing yang mencetak kwitansi
+                'receipt_settings.view',
                 'reports.export',
                 'reports.print',
                 'reports.view',
@@ -223,6 +250,7 @@ class RolePermissionSeeder extends Seeder
                 'customers.detail.survey.validate',
                 'customers.detail.survey.view',
                 'customers.detail.view',
+                'customers.detail.timeline.update', // Koreksi Tanggal Tahapan (ADHOC-342) — juga di-grant CustomerTimelineFeatureSeeder
                 'customers.failed.view',
                 'customers.isolir',
                 // Antrean Isolir (docs/plan/rancangan-list-isolir.md,
@@ -231,6 +259,16 @@ class RolePermissionSeeder extends Seeder
                 'customers.isolir_queue.create',
                 'customers.isolir_queue.delete',
                 'customers.isolir_queue.view',
+                // Klaim Bayar NOC (2026-11-30) — NOC mencatat pembayaran
+                // pelanggan isolir di luar jam kerja admin; uangnya baru sah
+                // setelah admin approve (tanpa payments.create).
+                'customers.isolir_payment_claims.create',
+                'customers.isolir_payment_claims.view',
+                // Request Upgrade/Downgrade paket (2026-11-30) — NOC eksekusi/tolak
+                // request dari CS di List; paket & tagihan berubah lewat
+                // CustomerPackageService::change() tanpa packages.change.
+                'customers.package_change_requests.approve',
+                'customers.package_change_requests.view',
                 'customers.terminated.view',
                 'customers.update',
                 'customers.view',
@@ -309,6 +347,9 @@ class RolePermissionSeeder extends Seeder
             // & verifikasi biaya C-REQ bareng `customer_service` (irisan
             // besar sengaja, keputusan UI) plus customers.create/deactivate.
             'helpdesk' => [
+                'cs_report.update', // isi Kategori Cancel registrasi di Laporan CS
+                'cs_report.view', // Dashboard Laporan CS — helpdesk = bagian tim CS
+                'cs_report.export', // Export Laporan CS (.xlsx) — sama dengan yang boleh lihat
                 'creq_billing_verification.approve',
                 'creq_billing_verification.reject',
                 'creq_billing_verification.view',
@@ -359,6 +400,21 @@ class RolePermissionSeeder extends Seeder
             ],
 
             'customer_service' => [
+                // Dashboard Laporan CS (template Report-CS 2026.xlsx) — pemilik
+                // laporannya, termasuk mengisi Kategori Cancel registrasi.
+                'cs_report.update',
+                'cs_report.view',
+                'cs_report.export', // Export Laporan CS (.xlsx) — sama dengan yang boleh lihat
+                // Master kategori Laporan CS — CS pemilik isinya (tambah
+                // kategori baru begitu muncul di lapangan).
+                'cancel_categories.create', // Master Kategori Cancel Registrasi (Laporan CS)
+                'cancel_categories.delete',
+                'cancel_categories.update',
+                'cancel_categories.view',
+                'package_change_categories.create', // Master Kategori Upgrade/Downgrade (Laporan CS)
+                'package_change_categories.delete',
+                'package_change_categories.update',
+                'package_change_categories.view',
                 // Bypass Pelanggan (2026-11-15) — keputusan user: cuma Owner
                 // (lewat `*`) & CS. Melompati seluruh workflow aktivasi.
                 'customers.registration.bypass',
@@ -400,6 +456,7 @@ class RolePermissionSeeder extends Seeder
                 'customers.detail.survey.validate',
                 'customers.detail.survey.view',
                 'customers.detail.view',
+                'customers.detail.timeline.update', // Koreksi Tanggal Tahapan (ADHOC-342) — juga di-grant CustomerTimelineFeatureSeeder
                 'customers.failed.view',
                 'customers.isolir',
                 // Antrean Isolir (docs/plan/rancangan-list-isolir.md,
@@ -408,6 +465,11 @@ class RolePermissionSeeder extends Seeder
                 'customers.isolir_queue.create',
                 'customers.isolir_queue.delete',
                 'customers.isolir_queue.view',
+                // Request Upgrade/Downgrade paket (2026-11-30) — CS mengajukan &
+                // membatalkan, eksekusi tetap di NOC.
+                'customers.package_change_requests.cancel',
+                'customers.package_change_requests.create',
+                'customers.package_change_requests.view',
                 'customers.qr.cancel',
                 'customers.qr.create',
                 'customers.qr.print',
@@ -498,6 +560,10 @@ class RolePermissionSeeder extends Seeder
                 'network_nodes.create',
                 'network_nodes.update',
                 'network_nodes.register_infra',
+                // Master Kabel (ADHOC-326) — FOP menyusun & menjadwalkan kabel.
+                'network_cables.view',
+                'network_cables.create',
+                'network_cables.update',
                 'warehouse.usage.view', // Rekap Pemakaian Material Lapangan (harian/mingguan/bulanan/custom)
                 'warehouse_custody.view',
                 // Surat Pengajuan Barang (gap #2 dari 3 feature report
@@ -522,6 +588,7 @@ class RolePermissionSeeder extends Seeder
                 'kolektor.deposit',
                 'kolektor.pay',
                 'kolektor.qr.pay', // ADHOC-122 — bayar via scan QR → Portal
+                'network_cables.view', // ADHOC-326 — tahu kabel A → B yang dikerjakan
                 'qr_scan.view', // Scan QR Internal (2026-08-27)
                 'task.execute',
                 'task.view.own',

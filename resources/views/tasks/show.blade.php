@@ -440,54 +440,8 @@
                     @endif
                 </div>
 
-                {{-- Audit log (Riwayat status) --}}
-                @if(auth()->user()->hasRole(['owner', 'admin', 'fop']) || $task->isMember(auth()->id()))
-                <div class="pt-4 border-t border-border">
-                    <p class="text-[10px] font-bold uppercase tracking-wider text-text-muted mb-3 font-ui select-none">Riwayat Perubahan Status</p>
-                    {{-- $statusTimeline = audit_logs yang SUDAH disaring
-                         (TaskController::show → App\Support\TaskAuditTimeline).
-                         Jangan dikembalikan ke $task->auditLogs mentah: Task punya dua
-                         lapis pencatat (trait model + log bisnis bernama), jadi satu klik
-                         user tampil sebagai dua baris. Barisnya tetap utuh di DB dan tetap
-                         tampil penuh di halaman Audit Log. --}}
-                    @if($statusTimeline->isNotEmpty())
-                    <div class="relative border-l border-border ml-2.5 space-y-3.5">
-                        @foreach($statusTimeline as $log)
-                        <div class="relative pl-4 select-text">
-                            {{-- Timeline indicator dot --}}
-                            <div class="absolute -left-1 top-1.5 h-2.5 w-2.5 rounded-full bg-border border-2 border-surface shrink-0 select-none"></div>
-                            <div class="mb-0.5 flex items-center justify-between gap-2">
-                                <p class="text-xs font-bold text-text-main font-ui leading-tight">
-                                    {{ \App\Support\TaskAuditTimeline::label($log) }}
-                                </p>
-                                <span class="text-[9px] text-text-muted font-mono shrink-0 font-semibold select-none">{{ $log->created_at->format('d M, H:i') }}</span>
-                            </div>
-                            <p class="text-[10px] text-text-muted font-ui select-none">Oleh: <span class="font-bold text-text-secondary">{{ $log->user?->name ?? 'System' }}</span></p>
-                            
-                            @if($log->action === 'cancelled' && isset($log->new_values['cancel_reason']))
-                            <div class="mt-1 p-1.5 bg-error-bg/30 border border-error-border rounded-lg max-w-full overflow-hidden">
-                                <p class="text-[10px] text-error font-semibold font-ui break-words">Alasan: {{ $log->new_values['cancel_reason'] }}</p>
-                            </div>
-                            @elseif($log->action === 'rejected' && isset($log->new_values['reject_reason']))
-                            <div class="mt-1 p-1.5 bg-error-bg/30 border border-error-border rounded-lg max-w-full overflow-hidden">
-                                <p class="text-[10px] text-error font-semibold font-ui break-words">Alasan: {{ $log->new_values['reject_reason'] }}</p>
-                            </div>
-                            {{-- Alasan pending/lapor-nanti ikut ditampilkan: tanpa ini baris
-                                 "Ditunda (Pending)" tidak menjelaskan APA yang menghambat,
-                                 padahal itu satu-satunya keterangan yang ditinggalkan teknisi. --}}
-                            @elseif(in_array($log->action, ['pending', 'report_deferred'], true) && isset($log->new_values['pending_reason']))
-                            <div class="mt-1 p-1.5 bg-warning-bg/30 border border-warning-border rounded-lg max-w-full overflow-hidden">
-                                <p class="text-[10px] text-warning font-semibold font-ui break-words">Alasan: {{ $log->new_values['pending_reason'] }}</p>
-                            </div>
-                            @endif
-                        </div>
-                        @endforeach
-                    </div>
-                    @else
-                    <p class="text-xs text-text-muted font-ui select-none">Belum ada riwayat aktivitas.</p>
-                    @endif
-                </div>
-                @endif
+                {{-- Riwayat status lama dipindah ke "Jejak Pekerjaan" (ADHOC-336) di bawah:
+                     timeline gabungan FOP + Task + tindakan + barang, penjaga sama. --}}
 
             </div>
         </div>
@@ -987,7 +941,7 @@
                 $workToolsDipakai = $maintenanceFopTask ? $maintenanceFopTask->workTools()->orderBy('id')->get() : collect();
                 $creqDetailReport = $task->task_type === \App\Enums\TaskType::CREQ ? $task->creqDetail : null;
             @endphp
-            @if($maintenanceReport || $materialsTerpakai->isNotEmpty() || $installedSerials->isNotEmpty() || $creqDetailReport || $infraActions->isNotEmpty())
+            @if($maintenanceReport || $materialsTerpakai->isNotEmpty() || $installedSerials->isNotEmpty() || $creqDetailReport)
             <div class="pt-5 border-t border-border space-y-4 select-text">
                 <div class="flex items-center gap-2 mb-1 select-none">
                     <svg class="h-4.5 w-4.5 text-sky-600 dark:text-sky-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1007,8 +961,6 @@
                     <p class="text-xs text-text-main leading-relaxed font-ui whitespace-pre-line break-words [word-break:break-word] min-w-0 font-medium">{{ $maintenanceReport->kendala_teknis }}</p>
                 </div>
                 @endif
-
-                @include('tasks.partials.infra-action-review')
 
                 @if($creqDetailReport)
                 @include('tasks.partials.creq-detail', ['task' => $task])
@@ -1099,6 +1051,16 @@
             </div>
             @endif
             @endif
+
+            {{-- ADHOC-336: Jejak Pekerjaan — partial & penyusun yang SAMA dengan
+                 Riwayat Task FOP, supaya dua halaman tidak menyimpang. --}}
+            <div class="pt-4 border-t border-border">
+                @include('tasks.partials.work-trail', [
+                    'trail' => $workTrail,
+                    'showTimeline' => $canSeeTrailTimeline,
+                    'exportUrl' => $canSeeTrailTimeline ? route('tasks.work-trail.pdf', $task) : null,
+                ])
+            </div>
 
         </div>
 
@@ -1330,9 +1292,22 @@
 {{-- ══ FOP Set Pending Scheduled Task Modal ═══════════════════════════ --}}
 @can('fopPending', $task)
 <x-ui.modal name="fop-pending-task" title="Set Task Menjadi Pending" maxWidth="sm">
+    {{-- Teks lama bilang "tim tidak akan terhapus" — salah sejak 2026-07-15:
+         semua jalur Pending lewat TaskService::releaseTeamAndSetPending()
+         yang MELEPAS tim. --}}
     <p class="text-xs text-text-secondary mb-3 font-ui">
-        Task ini akan diubah statusnya dari <span class="font-semibold text-text-main">Terjadwal</span> menjadi <span class="font-semibold text-text-main">Pending</span>. Tim teknisi yang sudah di-assign tidak akan terhapus.
+        Task ini akan menjadi <span class="font-semibold text-text-main">Pending</span>: tim teknisi <span class="font-semibold text-text-main">dilepas</span> dan task kembali ke antrian Task FOP untuk dijadwalkan ulang.
     </p>
+    {{-- Pending TIDAK mencatat apa pun dari lapangan: laporan hanya diterima
+         saat Sedang Dikerjakan/Lapor Nanti (TaskStatus::acceptsReport()).
+         Pekerjaan yang sudah setengah jalan lalu di-pending = barang terpasang,
+         meter roll, dan tindakan infra hilang dari audit. --}}
+    @if($task->status === \App\Enums\TaskStatus::IN_PROGRESS)
+    <div class="mb-3 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-text-main font-ui" data-pending-partial-warning>
+        <p class="font-semibold">Pekerjaan sudah dimulai.</p>
+        <p class="mt-0.5">Pending tidak mencatat pekerjaan yang sudah dilakukan teknisi (barang terpasang, kabel/meter roll, tindakan jaringan). Kalau sebagian sudah dikerjakan, minta teknisi kirim laporan atau pilih <span class="font-semibold">Lapor Nanti</span> dulu.</p>
+    </div>
+    @endif
     <form id="form-fop-pending" action="{{ route('tasks.fop-pending', $task) }}" method="POST">
         @csrf
         <div class="space-y-1.5 font-ui">
@@ -1359,6 +1334,16 @@
         Task ini akan dilepas dari Anda dan dikembalikan ke antrian Task FOP untuk dijadwalkan ulang ke teknisi/hari lain.
         <span class="font-semibold text-text-main">Assignment Anda pada task ini akan dihapus.</span>
     </p>
+    {{-- Pending TIDAK mencatat apa pun dari lapangan: laporan hanya diterima
+         saat Sedang Dikerjakan/Lapor Nanti (TaskStatus::acceptsReport()).
+         Pekerjaan yang sudah setengah jalan lalu di-pending = barang terpasang,
+         meter roll, dan tindakan infra hilang dari audit. --}}
+    @if($task->status === \App\Enums\TaskStatus::IN_PROGRESS)
+    <div class="mb-3 rounded-lg border border-warning-border bg-warning-bg px-3 py-2 text-xs text-text-main font-ui" data-pending-partial-warning>
+        <p class="font-semibold">Pekerjaan sudah dimulai.</p>
+        <p class="mt-0.5">Pending tidak mencatat apa pun yang sudah Anda kerjakan. Kalau barang sudah terpasang atau kabel sudah ditarik, jangan Pending — kirim laporan atau pilih <span class="font-semibold">Lapor Nanti</span>, supaya barang dan tindakannya tercatat.</p>
+    </div>
+    @endif
     <form id="form-reschedule-{{ $task->id }}" action="{{ route('tasks.reschedule', $task) }}" method="POST">
         @csrf
         <div class="space-y-1.5 font-ui">
@@ -1451,14 +1436,21 @@ $taskData = [
 <script>
     /**
      * Live-refresh status badge tanpa reload — dengar TaskStarted/
-     * TaskCompleted di channel fop.{pop_id} (sudah ada, dipakai FOP
-     * Dashboard). Payload event bawa `id` = Task.id (lihat
+     * TaskCompleted (fop.{pop_id} atau teknisi.{user_id}, lihat
+     * channelName). Payload event bawa `id` = Task.id (lihat
      * App\Events\TaskStarted::broadcastWith()), filter di sini supaya
      * cuma task YANG SEDANG DIBUKA yang fetch ulang.
      */
     (function () {
         const taskId = {{ (int) $task->id }};
-        const popId = {{ (int) $task->pop_id }};
+        // Channel dipilih server sesuai izin pembuka halaman. fop.{pop_id}
+        // digerbang task.view.all (sama dengan /fop) — payload-nya memuat
+        // task & pelanggan se-POP, jadi tidak dibuka untuk task.view.own.
+        // Teknisi cukup channel pribadinya: TaskStarted/TaskCompleted juga
+        // disiarkan ke teknisi.{user_id} tiap anggota tim. Dulu halaman ini
+        // selalu subscribe fop.{pop_id} ⇒ teknisi kena 403 (audit Coolify
+        // 2026-11-24) dan badge status tak pernah live.
+        const channelName = @json(auth()->user()->hasPermission('task.view.all') ? 'fop.'.$task->pop_id : 'teknisi.'.auth()->id());
         const statusPanelUrl = @json(route('tasks.status-panel', $task));
 
         function refreshStatusPanel() {
@@ -1482,7 +1474,7 @@ $taskData = [
         }
 
         function bind() {
-            window.pageEcho(`fop.${popId}`)
+            window.pageEcho(channelName)
                 .listen('TaskStarted', (e) => { if (e.id === taskId) refreshStatusPanel(); })
                 .listen('TaskCompleted', (e) => { if (e.id === taskId) refreshStatusPanel(); });
         }

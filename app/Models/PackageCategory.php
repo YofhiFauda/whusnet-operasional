@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Master Kategori Paket Internet — menggantikan `InternetPackage::CATEGORIES`
@@ -56,6 +57,34 @@ class PackageCategory extends Model
     public static function options(): Collection
     {
         return static::active()->ordered()->get();
+    }
+
+    /**
+     * Group paket di bawah kategori ini — sumber dropdown "Group Paket" yang
+     * mengikuti pilihan kategori di form Master Paket.
+     */
+    public function groups(): HasMany
+    {
+        return $this->hasMany(PackageGroup::class, 'package_category_id');
+    }
+
+    /**
+     * Peta nama kategori → daftar nama group aktif, buat dropdown bertingkat
+     * di form paket (Alpine). Kunci pakai NAMA kategori karena
+     * `<select name="category">` mengirim nama, bukan id.
+     *
+     * @param  iterable<int, self>  $categories
+     * @return array<string, array<int, string>>
+     */
+    public static function groupOptionsFor(iterable $categories): array
+    {
+        $map = [];
+        foreach ($categories as $category) {
+            $map[$category->name] = $category->groups()
+                ->active()->ordered()->pluck('name')->all();
+        }
+
+        return $map;
     }
 
     /**

@@ -100,10 +100,12 @@ class InfrastructurePositionController extends Controller
             // anak PON INI — scope-nya ikut PON yang sudah lolos
             // `authorizeLocation()` di atas, tidak ada ODP cabang lain yang
             // bisa ikut tampil.
+            // ODP bertingkat (ADHOC-325) ikut tampil: subtree lewat `path`,
+            // urut jalur supaya ODP B tepat di bawah ODP A pemasoknya.
             'odps' => $port->isPon()
-                ? $port->children()->with('nodeType')
+                ? NetworkNode::query()->odpsOfPon($port)->with('nodeType', 'parent')
                     ->withCount(['ports', 'ports as used_ports_count' => fn ($query) => $query->where('is_used', true)])
-                    ->orderBy('code')->get()
+                    ->orderBy('path_label')->orderBy('code')->get()
                 : collect(),
             'odpTypeId' => $port->isPon() ? NetworkNodeType::query()->where('code', 'odp')->where('is_active', true)->value('id') : null,
             'canCreateNode' => auth()->user()->hasPermission('network_nodes.create'),

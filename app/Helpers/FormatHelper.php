@@ -151,6 +151,26 @@ class FormatHelper
     }
 
     /**
+     * Cap angka badge notifikasi/counter supaya gak bikin layout pecah
+     * (badge bulat kecil cuma didesain buat 1-3 digit). `999` tetap "999",
+     * lebih dari itu jadi "999+".
+     */
+    public static function badgeCount(int $count): string
+    {
+        return $count > 999 ? '999+' : (string) $count;
+    }
+
+    /**
+     * Angka tampilan tanpa nol desimal (`1000.00` → `1.000`, `12.50` → `12,5`).
+     * Dipakai untuk panjang kabel/roll — kolom `decimal:2` kalau dicetak
+     * mentah jadi "sisa 1000.00 m" yang membingungkan teknisi.
+     */
+    public static function angka(float|int|string|null $value): string
+    {
+        return self::trimDecimal((float) $value);
+    }
+
+    /**
      * Format angka Indonesia (koma desimal) lalu buang nol desimal yang
      * tidak berarti (`100.00` → `100`, `7.50` → `7,5`) — pola yang sudah
      * dipakai berulang di view-view Gudang (`rtrim(rtrim(number_format(...),

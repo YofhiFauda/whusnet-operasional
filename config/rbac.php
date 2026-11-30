@@ -164,6 +164,30 @@ return [
             ActionCode::DELETE->value,
         ],
 
+        // Klaim Bayar NOC (2026-11-30, docs/superpowers/specs/2026-11-30-
+        // klaim-bayar-noc-isolir-design.md) — NOC mencatat pembayaran
+        // pelanggan isolir di luar jam kerja admin (CREATE), admin
+        // memverifikasi (APPROVE = setujui DAN tolak, satu ability).
+        // Terpisah dari payments.create: role yang wajib lewat verifikasi
+        // ditentukan Role Matrix, bukan kode.
+        'customers.isolir_payment_claims' => [
+            ActionCode::VIEW->value,
+            ActionCode::CREATE->value,
+            ActionCode::APPROVE->value,
+        ],
+
+        // Request Upgrade/Downgrade paket (2026-11-30) — CS mengajukan
+        // (CREATE), NOC mengeksekusi (APPROVE = eksekusi DAN tolak, satu
+        // ability, pola isolir_payment_claims), pengaju membatalkan (CANCEL).
+        // Terpisah dari `customers.detail.packages.change` (ganti paket
+        // langsung tanpa antrean).
+        'customers.package_change_requests' => [
+            ActionCode::VIEW->value,
+            ActionCode::CREATE->value,
+            ActionCode::APPROVE->value,
+            ActionCode::CANCEL->value,
+        ],
+
         // Skip Survey saat Registrasi — Sales input data survey langsung,
         // pelanggan lompat ke antrean ACC Admin. Sempit & terpisah dari
         // customers.create biasa (lihat ActionCode::SKIP_SURVEY).
@@ -204,6 +228,16 @@ return [
             ActionCode::VALIDATE->value,
             ActionCode::ACTIVATE->value,
             ActionCode::REJECT->value,
+        ],
+
+        // Koreksi Tanggal Tahapan (ADHOC-342) — mengubah tanggal 5 tahap
+        // Ringkasan Waktu (registrasi, survey, review admin, pemasangan,
+        // aktivasi) untuk menyamakan data legacy dengan data resmi. Sengaja
+        // permission sendiri, bukan numpang customers.detail.identity.update:
+        // tanggal aktivasi ikut dipakai billing (lewati bulan aktivasi,
+        // denda putus < 1 tahun), jadi aksesnya harus bisa dicabut terpisah.
+        'customers.detail.timeline' => [
+            ActionCode::UPDATE->value,
         ],
 
         'customers.detail.devices' => [
@@ -379,6 +413,14 @@ return [
             ActionCode::EXPORT->value,
         ],
 
+        // Dashboard Laporan CS (template Report-CS 2026.xlsx). UPDATE = CS
+        // mengisi Kategori Cancel registrasi dari halaman laporan.
+        'cs_report' => [
+            ActionCode::VIEW->value,
+            ActionCode::UPDATE->value,
+            ActionCode::EXPORT->value,
+        ],
+
         // Rekonsiliasi "SN terjual belum ditagih" (rancangan 2026-10-31 §5).
         'modem_sale_reconciliation' => [
             ActionCode::VIEW->value,
@@ -528,6 +570,22 @@ return [
             ActionCode::VIEW->value,
         ],
 
+        // Pengaturan Over Kabel (ADHOC-334) — jatah kabel gratis + tarif per
+        // meter. Tanpa CREATE/DELETE: tiap simpan = baris riwayat baru
+        // (`.update`), baris lama tidak pernah dihapus.
+        'cable_overage_settings' => [
+            ActionCode::VIEW->value,
+            ActionCode::UPDATE->value,
+        ],
+
+        // Pengaturan Kwitansi (ADHOC-335) — kop/teks/tata letak/ukuran kertas
+        // kwitansi, global. Tanpa CREATE/DELETE: simpan & reset = baris
+        // riwayat baru (`.update`), baris lama tidak pernah dihapus.
+        'receipt_settings' => [
+            ActionCode::VIEW->value,
+            ActionCode::UPDATE->value,
+        ],
+
         // Master Alasan Putus Langganan (ADHOC-69) — TERPISAH dari
         // `customers.deactivate` (dokumen §4.2): role yang cuma bisa
         // memproses form putus langganan (butuh `.view` buat isi dropdown)
@@ -535,6 +593,22 @@ return [
         // `ticket_issue_categories`/`items` yang toggle-only) karena dijaga
         // `restrictOnDelete()` — alasan yang masih dipakai tidak bisa hapus.
         'termination_reasons' => [
+            ActionCode::VIEW->value,
+            ActionCode::CREATE->value,
+            ActionCode::UPDATE->value,
+            ActionCode::DELETE->value,
+        ],
+
+        // Master kategori Laporan CS (2026-11-30) — dulu enum, sekarang master
+        // karena isinya terus bertambah mengikuti lapangan. CRUD penuh; DELETE
+        // dijaga `restrictOnDelete()` (kategori terpakai cukup dinonaktifkan).
+        'cancel_categories' => [
+            ActionCode::VIEW->value,
+            ActionCode::CREATE->value,
+            ActionCode::UPDATE->value,
+            ActionCode::DELETE->value,
+        ],
+        'package_change_categories' => [
             ActionCode::VIEW->value,
             ActionCode::CREATE->value,
             ActionCode::UPDATE->value,
@@ -741,6 +815,16 @@ return [
             ActionCode::UPDATE->value,
             ActionCode::DELETE->value,
             ActionCode::REGISTER_INFRA->value,
+        ],
+
+        // Master Kabel / ruas kabel antar node (ADHOC-326). Feature sendiri,
+        // bukan numpang `network_nodes`: teknisi boleh MELIHAT kabel (tahu
+        // kabel mana yang dikerjakan) tanpa akses Master Node. Tanpa delete —
+        // kabel yang tidak dipakai dibongkar (status), riwayat meter tetap.
+        'network_cables' => [
+            ActionCode::VIEW->value,
+            ActionCode::CREATE->value,
+            ActionCode::UPDATE->value,
         ],
 
         // Dashboard Analitik FOP (docs/plan/analisa-dashboard-analitik-fop.md)
@@ -1000,6 +1084,9 @@ return [
         'collector_report.export' => 'Ekspor Laporan Bulanan Admin ke Excel',
         'collector_payment_report.view' => 'Lihat Laporan Bayar Kolektor (tabel bayar per kolektor)',
         'collector_payment_report.export' => 'Ekspor Laporan Bayar Kolektor ke Excel',
+        'cs_report.view' => 'Lihat Dashboard Laporan CS',
+        'cs_report.update' => 'Isi Kategori Cancel Registrasi (Laporan CS)',
+        'cs_report.export' => 'Export Laporan CS ke Excel (Bulanan + Semester 1 & 2)',
         'modem_sale_reconciliation.view' => 'Lihat Rekonsiliasi SN Terjual Belum Ditagih',
         'modem_sale_reconciliation.export' => 'Ekspor Rekonsiliasi SN Terjual Belum Ditagih ke CSV',
 

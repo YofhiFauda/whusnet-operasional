@@ -2,6 +2,8 @@
 
 **Status:** **Selesai diimplementasikan** (2026-09-23), `CustomerPackageService::change()` + tabel `customer_package_changes`. Analisa awal selesai 2026-09-15, framing diperjelas 2026-09-22 (isi/keputusan waktu itu **tidak berubah**, cuma cara penjelasan §1 diperbaiki karena bikin salah paham "2 rumus terpisah"). Dicatat sebagai ADHOC-68 di `docs/TASKS.md`.
 
+> **Aturan berlaku sejak 2026-11-28 (ADHOC-333):** `revisi-skema-upgrade-downgrade.md`. Perubahan besar terhadap dokumen ini: hari ganti paket masih paket lama (§2.5), pembagi = hari sebulan (§2.6), dan tagihan periode berjalan yang sudah **lunas tidak lagi dihitung ulang** — selisih upgrade terbit sebagai Tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit; ganti paket diblok selama tagihan Upgrade Paket belum lunas.
+
 **Koreksi pasca-implementasi (2026-09-23, ketauan dari uji manual data real CID RQ001924 & RQ001971):** keputusan §2.4/§3 di bawah soal `other_fee` **SALAH** dan sudah diperbaiki di kode — `other_fee` **TIDAK** dikenakan sekali di level total invoice seperti tertulis semula. Alasan & angka yang benar ada di §2.4-addendum dan §3-koreksi. Baca itu, bukan versi asli di bawahnya, kalau lagi ngecek perilaku kode SEKARANG. Bagian asli sengaja dibiarkan (dicoret, bukan dihapus) supaya kelihatan jejak kenapa bug itu bisa lolos ke implementasi.
 
 **Sumber ide awal:** `docs/plan/billing/upgrade-downgrade/Skema-downgrade-dan-upgrade.md` (skema matematis dari user). Dokumen ini adalah hasil review terhadap skema tsb + gap analysis terhadap kode nyata + rancangan implementasi.
@@ -66,9 +68,13 @@ Analisa 2026-09-15 ini menyimpulkan "sama seperti sekarang" berdasarkan `Custome
 
 Contoh dokumen sumber: "Perubahan Terjadi Pada Hari ke-11 (paket lama dipakai 10 hari, paket baru 20 hari)" — artinya hari ke-11 **sudah** masuk hitungan paket baru. Ini harus dikunci sebagai aturan resmi: **hari efektif = mulai paket baru**, hari sebelumnya (1..hari efektif−1) = paket lama. Tanpa dikunci eksplisit di kode, gampang kena off-by-one (dobel hitung atau bolong 1 hari).
 
+> **Revisi 2026-11-28 (ADHOC-333, `revisi-skema-upgrade-downgrade.md` = rumus final user):** aturan di atas diganti. **Hari ganti paket masih dihitung paket lama; paket baru mulai BESOKNYA.** Ganti paket tgl 27/11 (30 hari) → lama 1–27 (27 hari), baru 28–30 (3 hari): 138.000/30×27 + 150.000/30×3 = 139.200. Prabayar: bayar selisih 139.200 − 138.000 = 1.200; downgrade prabayar 150.000 − 148.800 = 1.200 jadi deposit. Ganti paket di hari terakhir periode → periode itu utuh paket lama, harga baru mulai periode depan. Satu sumber: `CustomerPackageService::resolveEffectiveDate()`. (Dokumen revisi user menulis "1.600" di dua tempat — salah hitung; 139.200 − 138.000 = 1.200.)
+
 ### 2.6 Jumlah hari pakai konstanta, bukan hari riil
 
-Dokumen sumber pakai `30 hari` tetap untuk semua contoh. Implementasi wajib pakai **jumlah hari riil periode berjalan** (`billing_period`'s actual calendar days — 28/29/30/31), bukan konstanta. Kasus tambahan: **invoice `awal`** (aktivasi, prorate custom sejak tanggal aktivasi sampai akhir bulan) punya panjang periode yang **tidak** 1 bulan penuh — kalau ganti paket terjadi masih dalam periode invoice `awal` ini, "jumlah hari dalam periode" harus dihitung dari panjang periode invoice `awal` itu, bukan disamakan dengan bulan kalender.
+Dokumen sumber pakai `30 hari` tetap untuk semua contoh. Implementasi wajib pakai **jumlah hari riil periode berjalan** (`billing_period`'s actual calendar days — 28/29/30/31), bukan konstanta. Kasus tambahan: **invoice `awal`** (aktivasi, prorate custom sejak tanggal aktivasi sampai akhir bulan) punya panjang periode yang **tidak** 1 bulan penuh — kalau ganti paket terjadi masih dalam periode invoice `awal` ini, **jendela hari yang ditagih** dimulai sehari setelah aktivasi (hari sebelum aktivasi tidak ditagih).
+
+> **Koreksi 2026-11-28 (ADHOC-333, kasus I00RQ000401):** versi awal paragraf ini juga menjadikan panjang jendela AWAL sebagai **pembagi** harga harian — salah. Akibatnya 3 hari sisa bulan ditagih harga paket sebulan penuh (upgrade 138rb→150rb di hari aktivasi 27/11: 150.000/3×3 = 150.000, sisa tagih 136.200). Aturan yang berlaku (keputusan user, opsi B): **harga harian = harga paket / jumlah hari kalender bulan itu, untuk SEMUA tipe invoice** (sama dengan `InitialInvoiceService`). Jendela AWAL cuma membatasi hari mana yang dihitung → 150.000/30×3 = 15.000, sisa 1.200. Untuk periode bulan penuh hasilnya identik rumus user: 138.000/30×27 + 150.000/30×3 = 139.200. Biaya aktivasi (instalasi/kabel/tiang/materai/modem) dibayar sekali di awal dan tidak pernah dihitung ulang saat ganti paket.
 
 ### 2.7 Kasus invoice `sebagian` (partial paid) belum eksplisit di dokumen sumber
 
@@ -186,7 +192,7 @@ Tidak perlu langkah approval — ganti paket tetap **langsung efektif** begitu r
 - Invoice `sebagian` (partial paid), upgrade & downgrade — verifikasi formula generalisasi §2.7 (termasuk kasus `sisa_tagih` clamp ke 0 dan sisanya jadi deposit).
 - Ganti paket 2x dalam periode yang sama (3 segmen) — verifikasi jumlah hari & prorate benar.
 - Ganti paket di hari pertama periode (0 hari paket lama) dan hari terakhir (0 hari paket baru) — edge case tidak boleh division by zero / hari negatif.
-- Ganti paket saat invoice periode berjalan masih tipe `awal` (aktivasi, periode custom bukan 1 bulan penuh) — `days_in_period` harus ambil dari panjang periode invoice `awal`, bukan hari kalender bulan itu.
+- Ganti paket saat invoice periode berjalan masih tipe `awal` (aktivasi, periode custom bukan 1 bulan penuh) — jendela hari sejak sehari setelah aktivasi, tapi `days_in_period` (pembagi) tetap hari kalender bulan itu (koreksi 2026-11-28, lihat §2.6).
 - Guard: ganti paket ke paket yang sama tetap ditolak (perilaku existing, `InvalidArgumentException` — jangan regresi).
 - POP scope: `CustomerPackageController` tetap tunduk scope existing (regresi check, bukan test baru).
 - **Upgrade diblok kalau ada tunggakan periode sebelumnya** (§2.9) — invoice `belum_dibayar` dan invoice `sebagian` di periode lalu, dua-duanya harus nolak.

@@ -41,6 +41,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
     'collector_id',
     'status',
     'rejected_at',
+    'cancel_category_id',
     'terminated_at',
     'termination_reason_id',
     'termination_note',
@@ -101,6 +102,7 @@ class Customer extends Model
         return [
             'registration_date' => 'datetime',
             'rejected_at' => 'datetime',
+            // Kategori Cancel registrasi — diisi CS dari Laporan CS (lihat enum).
             'terminated_at' => 'datetime',
             'gender' => Gender::class,
             // Snapshot Invoice AWAL yang belum terbit (kategori Bisnis,
@@ -174,6 +176,12 @@ class Customer extends Model
     public function terminationReason(): BelongsTo
     {
         return $this->belongsTo(CustomerTerminationReason::class, 'termination_reason_id');
+    }
+
+    /** Kategori Cancel registrasi (Laporan CS) — diisi CS untuk pelanggan `rejected`. */
+    public function cancelCategory(): BelongsTo
+    {
+        return $this->belongsTo(RegistrationCancelCategory::class, 'cancel_category_id');
     }
 
     /**

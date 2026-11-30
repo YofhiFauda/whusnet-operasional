@@ -459,6 +459,26 @@ class NocWorksheetTest extends TestCase
         $response->assertSee('Batalkan');
     }
 
+    /**
+     * Bug user 2026-11-30: menu Aksi/Tindakan "tenggelam" — dulu `absolute` di
+     * dalam wadah tabel ber-overflow sehingga terpotong di baris bawah.
+     * Sekarang `fixed` (posisi dihitung dari tombol) + ditutup saat scroll
+     * panel konten (capture, karena yang di-scroll bukan window).
+     */
+    public function test_menu_aksi_worksheet_melayang_tidak_terpotong_wadah_tabel(): void
+    {
+        $ticket = $this->submitTicketToNoc();
+
+        $response = $this->actingAs($this->nocUser)->get(route('noc.worksheet'));
+
+        $response->assertOk();
+        $response->assertSee('data-action-menu="table-'.$ticket->id.'"', false);
+        $response->assertSee('data-action-menu="card-'.$ticket->id.'"', false);
+        $response->assertSee('@scroll.window.capture="closeActionMenu()"', false);
+        $response->assertDontSee('absolute right-0 z-50 mt-1.5', false);
+        $response->assertDontSee('absolute right-0 bottom-full', false);
+    }
+
     private function submitTicketDirectToFopByHelpdesk(): Ticket
     {
         $this->actingAs($this->helpdeskUser)->post(route('tickets.store'), [

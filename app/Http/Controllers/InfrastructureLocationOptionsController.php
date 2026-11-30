@@ -44,6 +44,34 @@ class InfrastructureLocationOptionsController extends Controller
         return response()->json($this->options->assetsAt($this->anchorFor($task), $request->user(), $validated['kind'], (int) $validated['id']));
     }
 
+    /**
+     * "Cari lokasi" laporan (L2). `any=1` = semua tipe node (mode titik
+     * jaringan lama & target koreksi), default hanya tipe yang punya tingkat
+     * dropdown.
+     */
+    public function taskSearch(Request $request, Task $task): JsonResponse
+    {
+        $this->authorize('statusComplete', $task);
+        $validated = $request->validate([
+            'q' => ['required', 'string', 'max:100'],
+            'any' => ['nullable', 'boolean'],
+        ]);
+
+        return response()->json(['options' => $this->options->searchForTask(
+            $this->anchorFor($task), $request->user(), $validated['q'], hierarchyOnly: ! ($validated['any'] ?? false),
+        )]);
+    }
+
+    public function taskMaterialSources(Request $request, Task $task): JsonResponse
+    {
+        $this->authorize('statusComplete', $task);
+        $validated = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+
+        return response()->json(['options' => $this->options->materialSourcesForTask(
+            $this->anchorFor($task), $request->user(), (string) ($validated['q'] ?? ''),
+        )]);
+    }
+
     public function scopeOptions(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -55,6 +83,22 @@ class InfrastructureLocationOptionsController extends Controller
         return response()->json($this->options->forScopeForm(
             Pop::findOrFail($validated['pop_id']), $request->user(), $validated['level'], (int) $validated['parent']
         ));
+    }
+
+    /**
+     * "Cari titik" Area Kerja Teknisi di form Task FOP — mengisi dropdown
+     * bertingkat dari `path` hasil.
+     */
+    public function scopeSearch(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'pop_id' => ['required', 'integer', Rule::exists('pops', 'id')],
+            'q' => ['required', 'string', 'max:100'],
+        ]);
+
+        return response()->json(['options' => $this->options->searchForScopeForm(
+            Pop::findOrFail($validated['pop_id']), $request->user(), $validated['q']
+        )]);
     }
 
     /**

@@ -18,6 +18,12 @@ enum IsolationCaseStatus: string
     case RESTORATION_PENDING = 'restoration_pending';
     case RESTORATION_IN_PROGRESS = 'restoration_in_progress';
     case RESTORATION_FAILED = 'restoration_failed';
+    // Klaim bayar NOC (2026-11-30, docs/superpowers/specs/2026-11-30-klaim-bayar-noc-isolir-design.md):
+    // layanan SUDAH aktif lagi, tapi uangnya belum diverifikasi admin. Kasus
+    // SENGAJA tetap terbuka (bukan COMPLETED) supaya Admin/CS tidak mengira
+    // semuanya beres — approve menutupnya, tolak mengembalikannya ke
+    // READY_FOR_ISOLATION.
+    case RESTORED_UNVERIFIED = 'restored_unverified';
     case COMPLETED = 'completed';
     case CANCELLED = 'cancelled';
 
@@ -32,6 +38,7 @@ enum IsolationCaseStatus: string
             self::RESTORATION_PENDING => 'Menunggu Pemulihan',
             self::RESTORATION_IN_PROGRESS => 'Proses Pemulihan',
             self::RESTORATION_FAILED => 'Pemulihan Gagal',
+            self::RESTORED_UNVERIFIED => 'Aktif — Bayar Belum Diverifikasi',
             self::COMPLETED => 'Selesai',
             self::CANCELLED => 'Dibatalkan',
         };
@@ -96,7 +103,7 @@ enum IsolationCaseStatus: string
      */
     public static function restorationGroup(): array
     {
-        return [self::RESTORATION_PENDING, self::RESTORATION_IN_PROGRESS, self::RESTORATION_FAILED];
+        return [self::RESTORATION_PENDING, self::RESTORATION_IN_PROGRESS, self::RESTORATION_FAILED, self::RESTORED_UNVERIFIED];
     }
 
     /**

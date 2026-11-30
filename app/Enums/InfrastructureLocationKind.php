@@ -8,10 +8,8 @@ use App\Support\InfrastructureLocation;
  * Jenis posisi tempat aset berserial SKU ini boleh dipasang (Master Barang,
  * §10.4 "barang baru cocok dengan lokasi akhir"). Null di master = `NODE`
  * (perilaku lama: dipasang di network node, dibatasi tipe node).
- *
- * Untuk `company_asset` (Switch/SFP), kolom ini WAJIB diisi eksplisit — itulah
- * "jalur custody → deploy eksplisit" §Task 6: tanpa pernyataan admin, alat
- * kerja perusahaan tidak pernah bisa tercatat netap di jaringan.
+ * Hanya berlaku untuk `infrastructure_asset` bernomor seri (mode
+ * `company_asset` yang dulu juga memakainya dihapus ADHOC-321).
  */
 enum InfrastructureLocationKind: string
 {
