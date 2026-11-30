@@ -43,10 +43,23 @@ class RoleMatrixTidakMembuangIzinTanpaViewIndukTest extends TestCase
         $this->loginAsAdmin();
         $html = $this->get(route('roles.matrix', $role))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression(
-            '/value="'.$timeline->id.'"\s+checked/',
-            $html,
-            'Checkbox izin yang dipegang harus dirender tercentang.'
+        // Parse seperti browser, BUKAN regex teks: regex lama lolos padahal
+        // produksi merender `checkeddata-feature-id="…"` (satu atribut aneh,
+        // bukan `checked`) ⇒ semua checkbox tampil kosong (bug 2026-11-30).
+        $dom = new \DOMDocument;
+        libxml_use_internal_errors(true);
+        $dom->loadHTML($html);
+        libxml_clear_errors();
+        $xpath = new \DOMXPath($dom);
+        $checkbox = $xpath->query('//input[@name="permissions[]"][@value="'.$timeline->id.'"]')->item(0);
+
+        $this->assertNotNull($checkbox, 'Checkbox izin tidak dirender.');
+        $this->assertTrue($checkbox->hasAttribute('checked'), 'Checkbox izin yang dipegang harus terbaca tercentang oleh browser.');
+        $this->assertSame('customers.detail.timeline.update', $checkbox->getAttribute('data-permission-code'));
+        $this->assertSame(
+            $role->permissions()->count(),
+            $xpath->query('//input[@name="permissions[]"][@checked]')->length,
+            'Jumlah checkbox tercentang harus sama dengan jumlah izin role.'
         );
         $this->assertStringContainsString('root.resolveRoleMatrixDependencies', $html);
         $this->assertStringContainsString("cb.dataset.held = cb.checked ? 'true' : 'false'", $html);
