@@ -37,7 +37,15 @@ class BladeIndentationStripper
     {
         $result = preg_replace_callback(
             self::PATTERN,
-            static fn (array $match): string => ($match['protected'] ?? '') !== '' ? $match[0] : "\n",
+            // Indentasi dipangkas jadi SATU spasi, bukan nol. Wajib: direktif
+            // Blade (`@checked`, `@selected`, `@endif`, …) dikompilasi jadi
+            // blok PHP, dan PHP menelan satu newline tepat setelah tag penutupnya.
+            // Tanpa spasi tersisa, `@checked(…)` + baris atribut berikutnya
+            // keluar sebagai `checkeddata-feature-id="8"` — browser membacanya
+            // satu atribut aneh, `checked` hilang. Insiden produksi 2026-11-30:
+            // Role Matrix tampil kosong semua, Simpan menghapus izin role.
+            // Penjaga: AtributCheckedSelectedTidakMenempelSetelahPemangkasanIndentasiTest.
+            static fn (array $match): string => ($match['protected'] ?? '') !== '' ? $match[0] : "\n ",
             $template
         );
 

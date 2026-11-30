@@ -18,7 +18,9 @@ class BladeIndentationStripperTest extends TestCase
         $template = "<div>\n    <span>\n        {{ \$name }}\n    </span>\n    @if(\$x)\n        <b\n            class=\"a\"\n            x-cloak\n            :foo=\"bar\"\n        >ok</b>\n    @endif\n</div>";
 
         $this->assertSame(
-            "<div>\n<span>\n{{ \$name }}\n</span>\n@if(\$x)\n<b\nclass=\"a\"\nx-cloak\n:foo=\"bar\"\n>ok</b>\n@endif\n</div>",
+            // Sisa SATU spasi per baris disengaja — lihat catatan di strip():
+            // PHP menelan newline setelah tag penutup PHP; spasi ini pemisah atributnya.
+            "<div>\n <span>\n {{ \$name }}\n </span>\n @if(\$x)\n <b\n class=\"a\"\n x-cloak\n :foo=\"bar\"\n >ok</b>\n @endif\n</div>",
             BladeIndentationStripper::strip($template)
         );
     }
@@ -39,7 +41,8 @@ class BladeIndentationStripperTest extends TestCase
     #[DataProvider('blokTerlindung')]
     public function test_blok_terlindung_tidak_disentuh(string $block): void
     {
-        $this->assertSame("<div>\n".$block."\n</div>", BladeIndentationStripper::strip("<div>\n    ".$block."\n</div>"));
+        // Indentasi SEBELUM blok jadi satu spasi (aturan umum); ISI blok utuh.
+        $this->assertSame("<div>\n ".$block."\n</div>", BladeIndentationStripper::strip("<div>\n    ".$block."\n</div>"));
     }
 
     public function test_baris_teks_bebas_tidak_disentuh(): void
