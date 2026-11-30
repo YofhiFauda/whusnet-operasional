@@ -213,6 +213,53 @@ class InstallationRollConsumptionTest extends TestCase
         $response->assertSessionHas('success');
     }
 
+    private function issuedRollFor(User $technician, Pop $pop, float $remaining): InventoryRoll
+    {
+        $catKabel = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
+        $kabelItem = Item::create(['code' => 'IRC-ROLL-SISA', 'name' => 'Kabel FO Roll Sisa', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'roll', 'meter_per_roll' => 500]);
+
+        return InventoryRoll::create([
+            'item_id' => $kabelItem->id,
+            'roll_code' => 'IRC-ROLL-SISA-'.date('Ymd').'-000001',
+            'length_total' => 500,
+            'length_remaining' => $remaining,
+            'status' => RollStatus::IN_USE,
+            'current_technician_id' => $technician->id,
+            'issued_from_pop_id' => $pop->id,
+        ]);
+    }
+
+    #[Test]
+    public function meter_kabel_melebihi_sisa_roll_diblok_saat_simpan_pemasangan(): void
+    {
+        Storage::fake('public');
+        [$customer, $technician, , $pusat, $pop] = $this->setupInProgressInstallation();
+        $roll = $this->issuedRollFor($technician, $pop, 450);
+
+        $response = $this->actingAs($technician)->post(route('customers.installation.pemasangan', $customer->id), $this->basePayload($technician, $pusat, $pop) + [
+            'selected_inventory_roll_id' => $roll->id,
+            'roll_meters_used' => 500,
+        ]);
+
+        $response->assertSessionHasErrors('roll_meters_used');
+        $this->assertNull($customer->installations()->latest()->first()->roll_meters_used, 'Draft meter yang melebihi sisa roll tidak boleh tersimpan.');
+    }
+
+    #[Test]
+    public function meter_kabel_sama_dengan_sisa_roll_tetap_lolos(): void
+    {
+        Storage::fake('public');
+        [$customer, $technician, , $pusat, $pop] = $this->setupInProgressInstallation();
+        $roll = $this->issuedRollFor($technician, $pop, 500);
+
+        $this->actingAs($technician)->post(route('customers.installation.pemasangan', $customer->id), $this->basePayload($technician, $pusat, $pop) + [
+            'selected_inventory_roll_id' => $roll->id,
+            'roll_meters_used' => 500,
+        ])->assertSessionHasNoErrors();
+
+        $this->assertEquals(500, (float) $customer->installations()->latest()->first()->roll_meters_used);
+    }
+
     #[Test]
     public function roll_di_luar_custody_ditolak_validasi(): void
     {

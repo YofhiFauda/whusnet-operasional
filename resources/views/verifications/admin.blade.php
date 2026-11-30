@@ -997,6 +997,14 @@
                                 <span class="block text-sm font-mono font-bold text-primary">Rp {{ number_format((float) $initialInvoice->total_amount, 0, ',', '.') }}</span>
                             </div>
                         </div>
+                        {{-- Over kabel (ADHOC-334) — dasar hitungannya ada di deskripsi
+                             baris `tambah_kabel` (snapshot saat CS verifikasi). --}}
+                        @if((float) $initialInvoice->extra_cable_fee > 0)
+                        <div class="mb-4 rounded-lg border border-border bg-surface-muted dark:bg-transparent p-3 text-xs text-text-main" data-testid="bd-cable-overage">
+                            Kabel Tambahan <strong>Rp {{ number_format((float) $initialInvoice->extra_cable_fee, 0, ',', '.') }}</strong>
+                            — {{ $initialInvoice->items()->whereHas('subcategory', fn ($q) => $q->where('code', 'tambah_kabel'))->value('description') ?? 'Tambahan kabel saat pemasangan' }}
+                        </div>
+                        @endif
                         <a href="{{ route('invoices.show', $initialInvoice) }}" class="text-xs font-semibold text-primary hover:underline">
                             Lihat Detail Tagihan Awal →
                         </a>
@@ -1043,6 +1051,27 @@
                         @if($modemSaleAmount > 0)
                         <div class="mt-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800 dark:border-sky-900 dark:bg-slate-800 dark:text-sky-300">
                             Modem terjual: {{ $pendingInitialInvoice['billing']['modem_sale_description'] ?? 'Beli dari Gudang' }} — <strong>Rp {{ number_format($modemSaleAmount, 0, ',', '.') }}</strong> akan ikut masuk Invoice Awal bersama Biaya Instalasi di bawah.
+                        </div>
+                        @endif
+                        {{-- Over kabel (ADHOC-334) — BD cuma MELIHAT; nominalnya sudah
+                             diputuskan CS dan ikut snapshot. Snapshot lama (sebelum fitur
+                             ini) tidak punya `cable_overage`, jatuh ke nominal saja. --}}
+                        @php
+                            $pendingCableFee = (float) ($pendingInitialInvoice['billing']['extra_cable_fee'] ?? 0);
+                            $pendingCableOverage = $pendingInitialInvoice['billing']['cable_overage'] ?? null;
+                        @endphp
+                        @if($pendingCableFee > 0 || ($pendingCableOverage['over_meters'] ?? 0) > 0)
+                        <div class="mt-4 rounded-lg border border-border bg-surface-muted dark:bg-transparent p-3 text-xs text-text-main" data-testid="bd-cable-overage">
+                            Over kabel:
+                            @if(($pendingCableOverage['over_meters'] ?? 0) > 0)
+                                <strong>{{ $pendingCableOverage['over_meters'] }} m</strong>
+                                (terpakai {{ rtrim(rtrim(number_format((float) $pendingCableOverage['used_meters'], 2, ',', '.'), '0'), ',') }} m, jatah {{ rtrim(rtrim(number_format((float) $pendingCableOverage['free_meters'], 2, ',', '.'), '0'), ',') }} m)
+                            @endif
+                            — Kabel Tambahan <strong>Rp {{ number_format($pendingCableFee, 0, ',', '.') }}</strong>
+                            @if(($pendingCableOverage['over_meters'] ?? 0) > 0 && ! \App\Support\Money::equals($pendingCableFee, $pendingCableOverage['amount'] ?? 0))
+                                <span class="ml-1 text-amber-700 dark:text-amber-400">(disesuaikan admin)</span>
+                            @endif
+                            , ikut masuk Invoice Awal.
                         </div>
                         @endif
                     </div>
@@ -1245,9 +1274,15 @@
                                     <label for="extra_cable_fee" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">KABEL TAMBAHAN</label>
                                     <div class="relative">
                                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-text-disabled text-sm font-medium">Rp</span>
+                                        {{-- Prefill = over kabel otomatis (ADHOC-334, CableOverageService):
+                                             meter potong roll − jatah gratis, dibulatkan ke atas × tarif.
+                                             Tetap bisa diedit admin (nego/koreksi), sama seperti prorata —
+                                             server memakai isian ini sebagai nominal akhir dan mencatat
+                                             dasar hitungannya di deskripsi baris tagihan. --}}
                                         <input type="text" inputmode="decimal" data-rupiah name="extra_cable_fee" id="fv_extra_cable_fee"
+                                            data-auto-amount="{{ $cableOverage['amount'] }}"
                                             class="w-full pl-9 text-sm px-3 py-2.5 border border-border rounded-lg bg-surface font-mono text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
-                                            value="{{ old('extra_cable_fee', 0) }}" onkeyup="calculateFees()" onchange="calculateFees()">
+                                            value="{{ old('extra_cable_fee', \App\Helpers\FormatHelper::rupiahInput($cableOverage['amount'])) }}" onkeyup="calculateFees(); markCableFeeEdited()" onchange="calculateFees(); markCableFeeEdited()">
                                     </div>
                                 </div>
                                 <div>
@@ -1259,6 +1294,33 @@
                                             value="{{ old('extra_pole_fee', 0) }}" onkeyup="calculateFees()" onchange="calculateFees()">
                                     </div>
                                 </div>
+                            </div>
+
+                            {{-- Dasar hitungan Kabel Tambahan (ADHOC-334). Patokannya jatah
+                                 gratis di Pengaturan Over Kabel, BUKAN estimasi survey —
+                                 estimasi cuma perkiraan surveyor. --}}
+                            <div class="mb-5 rounded-lg border border-border bg-surface-muted dark:bg-transparent p-4 text-xs" id="cable_overage_summary">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="font-bold uppercase tracking-wider text-text-muted text-[10px]">Over Kabel</span>
+                                    <span id="cable_fee_edited_badge" class="hidden px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-400 dark:border-amber-800">Disesuaikan admin</span>
+                                </div>
+                                @if(! $cableOverage['configured'])
+                                    <p class="text-amber-700 dark:text-amber-400">Tarif over kabel belum diatur{{ auth()->user()->hasPermission('cable_overage_settings.view') ? '' : ' — hubungi admin' }}. Isi Kabel Tambahan secara manual.
+                                        @if(auth()->user()->hasPermission('cable_overage_settings.view'))
+                                            <a href="{{ route('master.over-kabel.index') }}" class="font-semibold underline">Buka Pengaturan Over Kabel</a>
+                                        @endif
+                                    </p>
+                                @elseif($cableOverage['used_meters'] === null)
+                                    <p class="text-text-muted">Meter kabel (potong roll) tidak tercatat di laporan pemasangan — over kabel tidak bisa dihitung otomatis. Isi Kabel Tambahan secara manual bila ada.</p>
+                                @else
+                                    <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
+                                        <div><dt class="text-[10px] font-sans text-text-muted">Terpakai (potong roll)</dt><dd class="text-text-main font-semibold">{{ rtrim(rtrim(number_format($cableOverage['used_meters'], 2, ',', '.'), '0'), ',') }} m</dd></div>
+                                        <div><dt class="text-[10px] font-sans text-text-muted">Jatah gratis</dt><dd class="text-text-main">{{ rtrim(rtrim(number_format($cableOverage['free_meters'], 2, ',', '.'), '0'), ',') }} m</dd></div>
+                                        <div><dt class="text-[10px] font-sans text-text-muted">Over kabel</dt><dd class="font-semibold {{ $cableOverage['over_meters'] > 0 ? 'text-error' : 'text-text-main' }}">{{ $cableOverage['over_meters'] }} m × Rp {{ number_format($cableOverage['price_per_meter'], 0, ',', '.') }}</dd></div>
+                                        <div><dt class="text-[10px] font-sans text-text-muted">Nominal otomatis</dt><dd class="text-primary font-bold">Rp {{ number_format($cableOverage['amount'], 0, ',', '.') }}</dd></div>
+                                    </dl>
+                                    <p class="text-[10px] text-text-muted mt-2">Kelebihan dibulatkan ke atas ke meter utuh. Nominal di field Kabel Tambahan boleh diubah untuk nego/koreksi.</p>
+                                @endif
                             </div>
 
                             <div class="mb-5">
@@ -1554,6 +1616,22 @@
         calculateFees();
     }
 
+    // Tanda "Disesuaikan admin" di ringkasan Over Kabel (ADHOC-334) — muncul
+    // kalau isian Kabel Tambahan beda dari nominal otomatis. Cuma penanda UI;
+    // deskripsi tagihan "nominal disesuaikan admin" tetap diputuskan server
+    // (CableOverageService::description()).
+    function markCableFeeEdited() {
+        const el = document.getElementById('fv_extra_cable_fee');
+        const badge = document.getElementById('cable_fee_edited_badge');
+        if (!el || !badge) {
+            return;
+        }
+
+        const typed = (window.Rupiah ? window.Rupiah.angka(el.value) : parseFloat(el.value)) || 0;
+        const auto = parseFloat(el.dataset.autoAmount) || 0;
+        badge.classList.toggle('hidden', auto <= 0 || Math.round(typed * 100) === Math.round(auto * 100));
+    }
+
     function resetProrateOverride() {
         const el = document.getElementById('fv_prorate_amount');
         delete el.dataset.dirty;
@@ -1715,6 +1793,7 @@
     window.onPageReady(function () {
         // Initial calculation
         calculateFees();
+        markCableFeeEdited();
 
         const verifyForm = document.getElementById('verifyForm');
         if (verifyForm) {

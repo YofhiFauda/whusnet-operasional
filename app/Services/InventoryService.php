@@ -16,11 +16,13 @@ use App\Enums\RollStatus;
 use App\Enums\SerialStatus;
 use App\Enums\TrackingType;
 use App\Exceptions\InsufficientCustodyException;
+use App\Helpers\FormatHelper;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use App\Models\DeviceRetrievalLog;
 use App\Models\FopTask;
 use App\Models\InfrastructureBalance;
+use App\Models\InfrastructureCable;
 use App\Models\InventoryRoll;
 use App\Models\InventorySerial;
 use App\Models\InventorySerialSale;
@@ -167,8 +169,8 @@ class InventoryService
      * (titik penyelesaian tunggal, sama alasan `consumeFromCustody()` gak
      * boleh di `storePemasangan()` — lihat komentar di titik pemanggilannya).
      *
-     * Guard `OwnershipMode::COMPANY_ASSET` DITEGAKKAN DI SINI (§16.2 doc
-     * advanced) — bukan cuma predikat `InventorySerial::isEligibleForInstall()`
+     * Guard "hanya `OwnershipMode::INSTALLABLE`" DITEGAKKAN DI SINI (§16.2 doc
+     * advanced) — aset infrastruktur tidak pernah jadi milik pelanggan. Bukan cuma predikat `InventorySerial::isEligibleForInstall()`
      * yang bisa diabaikan pemanggilnya, method ini yang jadi satu-satunya
      * pintu transisi ke `SerialStatus::INSTALLED`.
      */
@@ -220,7 +222,7 @@ class InventoryService
             }
 
             if ($serial->item?->ownership_mode !== OwnershipMode::INSTALLABLE) {
-                throw new InvalidArgumentException("Item {$serial->item?->name} berstatus aset perusahaan (company_asset) — gak boleh diinstall ke pelanggan.");
+                throw new InvalidArgumentException("Item {$serial->item?->name} bukan barang untuk pelanggan (ownership_mode) — gak boleh diinstall ke pelanggan.");
             }
 
             // ADHOC-190 (final review) — `$returnExistingSerial=true` artinya
@@ -475,7 +477,7 @@ class InventoryService
             // Guard lintas-cabang DICABUT (keputusan user 2026-10-31) — sama
             // dengan `installSerial()`, teknisi flexible lintas cabang.
             if ($metersUsed > (float) $roll->length_remaining) {
-                throw new InvalidArgumentException("Roll {$roll->roll_code} sisa ".$roll->length_remaining." meter, diminta {$metersUsed} meter.");
+                throw new InvalidArgumentException("Roll {$roll->roll_code} sisa ".FormatHelper::angka($roll->length_remaining).' meter, diminta '.FormatHelper::angka($metersUsed).' meter.');
             }
 
             $newRemaining = (float) $roll->length_remaining - $metersUsed;
@@ -644,8 +646,8 @@ class InventoryService
      * - INSTALLABLE (modem pelanggan) tidak pernah netap di jaringan.
      * - INFRASTRUCTURE_ASSET: posisi mengikuti `infrastructure_location_kind`
      *   (null = node, perilaku lama).
-     * - COMPANY_ASSET (Switch/SFP): HANYA bila Master Barang menyatakan posisi
-     *   eksplisit — tanpa itu alat kerja tidak boleh tercatat netap.
+     *   (Dulu `company_asset` + posisi eksplisit juga boleh — mode itu dihapus
+     *   ADHOC-321; Switch/SFP sekarang aset infrastruktur biasa.)
      * - POP Cabang boleh menjadi lokasi aset berserial bila SKU menyatakannya; POP Pusat tetap ditolak.
      */
     public function assertSerialItemFitsLocation(?Item $item, InfrastructureLocation $location): void
@@ -655,12 +657,8 @@ class InventoryService
         }
 
         $declared = $item->infrastructure_location_kind;
-        $allowed = $item->ownership_mode === OwnershipMode::INFRASTRUCTURE_ASSET
-            || ($item->ownership_mode === OwnershipMode::COMPANY_ASSET && $declared !== null);
-        if (! $allowed) {
-            throw new InvalidArgumentException($item->ownership_mode === OwnershipMode::COMPANY_ASSET
-                ? "Item {$item->name} aset perusahaan tanpa posisi pemasangan di Master Barang — gak bisa di-deploy."
-                : "Item {$item->name} bukan aset infrastruktur (ownership_mode) — gak bisa di-deploy ke titik jaringan.");
+        if ($item->ownership_mode !== OwnershipMode::INFRASTRUCTURE_ASSET) {
+            throw new InvalidArgumentException("Item {$item->name} bukan aset infrastruktur (ownership_mode) — gak bisa di-deploy ke titik jaringan.");
         }
 
         if ($location->kind === InfrastructureLocation::POP && ($location->ancestors[array_key_last($location->ancestors)]['type'] ?? null) !== 'cabang') {
@@ -668,7 +666,10 @@ class InventoryService
         }
 
         $kind = $declared ?? InfrastructureLocationKind::NODE;
-        if (! $kind->matchesLocation($location)) {
+        // "Semua node" juga mencakup Slot dan PON (keputusan user 2026-11-26).
+        $anyNode = $item->installsOnAnyNode()
+            && in_array($location->kind, [InfrastructureLocation::NODE, InfrastructureLocation::SLOT, InfrastructureLocation::PORT], true);
+        if (! $anyNode && ! $kind->matchesLocation($location)) {
             throw new InvalidArgumentException("SKU {$item->name} dipasang pada {$kind->label()}, bukan {$location->label()}.");
         }
 
@@ -683,6 +684,9 @@ class InventoryService
                 if (! $slot->isSlot()) {
                     throw new InvalidArgumentException("Node {$slot->code} bukan Slot — gak bisa dipasangi aset di posisi Slot.");
                 }
+                if ($anyNode) {
+                    break;
+                }
                 if ($slot->slotKind() === InfrastructureSlotKind::OLT && $item->category?->code !== 'olt_module') {
                     throw new InvalidArgumentException('Slot OLT hanya menerima modul/kartu OLT.');
                 }
@@ -695,7 +699,7 @@ class InventoryService
                 if (! $port->isPort()) {
                     throw new InvalidArgumentException("Node {$port->code} bukan PON/Port — gak bisa dipasangi aset di posisi Port.");
                 }
-                if ($this->positionOccupied('current_infrastructure_port_id', $port->id)) {
+                if (! $anyNode && $this->positionOccupied('current_infrastructure_port_id', $port->id)) {
                     throw new InvalidArgumentException("{$port->displayName()} sudah memiliki satu aset terpasang.");
                 }
                 break;
@@ -709,7 +713,13 @@ class InventoryService
      */
     private function positionOccupied(string $column, int $nodeId): bool
     {
-        return InventorySerial::query()->where($column, $nodeId)->where('status', SerialStatus::DEPLOYED->value)->exists();
+        // Hanya barang yang menempati soket (posisi Slot/Port eksplisit) —
+        // barang "Semua node" yang dicatat di Slot/PON tidak memblokir kartu/SFP.
+        return InventorySerial::query()->where($column, $nodeId)->where('status', SerialStatus::DEPLOYED->value)
+            ->whereHas('item', fn ($query) => $query->whereIn('infrastructure_location_kind', [
+                InfrastructureLocationKind::SLOT->value, InfrastructureLocationKind::PORT->value,
+            ]))
+            ->exists();
     }
 
     private function locations(): InfrastructureLocationResolver
@@ -822,6 +832,11 @@ class InventoryService
      */
     public function deployQuantityAt(iterable $technicians, Item $item, float $qtyUsed, InfrastructureLocation $location, FopTask $fopTask, User $actor): array
     {
+        // ADHOC-332 K4: skala POP hanya untuk barang SN dan kabel. Barang Qty
+        // (pigtail, konektor, …) selalu nempel di perangkat — node, Slot, PON.
+        if (in_array($location->kind, [InfrastructureLocation::POP, InfrastructureLocation::MINI_POP], true)) {
+            throw new InvalidArgumentException("Barang qty {$item->name} tidak bisa dipasang langsung di {$location->label()} — pilih node/perangkat tempat barang ini dipasang.");
+        }
         if ($qtyUsed <= 0) {
             throw new InvalidArgumentException('Qty yang di-deploy harus lebih besar dari nol.');
         }
@@ -836,7 +851,8 @@ class InventoryService
             throw new InvalidArgumentException('Daftar teknisi (anggota tim) tidak boleh kosong.');
         }
 
-        if ($item->ownership_mode !== OwnershipMode::INFRASTRUCTURE_ASSET) {
+        // DUAL_USE (Pelanggan & Infrastruktur) juga boleh — lihat OwnershipMode.
+        if (! $item->ownership_mode->deploysToInfrastructure()) {
             throw new InvalidArgumentException("Item {$item->name} bukan aset infrastruktur (ownership_mode) — gak bisa di-deploy ke titik jaringan.");
         }
 
@@ -942,12 +958,16 @@ class InventoryService
     }
 
     /**
-     * Pemakaian kabel infrastruktur (§11.2, §16.4 #2): HANYA mengurangi sisa
-     * roll lewat satu baris ledger DEPLOY (append-only) yang mencatat lokasi
-     * KERJA terdalam. TIDAK membuat `infrastructure_balances` — kabel tidak
-     * punya "saldo terpasang" di node/Slot/PON/Port/POP; saldo kabel yang sah
-     * cuma sisa roll. Harga per meter disalin dari snapshot intake roll, tidak
-     * pernah dihitung ulang.
+     * Pemakaian kabel infrastruktur (§11.2): mengurangi sisa roll lewat satu
+     * baris ledger DEPLOY (append-only) yang mencatat lokasi KERJA terdalam,
+     * DAN menambah saldo terpasang `infrastructure_balances` (lot = kode roll)
+     * di lokasi yang sama. Dulu (§16.4 #2) kabel sengaja tanpa saldo lokasi,
+     * jadi tab Roll Gudang menjumlah ulang seluruh ledger kabel tiap halaman;
+     * keputusan itu dibalik user 2026-11-25 (B1 analisa skala 10k) supaya
+     * qty dan kabel satu sumber "terpasang sekarang". Sisa roll tetap saldo
+     * custody yang sah; saldo lokasi = meter yang masih menempel di jaringan.
+     * Harga per meter disalin dari snapshot intake roll, tidak pernah
+     * dihitung ulang.
      *
      * Lokasi kerja boleh POP Cabang (kabel langsung di POP, §10.1). Ujung
      * sambungan sumber/tujuan & koordinat dicatat di baris aksi laporan, bukan
@@ -965,6 +985,7 @@ class InventoryService
         ?InventoryTransaction $correctedSource = null,
         ?string $actionKey = null,
         ?string $actionFingerprint = null,
+        ?InfrastructureCable $cable = null,
     ): InventoryTransaction {
         if ($metersUsed <= 0 || ! is_finite($metersUsed)) {
             throw new InvalidArgumentException('Meter yang di-deploy harus lebih besar dari nol.');
@@ -972,7 +993,7 @@ class InventoryService
 
         $technicianIds = Collection::make($technicians)->pluck('id')->all();
 
-        return DB::transaction(function () use ($roll, $metersUsed, $location, $technicianIds, $fopTask, $actor, $correctedSource, $actionKey, $actionFingerprint) {
+        return DB::transaction(function () use ($roll, $metersUsed, $location, $technicianIds, $fopTask, $actor, $correctedSource, $actionKey, $actionFingerprint, $cable) {
             $roll = InventoryRoll::query()->with('item')->lockForUpdate()->findOrFail($roll->id);
 
             if (! in_array($roll->status, [RollStatus::ISSUED, RollStatus::IN_USE], true)) {
@@ -983,7 +1004,8 @@ class InventoryService
                 throw new InvalidArgumentException("Roll {$roll->roll_code} bukan custody tim ini.");
             }
 
-            if ($roll->item?->ownership_mode !== OwnershipMode::INFRASTRUCTURE_ASSET) {
+            // DUAL_USE (Pelanggan & Infrastruktur) juga boleh — lihat OwnershipMode.
+            if (! $roll->item?->ownership_mode?->deploysToInfrastructure()) {
                 throw new InvalidArgumentException("Item {$roll->item?->name} bukan aset infrastruktur (ownership_mode) — gak bisa di-deploy ke titik jaringan.");
             }
 
@@ -997,13 +1019,16 @@ class InventoryService
             if ($targetCabangId !== null && $location->cabangId !== $targetCabangId) {
                 throw new InvalidArgumentException('Lokasi kerja kabel berada di cabang berbeda dari task.');
             }
+            if ($cable !== null && $targetCabangId !== null && $cable->pop_id !== $targetCabangId) {
+                throw new InvalidArgumentException("Kabel {$cable->code} milik cabang lain — gak bisa dipasang untuk task di cabang ini.");
+            }
 
             // Bandingkan dalam satuan sentimeter integer — float meter bisa
             // meleset di desimal kedua dan mengizinkan sisa negatif tipis.
             $requestedUnits = (int) round($metersUsed * 100);
             $remainingUnits = (int) round((float) $roll->length_remaining * 100);
             if ($requestedUnits > $remainingUnits) {
-                throw new InvalidArgumentException("Roll {$roll->roll_code} sisa ".$roll->length_remaining." meter, diminta {$metersUsed} meter.");
+                throw new InvalidArgumentException("Roll {$roll->roll_code} sisa ".FormatHelper::angka($roll->length_remaining).' meter, diminta '.FormatHelper::angka($metersUsed).' meter.');
             }
 
             $newRemaining = ($remainingUnits - $requestedUnits) / 100;
@@ -1013,7 +1038,11 @@ class InventoryService
                 'status' => $newRemaining <= 0 ? RollStatus::DEPLETED : RollStatus::IN_USE,
             ]);
 
-            $label = $location->breadcrumb();
+            // Meter lewat ruas kabel (ADHOC-326) = saldo milik kabel, bukan
+            // node lokasi kerja — supaya "A → B pakai kabel X 250 m" terbaca
+            // dari satu tempat dan tidak terhitung dua kali di node ujung.
+            $label = $cable !== null ? "kabel {$cable->code} ({$location->breadcrumb()})" : $location->breadcrumb();
+            $this->adjustInfrastructureBalance($roll->item_id, $location, (string) $roll->roll_code, $requestedUnits / 100, $cable?->id);
 
             return InventoryTransaction::create([
                 'type' => InventoryTransactionType::DEPLOY,
@@ -1026,6 +1055,7 @@ class InventoryService
                 'from_technician_id' => $roll->current_technician_id,
                 ...$this->transactionLocationColumns('to', $location),
                 'to_pop_id' => $location->cabangId,
+                'infrastructure_cable_id' => $cable?->id,
                 'fop_task_id' => $fopTask->id,
                 'source_inventory_transaction_id' => $correctedSource?->id,
                 'action_key' => $actionKey,
@@ -1059,16 +1089,28 @@ class InventoryService
     }
 
     /**
-     * Ubah saldo qty NON-kabel pada lokasi tepat; menolak saldo negatif. Satu
-     * baris per (item, lokasi, lot) — dikunci di transaksi yang sama dengan
-     * baris ledger-nya.
+     * Ubah saldo terpasang (qty non-kabel dengan lot '', atau kabel dengan
+     * lot = kode roll) pada lokasi tepat; menolak saldo negatif. Satu baris
+     * per (item, lot, lokasi) — dikunci di transaksi yang sama dengan baris
+     * ledger-nya. Satu-satunya penulis `infrastructure_balances`; kalau
+     * angka diragukan, `infrastructure:reconcile-balances` membandingkannya
+     * dengan ledger.
      */
-    public function adjustInfrastructureBalance(int $itemId, InfrastructureLocation $location, string $lotNo, float $delta): InfrastructureBalance
+    public function adjustInfrastructureBalance(int $itemId, InfrastructureLocation $location, string $lotNo, float $delta, ?int $cableId = null): InfrastructureBalance
     {
-        $columns = $this->balanceLocationColumns($location);
+        $columns = $this->balanceLocationColumns($location, $cableId);
+        $key = InfrastructureBalance::locationKeyFor($columns);
+        // insertOrIgnore lalu kunci: dua transaksi yang sama-sama belum
+        // melihat baris saldo tidak bisa lagi membuat dua baris (unique
+        // `item_id, lot_no, location_key`) — yang kalah cukup memakai baris
+        // milik yang menang. Dulu `first() ?? create()` tanpa unique key =
+        // baris dobel diam-diam.
+        InfrastructureBalance::query()->insertOrIgnore([
+            'item_id' => $itemId, 'lot_no' => $lotNo, 'location_key' => $key, 'qty' => 0,
+            ...$columns, 'created_at' => now(), 'updated_at' => now(),
+        ]);
         $balance = InfrastructureBalance::query()->where('item_id', $itemId)->where('lot_no', $lotNo)
-            ->where($columns)->lockForUpdate()->first()
-            ?? InfrastructureBalance::create(['item_id' => $itemId, 'lot_no' => $lotNo, 'qty' => 0, ...$columns]);
+            ->where('location_key', $key)->lockForUpdate()->firstOrFail();
 
         $newUnits = (int) round((float) $balance->qty * 100) + (int) round($delta * 100);
         if ($newUnits < 0) {
@@ -1079,18 +1121,27 @@ class InventoryService
         return $balance;
     }
 
-    public function infrastructureBalanceAt(int $itemId, InfrastructureLocation $location, string $lotNo): float
+    public function infrastructureBalanceAt(int $itemId, InfrastructureLocation $location, string $lotNo, ?int $cableId = null): float
     {
         return (float) (InfrastructureBalance::query()->where('item_id', $itemId)->where('lot_no', $lotNo)
-            ->where($this->balanceLocationColumns($location))->value('qty') ?? 0);
+            ->where('location_key', InfrastructureBalance::locationKeyFor($this->balanceLocationColumns($location, $cableId)))->value('qty') ?? 0);
     }
 
     /**
-     * @return array{network_node_id: ?int, pop_id: ?int, infrastructure_slot_id: ?int, infrastructure_port_id: ?int}
+     * Meter yang dipasang lewat ruas kabel (ADHOC-326) disimpan di lokasi
+     * KABEL saja — kolom node dikosongkan supaya meter tidak ikut terhitung
+     * sebagai saldo node ujung (dua kali).
+     *
+     * @return array{network_node_id: ?int, pop_id: ?int, infrastructure_slot_id: ?int, infrastructure_port_id: ?int, infrastructure_cable_id: ?int}
      */
-    private function balanceLocationColumns(InfrastructureLocation $location): array
+    private function balanceLocationColumns(InfrastructureLocation $location, ?int $cableId = null): array
     {
+        if ($cableId !== null) {
+            return ['network_node_id' => null, 'pop_id' => null, 'infrastructure_slot_id' => null, 'infrastructure_port_id' => null, 'infrastructure_cable_id' => $cableId];
+        }
+
         return [
+            'infrastructure_cable_id' => null,
             'network_node_id' => $location->kind === InfrastructureLocation::NODE ? $location->id : null,
             'pop_id' => in_array($location->kind, [InfrastructureLocation::POP, InfrastructureLocation::MINI_POP], true) ? $location->id : null,
             'infrastructure_slot_id' => $location->kind === InfrastructureLocation::SLOT ? $location->id : null,
@@ -1179,16 +1230,18 @@ class InventoryService
      * atau numpuk dua aset di satu komponen OLT yang sama — ketemu waktu
      * review lintas-task Fase 0 (bukan dari task 6/7 sendiri-sendiri).
      *
-     * - `olt_chassis`/`olt_card`: item wajib kategori `olt_module` DAN
-     *   `infrastructure_node_type_id`-nya cocok tipe node tujuan, DAN
-     *   komponen itu belum punya aset `DEPLOYED` lain (satu aset per
-     *   komponen).
-     * - Tipe node lain: kalau item punya `infrastructure_node_type_id`,
-     *   wajib cocok tipe node tujuan (item tanpa batasan tipe node lolos).
+     * - `olt_card` (jalur kartu-sebagai-node lama): item wajib kategori
+     *   `olt_module` DAN tipe node cocok, satu aset per kartu.
+     * - Node lain, TERMASUK `olt_chassis`: kalau item punya
+     *   `infrastructure_node_type_id`, wajib cocok tipe node tujuan; item
+     *   tanpa tipe ("Semua node") lolos. Dulu node OLT hanya menerima
+     *   kategori `olt_module` + satu SN — keputusan user 2026-11-26
+     *   (ADHOC-331): OLT menerima barang apa pun yang di Master Barang diset
+     *   "Dipasang di: OLT" atau "Semua node", boleh lebih dari satu SN.
      */
     private function assertNodeAcceptsSerialItem(Item $item, NetworkNode $node): void
     {
-        if (in_array($node->nodeType?->code, ['olt_chassis', 'olt_card'], true)) {
+        if ($node->nodeType?->code === 'olt_card') {
             if ($item->category?->code !== 'olt_module'
                 || $item->infrastructure_node_type_id !== $node->node_type_id) {
                 throw new InvalidArgumentException('SKU aset tidak sesuai dengan tipe komponen OLT tujuan.');

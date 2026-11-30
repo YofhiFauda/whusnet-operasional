@@ -124,7 +124,7 @@ class InfraStockRollShowsCurrentlyInstalledNotEverDeployedTest extends TestCase
         $rows = $this->rollRows();
 
         $this->assertCount(1, $rows);
-        $this->assertEquals(25, $rows[0]['total_qty']);
+        $this->assertEquals(25, $rows[0]['qty']);
         $this->assertStringContainsString($this->odc->code, $rows[0]['breadcrumb']);
     }
 
@@ -146,7 +146,7 @@ class InfraStockRollShowsCurrentlyInstalledNotEverDeployedTest extends TestCase
         $rows = $this->rollRows();
 
         $this->assertCount(1, $rows);
-        $this->assertEquals(30, $rows[0]['total_qty']);
+        $this->assertEquals(30, $rows[0]['qty']);
     }
 
     #[Test]
@@ -158,7 +158,7 @@ class InfraStockRollShowsCurrentlyInstalledNotEverDeployedTest extends TestCase
         $rows = $this->rollRows();
 
         $this->assertCount(1, $rows);
-        $this->assertEquals(40, $rows[0]['total_qty']);
+        $this->assertEquals(40, $rows[0]['qty']);
         $this->assertStringContainsString($this->odp->code, $rows[0]['breadcrumb']);
         $this->assertStringNotContainsString($this->odc->code, $rows[0]['breadcrumb']);
     }
@@ -176,7 +176,7 @@ class InfraStockRollShowsCurrentlyInstalledNotEverDeployedTest extends TestCase
         $rows = $this->rollRows();
 
         $this->assertCount(1, $rows);
-        $this->assertEquals(15, $rows[0]['total_qty']);
+        $this->assertEquals(15, $rows[0]['qty']);
         $this->assertNotSame('-', $rows[0]['deployed_at']);
     }
 }

@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Hash;
  * Jalankan: php artisan db:seed --class=NetworkInventoryExampleSeeder
  *
  * Barangnya REUSE katalog asli dari `ItemSeeder` (SPL-1X8, ODP-8, ODC-24,
- * KBL-FEEDER-12C) — bukan item demo palsu, supaya halaman kelihatan seperti
+ * DC-12C) — bukan item demo palsu, supaya halaman kelihatan seperti
  * data produksi. Satu item TAMBAHAN (`CLS-FO-DOME`, closure fiber optik)
  * ditanam di sini karena katalog asli belum punya contoh barang QUANTITY
  * ber-`ownership_mode=infrastructure_asset` — kalau nanti ditambahkan ke
@@ -61,10 +61,10 @@ class NetworkInventoryExampleSeeder extends Seeder
 
         $splitter = Item::where('code', 'SPL-1X8')->first();
         $odpBox = Item::where('code', 'ODP-8')->first();
-        $feeder = Item::where('code', 'KBL-FEEDER-12C')->first();
+        $feeder = Item::where('code', 'DC-12C')->first();
 
         if (! $splitter || ! $odpBox || ! $feeder) {
-            $this->command?->error('ItemSeeder belum jalan — barang SPL-1X8/ODP-8/KBL-FEEDER-12C gak ada. Jalankan php artisan db:seed dulu.');
+            $this->command?->error('ItemSeeder belum jalan — barang SPL-1X8/ODP-8/DC-12C gak ada. Jalankan php artisan db:seed dulu.');
 
             return;
         }

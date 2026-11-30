@@ -115,11 +115,14 @@ class FopUnifiedDashboardService
         // antrean beda makna (survey queue + perlu aksi + task hari ini) jadi
         // satu pembagi, gak punya arti dunia nyata (ADHOC, 2026-10-12, temuan
         // audit dashboard). Sekarang breach rate SUNGGUHAN: tiket terbuka yang
-        // `isSlaBreached()` + task hari ini yang `isOverSla()`, reuse method
-        // resmi di model (satu sumber kebenaran, sama yang dipakai badge SLA
-        // di tempat lain) — BUKAN query SQL terpisah yang bisa menyimpang.
-        $slaTickets = (clone $ticketQuery)->get();
-        $breachedTickets = $slaTickets->filter(fn (Ticket $t) => $t->isSlaBreached())->count();
+        // `isSlaBreached()` + task hari ini yang `isOverSla()`, aturan resmi di
+        // model (satu sumber kebenaran, sama yang dipakai badge SLA di tempat
+        // lain). Sisi tiket dihitung lewat scope `slaBreached()` — padanan SQL
+        // isSlaBreached() yang tinggal SEBELAHAN di model dan dikunci test
+        // kesetaraan; dulu semua tiket terbuka dihidrasi jadi model hanya untuk
+        // dihitung (7.876 tiket di data 50k, ±300 ms TTFB, 2026-11-24).
+        $slaTicketCount = $openTicketsCount;
+        $breachedTickets = (clone $ticketQuery)->slaBreached()->count();
 
         $todayTasks = Task::applyUserScope($user)
             ->whereIn('status', [
@@ -132,7 +135,7 @@ class FopUnifiedDashboardService
             ->get();
         $breachedTasks = $todayTasks->filter(fn (Task $t) => $t->isOverSla())->count();
 
-        $slaPopulationTotal = $slaTickets->count() + $todayTasks->count();
+        $slaPopulationTotal = $slaTicketCount + $todayTasks->count();
         $slaBreachTotal = $breachedTickets + $breachedTasks;
         $complianceRate = $slaPopulationTotal > 0
             ? max(0, min(100, (int) round((($slaPopulationTotal - $slaBreachTotal) / $slaPopulationTotal) * 100)))

@@ -13,6 +13,7 @@ use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Village;
+use App\Notifications\AppPushNotification;
 use Database\Seeders\ActionSeeder;
 use Database\Seeders\CustomerRegistrationVerificationFeatureSeeder;
 use Database\Seeders\FeatureSeeder;
@@ -20,7 +21,9 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -263,5 +266,68 @@ class CustomerRegistrationVerificationTest extends TestCase
             ->assertDontSee($customer->full_name);
 
         $this->get(route('customer-registration-verifications.show', $customer))->assertForbidden();
+    }
+
+    /**
+     * Sales & Teknisi input pendaftaran dari lapangan — penolakan wajib
+     * sampai ke HP mereka (push), bukan cuma lonceng in-app.
+     */
+    #[DataProvider('pendaftarLapangan')]
+    public function test_reject_push_ke_pendaftar_sales_atau_teknisi(string $roleCode): void
+    {
+        Notification::fake();
+
+        $pop = Pop::factory()->create(['type' => 'cabang']);
+        $role = Role::where('code', $roleCode)->firstOrFail();
+        $pendaftar = User::factory()->create(['status' => 'active', 'role_id' => $role->id]);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'status' => 'registered', 'created_by' => $pendaftar->id]);
+
+        $this->loginAsAdmin();
+        $this->put(route('customer-registration-verifications.reject', $customer), ['reason' => 'Foto KTP buram.'])
+            ->assertRedirect(route('customer-registration-verifications.index'));
+
+        Notification::assertSentTo($pendaftar, AppPushNotification::class, function (AppPushNotification $push) use ($customer) {
+            return $push->title === 'Registrasi Ditolak: '.$customer->full_name
+                && str_contains($push->message, 'Foto KTP buram.')
+                && $push->url === route('customers.show', $customer->id, false);
+        });
+    }
+
+    public static function pendaftarLapangan(): array
+    {
+        return [
+            'sales' => ['sales'],
+            'teknisi' => ['teknisi'],
+        ];
+    }
+
+    public function test_reject_tidak_push_ke_pendaftar_role_lain(): void
+    {
+        Notification::fake();
+
+        $pop = Pop::factory()->create(['type' => 'cabang']);
+        $role = Role::where('code', 'helpdesk')->firstOrFail();
+        $pendaftar = User::factory()->create(['status' => 'active', 'role_id' => $role->id]);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'status' => 'registered', 'created_by' => $pendaftar->id]);
+
+        $this->loginAsAdmin();
+        $this->put(route('customer-registration-verifications.reject', $customer), ['reason' => 'Foto KTP buram.']);
+
+        Notification::assertNotSentTo($pendaftar, AppPushNotification::class);
+    }
+
+    public function test_approve_tidak_push_ke_pendaftar_sales(): void
+    {
+        Notification::fake();
+
+        $pop = Pop::factory()->create(['type' => 'cabang']);
+        $role = Role::where('code', 'sales')->firstOrFail();
+        $pendaftar = User::factory()->create(['status' => 'active', 'role_id' => $role->id]);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'status' => 'registered', 'created_by' => $pendaftar->id]);
+
+        $this->loginAsAdmin();
+        $this->put(route('customer-registration-verifications.approve', $customer));
+
+        Notification::assertNotSentTo($pendaftar, AppPushNotification::class);
     }
 }

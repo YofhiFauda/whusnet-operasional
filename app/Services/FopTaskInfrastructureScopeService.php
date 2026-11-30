@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\CableStatus;
 use App\Enums\InfrastructureSlotKind;
 use App\Enums\TaskType;
 use App\Models\AuditLog;
 use App\Models\FopTask;
+use App\Models\InfrastructureCable;
 use App\Models\NetworkNode;
 use App\Models\Pop;
 use App\Models\User;
@@ -29,6 +31,9 @@ class FopTaskInfrastructureScopeService
      */
     public const INPUT_LEVELS = ['scope_mini_pop_id', 'scope_device_id', 'scope_slot_id', 'scope_port_id', 'scope_odp_id'];
 
+    /** Isian "Yang dikerjakan: Kabel" (ADHOC-326). */
+    public const CABLE_INPUT = 'scope_infrastructure_cable_id';
+
     public function __construct(
         private readonly InfrastructureLocationResolver $resolver,
         private readonly EffectiveAccessService $access,
@@ -46,7 +51,7 @@ class FopTaskInfrastructureScopeService
      */
     public static function hasScopeInput(array $input): bool
     {
-        foreach (self::INPUT_LEVELS as $key) {
+        foreach ([...self::INPUT_LEVELS, self::CABLE_INPUT] as $key) {
             if (($input[$key] ?? null) !== null && $input[$key] !== '') {
                 return true;
             }
@@ -118,13 +123,48 @@ class FopTaskInfrastructureScopeService
             $this->fail('scope_odp_id', 'Jalur Switch berhenti di Port — ODP tidak tersedia.');
         }
         $odp = NetworkNode::query()->with('nodeType')->find($values['scope_odp_id']);
-        // ODP anak langsung PON (parent_id), bukan lagi lewat InfrastructureConnection.
-        $isChild = $odp !== null && $odp->nodeType?->code === 'odp' && $odp->parent_id === $port->id;
+        // ODP milik PON ini: anak langsung, atau ODP bertingkat (`uplinkPon()`, ADHOC-325).
+        $isChild = $odp !== null && $odp->nodeType?->code === 'odp' && $odp->uplinkPon()?->id === $port->id;
         if (! $isChild) {
             $this->fail('scope_odp_id', 'ODP harus tersambung ke PON terpilih.');
         }
 
         return $this->resolver->forNode($odp);
+    }
+
+    /**
+     * Area kerja task yang dijadwalkan ke kabel (ADHOC-326 §3.6) = leluhur
+     * bersama terdekat kedua ujung, supaya teknisi boleh mencatat di ujung A
+     * maupun B. FOP tidak memilih area manual — area salah pilih (mis. cuma
+     * ODP A) adalah akar kebuntuan TASK-20261124-000327. Tanpa leluhur node
+     * bersama: Mini POP bersama, lalu Cabang.
+     */
+    public function resolveCableRoot(Pop $taskPop, InfrastructureCable $cable): InfrastructureLocation
+    {
+        if ($cable->pop_id !== Pop::resolveCabangId($taskPop->id)) {
+            $this->fail(self::CABLE_INPUT, 'Kabel harus milik Cabang task.');
+        }
+        if ($cable->status === CableStatus::DIBONGKAR) {
+            $this->fail(self::CABLE_INPUT, "Kabel {$cable->code} sudah dibongkar — tidak ada yang bisa dikerjakan.");
+        }
+
+        $ancestor = app(InfrastructureCableService::class)->commonAncestor($cable);
+        if ($ancestor !== null) {
+            $ancestor->loadMissing('nodeType');
+
+            return match (true) {
+                $ancestor->isSlot() => $this->resolver->forSlot($ancestor),
+                $ancestor->isPort() => $this->resolver->forPort($ancestor),
+                default => $this->resolver->forNode($ancestor),
+            };
+        }
+
+        $cable->loadMissing(['endA', 'endB']);
+        $sharedAnchor = $cable->endA?->root_pop_id !== null && $cable->endA->root_pop_id === $cable->endB?->root_pop_id
+            ? Pop::find($cable->endA->root_pop_id)
+            : null;
+
+        return $this->resolver->forPop($sharedAnchor ?? Pop::findOrFail($cable->pop_id));
     }
 
     public function rootFor(FopTask $fopTask): InfrastructureLocation
@@ -139,7 +179,7 @@ class FopTaskInfrastructureScopeService
         };
     }
 
-    public function applyScope(FopTask $fopTask, InfrastructureLocation $root, User $actor): void
+    public function applyScope(FopTask $fopTask, InfrastructureLocation $root, User $actor, ?InfrastructureCable $cable = null): void
     {
         if (! self::supportsCategory($fopTask->category)) {
             $this->fail('scope_mini_pop_id', 'Akar scope infrastruktur hanya untuk Task O-REQ/INFR-REQ.');
@@ -159,12 +199,17 @@ class FopTaskInfrastructureScopeService
         ];
         $oldSnapshot = $fopTask->scope_snapshot;
         $newSnapshot = $root->snapshot();
+        $cableChanged = $fopTask->scope_infrastructure_cable_id !== $cable?->id;
+
+        if (($oldSnapshot['key'] ?? null) === $newSnapshot['key'] && ! $cableChanged) {
+            return;
+        }
+
+        $fopTask->forceFill([...$columns, 'scope_infrastructure_cable_id' => $cable?->id, 'scope_snapshot' => $newSnapshot])->save();
 
         if (($oldSnapshot['key'] ?? null) === $newSnapshot['key']) {
             return;
         }
-
-        $fopTask->forceFill([...$columns, 'scope_snapshot' => $newSnapshot])->save();
 
         if ($oldSnapshot !== null) {
             AuditLog::create([

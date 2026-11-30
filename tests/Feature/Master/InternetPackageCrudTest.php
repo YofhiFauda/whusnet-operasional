@@ -101,6 +101,48 @@ class InternetPackageCrudTest extends TestCase
     }
 
     #[Test]
+    public function test_form_paket_cuma_punya_satu_field_profile_dan_label_deskripsi(): void
+    {
+        $admin = $this->loginAsAdmin();
+        $package = InternetPackage::create($this->payloadPaket([
+            'package_code' => 'PKT-PROFILE-FORM',
+            'is_active' => true,
+        ]));
+
+        // "Technical Profile" duplikat "Profile Teknis" & tak pernah terisi —
+        // dibuang dari form (ADHOC-341).
+        foreach ([route('master.paket.create'), route('master.paket.edit', $package)] as $url) {
+            $this->actingAs($admin)->get($url)
+                ->assertOk()
+                ->assertSee('name="profile"', false)
+                ->assertSee('Profile PPPoE/MikroTik')
+                ->assertSee('Deskripsi')
+                ->assertDontSee('name="technical_profile"', false)
+                ->assertDontSee('Technical Profile');
+        }
+    }
+
+    #[Test]
+    public function test_technical_profile_tidak_lagi_diterima_dari_form(): void
+    {
+        $admin = $this->loginAsAdmin();
+
+        $this->actingAs($admin)->post(route('master.paket.store'), $this->payloadPaket([
+            'package_code' => 'PKT-TECHPROF',
+            'profile' => 'NET-20M',
+            'technical_profile' => 'Sisipan',
+            'description' => 'Paket uji',
+        ]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('internet_packages', [
+            'package_code' => 'PKT-TECHPROF',
+            'profile' => 'NET-20M',
+            'technical_profile' => null,
+            'description' => 'Paket uji',
+        ]);
+    }
+
+    #[Test]
     public function test_package_rejects_negative_or_above_limit_additional_devices(): void
     {
         $admin = $this->loginAsAdmin();
@@ -126,7 +168,7 @@ class InternetPackageCrudTest extends TestCase
             'package_code' => 'PKT-ADDDEV',
             'name' => 'Paket Perangkat Tambahan',
             'category' => 'Paket Home Broadband',
-            'package_group' => 'Home',
+            'package_group' => 'Reguler Broadband Home Internet Only',
             'bandwidth_label' => '20 Mbps',
             'download_speed_mbps' => 20,
             'upload_speed_mbps' => 10,

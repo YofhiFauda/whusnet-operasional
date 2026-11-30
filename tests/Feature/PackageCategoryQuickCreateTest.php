@@ -44,6 +44,11 @@ class PackageCategoryQuickCreateTest extends TestCase
 
         $this->assertTrue(PackageCategory::where('name', 'Paket Home Fiber')->exists());
 
+        // Kategori baru belum punya group — ditambah lewat modal "Tambah Group".
+        $this->actingAs($admin)
+            ->postJson(route('master.paket.groups.store'), ['category' => 'Paket Home Fiber', 'name' => 'Reguler Broadband'])
+            ->assertCreated();
+
         $store = $this->actingAs($admin)->post(route('master.paket.store'), [
             'package_code' => 'FBR100',
             'name' => 'Fiber 100',

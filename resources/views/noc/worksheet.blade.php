@@ -15,7 +15,10 @@
 @endphp
 
 @section('content')
-<div class="space-y-5 pb-16" x-data="nocWorksheet()" @click="closeActionMenu()" @keydown.escape.window="closeActionMenu()">
+{{-- scroll.window.capture: konten di-scroll di panel dalam (html overflow-hidden),
+     bukan window — tanpa capture, menu `fixed` tertinggal melayang saat scroll. --}}
+<div class="space-y-5 pb-16" x-data="nocWorksheet()" @click="closeActionMenu()" @keydown.escape.window="closeActionMenu()"
+     @scroll.window.capture="closeActionMenu()" @resize.window="closeActionMenu()">
 
     {{-- =========================================================================
          1. HERO HEADER & QUICK KPI METRICS DECK
@@ -566,6 +569,8 @@
 
                                             <div x-show="activeActionMenu === 'table-{{ $ticket->id }}'"
                                                  x-cloak
+                                                 data-action-menu="table-{{ $ticket->id }}"
+                                                 :style="menuStyle"
                                                  @click.outside="if (activeActionMenu === 'table-{{ $ticket->id }}') closeActionMenu()"
                                                  x-transition:enter="transition ease-out duration-100"
                                                  x-transition:enter-start="transform opacity-0 scale-95"
@@ -573,7 +578,7 @@
                                                  x-transition:leave="transition ease-in duration-75"
                                                  x-transition:leave-start="transform opacity-100 scale-100"
                                                  x-transition:leave-end="transform opacity-0 scale-95"
-                                                 class="absolute right-0 z-50 mt-1.5 w-48 rounded-xl border border-slate-200/70 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl py-1.5 divide-y divide-slate-100 dark:divide-slate-700/80 text-left">
+                                                 class="fixed z-50 w-48 rounded-xl border border-slate-200/70 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xl py-1.5 divide-y divide-slate-100 dark:divide-slate-700/80 text-left">
                                                 <div class="py-1">
                                                     @if($actions['can_close'])
                                                         <button type="button"
@@ -757,6 +762,8 @@
 
                                     <div x-show="activeActionMenu === 'card-{{ $ticket->id }}'"
                                          x-cloak
+                                         data-action-menu="card-{{ $ticket->id }}"
+                                         :style="menuStyle"
                                          @click.outside="if (activeActionMenu === 'card-{{ $ticket->id }}') closeActionMenu()"
                                          x-transition:enter="transition ease-out duration-100"
                                          x-transition:enter-start="transform opacity-0 scale-95"
@@ -764,7 +771,7 @@
                                          x-transition:leave="transition ease-in duration-75"
                                          x-transition:leave-start="transform opacity-100 scale-100"
                                          x-transition:leave-end="transform opacity-0 scale-95"
-                                         class="absolute right-0 bottom-full mb-1.5 z-50 w-48 rounded-xl border border-slate-200/70 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xl py-1.5 divide-y divide-slate-100 dark:divide-slate-700/80 text-left">
+                                         class="fixed z-50 w-48 rounded-xl border border-slate-200/70 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-2xl py-1.5 divide-y divide-slate-100 dark:divide-slate-700/80 text-left">
                                         <div class="py-1">
                                             @if($actions['can_close'])
                                                 <button type="button"
@@ -895,9 +902,41 @@
                 localStorage.setItem('whusnet_noc_view_mode', mode);
             },
 
+            // Posisi menu Aksi/Tindakan (permintaan user 2026-11-30: menu
+            // "tenggelam"). Menu dulu `absolute` di dalam wadah tabel ber-
+            // `overflow-x-auto`/kartu ber-`overflow-hidden` → terpotong di baris
+            // bawah. Sekarang `fixed` dihitung dari posisi tombol: buka ke bawah,
+            // atau ke ATAS kalau ruang bawah tidak cukup. Sama dengan komponen
+            // components/row-action-menu.blade.php (JANGAN tulis tag komponennya
+            // di komentar ini — Blade tetap mengompilasinya walau di dalam <script>).
+            menuStyle: '',
+
             toggleActionMenu(id, event) {
                 if (event) event.stopPropagation();
-                this.activeActionMenu = (this.activeActionMenu === id ? null : id);
+
+                if (this.activeActionMenu === id) {
+                    this.activeActionMenu = null;
+                    return;
+                }
+
+                // Diambil SEKARANG — currentTarget kosong lagi setelah handler selesai.
+                const rect = event?.currentTarget?.getBoundingClientRect();
+                this.menuStyle = 'top: -9999px; left: -9999px';
+                this.activeActionMenu = id;
+
+                this.$nextTick(() => {
+                    const menu = this.$root.querySelector(`[data-action-menu="${id}"]`);
+                    if (!menu || !rect) return;
+
+                    const width = menu.offsetWidth;
+                    const height = menu.offsetHeight;
+                    const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
+                    const top = rect.bottom + 6 + height > window.innerHeight
+                        ? Math.max(8, rect.top - 6 - height)
+                        : rect.bottom + 6;
+
+                    this.menuStyle = `top: ${top}px; left: ${left}px`;
+                });
             },
 
             closeActionMenu() {

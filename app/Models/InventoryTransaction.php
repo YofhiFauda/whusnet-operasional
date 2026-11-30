@@ -47,6 +47,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'from_technician_id',
     'to_technician_id',
     'fop_task_id',
+    'infrastructure_cable_id',
     'reason',
     'notes',
     'evidence_file_path',
@@ -179,6 +180,15 @@ class InventoryTransaction extends Model
     public function fopTask(): BelongsTo
     {
         return $this->belongsTo(FopTask::class);
+    }
+
+    /**
+     * Ruas kabel pemilik meter transaksi ini (ADHOC-326). Terisi = saldo
+     * lokasinya kabel, bukan node `to_*`/`from_*` (itu cuma tempat kerja).
+     */
+    public function infrastructureCable(): BelongsTo
+    {
+        return $this->belongsTo(InfrastructureCable::class);
     }
 
     public function createdBy(): BelongsTo

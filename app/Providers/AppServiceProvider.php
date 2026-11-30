@@ -27,7 +27,9 @@ use App\Services\ActionQueueBadgeService;
 use App\Services\BusinessDevelopmentVerificationQueue;
 use App\Services\EffectiveAccessService;
 use App\Services\NetworkNodeAttentionService;
+use App\Services\Receipts\ReceiptLayoutService;
 use App\Services\WarehouseTransferActionQueue;
+use App\Support\BladeIndentationStripper;
 use App\Support\PortalClientIp;
 use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -51,6 +53,13 @@ class AppServiceProvider extends ServiceProvider
         if (file_exists(app_path('Helpers/helpers.php'))) {
             require_once app_path('Helpers/helpers.php');
         }
+
+        // Pengaturan Kwitansi (ADHOC-335) dibaca sekali per request/job lalu
+        // disimpan di memori service (cetak borongan = puluhan lembar).
+        // `scoped`, BUKAN `singleton`: worker Horizon hidup berhari-hari —
+        // singleton akan terus mencetak tata letak lama setelah admin
+        // menyimpan perubahan dari proses lain.
+        $this->app->scoped(ReceiptLayoutService::class);
     }
 
     /**
@@ -59,6 +68,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Carbon::setLocale('id');
+
+        // Indentasi sumber template dibuang saat compile (±1/3 ukuran HTML
+        // halaman berat seperti List Pelanggan) — data user tak tersentuh.
+        // Aturan & blok yang dilindungi: App\Support\BladeIndentationStripper.
+        Blade::precompiler(fn (string $template): string => BladeIndentationStripper::strip($template));
 
         // Detektor N+1. Sengaja TIDAK aktif di produksi: lazy load yang lolos ke
         // produksi harus jadi query lambat, bukan halaman 500 di depan pelanggan.

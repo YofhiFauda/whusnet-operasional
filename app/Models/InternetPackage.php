@@ -136,6 +136,25 @@ class InternetPackage extends Model
         return round($price, 2);
     }
 
+    /**
+     * Label paket untuk tampilan: "KODE - Nama", atau cukup "Nama" kalau
+     * kodenya kosong / sama dengan namanya. Banyak paket (mis. "Net150 Khusus")
+     * kodenya = namanya, dulu tampil dobel "Net150 Khusus - Net150 Khusus"
+     * di list, Quick Hub, modal Ganti Paket, dan Detail Pelanggan
+     * (screenshot user 2026-11-28). Satu sumber — jangan rakit
+     * `package_code . ' - ' . name` lagi di view.
+     */
+    public function getDisplayLabelAttribute(): string
+    {
+        $code = trim((string) $this->package_code);
+
+        if ($code === '' || strcasecmp($code, trim((string) $this->name)) === 0) {
+            return (string) $this->name;
+        }
+
+        return "{$code} - {$this->name}";
+    }
+
     public function getMonthlyPriceFormattedAttribute(): string
     {
         return 'Rp '.number_format((float) $this->monthly_price, 0, ',', '.');

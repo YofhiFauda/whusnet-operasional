@@ -56,6 +56,7 @@
 
     $tabs = [
         'all' => 'Semua',
+        'insight' => 'Rapor Cabang',
         'finance' => 'Keuangan',
         'ops' => 'Pemasangan & Gangguan',
         'crm_warehouse' => 'Pelanggan & Gudang',
@@ -179,6 +180,11 @@
             </x-slot:footer>
         </x-dashboard.metric>
     </div>
+
+    {{-- ── ROW 1B: RAPOR & INSIGHT CABANG ──────────────────────────────── --}}
+    @isset($stats['branch_insight'])
+        @include('dashboard.partials.branch-insight', ['insight' => $stats['branch_insight']])
+    @endisset
 
     {{-- ── ROW 2: KEUANGAN & PERLU SEGERA DITINDAK ────────────────────── --}}
     <div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="grid grid-cols-1 xl:grid-cols-3 gap-6">

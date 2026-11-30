@@ -27,7 +27,7 @@
                 {{ \Illuminate\Support\Str::limit($firstName, 12) }}
             </button>
         @empty
-            <span class="text-slate-400 dark:text-slate-400 text-[10px] italic">Unassigned</span>
+            <span class="text-slate-500 dark:text-slate-400 text-[10px] italic">Unassigned</span>
         @endforelse
 
         @if($hiddenTechsCount > 0)

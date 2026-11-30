@@ -52,6 +52,7 @@
         <div class="flex items-center gap-2 flex-wrap">
             @if(!$isHistory)
                 <input type="checkbox"
+                       aria-label="Pilih task {{ $task->task_number }}"
                        value="{{ $task->id }}"
                        :checked="selectedTaskIds.includes({{ $task->id }})"
                        @click.stop="toggleSelectTask({{ $task->id }})"
@@ -111,7 +112,7 @@
                 </svg>
                 <span class="font-semibold">{{ $customerName ?? 'Pelanggan' }}</span>
                 @if($customerCid)
-                    <span class="font-mono text-[11px] text-slate-400 bg-slate-100 dark:bg-slate-700/60 px-1.5 py-0.2 rounded">CID: {{ $customerCid }}</span>
+                    <span class="font-mono text-[11px] text-slate-600 bg-slate-100 dark:bg-slate-700/60 px-1.5 py-0.2 rounded">CID: {{ $customerCid }}</span>
                 @endif
             </div>
         @endif
@@ -141,14 +142,14 @@
     {{-- ══ 5. Metadata Grid: Area, POP, Tanggal, Prioritas ══ --}}
     <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-lg border border-slate-100 dark:border-slate-800">
         <div>
-            <span class="block text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Area</span>
+            <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Area</span>
             <span class="font-medium text-slate-800 dark:text-slate-200 truncate block" title="{{ $villageRelation?->name ?? '—' }}">
                 {{ $villageRelation?->name ?? '—' }}
             </span>
         </div>
 
         <div>
-            <span class="block text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Tanggal Task</span>
+            <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Tanggal Task</span>
             <span class="font-mono font-medium text-slate-800 dark:text-slate-200">
                 {{ $task->task_date ? $task->task_date->format('d/m/Y H:i') : '—' }}
             </span>
@@ -156,9 +157,9 @@
 
         <div class="col-span-2 flex items-center justify-between pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
             <div>
-                <span class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mr-1">Prioritas:</span>
+                <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-1">Prioritas:</span>
                 @if($canEditFopTaskType && !$isHistory && !$lockedFromFop)
-                    <select @change="updatePriority({{ $task->id }}, $event.target.value)"
+                    <select aria-label="Prioritas {{ $task->task_number }}" @change="updatePriority({{ $task->id }}, $event.target.value)"
                             x-data="{ currentPriority: '{{ $task->priority->value }}' }"
                             x-model="currentPriority"
                             class="text-xs font-semibold rounded-md border px-2 py-1 outline-none focus:ring-1 focus:ring-blue-500 transition-colors dark:bg-slate-800 dark:text-slate-200"
@@ -218,7 +219,7 @@
 
     {{-- ══ 6. Teknisi Bertugas ══ --}}
     <div class="space-y-1.5" id="mobile-tech-cell-{{ $task->id }}">
-        <span class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Teknisi Bertugas</span>
+        <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Teknisi Bertugas</span>
         <div class="flex flex-wrap gap-1.5 items-center">
             @forelse($technicians as $tech)
                 @if(!$isHistory && !$lockedFromFop)
@@ -237,7 +238,7 @@
                     </span>
                 @endif
             @empty
-                <span class="text-slate-400 dark:text-slate-500 text-xs italic">Belum ada teknisi yang di-assign</span>
+                <span class="text-slate-500 dark:text-slate-400 text-xs italic">Belum ada teknisi yang di-assign</span>
             @endforelse
         </div>
     </div>
@@ -325,7 +326,7 @@
 
             @if(!$isHistory && !$lockedFromFop)
                 <button type="button"
-                        @click="openEditModal({{ json_encode($task) }}, {{ json_encode($technicians->pluck('id')) }}, '{{ route('fop-tasks.update', $task->id) }}')"
+                        @click="openEditModal({{ json_encode($task->editModalPayload()) }}, {{ json_encode($technicians->pluck('id')) }}, '{{ route('fop-tasks.update', $task->id) }}')"
                         class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/60 hover:bg-sky-100 transition-colors shadow-2xs cursor-pointer">
                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                     <span>Edit</span>

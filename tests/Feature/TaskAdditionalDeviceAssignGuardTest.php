@@ -342,10 +342,11 @@ class TaskAdditionalDeviceAssignGuardTest extends TestCase
     }
 
     /**
-     * SN company_asset tidak boleh dipilih pada laporan pemasangan.
+     * SN aset infrastruktur tidak boleh dipilih pada laporan pemasangan
+     * (dulu diuji dengan `company_asset`, mode itu dihapus ADHOC-321).
      */
     #[Test]
-    public function company_asset_extra_device_serial_is_not_eligible_for_installation(): void
+    public function infrastructure_asset_extra_device_serial_is_not_eligible_for_installation(): void
     {
         $pop = $this->createPop('ADG11');
         $fop = $this->createFopUser($pop);
@@ -354,7 +355,7 @@ class TaskAdditionalDeviceAssignGuardTest extends TestCase
         $this->createActiveCustomerService($customer, $this->createPackage('ADG-PKT-011', 1));
 
         $serial = $this->issueExtraDeviceSerial($teknisi, 'ADG-SN-011', $pop->id);
-        $serial->item->update(['ownership_mode' => 'company_asset']);
+        $serial->item->update(['ownership_mode' => 'infrastructure_asset']);
 
         $task = app(TaskService::class)->create([
             'task_type' => TaskType::PEMASANGAN->value,

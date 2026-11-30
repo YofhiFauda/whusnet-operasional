@@ -1,0 +1,283 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Customer;
+use App\Models\CustomerDevice;
+use App\Models\InternetPackage;
+use App\Models\Pop;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\SimpleExcel\SimpleExcelWriter;
+use Tests\TestCase;
+
+class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private array $tempFiles = [];
+
+    protected function tearDown(): void
+    {
+        foreach ($this->tempFiles as $path) {
+            if (file_exists($path)) {
+                unlink($path);
+            }
+        }
+
+        parent::tearDown();
+    }
+
+    private function writeExcelFixture(array $rows): string
+    {
+        $path = storage_path('framework/testing/verifikasi-'.uniqid().'.xlsx');
+        $this->tempFiles[] = $path;
+
+        $writer = SimpleExcelWriter::create($path);
+        $writer->nameCurrentSheet('ALL DATA 2026');
+        $writer->addRows($rows);
+        $writer->close();
+
+        return $path;
+    }
+
+    private function writeConfigFixture(array $config): string
+    {
+        $path = storage_path('framework/testing/verifikasi-config-'.uniqid().'.json');
+        $this->tempFiles[] = $path;
+        file_put_contents($path, json_encode($config));
+
+        return $path;
+    }
+
+    private function baseRow(array $overrides = []): array
+    {
+        return array_merge([
+            'TANGGAL' => 46223,
+            'CABANG' => 'Pacitan Kota',
+            'POP' => 'K1 Pacitan Kota',
+            'PROMO' => '',
+            'NAMA' => 'didik-febriono',
+            'CID' => 'K1X19ARQ000001',
+            'DID' => 'K11807260001',
+            'SN PELANGGAN' => 'HWTC10099C20',
+            'ALAMAT' => 'Dsn. Jambu RT. 005/RW. 001, Bangunsari, Kec. Pacitan, Kabupaten Pacitan',
+            'RT/RW' => 'RT 005 RW 001',
+            'DUKUH' => 'Jambu',
+            'DESA ATAU KELUARAHAN' => 'Bangunsari',
+            'KECAMATAN' => 'Pacitan',
+            'TANGGAL AKTIVASI' => 46221,
+            'BULAN' => 'JULI',
+            'TAGIHAN' => 110000,
+            'PPN' => 0,
+            'TOTAL TAGIHAN' => 110000,
+            'KAPASITAS (Mbps)' => 35,
+            'ALAT' => 'Sewa',
+            'NOMOR TELP' => '6281803433605',
+            'BIAYA PASANG' => 'Gratis',
+            'PRORATE' => 46000,
+            'MATERAI' => 11000,
+            'BIAYA TAMBAHAN' => 0,
+            'TOTAL' => 57000,
+            'METODE PEMBAYARAN' => 'Cash',
+            'PIC' => 'Hendri',
+            'OVER KABEL' => '',
+            'CATATAN' => '',
+            'DIVERIFIKASI OLEH' => '',
+            'TIANG TAMBAHAN' => '',
+            'JENIS JARINGAN' => '',
+            'TANGGAL LAHIR' => '',
+        ], $overrides);
+    }
+
+    private function runCommand(string $file, array $options = []): int
+    {
+        return $this->artisan('app:customer-onboard-verifikasi-excel', array_merge([
+            'file' => $file,
+            '--sheet' => 'ALL DATA 2026',
+            '--pop-name' => 'Pacitan Kota',
+            '--pop-code' => 'K',
+            '--cid-prefix' => 'K',
+            '--pusat-code' => 'WHUSNET',
+            '--mini-pop-code' => 'K1',
+            '--package-code' => 'NetP110',
+        ], $options))->run();
+    }
+
+    private function makePusat(): Pop
+    {
+        return Pop::create([
+            'code' => 'WHUSNET', 'pop_code' => 'WHUSNET', 'registration_prefix' => 'RQ',
+            'cid_prefix' => 'W', 'name' => 'Pusat', 'type' => 'pusat', 'status' => 'active',
+        ]);
+    }
+
+    public function test_dry_run_tidak_menulis_apapun(): void
+    {
+        $this->makePusat();
+        InternetPackage::create([
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
+            'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
+        ]);
+
+        $file = $this->writeExcelFixture([$this->baseRow()]);
+
+        $this->runCommand($file);
+
+        $this->assertDatabaseCount('customers', 0);
+        $this->assertDatabaseMissing('pops', ['name' => 'Pacitan Kota']);
+    }
+
+    public function test_apply_membuat_pop_customer_service_dan_device(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        InternetPackage::create([
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
+            'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
+        ]);
+
+        $file = $this->writeExcelFixture([$this->baseRow()]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $cabang = Pop::where('name', 'Pacitan Kota')->where('type', 'cabang')->first();
+        $this->assertNotNull($cabang);
+        $this->assertSame('K', $cabang->cid_prefix);
+        $this->assertSame('WHUSNET', Pop::find($cabang->parent_id)?->pop_code);
+
+        $miniPop = Pop::where('pop_code', 'K1')->where('type', 'mini_pop')->first();
+        $this->assertNotNull($miniPop);
+        $this->assertSame($cabang->id, $miniPop->parent_id);
+
+        $customer = Customer::where('cid', 'K1X19ARQ000001')->first();
+        $this->assertNotNull($customer);
+        $this->assertSame('Didik Febriono', $customer->full_name);
+        $this->assertSame('active', $customer->status);
+        $this->assertNotNull($customer->customerService);
+        $this->assertSame(110000.0, (float) $customer->customerService->monthly_price);
+
+        $device = CustomerDevice::where('customer_id', $customer->id)->first();
+        $this->assertNotNull($device);
+        $this->assertSame('HWTC10099C20', $device->serial_number);
+        $this->assertSame(CustomerDevice::LEGACY_DEVICE_TYPE, $device->device_type);
+
+        $this->assertDatabaseCount('invoices', 0);
+    }
+
+    public function test_cid_duplikat_dilewati_idempoten_saat_dijalankan_ulang(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        InternetPackage::create([
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
+            'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
+        ]);
+
+        $file = $this->writeExcelFixture([$this->baseRow()]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+        $this->assertDatabaseCount('customers', 1);
+
+        // Jalankan ulang file yang sama — baris dengan CID yang sudah ada dilewati.
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+        $this->assertDatabaseCount('customers', 1);
+    }
+
+    public function test_konflik_cid_dua_nama_berbeda_dikoreksi_lewat_config(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        InternetPackage::create([
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
+            'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
+        ]);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['NAMA' => 'wawan-setiarji', 'CID' => 'K1X19ARQ000007']),
+            $this->baseRow(['NAMA' => 'diki-lukman-setyawan', 'CID' => 'K1X19ARQ000007']),
+        ]);
+
+        $config = $this->writeConfigFixture([
+            'name_cid_overrides' => [
+                'diki-lukman-setyawan' => 'K1X19ARQ000006',
+            ],
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id, '--config' => $config]);
+
+        $this->assertDatabaseHas('customers', ['cid' => 'K1X19ARQ000007', 'full_name' => 'Wawan Setiarji']);
+        $this->assertDatabaseHas('customers', ['cid' => 'K1X19ARQ000006', 'full_name' => 'Diki Lukman Setyawan']);
+        $this->assertDatabaseCount('customers', 2);
+    }
+
+    public function test_cid_bentrok_tanpa_koreksi_config_dilewati_dan_dilaporkan(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        InternetPackage::create([
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
+            'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
+        ]);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['NAMA' => 'wawan-setiarji', 'CID' => 'K1X19ARQ000007']),
+            $this->baseRow(['NAMA' => 'diki-lukman-setyawan', 'CID' => 'K1X19ARQ000007']),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        // Baris pertama masuk, baris kedua (CID sama, nama beda) dilewati.
+        $this->assertDatabaseCount('customers', 1);
+        $this->assertDatabaseHas('customers', ['cid' => 'K1X19ARQ000007', 'full_name' => 'Wawan Setiarji']);
+    }
+
+    public function test_pop_name_tanpa_pusat_code_gagal_kalau_cabang_belum_ada(): void
+    {
+        $actor = User::factory()->create();
+        InternetPackage::create([
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
+            'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
+        ]);
+
+        $file = $this->writeExcelFixture([$this->baseRow()]);
+
+        // Tanpa makePusat() — --pusat-code='WHUSNET' tidak ditemukan.
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $this->assertDatabaseCount('customers', 0);
+        $this->assertDatabaseMissing('pops', ['name' => 'Pacitan Kota']);
+    }
+
+    public function test_exclude_names_mengeluarkan_baris_yang_bukan_pelanggan_cabang_ini(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        InternetPackage::create([
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
+            'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
+        ]);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['NAMA' => 'didik-febriono', 'CID' => 'K1X19ARQ000001']),
+            $this->baseRow(['NAMA' => 'rajif-zaky-mubarok', 'CID' => 'H3X8ARQ001072']),
+        ]);
+
+        $config = $this->writeConfigFixture([
+            'exclude_names' => ['rajif-zaky-mubarok'],
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id, '--config' => $config]);
+
+        $this->assertDatabaseCount('customers', 1);
+        $this->assertDatabaseHas('customers', ['cid' => 'K1X19ARQ000001']);
+        $this->assertDatabaseMissing('customers', ['cid' => 'H3X8ARQ001072']);
+    }
+}

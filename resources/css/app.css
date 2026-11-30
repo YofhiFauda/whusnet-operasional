@@ -26,6 +26,34 @@ input[type='number']::-webkit-inner-spin-button {
   margin: 0;
 }
 
+/* Font cadangan ber-metrik — penangkal layout shift saat Google Fonts selesai
+   dimuat. Font web dimuat non-blocking + display=swap (partials/web-fonts),
+   jadi halaman pertama kali dirender pakai font sistem lalu ditukar ke
+   Inter/JetBrains Mono. Arial/Courier New punya tinggi baris & lebar huruf
+   berbeda, sehingga begitu font asli datang seluruh tabel ikut bergeser —
+   audit Lighthouse List Pelanggan 2026-11-24: CLS 0.139, 100% dari web font.
+   Override di bawah menyamakan metrik font sistem dengan font aslinya
+   (nilai sama dengan yang dihitung next/font & fontaine), jadi pertukaran
+   font nyaris tanpa geser. Jangan hapus nama 'Inter Fallback'/'JetBrains Mono
+   Fallback' dari --font-ui/--font-data, override-nya tidak akan terpakai. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  ascent-override: 90.44%;
+  descent-override: 22.52%;
+  line-gap-override: 0%;
+  size-adjust: 107.12%;
+}
+
+@font-face {
+  font-family: 'JetBrains Mono Fallback';
+  src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono');
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
+
 :root {
   /* Colors — Sky Blue (skybrand) sesuai Design.md */
   --color-primary: #0284C7;         /* sky-600 */
@@ -65,8 +93,8 @@ input[type='number']::-webkit-inner-spin-button {
   --color-neutral: #64748B;
 
   /* Typography */
-  --font-ui: 'Inter', sans-serif;
-  --font-data: 'JetBrains Mono', monospace;
+  --font-ui: 'Inter', 'Inter Fallback', sans-serif;
+  --font-data: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
 
   --text-xs: 12px;
   --text-sm: 14px;
@@ -249,6 +277,17 @@ body {
 }
 
 [x-cloak] { display: none !important; }
+
+/* Cloak khusus mobile — untuk panel `x-show="isDesktop || mobileXOpen"`
+   (Card KPI & Card Filter List Pelanggan). Di desktop panel itu PASTI tampil
+   begitu Alpine jalan, jadi menyembunyikannya lewat x-cloak cuma bikin panel
+   muncul belakangan dan mendorong tabel di bawahnya turun — audit Lighthouse
+   2026-11-24: CLS 0.134 dari sini. Di desktop (≥768px, sama dengan ambang
+   `isDesktop`) panel dibiarkan tampil sejak paint pertama; di mobile tetap
+   disembunyikan sampai Alpine memutuskan buka/tutup. */
+@media (min-width: 768px) {
+  [x-cloak].x-cloak-mobile-only { display: revert !important; }
+}
 
 /* Sidebar Collapse Styles */
 @media (min-width: 768px) {

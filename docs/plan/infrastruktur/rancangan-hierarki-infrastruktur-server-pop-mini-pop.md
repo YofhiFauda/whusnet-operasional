@@ -326,7 +326,7 @@ Tipe `aggregation_switch` tidak dipakai pada struktur baru; Switch operasional b
 | # | Rujukan yang diperiksa | Bukti selesai |
 |---|---|---|
 | 1 | `olt_slots`, `olt_card`, `pon_port` lama sebagai node | Tidak ada jalur tulis baru (controller/service) yang membuat baris baru dengan representasi lama; hanya dibaca untuk histori |
-| 2 | `InventoryService` (deploy/cabut/saldo) | Aset berserial memakai lokasi akhir yang tepat sesuai §16.1; laporan kabel menghitung sisa tanpa saldo kabel terpasang; cabut/koreksi mengikuti aturan jenis barang |
+| 2 | `InventoryService` (deploy/cabut/saldo) | Aset berserial memakai lokasi akhir yang tepat sesuai §16.1; laporan kabel menghitung sisa roll DAN (sejak 2026-11-25, keputusan user, ADHOC-324 — membatalkan "tanpa saldo kabel terpasang") saldo kabel terpasang per lokasi di `infrastructure_balances` (lot = kode roll); cabut/koreksi mengikuti aturan jenis barang |
 | 3 | `InfrastructureMapService`, Master Node, Peta | Proyeksi hierarki tunggal §1 sudah menjadi satu-satunya tampilan; tidak ada halaman yang masih merender pohon lama secara terpisah |
 | 4 | Task FOP, laporan O-REQ/INFR-REQ | Dropdown bertingkat §10.2 dan validasi lokasi akhir §10.1/§10.3 sudah jadi satu-satunya jalur input laporan |
 | 5 | Seeder topologi (`NetworkInfrastructureExampleSeeder`, `WhusnetTopologySeeder`, dll.) | Seeder baru/berjalan hanya membuat data dengan pemetaan baru; seeder lama diberi anotasi usang atau dihapus setelah tidak ada test yang bergantung padanya |

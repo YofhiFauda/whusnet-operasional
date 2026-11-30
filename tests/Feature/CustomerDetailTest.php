@@ -62,6 +62,9 @@ class CustomerDetailTest extends TestCase
         $response->assertSee('Pendaftaran Pelanggan');
         $response->assertSee('Survey Lokasi & Kelayakan');
 
+        // Koreksi Tanggal Tahapan (ADHOC-342) — Owner punya `*`, jadi form ada.
+        $response->assertSee(route('customers.timeline-dates.update', $customer), false);
+
         // 8. Verify Data Completeness Card
         $response->assertSee('Kelengkapan Data Profil Pelanggan');
         $response->assertSee('Persentase Terisi');

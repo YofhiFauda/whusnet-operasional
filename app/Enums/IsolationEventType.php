@@ -28,25 +28,40 @@ enum IsolationEventType: string
     case RESTORATION_REVERTED = 'restoration_reverted';
     case ADMIN_MARKED_EXECUTE = 'admin_marked_execute';
     case ADMIN_MARKED_TOLERATE = 'admin_marked_tolerate';
+    // Klaim bayar NOC (2026-11-30) — lihat IsolationPaymentClaimService.
+    case PAYMENT_CLAIMED = 'payment_claimed';
+    case PAYMENT_CLAIM_APPROVED = 'payment_claim_approved';
+    case PAYMENT_CLAIM_REJECTED = 'payment_claim_rejected';
+    case PAYMENT_CLAIM_CANCELLED = 'payment_claim_cancelled';
 
     public function label(): string
     {
         return match ($this) {
-            self::CASE_CREATED => 'Kasus dibuat',
-            self::INVOICE_LINKED => 'Invoice ditautkan',
-            self::ISOLATION_STARTED => 'Isolir dimulai',
-            self::ISOLATION_SUCCEEDED => 'Isolir berhasil',
-            self::ISOLATION_FAILED => 'Isolir gagal',
-            self::PAYMENT_VERIFIED => 'Pembayaran terverifikasi',
-            self::RESTORATION_QUEUED => 'Menunggu pemulihan',
-            self::RESTORATION_STARTED => 'Pemulihan dimulai',
-            self::RESTORATION_SUCCEEDED => 'Pemulihan berhasil',
-            self::RESTORATION_FAILED => 'Pemulihan gagal',
+            // Label timeline ditulis sebagai KALIMAT KEJADIAN yang bisa dibaca
+            // CS/Admin tanpa paham istilah sistem (permintaan user 2026-11-30).
+            // "Pembayaran terverifikasi" dulu disalahpahami sebagai "sudah
+            // diverifikasi admin" (bentrok dengan menu Verifikasi Bayar NOC),
+            // padahal event ini muncul tiap ada pembayaran — lunas maupun
+            // sebagian. Nilai enum (DB) TIDAK diubah, cuma teks tampilan.
+            self::CASE_CREATED => 'Masuk daftar pantau isolir (ada tunggakan)',
+            self::INVOICE_LINKED => 'Tagihan ditambahkan ke kasus',
+            self::ISOLATION_STARTED => 'NOC memulai isolir',
+            self::ISOLATION_SUCCEEDED => 'Layanan berhasil diisolir',
+            self::ISOLATION_FAILED => 'Isolir gagal — perlu dicek NOC',
+            self::PAYMENT_VERIFIED => 'Ada pembayaran masuk, sisa tagihan dihitung ulang',
+            self::RESTORATION_QUEUED => 'Tagihan lunas — menunggu NOC mengaktifkan layanan',
+            self::RESTORATION_STARTED => 'NOC mulai mengaktifkan layanan',
+            self::RESTORATION_SUCCEEDED => 'Layanan aktif kembali — kasus selesai',
+            self::RESTORATION_FAILED => 'Aktivasi gagal — perlu dicek NOC',
             self::CASE_CANCELLED => 'Kasus dibatalkan',
             self::RETRY_REQUESTED => 'Dicoba ulang',
-            self::RESTORATION_REVERTED => 'Piutang muncul lagi, dibatalkan dari antrean pemulihan',
-            self::ADMIN_MARKED_EXECUTE => 'Admin memutuskan: Eksekusi Isolir',
-            self::ADMIN_MARKED_TOLERATE => 'Admin memutuskan: Toleransi',
+            self::RESTORATION_REVERTED => 'Muncul tunggakan baru — batal diaktifkan, kembali ke Sudah Diisolir',
+            self::ADMIN_MARKED_EXECUTE => 'Admin menyetujui isolir — diteruskan ke NOC',
+            self::ADMIN_MARKED_TOLERATE => 'Admin memberi toleransi — belum diisolir',
+            self::PAYMENT_CLAIMED => 'NOC menerima bayaran & mengaktifkan layanan (menunggu cek admin)',
+            self::PAYMENT_CLAIM_APPROVED => 'Admin menyetujui bayaran yang diterima NOC',
+            self::PAYMENT_CLAIM_REJECTED => 'Admin menolak bayaran yang diterima NOC',
+            self::PAYMENT_CLAIM_CANCELLED => 'Klaim NOC batal otomatis — tagihan sudah dibayar lewat admin',
         };
     }
 }

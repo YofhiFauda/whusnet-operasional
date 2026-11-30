@@ -1,0 +1,78 @@
+# Analisa Dashboard Utama — Rapor & Insight Cabang (Fase 3)
+
+> Task: ADHOC-343. Permintaan user 2026-11-30: "informasi masih terlalu umum,
+> tidak ada ringkasan yang jadi insight, temuan anomali, kurang transparan,
+> tidak tahu kelemahan di cabang mana". Kelanjutan
+> `analisa-dashboard-owner-statistik.md` (Fase 1) & `analisa-dashboard-owner-fase-2.md` (Fase 2).
+
+## 1. Kondisi Sekarang (Diagnosa)
+
+Cakupan metrik `GET /` sudah lebar: keuangan, aging piutang, kas/kolektor,
+funnel, churn, tiket & SLA, delivery FOP, gudang, dan kartu modul ADHOC-313.
+
+### Akar masalah
+Bukan kurang metrik, tapi **kurang lapisan analisis**:
+1. **Semua angka absolut untuk SATU filter** (satu cabang atau gabungan).
+   Satu-satunya perbandingan antar cabang = chart jumlah pelanggan per POP.
+   Untuk tahu cabang mana yang lemah, owner harus ganti filter satu per satu
+   dan mencatat angka sendiri.
+2. **Tidak ada pembanding periode lalu** — angka 82% tidak bilang apakah itu
+   naik atau anjlok.
+3. **Tidak ada ambang tertulis** — "Kondisi Usaha" (operational pulse)
+   memberi label tapi owner tidak bisa melihat aturan penilaiannya.
+4. **Tidak ada kalimat kesimpulan** — owner harus menyimpulkan sendiri dari ±40 angka.
+
+## 2. Solusi (dikoding)
+
+`App\Services\DashboardBranchInsightService` — dipanggil dari
+`DashboardController::index()` (ikut cache 60 dtk, output array skalar).
+Partial `resources/views/dashboard/partials/branch-insight.blade.php`, tab baru
+**Rapor Cabang** (juga tampil di tab Semua, tepat di bawah kartu metrik).
+
+1. **Rapor Cabang** — tabel semua cabang dalam scope user × 9 metrik, warna
+   status per sel, panah perubahan vs periode lalu, kolom "Kelemahan", baris
+   total "Seluruh Cabang". Diurutkan dari skor terendah.
+2. **Skor** = rata-rata status metrik yang punya data (hijau 100 / kuning 50 /
+   merah 0). Sengaja tanpa bobot tersembunyi — owner bisa menghitung ulang.
+3. **Ambang transparan** — `DashboardBranchInsightService::METRICS` satu-satunya
+   sumber; panel "Cara membaca & ambang penilaian" merender langsung dari situ.
+4. **Anomali** — perubahan tajam vs periode lalu atau jauh dari rata-rata jaringan:
+   tertagih turun ≥10 poin (≥20 = kritis); tertagih ≥15 poin di bawah jaringan;
+   putus langganan ≥2× periode lalu (min 3); aktif baru ≤½ periode lalu (min 4);
+   tiket ≥1,5× periode lalu (min 5); tiket/100 pelanggan ≥2× jaringan;
+   calon pelanggan menumpuk (≥10 atau ≥10% pelanggan aktif).
+5. **Ringkasan Temuan** — kalimat yang dibangkitkan dari angka rapor yang sama
+   (tertagih jaringan + delta, pertumbuhan & cabang menyusut, rapor terbaik/terendah
+   + kelemahannya, piutang terberat, gangguan terbanyak, pemasangan terlambat).
+
+### Metrik & ambang awal (keputusan Claude — silakan disetel)
+
+| Metrik | Definisi | Hijau | Kuning |
+|---|---|---|---|
+| Tertagih | uang masuk valid ÷ tagihan terbit periode | ≥90% | ≥75% |
+| Piutang | piutang (Invoice::scopePiutang) ÷ tagihan per bulan | ≤0,5× | ≤1× |
+| Tumbuh Bersih | aktif baru (status log) − putus | ≥+1 | ≥0 |
+| Churn/bln | putus ÷ bulan ÷ aktif | ≤1,5% | ≤3% |
+| Terisolir | suspended ÷ (aktif+suspended) | ≤5% | ≤10% |
+| Gangguan/100 | tiket baru ÷ bulan ÷ aktif × 100 | ≤5 | ≤10 |
+| SLA Tiket | tiket periode yang tidak breach | ≥90% | ≥75% |
+| Lama Pasang | rata-rata hari task PSB dibuat → selesai | ≤3 | ≤7 |
+| Antrean Telat | survey >1 hari + PSB >3 hari belum selesai | 0 | ≤3 |
+
+### Aturan yang dijaga
+- Semua query lewat `applyUserScope()`; rapor tidak pernah memuat cabang di luar scope.
+- Mini POP digulung ke cabang induk **hanya jika induknya dalam scope user**.
+- Rapor **mengabaikan filter POP** (gunanya membandingkan); cabang terpilih di-highlight.
+- Metrik gangguan ikut gerbang `tickets.history.view`, metrik lapangan ikut
+  `task.view.all` — sama dengan blok Fase 1. Tanpa permission baru.
+- Rasio dihitung dari jumlah mentah setelah digulung (bukan rata-rata rasio).
+- Cabang tanpa pelanggan aktif & tanpa tagihan disembunyikan (belum beroperasi).
+
+## 3. Batasan / Lanjutan
+
+- Pembanding periode lalu untuk rasio ber-penyebut snapshot (churn, gangguan/100)
+  memakai jumlah aktif saat ini — cukup untuk arah, bukan laporan resmi.
+  Butuh snapshot bulanan bila ingin presisi.
+- Ambang masih konstanta kode; kalau owner sering menyetel, pindahkan ke tabel setting.
+- Ide lanjutan: tren skor cabang 6 bulan, rapor per kolektor/teknisi, notifikasi
+  anomali kritis ke owner (Telegram), P4 kesehatan sistem (belum di-acc).

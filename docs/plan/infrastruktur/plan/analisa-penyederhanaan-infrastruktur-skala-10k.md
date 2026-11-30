@@ -1,7 +1,7 @@
 # Analisa: Penyederhanaan Penyusunan, Laporan, dan Barang Terpasang Infrastruktur (Skala 10k Node)
 
 Tanggal: 17 November 2026
-Status: **analisa — belum diimplementasikan**, kecuali dua bug di §3 yang sudah diperbaiki di ADHOC-302. Tiap fase di §6 jadi task terpisah setelah dipilih user (sprint aktif masih ADHOC-202).
+Status: **Fase 0 (F1–F5) selesai di ADHOC-316; Fase 1 (L1, L2, L3, L5, B2, B3, P4 sebagian) di ADHOC-318 (2026-11-24); sisa P4 (inspector Master Node lazy), B1 (saldo kabel per lokasi — user memutuskan membalik §16.4 #2), dan unique key `infrastructure_balances` (dengan dedupe) selesai di ADHOC-324 (2026-11-25).** Fase 0 dan 1 tuntas. Dari Fase 3, L4 (Paket Aksi) sempat dikoding di ADHOC-329 lalu **dibatalkan & dihapus 2026-11-26** (keputusan user: terlalu ribet untuk FOP); sisa Fase 2–4 belum dikerjakan. Dua bug di §3 sudah diperbaiki di ADHOC-302. Catatan implementasi F1: kolomnya `root_pop_id` (anchor mentah node puncak), **bukan** `cabang_id` — Cabang diturunkan saat dibaca supaya tidak basi kalau Mini POP pindah Cabang. Tiap fase di §6 jadi task terpisah setelah dipilih user (sprint aktif masih ADHOC-202).
 
 Baca dulu: `diagnosa-awal-temuan-infrastruktur.md` (folder yang sama) untuk kondisi sistem sekarang dan akar masalahnya.
 
@@ -123,7 +123,7 @@ Aturan yang berlaku untuk semua solusi di §5:
 - **L1. Lokasi kerja diisi sekali di header laporan**, default dari scope root FopTask. Baris aksi mewarisi lokasi itu dan hanya di-override kalau memang berbeda.
 - **L2. Pemilih lokasi = Cari Titik (F3)**, dibatasi ke subtree task, bisa menjangkau kedalaman berapa pun.
 - **L3. Hapus JSON yang ditanam** (nodes/ports/sources). Port, SN terpasang, dan sumber DEPLOY dimuat **per lokasi yang dipilih** lewat endpoint (pola `location-assets` sudah ada). Sumber DEPLOY dibatasi lokasi + rentang tanggal.
-- **L4. Paket aksi (template/BOM).** Contoh: "Pasang ODP baru" otomatis membuat baris box ODP + splitter + kabel dengan barang sudah terisi. Teknisi tinggal mengoreksi SN/qty.
+- **L4. Paket aksi (template/BOM).** Contoh: "Pasang ODP baru" otomatis membuat baris box ODP + splitter + kabel dengan barang sudah terisi. Teknisi tinggal mengoreksi SN/qty. **Dibatalkan 2026-11-26 (ADHOC-329):** sempat dibuat Master Paket `/network/action-packages`, lalu dihapus total atas keputusan user — FOP harus menyusun Master Paket dulu sebelum menjadwalkan, terlalu ribet untuk satu task. Pengganti: rencana "Satu tindakan" di Task FOP (ADHOC-330).
 - **L5. Tombol GPS** (`navigator.geolocation`) untuk koordinat. Catatan hasil cukup satu per laporan, catatan per baris jadi opsional.
 - **L6. ~~Perbaiki bug `port_connect`~~ di mode Hierarki** — **selesai di ADHOC-302.**
 - **L7. Rekap Laporan Infrastruktur** per Cabang/bulan. Agregasi SQL: jumlah task, node baru/aktif, barang dipasang/dicabut, PON Red Zone, ODP penuh. Paginasi di database, export lewat job (dipakai bersama B4).
@@ -159,7 +159,8 @@ Diuji dengan seeder dummy 10k node (pola `docs/plan/rancangan-index-performa-15k
 ## 8. Risiko & keputusan terbuka
 
 - **Backfill `path`/`cabang_id`** harus konsisten. Kalau salah, data bocor lintas scope, jadi test scope wajib ada.
-- **Unique key `infrastructure_balances`** butuh pembersihan data dobel lebih dulu. Ini migrasi berisiko data, jadi butuh konfirmasi user.
+- **B1 bertentangan dengan rancangan hierarki §16.4 #2** (`rancangan-hierarki-infrastruktur-server-pop-mini-pop.md`): kabel sengaja **tidak** punya saldo per lokasi, saldo sah kabel cuma sisa roll. Membuat tab Roll membaca `infrastructure_balances` berarti membalik keputusan itu → butuh keputusan user (ditemukan saat ADHOC-316). **Diputuskan 2026-11-25: dijalankan (ADHOC-324).**
+- **Unique key `infrastructure_balances`** butuh pembersihan data dobel lebih dulu. Ini migrasi berisiko data, jadi butuh konfirmasi user. **Diputuskan 2026-11-25: dijalankan dengan dedupe (gabung qty) lewat kolom `location_key` (ADHOC-324).**
 - **Status `rencana`** berdampak ke Peta, kapasitas PON, dan pemilih ODP pelanggan (node rencana tidak boleh dipilih untuk pelanggan).
 - **Import upsert berdasarkan `code`:** perlu diputuskan apakah import boleh **mengubah** node lama atau hanya **menambah**.
 - **Dua bug** (`port_connect` mode Hierarki, total tab Roll) **sudah dibuktikan dengan test dan diperbaiki di ADHOC-302.** Skenario ganti roll lewat `InfrastructureMaterialService::correctRoll` (roll pengganti) belum punya test sendiri.

@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\InvoiceType;
+use App\Enums\ManualInvoiceCategory;
+use App\Helpers\FormatHelper;
 use App\Models\Customer;
 use App\Models\CustomerPackageChange;
 use App\Models\CustomerService;
@@ -20,6 +22,14 @@ use RuntimeException;
 
 /**
  * Ganti paket internet pelanggan aktif — upgrade/downgrade (ADHOC-68).
+ *
+ * ATURAN BERLAKU (ADHOC-333, 2026-11-28): docs/plan/billing/upgrade-downgrade/revisi-skema-upgrade-downgrade.md.
+ * Ringkas: harga harian = harga paket / hari sebulan; hari ganti paket masih
+ * paket lama; tagihan periode ini LUNAS → tidak disentuh, selisih upgrade =
+ * Tagihan "Upgrade Paket" (TAG-…), kelebihan downgrade = deposit; BELUM lunas →
+ * dihitung ulang di tagihan itu; tagihan Upgrade Paket belum lunas → ganti paket
+ * diblok. Rumus di bawah ini (ADHOC-68 awal) tetap berlaku untuk mode
+ * pascabayar.
  *
  * Rumus tunggal (docs/plan/billing/upgrade-downgrade/analisa-upgrade-downgrade-paket.md §1/§3):
  *
@@ -46,6 +56,8 @@ class CustomerPackageService
         private readonly CustomerBalanceService $balanceService,
         private readonly InvoiceItemBuilder $itemBuilder,
         private readonly InitialInvoiceService $initialInvoiceService,
+        private readonly ManualCategoryInvoiceService $manualInvoices,
+        private readonly InvoiceNumberGenerator $invoiceNumbers,
     ) {}
 
     /**
@@ -76,6 +88,8 @@ class CustomerPackageService
             if ($isUpgrade) {
                 $this->assertNoOutstandingPreviousPeriod($customer);
             }
+
+            $this->assertNoOpenPackageChangeSurcharge($service);
 
             $oldPackageId = $service->internet_package_id;
             $oldMonthlyPrice = (float) $service->monthly_price;
@@ -188,13 +202,23 @@ class CustomerPackageService
     }
 
     /**
-     * Jendela hari yang di-tagih invoice periode berjalan ini.
+     * Jendela hari yang di-tagih invoice periode berjalan ini + PEMBAGI
+     * harga harian.
      *
      * BULANAN → sebulan kalender penuh (`billing_period`). AWAL → cuma dari
      * sehari SETELAH aktivasi sampai akhir bulan (hari aktivasi digratiskan,
      * konvensi legacy yang sama dipakai `InitialInvoiceService::calculate()`)
-     * — kalau tidak, `days_in_period` di sini menyimpang dari nominal prorate
-     * yang sudah ditagih ke pelanggan di invoice AWAL itu sendiri (§2.6).
+     * — hari sebelum aktivasi tidak pernah dipakai, jadi tidak boleh ditagih.
+     *
+     * Elemen ke-3 (pembagi) SELALU jumlah hari kalender bulan itu, juga untuk
+     * AWAL — persis `InitialInvoiceService` (`prorateDays / daysInMonth ×
+     * harga`). Dulu untuk AWAL pembaginya panjang jendela (mis. 3 hari),
+     * jadi 3 hari ditagih harga paket SEBULAN penuh: kasus I00RQ000401
+     * (2026-11-27) upgrade 138rb→150rb di hari aktivasi jadi 150.000/3×3 =
+     * 150.000, sisa tagih 136.200 — padahal harusnya 150.000/30×3 = 15.000,
+     * sisa 1.200. Rumus user (Skema-downgrade-dan-upgrade.md): harga harian =
+     * harga paket / hari sebulan, tanpa pengecualian invoice AWAL. Jangan
+     * dibalikin ke panjang jendela.
      *
      * @return array{0: Carbon, 1: Carbon, 2: int}
      */
@@ -215,38 +239,129 @@ class CustomerPackageService
             // Aktivasi di hari terakhir bulan — ditagih sebulan penuh (lihat
             // InitialInvoiceService), jadi jendelanya balik ke sebulan penuh.
             $start = $issue->copy()->startOfMonth();
-            $prorateDays = $daysInMonth;
         } else {
             $start = $issue->copy()->addDay();
         }
 
         $end = $issue->copy()->endOfMonth()->startOfDay();
 
-        return [$start, $end, $prorateDays];
+        return [$start, $end, $daysInMonth];
     }
 
     /**
-     * Hitung ulang total invoice periode berjalan, simpan audit trail
-     * `customer_package_changes`, lalu terapkan sisa tagih / deposit.
+     * Hari pertama paket baru ditagih = SEHARI SETELAH tanggal ganti paket.
+     *
+     * Rumus user (docs/plan/billing/upgrade-downgrade/revisi-skema-upgrade-downgrade.md,
+     * 2026-11-28): upgrade tgl 27/11 → paket lama dipakai 27 hari (1–27),
+     * paket baru cuma sisa hari bulan itu (28–30) → 4.600×27 + 5.000×3 =
+     * 139.200. Hari ganti paket sendiri masih dihitung paket lama. Dulu hari
+     * efektif = hari ganti paket itu sendiri (lama 26 hari, baru 4 hari) —
+     * jangan dibalikin.
+     *
+     * Ganti paket di hari terakhir periode → tanggal efektif jatuh SESUDAH
+     * `$periodEnd`, jadi segmen paket baru 0 hari: periode ini utuh paket
+     * lama, harga baru berlaku mulai tagihan berikutnya. Invoice AWAL yang
+     * jendelanya mulai sehari setelah aktivasi: ganti paket di hari aktivasi
+     * → efektif = awal jendela (paket lama 0 hari).
      */
-    private function recomputeInvoiceForPackageChange(
-        Customer $customer,
+    private function resolveEffectiveDate(Carbon $periodStart, Carbon $periodEnd): Carbon
+    {
+        $effectiveDate = Carbon::tomorrow()->startOfDay();
+
+        if ($effectiveDate->lt($periodStart)) {
+            return $periodStart->copy();
+        }
+
+        if ($effectiveDate->gt($periodEnd)) {
+            return $periodEnd->copy()->addDay();
+        }
+
+        return $effectiveDate;
+    }
+
+    /**
+     * Ganti paket diblok (upgrade MAUPUN downgrade) selama masih ada Tagihan
+     * "Upgrade Paket" (TAG-…) milik layanan ini yang belum lunas — keputusan user
+     * 2026-11-28: ganti paket lagi wajib melunasi tagihan ganti paket
+     * sebelumnya dulu. Tanpa guard ini selisih kedua dihitung terhadap tagihan
+     * yang belum dibayar, dan pelanggan bisa menumpuk tagihan + deposit sekaligus.
+     *
+     * Dikenali lewat `customer_package_changes.surcharge_invoice_id`, BUKAN
+     * teks `manual_subtype_name` — Tagihan Manual "Lainnya" buatan admin boleh saja
+     * bernama mirip dan tidak boleh ikut memblok.
+     *
+     * Tagihan ACT/TAG periode berjalan yang belum dibayar SENGAJA tidak
+     * memblok: itu jalur pascabayar (dihitung ulang di tagihan itu sendiri).
+     */
+    private function assertNoOpenPackageChangeSurcharge(CustomerService $service): void
+    {
+        $open = Invoice::query()
+            ->whereIn('id', CustomerPackageChange::query()
+                ->where('customer_service_id', $service->id)
+                ->whereNotNull('surcharge_invoice_id')
+                ->select('surcharge_invoice_id'))
+            ->whereIn('invoice_status', [InvoiceStatus::BELUM_DIBAYAR->value, InvoiceStatus::SEBAGIAN->value])
+            ->orderBy('id')
+            ->first();
+
+        if ($open) {
+            throw new RuntimeException(
+                "Ganti paket diblok — tagihan {$open->invoice_number} (selisih upgrade paket, sisa ".
+                FormatHelper::rupiah($open->remaining_amount).') belum lunas. Lunasi dulu sebelum upgrade/downgrade lagi.'
+            );
+        }
+    }
+
+    /**
+     * SATU-SATUNYA tempat rumus ganti paket dihitung — dipakai `change()`
+     * (menulis DB) dan `previewChange()` (read-only) supaya pratinjau tidak
+     * pernah menyimpang dari yang benar-benar disimpan. Dulu dua method itu
+     * menyalin rumus masing-masing dan wajib "disamakan manual".
+     *
+     * Dua mode (keputusan user 2026-11-28, revisi-skema-upgrade-downgrade.md):
+     *
+     * - PRABAYAR — tagihan periode berjalan sudah LUNAS. Tagihan ACT/TAG itu
+     *   TIDAK disentuh; yang dihitung cuma selisih total periode SETELAH ganti
+     *   paket terhadap total periode SEBELUM ganti paket (`$prevSegments`,
+     *   state riwayat tanpa perubahan ini). Selisih positif → Tagihan Upgrade Paket,
+     *   negatif → deposit. Biaya aktivasi ada di kedua sisi sehingga saling
+     *   hapus — pelanggan tidak pernah ditagih biaya aktivasi lagi.
+     * - PASCABAYAR — belum dibayar / baru sebagian. Tagihan itu sendiri
+     *   dihitung ulang (perilaku lama), sisa = total baru − yang sudah dibayar.
+     *
+     * @return array{
+     *   days_in_period: int,
+     *   effective_date: Carbon,
+     *   days_new_used: int,
+     *   segments: list<array{price: float, start: Carbon, end: Carbon, days: int, package_id: int}>,
+     *   local_old: array{package_id: int, price: float, days: int},
+     *   subtotal_paket: float,
+     *   prev_subtotal_paket: float,
+     *   modem_sale_amount: float,
+     *   modem_sale_description: ?string,
+     *   modem_sale_id: ?int,
+     *   one_time_fees: float,
+     *   discount: float,
+     *   ppn_percent: float,
+     *   total_invoice_periode: float,
+     *   is_prepaid: bool,
+     *   previously_paid: float,
+     *   sisa_tagih: float,
+     *   deposit_baru: float,
+     * }
+     */
+    private function calculateChange(
         CustomerService $service,
         Invoice $invoice,
         string $currentPeriod,
         int $oldPackageId,
         float $oldMonthlyPrice,
         InternetPackage $newPackage,
-    ): void {
+    ): array {
         [$periodStart, $periodEnd, $daysInPeriod] = $this->resolvePeriodWindow($invoice);
 
-        $effectiveDate = Carbon::today()->startOfDay();
-        if ($effectiveDate->lt($periodStart)) {
-            $effectiveDate = $periodStart->copy();
-        }
-        if ($effectiveDate->gt($periodEnd)) {
-            $effectiveDate = $periodEnd->copy();
-        }
+        $effectiveDate = $this->resolveEffectiveDate($periodStart, $periodEnd);
+        $daysNewUsed = $effectiveDate->gt($periodEnd) ? 0 : (int) $effectiveDate->diffInDays($periodEnd) + 1;
 
         $history = CustomerPackageChange::query()
             ->where('customer_service_id', $service->id)
@@ -259,10 +374,20 @@ class CustomerPackageService
             $history, $periodStart, $periodEnd, $oldPackageId, $oldMonthlyPrice, $effectiveDate, $newPackage,
         );
 
-        $subtotalPaket = Money::sum(array_map(
+        // State periode SEBELUM perubahan ini: paket yang sedang berjalan
+        // diteruskan sampai akhir periode (tanggal efektif = sesudah periode,
+        // segmen paket baru 0 hari).
+        [$prevSegments] = $this->buildSegments(
+            $history, $periodStart, $periodEnd, $oldPackageId, $oldMonthlyPrice, $periodEnd->copy()->addDay(), $newPackage,
+        );
+
+        $sumSegments = fn (array $list) => Money::sum(array_map(
             fn (array $segment) => ($segment['price'] / $daysInPeriod) * $segment['days'],
-            $segments,
+            $list,
         ));
+
+        $subtotalPaket = $sumSegments($segments);
+        $prevSubtotalPaket = $sumSegments($prevSegments);
 
         // Biaya sekali-bayar yang sudah melekat di invoice AWAL (instalasi,
         // kabel, tiang, materai) TIDAK ikut diprorate — cuma porsi paket
@@ -277,8 +402,6 @@ class CustomerPackageService
         // dikreditkan balik sebagai "deposit downgrade" — padahal modemnya
         // tetap milik pelanggan.
         $modemSaleAmount = $this->existingModemSaleAmount($invoice);
-        $modemSaleDescription = $this->existingModemSaleDescription($invoice);
-        $modemSaleId = $this->existingModemSaleId($invoice);
 
         $oneTimeFees = Money::sum([
             $invoice->extra_installation_fee ?? 0,
@@ -288,35 +411,110 @@ class CustomerPackageService
             $modemSaleAmount,
         ]);
 
-        $fullSubtotal = Money::add($subtotalPaket, $oneTimeFees);
-
         $discount = (float) ($service->discount ?? 0);
         $ppnPercent = (float) ($service->ppn ?? 0);
 
-        $afterDiscount = Money::atLeastZero(Money::sub($fullSubtotal, $discount));
-        $totalInvoicePeriode = $afterDiscount * (1 + $ppnPercent / 100);
+        $totalFor = fn (float $paket) => Money::of(
+            Money::atLeastZero(Money::sub(Money::add($paket, $oneTimeFees), $discount)) * (1 + $ppnPercent / 100)
+        );
 
-        $previouslyPaid = (float) $invoice->paid_amount;
-        $depositBaru = Money::atLeastZero(Money::sub($previouslyPaid, $totalInvoicePeriode));
+        $totalInvoicePeriode = $totalFor($subtotalPaket);
+        $isPrepaid = $invoice->invoice_status === InvoiceStatus::LUNAS;
 
-        $invoice->subtotal = $fullSubtotal;
-        $invoice->internet_package_id = $newPackage->id;
-        $invoice->total_amount = $totalInvoicePeriode;
-        $invoice->save();
+        // Prabayar: "yang sudah dibayar" = total periode sebelum ganti paket
+        // (tagihan lunas + tagihan Upgrade Paket sebelumnya yang juga sudah lunas,
+        // dijamin assertNoOpenPackageChangeSurcharge()). Pascabayar: uang yang
+        // benar-benar sudah masuk ke tagihan ini.
+        $previouslyPaid = $isPrepaid ? $totalFor($prevSubtotalPaket) : (float) $invoice->paid_amount;
 
-        $this->rebuildInvoiceItems($invoice, $subtotalPaket, $currentPeriod, $modemSaleAmount, $modemSaleDescription, $modemSaleId);
+        return [
+            'days_in_period' => $daysInPeriod,
+            'effective_date' => $effectiveDate,
+            'days_new_used' => $daysNewUsed,
+            'segments' => $segments,
+            'local_old' => $localOld,
+            'subtotal_paket' => $subtotalPaket,
+            'prev_subtotal_paket' => $prevSubtotalPaket,
+            'modem_sale_amount' => $modemSaleAmount,
+            'modem_sale_description' => $this->existingModemSaleDescription($invoice),
+            'modem_sale_id' => $this->existingModemSaleId($invoice),
+            'one_time_fees' => $oneTimeFees,
+            'discount' => $discount,
+            'ppn_percent' => $ppnPercent,
+            'total_invoice_periode' => $totalInvoicePeriode,
+            'is_prepaid' => $isPrepaid,
+            'previously_paid' => $previouslyPaid,
+            'sisa_tagih' => Money::atLeastZero(Money::sub($totalInvoicePeriode, $previouslyPaid)),
+            'deposit_baru' => Money::atLeastZero(Money::sub($previouslyPaid, $totalInvoicePeriode)),
+        ];
+    }
 
-        $invoice->recalculateFromPayments();
+    /**
+     * Terapkan hasil `calculateChange()`, lalu simpan audit trail
+     * `customer_package_changes`.
+     */
+    private function recomputeInvoiceForPackageChange(
+        Customer $customer,
+        CustomerService $service,
+        Invoice $invoice,
+        string $currentPeriod,
+        int $oldPackageId,
+        float $oldMonthlyPrice,
+        InternetPackage $newPackage,
+    ): void {
+        $calc = $this->calculateChange($service, $invoice, $currentPeriod, $oldPackageId, $oldMonthlyPrice, $newPackage);
 
+        $daysInPeriod = $calc['days_in_period'];
+        $effectiveDate = $calc['effective_date'];
+        $daysNewUsed = $calc['days_new_used'];
+        $localOld = $calc['local_old'];
+        $totalInvoicePeriode = $calc['total_invoice_periode'];
+        $previouslyPaid = $calc['previously_paid'];
+
+        $oldPackage = InternetPackage::find($localOld['package_id']);
+        $changeLabel = $this->packageChangeLabel($oldPackage, $localOld['price'], $newPackage, $effectiveDate);
+
+        $surchargeInvoiceId = null;
         $depositMutationId = null;
-        if (Money::greaterThan($depositBaru, 0)) {
-            $mutation = $this->balanceService->creditWithoutPayment(
-                $customer,
-                $depositBaru,
-                $invoice->pop_id,
-                "Deposit dari downgrade paket — periode {$currentPeriod}, invoice {$invoice->invoice_number}",
+
+        if ($calc['is_prepaid']) {
+            // Tagihan ACT/TAG sudah lunas → TIDAK disentuh sama sekali.
+            if (Money::greaterThan($calc['sisa_tagih'], 0)) {
+                $surchargeInvoiceId = $this->issueSurchargeInvoice($customer, $calc, $changeLabel, $currentPeriod)->id;
+            } elseif (Money::greaterThan($calc['deposit_baru'], 0)) {
+                $depositMutationId = $this->balanceService->creditWithoutPayment(
+                    $customer,
+                    $calc['deposit_baru'],
+                    $invoice->pop_id,
+                    "Deposit downgrade {$changeLabel} — periode {$currentPeriod}, tagihan {$invoice->invoice_number} sudah lunas",
+                )->id;
+            }
+        } else {
+            $invoice->subtotal = Money::add($calc['subtotal_paket'], $calc['one_time_fees']);
+            $invoice->internet_package_id = $newPackage->id;
+            $invoice->total_amount = $totalInvoicePeriode;
+            $invoice->save();
+
+            $this->rebuildInvoiceItems(
+                $invoice,
+                $calc['subtotal_paket'],
+                $currentPeriod,
+                $calc['modem_sale_amount'],
+                $calc['modem_sale_description'],
+                $calc['modem_sale_id'],
+                $this->segmentsDescription($calc['segments'], $daysInPeriod, $changeLabel),
             );
-            $depositMutationId = $mutation->id;
+
+            $invoice->recalculateFromPayments();
+
+            if (Money::greaterThan($calc['deposit_baru'], 0)) {
+                $depositMutationId = $this->balanceService->creditWithoutPayment(
+                    $customer,
+                    $calc['deposit_baru'],
+                    $invoice->pop_id,
+                    "Deposit downgrade {$changeLabel} — periode {$currentPeriod}, tagihan {$invoice->invoice_number}",
+                )->id;
+            }
         }
 
         CustomerPackageChange::create([
@@ -330,15 +528,102 @@ class CustomerPackageService
             'effective_date' => $effectiveDate->toDateString(),
             'days_in_period' => $daysInPeriod,
             'days_old_used' => $localOld['days'],
-            'days_new_used' => max(0, $effectiveDate->diffInDays($periodEnd) + 1),
+            'days_new_used' => $daysNewUsed,
             'prorate_old_amount' => Money::of(($localOld['price'] / $daysInPeriod) * $localOld['days']),
-            'prorate_new_amount' => Money::of(($newPackage->monthly_price / $daysInPeriod) * max(0, $effectiveDate->diffInDays($periodEnd) + 1)),
+            'prorate_new_amount' => Money::of(($newPackage->monthly_price / $daysInPeriod) * $daysNewUsed),
             'total_recomputed' => $totalInvoicePeriode,
             'previously_paid' => $previouslyPaid,
             'resulting_invoice_id' => $invoice->id,
+            'surcharge_invoice_id' => $surchargeInvoiceId,
             'deposit_mutation_id' => $depositMutationId,
             'created_by' => auth()->id(),
         ]);
+    }
+
+    /**
+     * Tagihan "Upgrade Paket" untuk selisih upgrade saat tagihan periode
+     * berjalan sudah lunas. Lewat `ManualCategoryInvoiceService` (jalur
+     * Tagihan Manual yang sama dengan form /invoices/create) supaya kolom
+     * manual & kwitansinya identik. Nomornya `TAG-…` (deret Tagihan Bulanan,
+     * keputusan user 2026-11-28 — awalnya `OTH-…`), lihat
+     * `InvoiceNumberGenerator::nextForPackageChange()`.
+     *
+     * Barisnya kategori Jasa Layanan Internet / Prorata — pendapatan ini
+     * memang langganan internet, bukan "lain-lain"; laporan per kategori
+     * pendapatan tetap benar. Keterangan paket lama → baru + harga paket
+     * ditulis di `description` tagihan (rincian lengkap) dan baris item.
+     *
+     * @param  array<string, mixed>  $calc  hasil calculateChange()
+     */
+    private function issueSurchargeInvoice(Customer $customer, array $calc, string $changeLabel, string $currentPeriod): Invoice
+    {
+        $amount = Money::of($calc['sisa_tagih']);
+        $segments = $this->segmentsDescription($calc['segments'], $calc['days_in_period']);
+
+        $description = "Upgrade paket {$changeLabel}. Prorata periode {$currentPeriod}: {$segments} = "
+            .FormatHelper::rupiah($calc['subtotal_paket']).'; sudah dibayar untuk paket periode ini '
+            .FormatHelper::rupiah($calc['prev_subtotal_paket'])
+            .' → selisih '.FormatHelper::rupiah($amount).'.';
+
+        $surcharge = $this->manualInvoices->issue(
+            $customer,
+            ManualInvoiceCategory::LAINNYA,
+            'Upgrade Paket',
+            $description,
+            $amount,
+            auth()->id(),
+            $this->invoiceNumbers->nextForPackageChange(now()->toDateString()),
+        );
+
+        $this->itemBuilder->rebuildFor($surcharge, [[
+            'category_code' => RevenueCategory::CODE_JASA_LAYANAN_INTERNET,
+            'subcategory_code' => RevenueSubcategory::CODE_PRORATA,
+            'description' => mb_strimwidth("Selisih upgrade {$changeLabel} — periode {$currentPeriod}", 0, 255, '…'),
+            'amount' => $amount,
+        ]]);
+
+        return $surcharge;
+    }
+
+    /**
+     * "Net138 (Rp 138.000/bln) → Net150 (Rp 150.000/bln), efektif 29/11/2026"
+     * — keterangan paket lama → baru + harga paket (permintaan user
+     * 2026-11-28), dipakai di tagihan Upgrade Paket, baris item, dan keterangan deposit.
+     */
+    private function packageChangeLabel(?InternetPackage $oldPackage, float $oldPrice, InternetPackage $newPackage, Carbon $effectiveDate): string
+    {
+        $oldName = $oldPackage?->name ?? 'Paket lama';
+
+        return "{$oldName} (".FormatHelper::rupiah($oldPrice).'/bln) → '
+            ."{$newPackage->name} (".FormatHelper::rupiah($newPackage->monthly_price).'/bln), efektif '
+            .$effectiveDate->format('d/m/Y');
+    }
+
+    /**
+     * "Net138 27 hr × Rp 4.600 + Net150 3 hr × Rp 5.000" — rincian hari per
+     * paket. Segmen 0 hari dilewati.
+     *
+     * @param  list<array{price: float, days: int, package_id: int}>  $segments
+     */
+    private function segmentsDescription(array $segments, int $daysInPeriod, ?string $suffix = null): string
+    {
+        $names = InternetPackage::query()
+            ->whereIn('id', array_unique(array_column($segments, 'package_id')))
+            ->pluck('name', 'id');
+
+        $parts = [];
+        foreach ($segments as $segment) {
+            if ($segment['days'] <= 0) {
+                continue;
+            }
+
+            $parts[] = ($names[$segment['package_id']] ?? 'Paket').' '.$segment['days'].' hr × '
+                .FormatHelper::rupiah($segment['price'] / $daysInPeriod);
+        }
+
+        $text = implode(' + ', $parts);
+
+        return $suffix ? "{$text} (ganti paket {$suffix})" : $text;
     }
 
     /**
@@ -359,9 +644,15 @@ class CustomerPackageService
      * lewat `existingModemSaleDescription()` dengan alasan yang sama —
      * tanpa ini, ganti paket menimpa baris "Jual Modem" jadi `description`
      * kosong walau invoice-nya pertama kali terbit dengan keterangan lengkap.
+     *
+     * `$packageDescription` = rincian hari per paket + paket lama → baru +
+     * harga (permintaan user 2026-11-28) — menggantikan teks generik baris
+     * langganan, supaya Detail Tagihan jelas kenapa nominalnya berubah.
      */
-    private function rebuildInvoiceItems(Invoice $invoice, float $subtotalPaket, string $billingPeriod, float $modemSaleAmount = 0.0, ?string $modemSaleDescription = null, ?int $modemSaleId = null): void
+    private function rebuildInvoiceItems(Invoice $invoice, float $subtotalPaket, string $billingPeriod, float $modemSaleAmount = 0.0, ?string $modemSaleDescription = null, ?int $modemSaleId = null, ?string $packageDescription = null): void
     {
+        $packageDescription = $packageDescription !== null ? mb_strimwidth($packageDescription, 0, 255, '…') : null;
+
         if ($invoice->invoice_type?->value === InvoiceType::AWAL->value) {
             $billing = [
                 'prorate_amount' => $subtotalPaket,
@@ -374,7 +665,13 @@ class CustomerPackageService
                 'modem_sale_id' => $modemSaleId,
             ];
 
-            $this->itemBuilder->rebuildFor($invoice, $this->initialInvoiceService->lineSpecs($billing));
+            $lines = $this->initialInvoiceService->lineSpecs($billing);
+            if ($packageDescription !== null) {
+                // Baris pertama lineSpecs() = prorata paket (lihat InitialInvoiceService).
+                $lines[0]['description'] = $packageDescription;
+            }
+
+            $this->itemBuilder->rebuildFor($invoice, $lines);
 
             return;
         }
@@ -382,7 +679,7 @@ class CustomerPackageService
         $this->itemBuilder->rebuildFor($invoice, [[
             'category_code' => RevenueCategory::CODE_JASA_LAYANAN_INTERNET,
             'subcategory_code' => RevenueSubcategory::CODE_LANGGANAN_BULANAN,
-            'description' => "Langganan {$billingPeriod} (prorata ganti paket)",
+            'description' => $packageDescription ?? "Langganan {$billingPeriod} (prorata ganti paket)",
             'amount' => $subtotalPaket,
         ]]);
     }
@@ -516,29 +813,34 @@ class CustomerPackageService
 
     /**
      * Pratinjau breakdown prorate TANPA menulis apa pun ke DB — dipakai
-     * modal/form "Ganti Paket" buat nunjukin rincian
-     * "Prorate Paket Lama + Prorate Paket Baru" (Skema-downgrade-dan-upgrade.md)
-     * SEBELUM admin klik Simpan, biar nominal gak bulat (karena ganti di
-     * tengah periode) gak bikin kaget seperti laporan user 2026-11-02.
+     * form "Ganti Paket" buat nunjukin rincian "Prorate Paket Lama + Prorate
+     * Paket Baru" SEBELUM admin klik Simpan (laporan user 2026-11-02).
      *
-     * Rumus HARUS identik `recomputeInvoiceForPackageChange()` — method ini
-     * sengaja tidak reuse kode (yang satu menulis DB, yang satu tidak), tapi
-     * kalau rumus di sana berubah, method ini wajib disamakan manual.
+     * Rumusnya dari `calculateChange()` yang SAMA dengan `change()` — dulu
+     * disalin terpisah dan wajib disamakan manual. Guard tagihan Upgrade Paket terbuka ikut
+     * dijalankan supaya pratinjau langsung menampilkan alasan blokirnya.
+     *
+     * `is_prepaid` true → tagihan periode ini sudah lunas dan tidak disentuh:
+     * `sisa_tagih` terbit sebagai Tagihan "Upgrade Paket" (TAG-…), `deposit_baru`
+     * jadi saldo. `previously_paid` = total periode sebelum ganti paket.
      *
      * @return array{
      *   has_current_invoice: bool,
      *   is_upgrade: bool,
+     *   is_prepaid: bool,
      *   billing_period: string,
+     *   invoice_number: ?string,
      *   days_in_period: int,
      *   segments: list<array{package_name: string, days: int, monthly_price: float, amount: float}>,
      *   subtotal_paket: float,
      *   one_time_fees: float,
      *   discount: float,
      *   ppn_percent: float,
-     *   total_invoice_periode: float,
+     *   total_invoice_periode: ?float,
      *   previously_paid: float,
-     *   sisa_tagih: float,
-     *   deposit_baru: float,
+     *   paket_sudah_dibayar: ?float,
+     *   sisa_tagih: ?float,
+     *   deposit_baru: ?float,
      * }
      */
     public function previewChange(Customer $customer, InternetPackage $newPackage): array
@@ -548,6 +850,8 @@ class CustomerPackageService
         if (! $service) {
             throw new RuntimeException('Pelanggan belum punya layanan aktif.');
         }
+
+        $this->assertNoOpenPackageChangeSurcharge($service);
 
         $isUpgrade = (float) $newPackage->monthly_price > (float) $service->monthly_price;
         $currentPeriod = now()->format('Y-m');
@@ -563,7 +867,9 @@ class CustomerPackageService
             return [
                 'has_current_invoice' => false,
                 'is_upgrade' => $isUpgrade,
+                'is_prepaid' => false,
                 'billing_period' => $currentPeriod,
+                'invoice_number' => null,
                 'days_in_period' => 0,
                 'segments' => [],
                 'subtotal_paket' => 0.0,
@@ -572,37 +878,20 @@ class CustomerPackageService
                 'ppn_percent' => (float) ($service->ppn ?? 0),
                 'total_invoice_periode' => null,
                 'previously_paid' => 0.0,
+                'paket_sudah_dibayar' => null,
                 'sisa_tagih' => null,
                 'deposit_baru' => null,
             ];
         }
 
-        $oldPackageId = $service->internet_package_id;
-        $oldMonthlyPrice = (float) $service->monthly_price;
-
-        [$periodStart, $periodEnd, $daysInPeriod] = $this->resolvePeriodWindow($invoice);
-
-        $effectiveDate = Carbon::today()->startOfDay();
-        if ($effectiveDate->lt($periodStart)) {
-            $effectiveDate = $periodStart->copy();
-        }
-        if ($effectiveDate->gt($periodEnd)) {
-            $effectiveDate = $periodEnd->copy();
-        }
-
-        $history = CustomerPackageChange::query()
-            ->where('customer_service_id', $service->id)
-            ->where('billing_period', $currentPeriod)
-            ->orderBy('effective_date')
-            ->orderBy('id')
-            ->get();
-
-        [$segments] = $this->buildSegments(
-            $history, $periodStart, $periodEnd, $oldPackageId, $oldMonthlyPrice, $effectiveDate, $newPackage,
+        $calc = $this->calculateChange(
+            $service, $invoice, $currentPeriod,
+            $service->internet_package_id, (float) $service->monthly_price, $newPackage,
         );
 
+        $daysInPeriod = $calc['days_in_period'];
         $packageNames = InternetPackage::query()
-            ->whereIn('id', array_unique(array_column($segments, 'package_id')))
+            ->whereIn('id', array_unique(array_column($calc['segments'], 'package_id')))
             ->pluck('name', 'id');
 
         $segmentsOut = array_values(array_filter(array_map(function (array $segment) use ($daysInPeriod, $packageNames) {
@@ -616,48 +905,27 @@ class CustomerPackageService
                 'monthly_price' => $segment['price'],
                 'amount' => Money::of(($segment['price'] / $daysInPeriod) * $segment['days']),
             ];
-        }, $segments)));
-
-        $subtotalPaket = Money::sum(array_map(
-            fn (array $segment) => ($segment['price'] / $daysInPeriod) * $segment['days'],
-            $segments,
-        ));
-
-        $modemSaleAmount = $this->existingModemSaleAmount($invoice);
-        $oneTimeFees = Money::sum([
-            $invoice->extra_installation_fee ?? 0,
-            $invoice->extra_cable_fee ?? 0,
-            $invoice->extra_pole_fee ?? 0,
-            $invoice->other_fee ?? 0,
-            $modemSaleAmount,
-        ]);
-
-        $fullSubtotal = Money::add($subtotalPaket, $oneTimeFees);
-
-        $discount = (float) ($service->discount ?? 0);
-        $ppnPercent = (float) ($service->ppn ?? 0);
-
-        $afterDiscount = Money::atLeastZero(Money::sub($fullSubtotal, $discount));
-        $totalInvoicePeriode = $afterDiscount * (1 + $ppnPercent / 100);
-
-        $previouslyPaid = (float) $invoice->paid_amount;
-        $sisaTagih = Money::atLeastZero(Money::sub($totalInvoicePeriode, $previouslyPaid));
-        $depositBaru = Money::atLeastZero(Money::sub($previouslyPaid, $totalInvoicePeriode));
+        }, $calc['segments'])));
 
         return [
             'has_current_invoice' => true,
             'is_upgrade' => $isUpgrade,
+            'is_prepaid' => $calc['is_prepaid'],
             'billing_period' => $currentPeriod,
+            'invoice_number' => $invoice->invoice_number,
             'days_in_period' => $daysInPeriod,
             'segments' => $segmentsOut,
-            'subtotal_paket' => $subtotalPaket,
-            'one_time_fees' => $oneTimeFees,
-            'discount' => $discount,
-            'ppn_percent' => $ppnPercent,
-            'total_invoice_periode' => $totalInvoicePeriode,
-            'previously_paid' => $previouslyPaid,
-            'sisa_tagih' => $sisaTagih,
-            'deposit_baru' => $depositBaru,
+            'subtotal_paket' => $calc['subtotal_paket'],
+            'one_time_fees' => $calc['one_time_fees'],
+            'discount' => $calc['discount'],
+            'ppn_percent' => $calc['ppn_percent'],
+            'total_invoice_periode' => $calc['total_invoice_periode'],
+            'previously_paid' => $calc['previously_paid'],
+            // Porsi PAKET yang sudah dibayar (prabayar) — biar admin lihat asal
+            // selisih: total paket baru − ini = tagihan Upgrade Paket / deposit.
+            'paket_sudah_dibayar' => $calc['is_prepaid'] ? $calc['prev_subtotal_paket'] : null,
+            'sisa_tagih' => $calc['sisa_tagih'],
+            'deposit_baru' => $calc['deposit_baru'],
         ];
     }
 }

@@ -26,13 +26,12 @@ use InvalidArgumentException;
  * ledger, idempoten lewat `action_key` + `action_fingerprint`.
  *
  * Lokasi asal/tujuan memakai posisi tepat (`InfrastructureLocation`: POP,
- * Mini POP, node, Slot, Port — Task 6/7). Dua jenis barang, dua aturan:
- *
- * - QTY non-kabel: punya saldo lokasi (`infrastructure_balances`) yang ikut
- *   berpindah/berkurang.
- * - KABEL (roll): TIDAK punya saldo terpasang (§16.4 #2). Koreksi hanya
- *   memulihkan sisa roll dan memindah lokasi KERJA di ledger; cabut fisik
- *   membuat hasil cabut menunggu inspeksi Gudang.
+ * Mini POP, node, Slot, Port — Task 6/7). QTY non-kabel (lot '') DAN kabel
+ * (lot = kode roll, sejak B1 analisa skala 10k — dulu §16.4 #2 kabel tanpa
+ * saldo lokasi) punya saldo `infrastructure_balances` yang ikut
+ * berpindah/berkurang di transaksi yang sama dengan ledger-nya. Koreksi
+ * kabel juga memulihkan sisa roll; cabut fisik membuat hasil cabut menunggu
+ * inspeksi Gudang.
  *
  * Lokasi tujuan koreksi wajib lolos irisan scope task (§10.3); inspeksi
  * Gudang hanya memeriksa Cabang + POP scope pemeriksa.
@@ -86,9 +85,7 @@ class InfrastructureMaterialService
                 $this->restoreUnusedSource($source, $decreaseUnits);
             }
 
-            if ($this->hasLocationBalance($source)) {
-                $this->inventory->adjustInfrastructureBalance($source->item_id, $sourceLocation, $this->balanceLot($source), -$remainingUnits / 100);
-            }
+            $this->inventory->adjustInfrastructureBalance($source->item_id, $sourceLocation, $this->balanceLot($source), -$remainingUnits / 100, $source->infrastructure_cable_id);
             $reference = 'ICR-'.Str::upper(Str::random(12));
             $negative = InventoryTransaction::create([
                 'type' => InventoryTransactionType::ADJUSTMENT,
@@ -103,6 +100,7 @@ class InfrastructureMaterialService
                 'fop_task_id' => $fopTask->id,
                 'source_inventory_transaction_id' => $source->id,
                 'source_custody_id' => $source->source_custody_id,
+                'infrastructure_cable_id' => $source->infrastructure_cable_id,
                 'action_key' => $actionKey,
                 'action_fingerprint' => $fingerprint,
                 'reason' => 'infra_record_correction',
@@ -111,9 +109,7 @@ class InfrastructureMaterialService
             ]);
 
             if ($correctUnits > 0) {
-                if ($this->hasLocationBalance($source)) {
-                    $this->inventory->adjustInfrastructureBalance($source->item_id, $target, $this->balanceLot($source), $correctUnits / 100);
-                }
+                $this->inventory->adjustInfrastructureBalance($source->item_id, $target, $this->balanceLot($source), $correctUnits / 100, $source->infrastructure_cable_id);
                 InventoryTransaction::create([
                     'type' => InventoryTransactionType::ADJUSTMENT,
                     'reference_number' => $reference,
@@ -175,7 +171,7 @@ class InfrastructureMaterialService
 
             return $this->inventory->consumeInfrastructureRoll(
                 $replacementRoll, $correctUnits / 100, $target, $technicians, $fopTask, $actor,
-                $source, $actionKey, $fingerprint,
+                $source, $actionKey, $fingerprint, $source->infrastructureCable,
             );
         }, 3);
     }
@@ -206,9 +202,7 @@ class InfrastructureMaterialService
 
             $location = $placement['location'];
             $this->assertLocationInTask($location, $fopTask, $actor);
-            if ($this->hasLocationBalance($source)) {
-                $this->inventory->adjustInfrastructureBalance($source->item_id, $location, $this->balanceLot($source), -$requestedUnits / 100);
-            }
+            $this->inventory->adjustInfrastructureBalance($source->item_id, $location, $this->balanceLot($source), -$requestedUnits / 100, $source->infrastructure_cable_id);
 
             if ($fopTask->task_id === null) {
                 throw new InvalidArgumentException('Task FOP belum terhubung ke Task pekerjaan.');
@@ -228,6 +222,7 @@ class InfrastructureMaterialService
                 'fop_task_id' => $fopTask->id,
                 'source_inventory_transaction_id' => $source->id,
                 'source_custody_id' => $source->source_custody_id,
+                'infrastructure_cable_id' => $source->infrastructure_cable_id,
                 'action_key' => $actionKey,
                 'action_fingerprint' => $fingerprint,
                 'reason' => $reason,
@@ -354,12 +349,6 @@ class InfrastructureMaterialService
     private function positionOnly(InfrastructureLocation $location): ?InfrastructureLocation
     {
         return $location->kind === InfrastructureLocation::POP ? null : $location;
-    }
-
-    private function hasLocationBalance(InventoryTransaction $source): bool
-    {
-        // Kabel tidak punya saldo terpasang (§16.4 #2) — hanya qty non-kabel.
-        return $source->roll_id === null;
     }
 
     private function units(float $qty, bool $allowZero = false): int

@@ -61,19 +61,44 @@ class PonCapacityService
             return [];
         }
 
+        // ODP bertingkat (ODP di bawah ODP, ADHOC-325): pelanggannya milik
+        // PON pemasok di ujung rantai, bukan induk langsungnya. Tetap SATU
+        // query per 500 PON: baris = per ODP (anak langsung PON di chunk ini,
+        // ATAU ODP berinduk ODP di root POP yang sama), lalu PON pemasok
+        // dicari di PHP — `parent_id` dulu, kalau bukan PON ini baru id di
+        // `path`. Penjumlahan per ODP = COUNT DISTINCT per PON karena satu
+        // pelanggan hanya boleh menempati satu port aktif.
+        $rootPopIds = $pons->pluck('root_pop_id')->filter()->unique()->values()->all();
         $usedByPon = [];
         foreach ($pons->keys()->chunk(500) as $chunk) {
+            $chunkIds = $chunk->map(fn ($id): int => (int) $id)->all();
             $rows = DB::table('network_port_assignments as assignment')
                 ->join('network_node_ports as port', 'port.id', '=', 'assignment.network_node_port_id')
                 ->join('network_nodes as odp', 'odp.id', '=', 'port.network_node_id')
+                ->leftJoin('network_nodes as feeder', 'feeder.id', '=', 'odp.parent_id')
+                ->leftJoin('network_node_types as feeder_type', 'feeder_type.id', '=', 'feeder.node_type_id')
                 ->where('assignment.active_key', 1)
                 ->whereNotNull('assignment.customer_id')
-                ->whereIn('odp.parent_id', $chunk->all())
-                ->groupBy('odp.parent_id')
-                ->selectRaw('odp.parent_id as pon_id, COUNT(DISTINCT assignment.customer_id) as used')
+                ->where(fn ($scope) => $scope
+                    ->whereIn('odp.parent_id', $chunkIds)
+                    ->when($rootPopIds !== [], fn ($cascade) => $cascade->orWhere(fn ($nested) => $nested
+                        ->where('feeder_type.code', 'odp')->whereIn('odp.root_pop_id', $rootPopIds))))
+                ->groupBy('odp.id', 'odp.parent_id', 'odp.path')
+                ->selectRaw('odp.parent_id as parent_id, odp.path as path, COUNT(DISTINCT assignment.customer_id) as used')
                 ->get();
             foreach ($rows as $row) {
-                $usedByPon[(int) $row->pon_id] = (int) $row->used;
+                $ponId = in_array((int) $row->parent_id, $chunkIds, true) ? (int) $row->parent_id : null;
+                if ($ponId === null) {
+                    foreach (array_reverse(array_filter(explode('/', (string) $row->path))) as $ancestorId) {
+                        if (in_array((int) $ancestorId, $chunkIds, true)) {
+                            $ponId = (int) $ancestorId;
+                            break;
+                        }
+                    }
+                }
+                if ($ponId !== null) {
+                    $usedByPon[$ponId] = ($usedByPon[$ponId] ?? 0) + (int) $row->used;
+                }
             }
         }
 
@@ -197,7 +222,9 @@ class PonCapacityService
 
     private function customersOn(NetworkNode $pon): int
     {
-        $odpIds = NetworkNode::query()->where('parent_id', $pon->id)->select('id');
+        // Seluruh subtree, bukan hanya anak langsung: ODP bertingkat (ADHOC-325)
+        // tetap memakai kapasitas PON pemasoknya.
+        $odpIds = NetworkNode::query()->odpsOfPon($pon)->select('network_nodes.id');
 
         return NetworkPortAssignment::query()
             ->where('active_key', 1)

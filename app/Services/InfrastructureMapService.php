@@ -4,10 +4,13 @@ namespace App\Services;
 
 use App\Enums\InventoryTransactionType;
 use App\Enums\SerialStatus;
+use App\Models\InfrastructureBalance;
+use App\Models\InventorySerial;
 use App\Models\InventoryTransaction;
 use App\Models\NetworkNode;
 use App\Models\Pop;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -19,39 +22,11 @@ class InfrastructureMapService
     /**
      * @return array<string, mixed>
      */
-    /**
-     * `$lightweight` = true melewati eager load `deployedSerials`/`infrastructureBalances`
-     * + withCount port + 2 query agregasi `InventoryTransaction` (bagian paling berat,
-     * ±2,3 dtk dari ±3,5 dtk total di scope 3500 node — lihat investigasi ADHOC tab
-     * "Barang Terpasang"). Dipakai controller untuk tab itu SAJA: tab ini cuma butuh
-     * `childrenByNode`/`pathsByNode`/`cabangs` buat resolve filter+subtree, baru query
-     * barangnya lewat `assetRowsForScopedNodes()` — DIBATASI ke node id hasil subtree,
-     * bukan seluruh scope POP. Tab Topologi/Pohon/Inventaris TETAP `$lightweight = false`
-     * (butuh `assetsByNode` penuh buat kanvas/pencarian) — jangan diubah.
-     */
-    public function build(User $user, ?int $selectedPopId, string $sort, bool $withCustomerOnt = false, bool $lightweight = false): array
+    public function build(User $user, ?int $selectedPopId, string $sort, bool $withCustomerOnt = false): array
     {
-        $cabangs = Pop::forUser($user)
-            ->where('type', 'cabang')
-            ->where('status', 'active')
-            ->orderBy('name')
-            ->get(['id', 'name']);
-
-        $popIds = $this->access->hasAllPopAccess($user)
-            ? null
-            : $this->access->getAllowedPopIds($user);
-
-        if ($selectedPopId !== null) {
-            $selected = $cabangs->contains('id', $selectedPopId)
-                ? Pop::query()->where('id', $selectedPopId)
-                    ->orWhere('parent_id', $selectedPopId)
-                    ->pluck('id')->map(fn ($id): int => (int) $id)->all()
-                : [];
-
-            $popIds = $popIds === null
-                ? $selected
-                : array_values(array_intersect($popIds, $selected));
-        }
+        // Tab "Barang Terpasang" TIDAK lagi lewat sini (dulu `$lightweight`) —
+        // lihat `installedAssetsPage()`.
+        [$cabangs, $popIds] = $this->cabangsAndScope($user, $selectedPopId);
 
         $canViewDeviceSerials = $user->hasPermission('customers.detail.devices.view_sensitive');
         // Tautan "Riwayat Gudang" cuma boleh terbentuk buat aktor yang
@@ -61,8 +36,8 @@ class InfrastructureMapService
         $canViewTraceability = $user->hasPermission('warehouse_traceability.view');
 
         $nodes = NetworkNode::query()
-            ->when($popIds !== null, fn ($query) => $query->whereIn('network_nodes.id', $this->scopedNodeIds($popIds)))
-            ->with($lightweight ? ['nodeType', 'anchorPop.parent'] : [
+            ->when($popIds !== null, fn ($query) => $query->inPops($popIds))
+            ->with([
                 'nodeType',
                 'anchorPop.parent',
                 'deployedSerials' => fn ($query) => $query
@@ -72,10 +47,10 @@ class InfrastructureMapService
                     ->where('qty', '>', 0)
                     ->with('item'),
             ])
-            ->when(! $lightweight, fn ($query) => $query->withCount([
+            ->withCount([
                 'ports',
                 'ports as used_ports_count' => fn ($query) => $query->where('is_used', true),
-            ]))
+            ])
             ->orderBy('code')
             ->get();
 
@@ -86,9 +61,7 @@ class InfrastructureMapService
         // `$withCustomerOnt` (kartu ONT) memakai satu query baris mentah
         // (`ontRows()`), bukan 100 ribu model Eloquent.
         $nodeIds = $nodes->pluck('id')->all();
-        [$serialEvents, $quantityEvents] = $lightweight
-            ? [collect(), collect()]
-            : $this->deployEventMaps($nodeIds, $nodes->flatMap(fn (NetworkNode $node) => $node->deployedSerials->pluck('id'))->all());
+        [$serialEvents, $quantityEvents] = $this->deployEventMaps($nodeIds, $nodes->flatMap(fn (NetworkNode $node) => $node->deployedSerials->pluck('id'))->all());
 
         $assets = [];
         $paths = [];
@@ -96,7 +69,7 @@ class InfrastructureMapService
         $nodesById = $nodes->keyBy('id');
 
         foreach ($nodes as $node) {
-            $rows = $lightweight ? [] : $this->rowsForDeployedNode($node, $serialEvents, $quantityEvents, $canViewTraceability);
+            $rows = $this->rowsForDeployedNode($node, $serialEvents, $quantityEvents, $canViewTraceability);
 
             $assets[$node->id] = $rows;
             $paths[$node->id] = $this->pathFor($node, $nodesById, $paths);
@@ -619,7 +592,7 @@ class InfrastructureMapService
             ->where('c.id', $customerId)
             ->select('n.id as node_id', 'n.code as node_code', 'n.name as node_name', 'n.parent_id', 'n.anchor_pop_id', 'p.number', 'c.id', 'c.cid', 'c.customer_code', 'c.full_name', 'c.pop_id');
         if ($popIds !== null) {
-            $query->whereIn('c.pop_id', $popIds)->whereIn('p.network_node_id', $this->scopedNodeIds($popIds) ?: [0]);
+            $query->whereIn('c.pop_id', $popIds)->whereIn('n.root_pop_id', $popIds === [] ? [0] : $popIds);
         }
         $row = $query->first();
         if ($row === null) {
@@ -704,7 +677,7 @@ class InfrastructureMapService
             ->select('c.id', 'c.cid', 'c.customer_code', 'c.full_name', 'n.code as node_code', 'p.number');
 
         if ($popIds !== null) {
-            $query->whereIn('c.pop_id', $popIds)->whereIn('p.network_node_id', $this->scopedNodeIds($popIds) ?: [0]);
+            $query->whereIn('c.pop_id', $popIds)->whereIn('n.root_pop_id', $popIds === [] ? [0] : $popIds);
         }
 
         $needle = mb_strtolower($term);
@@ -739,7 +712,7 @@ class InfrastructureMapService
     public function portsFor(User $user, NetworkNode $node): ?array
     {
         $popIds = $this->access->hasAllPopAccess($user) ? null : $this->access->getAllowedPopIds($user);
-        if ($popIds !== null && ! in_array($node->id, $this->scopedNodeIds($popIds), true)) {
+        if ($popIds !== null && ($node->root_pop_id === null || ! in_array($node->root_pop_id, array_map('intval', $popIds), true))) {
             return null;
         }
 
@@ -815,132 +788,335 @@ class InfrastructureMapService
         return $portList;
     }
 
-    /**
-     * @param  list<int>  $popIds
-     * @return list<int>
-     */
-    private function scopedNodeIds(array $popIds): array
-    {
-        if ($popIds === []) {
-            return [];
-        }
-
-        $placeholders = implode(',', array_fill(0, count($popIds), '?'));
-        $sql = <<<SQL
-            WITH RECURSIVE scoped AS (
-                SELECT id FROM network_nodes WHERE anchor_pop_id IN ({$placeholders})
-                UNION
-                SELECT child.id FROM network_nodes child
-                JOIN scoped parent ON child.parent_id = parent.id
-                WHERE child.anchor_pop_id IS NULL
-            )
-            SELECT id FROM scoped
-            SQL;
-
-        return array_map(
-            static fn (object $row): int => (int) $row->id,
-            DB::select($sql, array_values($popIds)),
-        );
-    }
-
     private function balanceKey(?int $nodeId, ?int $itemId, ?string $lotNo): string
     {
         return $nodeId.':'.$itemId.':'.($lotNo ?? '');
     }
 
     /**
-     * Semua node id di bawah naungan `$rootNodeIds` (termasuk dirinya sendiri),
-     * ditelusuri dari `$childrenByNode` (hasil `build()['childrenByNode']`) di
-     * memori — tidak ada query baru. Dipakai tab "Barang Terpasang": satu
-     * titik di hierarki (POP/Mini POP/OLT/Slot/PON/ODP) → seluruh subtree-nya.
+     * Filter bertingkat Cabang → Mini POP → OLT → Slot → PON → ODP ("Semua"
+     * default) + query id subtree hasil pilihan. SATU sumber untuk tab
+     * "Barang Terpasang" (prefix `asset`) dan tab "Inventaris" (prefix `inv`).
+     * Dulu tab Inventaris punya salinan sendiri di controller yang menelusuri
+     * subtree di PHP (`subtreeNodeIds()`, O(N²) karena `in_array`) — dua
+     * jalur yang sudah mulai menyimpang (Mini POP: `anchor_pop_id` vs
+     * `root_pop_id`). Jangan bikin salinan ketiga; tambah prefix di sini.
      *
-     * @param  Collection<int, Collection<int, NetworkNode>>  $childrenByNode
-     * @param  list<int>  $rootNodeIds
-     * @return list<int>
+     * Opsi tiap level = anak langsung saja (satu query kecil per level),
+     * subtree = `path LIKE` / `root_pop_id`, jadi biayanya tidak ikut jumlah
+     * node. Tanpa `whereNotNull('path')`: titik yatim (tanpa induk & POP)
+     * tetap tampil untuk akses semua POP, sama dengan `build()` (review
+     * ADHOC-318 #2). User ber-scope tetap fail-closed — `inPops()` =
+     * `root_pop_id IN`, dan `root_pop_id` titik yatim NULL.
+     *
+     * @param  Collection<int, Pop>  $cabangs
+     * @param  ?list<int>  $popIds  null = semua POP
+     * @param  array<string, mixed>  $filters  input `{prefix}_*` tervalidasi
+     * @return array{miniPops: \Illuminate\Support\Collection<int, Pop>, oltOptions: Collection<int, NetworkNode>, slotOptions: Collection<int, NetworkNode>, ponOptions: Collection<int, NetworkNode>, odpOptions: Collection<int, NetworkNode>, selected: array<string, ?int>, subtree: Builder<NetworkNode>}
      */
-    public function subtreeNodeIds(Collection $childrenByNode, array $rootNodeIds): array
+    private function subtreeFilter(User $user, Collection $cabangs, ?array $popIds, array $filters, string $prefix): array
     {
-        $ids = [];
-        $stack = $rootNodeIds;
-        while ($stack !== []) {
-            $id = array_pop($stack);
-            if (in_array($id, $ids, true)) {
-                continue;
-            }
-            $ids[] = $id;
-            foreach ($childrenByNode->get($id, collect()) as $child) {
-                $stack[] = $child->id;
-            }
-        }
+        $scopedNodes = fn () => NetworkNode::query()
+            ->when($popIds !== null, fn ($query) => $query->inPops($popIds));
+        $input = fn (string $key): ?string => isset($filters[$prefix.'_'.$key]) ? (string) $filters[$prefix.'_'.$key] : null;
 
-        return $ids;
+        $selectedCabangId = $input('pop_id') !== null && $cabangs->contains('id', (int) $input('pop_id'))
+            ? (int) $input('pop_id') : null;
+        $miniPops = $selectedCabangId !== null
+            ? Pop::forUser($user)->where('type', 'mini_pop')->where('parent_id', $selectedCabangId)->orderBy('name')->get(['id', 'name'])
+            : collect();
+        $selectedMiniId = $input('mini_id') !== null && $miniPops->contains('id', (int) $input('mini_id'))
+            ? (int) $input('mini_id') : null;
+
+        $level = function (?int $parentId, string $typeCode, bool $byAnchor, ?string $raw) use ($scopedNodes): array {
+            $options = $parentId === null ? new Collection : $scopedNodes()
+                ->where($byAnchor ? 'anchor_pop_id' : 'parent_id', $parentId)
+                ->whereHas('nodeType', fn ($query) => $query->where('code', $typeCode))
+                ->orderBy('code')
+                ->get(['id', 'code', 'name', 'path']);
+
+            return [$options, $raw === null ? null : $options->firstWhere('id', (int) $raw)];
+        };
+        [$oltOptions, $olt] = $level($selectedMiniId ?? $selectedCabangId, 'olt_chassis', true, $input('olt_id'));
+        [$slotOptions, $slot] = $level($olt?->id, 'olt_slot', false, $input('slot_id'));
+        [$ponOptions, $pon] = $level($slot?->id, 'olt_pon', false, $input('pon_id'));
+        [$odpOptions, $odp] = $level($pon?->id, 'odp', false, $input('odp_id'));
+
+        $root = $odp ?? $pon ?? $slot ?? $olt;
+        $subtree = $scopedNodes()->select('network_nodes.id');
+        match (true) {
+            $root !== null => $subtree->inSubtree($root),
+            $selectedMiniId !== null => $subtree->where('root_pop_id', $selectedMiniId),
+            $selectedCabangId !== null => $subtree->whereIn('root_pop_id', [$selectedCabangId, ...$miniPops->pluck('id')->all()]),
+            default => null, // "Semua" = seluruh node dalam scope
+        };
+
+        return [
+            'miniPops' => $miniPops,
+            'oltOptions' => $oltOptions,
+            'slotOptions' => $slotOptions,
+            'ponOptions' => $ponOptions,
+            'odpOptions' => $odpOptions,
+            'selected' => [
+                'pop_id' => $selectedCabangId, 'mini_id' => $selectedMiniId, 'olt_id' => $olt?->id,
+                'slot_id' => $slot?->id, 'pon_id' => $pon?->id, 'odp_id' => $odp?->id,
+            ],
+            'subtree' => $subtree,
+        ];
     }
 
     /**
-     * Barang (SN/ROLL/QTY) di seluruh node id yang diberikan, satu baris per
-     * barang, ditambah posisi (path lengkap) device tempat dia nempel.
-     * `$assetsByNode`/`$pathsByNode` berasal dari `build()` — tidak ada query
-     * baru di sini.
+     * Tab "Inventaris": filter bertingkat (`subtreeFilter()`, prefix `inv`)
+     * lalu paginasi `$inventoryNodes` (urutan sesuai `sort` dari `build()`).
+     * Tab ini tetap numpang `build()` karena dirender di halaman Peta yang
+     * sama dengan kanvas Topologi; yang dibuang di sini cuma penelusuran
+     * subtree di PHP — anggota subtree diambil satu query ber-index `path`.
      *
-     * @param  array<int, list<array<string, mixed>>>  $assetsByNode
-     * @param  array<int, string>  $pathsByNode
-     * @param  list<int>  $nodeIds
-     * @return list<array<string, mixed>>
+     * @param  Collection<int, NetworkNode>  $inventoryNodes  `build()['inventoryNodes']`
+     * @param  array<string, mixed>  $filters  input `inv_*` tervalidasi
+     * @return array<string, mixed>
      */
-    public function assetRowsForNodes(array $assetsByNode, array $pathsByNode, array $nodeIds): array
+    public function inventoryPage(User $user, ?int $selectedPopId, Collection $inventoryNodes, array $filters, int $perPage): array
     {
-        $rows = [];
-        foreach ($nodeIds as $nodeId) {
-            foreach ($assetsByNode[$nodeId] ?? [] as $asset) {
-                $rows[] = [...$asset, 'path' => $pathsByNode[$nodeId] ?? null];
-            }
+        [$cabangs, $popIds] = $this->cabangsAndScope($user, $selectedPopId);
+        $filter = $this->subtreeFilter($user, $cabangs, $popIds, $filters, 'inv');
+
+        // "Semua" (belum pilih apa pun) = `$inventoryNodes` apa adanya — sudah
+        // ter-scope oleh `build()`, tidak perlu query anggota subtree.
+        $filteredNodes = $inventoryNodes;
+        if (array_filter($filter['selected'], fn (?int $id): bool => $id !== null) !== []) {
+            $memberIds = array_flip($filter['subtree']->pluck('network_nodes.id')->all());
+            $filteredNodes = $inventoryNodes->filter(fn (NetworkNode $node): bool => isset($memberIds[$node->id]))->values();
         }
 
-        return $rows;
+        $totalRows = $filteredNodes->count();
+        $lastPage = max(1, (int) ceil($totalRows / $perPage));
+        $page = min($lastPage, max(1, (int) ($filters['inv_page'] ?? 1)));
+
+        return [
+            'invMiniPops' => $filter['miniPops'],
+            'invOltOptions' => $filter['oltOptions'],
+            'invSlotOptions' => $filter['slotOptions'],
+            'invPonOptions' => $filter['ponOptions'],
+            'invOdpOptions' => $filter['odpOptions'],
+            'invSelected' => $filter['selected'],
+            'inventoryNodes' => $filteredNodes->slice(($page - 1) * $perPage, $perPage)->values(),
+            'invTotalRows' => $totalRows,
+            'invPage' => $page,
+            'invLastPage' => $lastPage,
+            'invPerPage' => $perPage,
+        ];
     }
 
     /**
-     * Versi tab "Barang Terpasang" dari `assetRowsForNodes()` — bukan baca dari
-     * `assetsByNode` hasil `build()` penuh, tapi query `deployedSerials`/
-     * `infrastructureBalances` + event ledger-nya SENDIRI, DIBATASI ke
-     * `$nodeIds` (hasil `subtreeNodeIds()`) — bukan seluruh node dalam scope POP.
-     * Ini yang bikin pindah filter cepat: begitu user mempersempit ke
-     * OLT/Slot/PON/ODP, query SN/QTY/ledger cuma jalan untuk node di subtree
-     * itu, bukan ribuan node lain di scope yang gak relevan.
+     * Cabang aktif yang terlihat user + daftar POP efektif (null = semua),
+     * dipersempit ke `$selectedPopId` (Cabang + Mini POP-nya) bila dipilih.
+     * Satu sumber untuk `build()` dan `installedAssetsPage()`.
      *
-     * @param  list<int>  $nodeIds
-     * @param  array<int, string>  $pathsByNode
+     * @return array{0: Collection<int, Pop>, 1: ?list<int>}
+     */
+    private function cabangsAndScope(User $user, ?int $selectedPopId): array
+    {
+        $cabangs = Pop::forUser($user)
+            ->where('type', 'cabang')
+            ->where('status', 'active')
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $popIds = $this->access->hasAllPopAccess($user)
+            ? null
+            : array_map('intval', $this->access->getAllowedPopIds($user));
+
+        if ($selectedPopId !== null) {
+            $selected = $cabangs->contains('id', $selectedPopId)
+                ? Pop::query()->where('id', $selectedPopId)
+                    ->orWhere('parent_id', $selectedPopId)
+                    ->pluck('id')->map(fn ($id): int => (int) $id)->all()
+                : [];
+
+            $popIds = $popIds === null
+                ? $selected
+                : array_values(array_intersect($popIds, $selected));
+        }
+
+        return [$cabangs, $popIds];
+    }
+
+    /**
+     * Tab "Barang Terpasang" (B3 analisa skala 10k, ADHOC-318). Dulu tab ini
+     * memanggil `build()` (SELURUH node scope ke memori), menelusuri subtree
+     * di PHP, lalu `array_slice` baris barang — O(N) per request. Sekarang:
+     *
+     * - opsi dropdown bertingkat = query per level (anak langsung saja);
+     * - subtree = `path LIKE` / `root_pop_id` (kolom materialized path);
+     * - baris barang = UNION SN terpasang + saldo qty>0, dipaginasi di DB;
+     * - detail (item, event ledger, path) hanya untuk ≤ `$perPage` baris halaman.
+     *
+     * Scope POP tetap sama dengan `build()` (`cabangsAndScope()`); node tanpa
+     * `path` (belum di-backfill) disembunyikan, fail-closed.
+     *
+     * @param  array<string, mixed>  $filters  input `asset_*` tervalidasi
+     * @return array<string, mixed>
+     */
+    public function installedAssetsPage(User $user, ?int $selectedPopId, array $filters, int $perPage): array
+    {
+        [$cabangs, $popIds] = $this->cabangsAndScope($user, $selectedPopId);
+        $filter = $this->subtreeFilter($user, $cabangs, $popIds, $filters, 'asset');
+        $subtree = $filter['subtree'];
+
+        // ADHOC-332 K1: SEMUA barang terpasang di infrastruktur tampil di sini.
+        // Dulu hanya kolom node: SN/qty di Slot & PON (kolom slot/port), meter
+        // roll milik ruas kabel (lokasi `cable:{id}`, tanpa kolom node), dan
+        // SN langsung di POP/Mini POP tidak pernah muncul. Kabel ditampilkan di
+        // ujung A — lokasi kerja yang sama dengan transaksi DEPLOY-nya.
+        $serialNode = DB::raw('COALESCE(current_network_node_id, current_infrastructure_slot_id, current_infrastructure_port_id)');
+        $balanceNode = DB::raw('COALESCE(b.network_node_id, b.infrastructure_slot_id, b.infrastructure_port_id, c.end_a_node_id)');
+        $installed = DB::table('inventory_serials')
+            ->selectRaw('COALESCE(current_network_node_id, current_infrastructure_slot_id, current_infrastructure_port_id) as node_id, NULL as pop_id, 0 as kind_order, id as record_id')
+            ->where('status', SerialStatus::DEPLOYED->value)
+            ->whereIn($serialNode, clone $subtree)
+            ->unionAll(DB::table('infrastructure_balances as b')
+                ->leftJoin('infrastructure_cables as c', 'c.id', '=', 'b.infrastructure_cable_id')
+                ->selectRaw('COALESCE(b.network_node_id, b.infrastructure_slot_id, b.infrastructure_port_id, c.end_a_node_id) as node_id, NULL as pop_id, 1 as kind_order, b.id as record_id')
+                ->where('b.qty', '>', 0)
+                ->whereIn($balanceNode, clone $subtree));
+
+        // Barang langsung di POP/Mini POP hanya relevan selama filter belum
+        // turun ke perangkat (OLT/Slot/PON/ODP).
+        $selected = $filter['selected'];
+        $popScope = match (true) {
+            array_filter([$selected['olt_id'], $selected['slot_id'], $selected['pon_id'], $selected['odp_id']]) !== [] => [],
+            $selected['mini_id'] !== null => [$selected['mini_id']],
+            $selected['pop_id'] !== null => [$selected['pop_id'], ...$filter['miniPops']->pluck('id')->all()],
+            default => $popIds,
+        };
+        if ($popScope !== []) {
+            $serialPop = DB::raw('COALESCE(current_mini_pop_id, current_infrastructure_pop_id)');
+            $installed->unionAll(DB::table('inventory_serials')
+                ->selectRaw('NULL as node_id, COALESCE(current_mini_pop_id, current_infrastructure_pop_id) as pop_id, 2 as kind_order, id as record_id')
+                ->where('status', SerialStatus::DEPLOYED->value)
+                ->whereNull('current_network_node_id')->whereNull('current_infrastructure_slot_id')->whereNull('current_infrastructure_port_id')
+                ->whereNotNull($serialPop)
+                ->when($popScope !== null, fn ($query) => $query->whereIn($serialPop, $popScope)))
+                ->unionAll(DB::table('infrastructure_balances')
+                    ->selectRaw('NULL as node_id, pop_id, 3 as kind_order, id as record_id')
+                    ->where('qty', '>', 0)->whereNotNull('pop_id')->whereNull('infrastructure_cable_id')
+                    ->when($popScope !== null, fn ($query) => $query->whereIn('pop_id', $popScope)));
+        }
+        $paginate = fn (int $page) => DB::query()->fromSub($installed, 'installed')
+            ->orderBy('node_id')->orderBy('pop_id')->orderBy('kind_order')->orderBy('record_id')
+            ->paginate($perPage, ['*'], 'asset_page', $page);
+        $paginator = $paginate(max(1, (int) ($filters['asset_page'] ?? 1)));
+        if ($paginator->currentPage() > $paginator->lastPage()) {
+            $paginator = $paginate($paginator->lastPage());
+        }
+
+        return [
+            'cabangs' => $cabangs,
+            'selectedPopId' => $selectedPopId,
+            'assetMiniPops' => $filter['miniPops'],
+            'assetOltOptions' => $filter['oltOptions'],
+            'assetSlotOptions' => $filter['slotOptions'],
+            'assetPonOptions' => $filter['ponOptions'],
+            'assetOdpOptions' => $filter['odpOptions'],
+            'assetSelected' => $filter['selected'],
+            'assetRows' => $this->installedRowsForPage(collect($paginator->items()), $user->hasPermission('warehouse_traceability.view')),
+            'assetTotalRows' => $paginator->total(),
+            'assetPage' => $paginator->currentPage(),
+            'assetLastPage' => $paginator->lastPage(),
+            'assetPerPage' => $perPage,
+        ];
+    }
+
+    /**
+     * Baris tampilan untuk SATU halaman hasil UNION `installedAssetsPage()` —
+     * urutan dipertahankan (node, SN dulu lalu saldo). Path ditulis dari
+     * `path_label` + nama POP anchor (format sama `pathFor()`).
+     *
+     * @param  \Illuminate\Support\Collection<int, object{node_id: int, kind_order: int, record_id: int}>  $page
      * @return list<array<string, mixed>>
      */
-    public function assetRowsForScopedNodes(array $nodeIds, array $pathsByNode, bool $canViewTraceability): array
+    private function installedRowsForPage(\Illuminate\Support\Collection $page, bool $canViewTraceability): array
     {
-        if ($nodeIds === []) {
+        if ($page->isEmpty()) {
             return [];
         }
 
-        $nodes = NetworkNode::query()
-            ->whereIn('id', $nodeIds)
-            ->with([
-                'deployedSerials' => fn ($query) => $query
-                    ->where('status', SerialStatus::DEPLOYED->value)
-                    ->with('item'),
-                'infrastructureBalances' => fn ($query) => $query
-                    ->where('qty', '>', 0)
-                    ->with('item'),
-            ])
-            ->get(['id']);
+        $ids = fn (array $kinds): array => $page->whereIn('kind_order', $kinds)->pluck('record_id')->map(fn ($id): int => (int) $id)->all();
+        $nodeIds = $page->whereNotNull('node_id')->pluck('node_id')->map(fn ($id): int => (int) $id)->unique()->values()->all();
+        $serialIds = $ids([0, 2]);
 
-        $serialIds = $nodes->flatMap(fn (NetworkNode $node) => $node->deployedSerials->pluck('id'))->all();
+        // Dimuat per id lalu ditempel ke node lewat setRelation: barang di
+        // Slot/PON/kabel tidak lewat relasi `deployedSerials`/`infrastructureBalances`
+        // (keduanya hanya kolom node).
+        $serials = InventorySerial::query()->with('item')->whereIn('id', $serialIds)->get()->keyBy('id');
+        $balances = InfrastructureBalance::query()->with(['item', 'infrastructureCable.endA', 'infrastructureCable.endB'])
+            ->whereIn('id', $ids([1, 3]))->get()->keyBy('id');
+        $nodes = NetworkNode::query()->whereIn('id', $nodeIds)->get(['id', 'name', 'root_pop_id', 'path_label'])->keyBy('id');
+        $pops = Pop::query()->with('parent:id,name')
+            ->whereIn('id', $nodes->pluck('root_pop_id')->merge($page->pluck('pop_id'))->filter()->unique())
+            ->get(['id', 'name', 'parent_id'])->keyBy('id');
         [$serialEvents, $quantityEvents] = $this->deployEventMaps($nodeIds, $serialIds);
+        $popPath = fn (?int $popId): string => collect([$pops->get($popId)?->parent?->name, $pops->get($popId)?->name])->filter()->unique()->implode(' / ');
 
         $rows = [];
-        foreach ($nodes as $node) {
+        foreach ($page->groupBy(fn ($record) => $record->node_id !== null ? 'node:'.$record->node_id : 'pop:'.$record->kind_order.':'.$record->record_id) as $records) {
+            $first = $records->first();
+            if ($first->node_id === null) {
+                $row = $this->popRow($first, $serials, $balances, $serialEvents, $canViewTraceability);
+                if ($row !== null) {
+                    $rows[] = [...$row, 'path' => $popPath((int) $first->pop_id)];
+                }
+
+                continue;
+            }
+            $node = $nodes->get((int) $first->node_id);
+            if ($node === null) {
+                continue;
+            }
+            $node->setRelation('deployedSerials', new Collection($records->where('kind_order', 0)->map(fn ($record) => $serials->get((int) $record->record_id))->filter()->values()->all()));
+            $node->setRelation('infrastructureBalances', new Collection($records->where('kind_order', 1)->map(fn ($record) => $balances->get((int) $record->record_id))->filter()->values()->all()));
+            $path = trim($popPath($node->root_pop_id).' / '.str_replace(NetworkNodePathService::LABEL_SEPARATOR, ' / ', (string) ($node->path_label ?? $node->name)), ' /');
+
             foreach ($this->rowsForDeployedNode($node, $serialEvents, $quantityEvents, $canViewTraceability) as $row) {
-                $rows[] = [...$row, 'path' => $pathsByNode[$node->id] ?? null];
+                $rows[] = [...$row, 'path' => $path];
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * Baris barang yang dipasang langsung di POP/Mini POP (tanpa node).
+     *
+     * @param  \Illuminate\Support\Collection<int, InventorySerial>  $serials
+     * @param  \Illuminate\Support\Collection<int, InfrastructureBalance>  $balances
+     * @return array<string, mixed>|null
+     */
+    private function popRow(object $record, \Illuminate\Support\Collection $serials, \Illuminate\Support\Collection $balances, \Illuminate\Support\Collection $serialEvents, bool $canViewTraceability): ?array
+    {
+        if ((int) $record->kind_order === 2) {
+            $serial = $serials->get((int) $record->record_id);
+            $event = $serial !== null ? $serialEvents->get($serial->id) : null;
+
+            return $serial === null ? null : [
+                'kind' => 'SN', 'name' => $serial->item?->name ?? 'Barang tanpa nama', 'reference' => $serial->serial_number,
+                'amount' => '1 '.$serial->item?->unit, 'cable' => null,
+                'installed_at' => $event?->created_at?->format('d M Y H:i'),
+                'technician' => $event?->fromTechnician?->name,
+                'task' => $event?->fopTask?->task?->task_number ?? $event?->fopTask?->task_number,
+                'trace_url' => $canViewTraceability ? route('warehouse.traceability.index', ['sn' => $serial->serial_number]) : null,
+            ];
+        }
+        $balance = $balances->get((int) $record->record_id);
+
+        return $balance === null ? null : [
+            'kind' => $balance->lot_no !== '' ? 'ROLL' : 'QTY', 'name' => $balance->item?->name ?? 'Barang tanpa nama',
+            'reference' => $balance->lot_no ?: null, 'cable' => null,
+            'amount' => rtrim(rtrim(number_format((float) $balance->qty, 2, '.', ''), '0'), '.').' '.$balance->item?->unit,
+            'installed_at' => null, 'technician' => null, 'task' => null,
+            'trace_url' => ($balance->lot_no !== '' && $canViewTraceability) ? route('warehouse.traceability.index', ['roll' => $balance->lot_no]) : null,
+        ];
     }
 
     /**
@@ -1018,7 +1194,8 @@ class InfrastructureMapService
 
         foreach ($node->deployedSerials as $serial) {
             $event = $serialEvents->get($serial->id);
-            if ($event?->to_network_node_id !== $node->id) {
+            // SN di Slot/PON memakai kolom tujuan slot/port, bukan node.
+            if (! in_array($node->id, [$event?->to_network_node_id, $event?->to_infrastructure_slot_id, $event?->to_infrastructure_port_id], true)) {
                 $event = null;
             }
 
@@ -1046,6 +1223,10 @@ class InfrastructureMapService
                 'kind' => $lot ? 'ROLL' : 'QTY',
                 'name' => $balance->item?->name ?? 'Barang tanpa nama',
                 'reference' => $lot,
+                // Roll milik ruas kabel (ADHOC-332 K6): "ODP A: roll X 150 m · kabel Y".
+                'cable' => $balance->infrastructureCable !== null
+                    ? 'Kabel '.$balance->infrastructureCable->code.' ('.$balance->infrastructureCable->routeLabel().')'
+                    : null,
                 'amount' => rtrim(rtrim(number_format((float) $balance->qty, 2, '.', ''), '0'), '.').' '.$balance->item?->unit,
                 'installed_at' => $event?->created_at?->format('d M Y H:i'),
                 'technician' => $event?->fromTechnician?->name ?? $event?->createdBy?->name,

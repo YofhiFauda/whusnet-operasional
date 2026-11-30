@@ -58,11 +58,11 @@ class MasterNodeIndexTidakMemuatPosisiTest extends TestCase
     /**
      * @return array{0: int, 1: string}
      */
-    private function indexQueryCountAndHtml(): array
+    private function indexQueryCountAndHtml(array $query = []): array
     {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $response = $this->actingAs($this->owner)->get(route('network.nodes.index'));
+        $response = $this->actingAs($this->owner)->get(route('network.nodes.index', $query));
         $log = DB::getQueryLog();
         DB::disableQueryLog();
         $response->assertOk();
@@ -126,7 +126,7 @@ class MasterNodeIndexTidakMemuatPosisiTest extends TestCase
         // 30 node bertingkat (perangkat → node anak non-posisi): effectiveLocation()
         // tiap blok harus memakai induk yang sudah dimuat, bukan find() per leluhur.
         $root = $this->olt('OLT-RANTAI');
-        [$baseline] = $this->indexQueryCountAndHtml();
+        [$baseline] = $this->indexQueryCountAndHtml(['node' => $root->id]);
         $typeId = NetworkNodeType::factory()->create(['code' => 'test-rantai', 'has_ports' => false])->id;
         $parent = $root;
         for ($i = 0; $i < 30; $i++) {
@@ -134,7 +134,7 @@ class MasterNodeIndexTidakMemuatPosisiTest extends TestCase
                 'anchor_pop_id' => null, 'code' => "RANTAI-{$i}", 'name' => "Rantai {$i}", 'status' => 'active']);
         }
 
-        [$queries, $html] = $this->indexQueryCountAndHtml();
+        [$queries, $html] = $this->indexQueryCountAndHtml(['node' => $parent->id]);
         $this->assertStringContainsString('inspector-node-'.$parent->id, $html);
         $this->assertLessThanOrEqual($baseline + 3, $queries, "Query index naik dari {$baseline} ke {$queries} untuk rantai 30 node. Teratas: ".json_encode($this->lastQueries));
     }

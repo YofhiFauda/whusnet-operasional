@@ -7,7 +7,7 @@
     $tabs = [
         'sn' => ['label' => 'Barang Ber-SN', 'hint' => 'Lokasi persis — rantai Cabang → OLT/Switch → Slot → PON/Port.'],
         'qty' => ['label' => 'Barang Qty', 'hint' => 'Saldo qty non-kabel per titik infrastruktur (proyeksi dari ledger).'],
-        'roll' => ['label' => 'Barang Kabel/Roll', 'hint' => 'Akumulasi total terpasang per titik infrastruktur (dari event pasang di ledger) — bukan saldo persisten seperti SN/Qty, banyak roll fisik ke titik yang sama digabung jadi satu baris; lihat Riwayat Mutasi buat jejak lengkap per roll.'],
+        'roll' => ['label' => 'Barang Kabel/Roll', 'hint' => 'Meter kabel yang masih terpasang per titik infrastruktur, satu baris per roll — saldo persisten sama seperti Qty (pasang, koreksi, dan cabut ikut memperbaruinya). Klik nama barang untuk riwayat roll itu.'],
     ];
 @endphp
 
@@ -21,9 +21,32 @@
 
 <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xs overflow-hidden">
 
+    {{-- Filter (B2 analisa skala 10k): semua di SQL; Cabang = irisan scope
+         user. Lokasi lewat "Cari Titik" = titik itu beserta turunannya. --}}
+    @php($activeFilters = array_filter(['q' => $filters['q'], 'cabang_id' => $filters['cabang_id'], 'node_id' => $filters['node_id'], 'node_id_label' => $filters['node_label']], fn ($value) => $value !== null && $value !== ''))
+    <form method="GET" action="{{ route('warehouse.infra_stock.index') }}" class="grid gap-2 border-b border-slate-200 dark:border-slate-700 px-4 py-3 sm:grid-cols-[1fr_12rem_1fr_auto]">
+        <input type="hidden" name="tab" value="{{ $tab }}">
+        <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="{{ $tab === 'sn' ? 'Cari barang atau SN' : ($tab === 'qty' ? 'Cari barang atau lot' : 'Cari barang atau kode roll') }}"
+               class="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-700 dark:text-slate-200">
+        <select name="cabang_id" class="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-700 dark:text-slate-200">
+            <option value="">Semua Cabang</option>
+            @foreach($cabangOptions as $cabang)
+                <option value="{{ $cabang->id }}" @selected($filters['cabang_id'] === $cabang->id)>{{ $cabang->name }}</option>
+            @endforeach
+        </select>
+        <x-node-search-picker name="node_id" :search-url="route('warehouse.infra_stock.node-search')"
+                              :value="$filters['node_id']" :label="$filters['node_label']" placeholder="Lokasi: cari OLT/PON/ODP…" />
+        <div class="flex gap-2">
+            <button type="submit" class="rounded-lg bg-sky-600 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-700">Terapkan</button>
+            @if($activeFilters !== [])
+                <a href="{{ route('warehouse.infra_stock.index', ['tab' => $tab]) }}" class="rounded-lg border border-slate-200 dark:border-slate-600 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">Reset</a>
+            @endif
+        </div>
+    </form>
+
     <div class="flex border-b border-slate-200 dark:border-slate-700">
         @foreach($tabs as $key => $meta)
-            <a href="{{ route('warehouse.infra_stock.index', ['tab' => $key]) }}"
+            <a href="{{ route('warehouse.infra_stock.index', ['tab' => $key, ...$activeFilters]) }}"
                class="px-4 py-2.5 text-xs font-semibold border-b-2 {{ $tab === $key ? 'border-sky-500 text-sky-600 dark:text-sky-400' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200' }}">
                 {{ $meta['label'] }}
             </a>
@@ -43,7 +66,7 @@
                     @if($tab === 'sn')
                         <th class="px-4 py-2 text-left font-semibold">Serial Number</th>
                     @else
-                        <th class="px-4 py-2 text-right font-semibold">{{ $tab === 'roll' ? 'Total Terpasang' : 'Qty' }}</th>
+                        <th class="px-4 py-2 text-right font-semibold">{{ $tab === 'roll' ? 'Terpasang' : 'Qty' }}</th>
                     @endif
                     <th class="px-4 py-2 text-left font-semibold">Lokasi Infrastruktur</th>
                     <th class="px-4 py-2 text-left font-semibold">{{ $tab === 'roll' ? 'Terakhir Dipasang' : 'Tanggal Pasang' }}</th>
@@ -62,6 +85,9 @@
                             @else
                                 {{ $row['item_name'] }}
                             @endif
+                            @if($tab === 'roll' && ($row['lot_no'] ?? null))
+                                <div class="font-mono text-[11px] text-slate-500 dark:text-slate-400">{{ $row['lot_no'] }}</div>
+                            @endif
                         </td>
                         <td class="px-4 py-2 text-slate-500 dark:text-slate-400">{{ $row['category_name'] }}</td>
                         @if($tab === 'sn')
@@ -73,7 +99,7 @@
                                 @endif
                             </td>
                         @else
-                            <td class="px-4 py-2 text-right font-mono text-slate-700 dark:text-slate-200">{{ rtrim(rtrim(number_format($row['qty'] ?? $row['total_qty'], 2, ',', '.'), '0'), ',') }} {{ $row['unit'] }}</td>
+                            <td class="px-4 py-2 text-right font-mono text-slate-700 dark:text-slate-200">{{ rtrim(rtrim(number_format($row['qty'], 2, ',', '.'), '0'), ',') }} {{ $row['unit'] }}</td>
                         @endif
                         <td class="px-4 py-2 text-slate-600 dark:text-slate-300">
                             {{-- Roll: lokasi pemasangan dikasih bobot/kontras lebih kuat
@@ -82,6 +108,9 @@
                                  (bukan cuma Cabang), jadi harus jelas kebaca. --}}
                             @if($tab === 'roll')
                                 <span class="font-semibold text-slate-800 dark:text-slate-100">{{ $row['breadcrumb'] }}</span>
+                                @if($row['cable_label'] ?? null)
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ $row['cable_label'] }}</div>
+                                @endif
                             @else
                                 {{ $row['breadcrumb'] }}
                             @endif
@@ -91,7 +120,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-6 text-center text-slate-400 dark:text-slate-500">Tidak ada barang yang terpasang di infrastruktur pada tab ini.</td>
+                        <td colspan="6" class="px-4 py-6 text-center text-slate-400 dark:text-slate-500">{{ $activeFilters !== [] ? 'Tidak ada barang yang cocok dengan filter.' : 'Tidak ada barang yang terpasang di infrastruktur pada tab ini.' }}</td>
                     </tr>
                 @endforelse
             </tbody>

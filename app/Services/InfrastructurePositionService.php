@@ -251,6 +251,11 @@ class InfrastructurePositionService
                 }
             });
 
+            // `withoutEvents` di atas juga mematikan hook jalur di
+            // `NetworkNode::booted()` — tanpa ini Slot/PON baru tidak punya
+            // `root_pop_id` dan tersembunyi dari semua scope POP.
+            app(NetworkNodePathService::class)->refresh($device);
+
             AuditLog::create([
                 'user_id' => $actor->id, 'module' => 'Struktur Infrastruktur', 'action' => 'generate_structure',
                 'auditable_type' => NetworkNode::class, 'auditable_id' => $device->id,

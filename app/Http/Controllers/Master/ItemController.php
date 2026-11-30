@@ -88,8 +88,11 @@ class ItemController extends Controller
         $ownershipModes = array_values(array_filter(OwnershipMode::cases(), fn ($mode) => $mode !== OwnershipMode::NOT_APPLICABLE));
         $nodeTypes = NetworkNodeType::where('is_active', true)->orderBy('sort_order')->get();
         $trackingTypeLocked = $item->inventoryTransactions()->exists();
+        // Tempat pemasangan terkunci selama ada SN terpasang (aturan simpan
+        // di validateItem()); form menampilkannya, bukan baru ditolak saat simpan.
+        $placementLockedCount = $item->inventorySerials()->where('status', 'deployed')->count();
 
-        return view('master.items.edit', compact('item', 'categories', 'trackingTypes', 'ownershipModes', 'trackingTypeLocked', 'nodeTypes'));
+        return view('master.items.edit', compact('item', 'categories', 'trackingTypes', 'ownershipModes', 'trackingTypeLocked', 'nodeTypes', 'placementLockedCount'));
     }
 
     public function update(Request $request, Item $item): RedirectResponse
@@ -232,8 +235,22 @@ class ItemController extends Controller
                 'tracking_type' => 'Barang nonoperasional dengan alur Pusat ke Cabang harus menggunakan tracking Kuantitas.',
             ]);
         }
+        // Barang terkunci (sudah ada pergerakan) cuma boleh DILEBARKAN ke
+        // "Pelanggan & Infrastruktur" (QUANTITY/ROLL) — riwayat lama tetap sah
+        // karena tujuan tiap transaksi tercatat sendiri. Mempersempit (mis.
+        // dual_use → installable) ditolak: stok yang sudah terpasang di titik
+        // jaringan jadi tak punya jalur yang konsisten lagi.
+        if ($locked && $category->is_operational && $request->filled('ownership_mode')
+            && $request->input('ownership_mode') !== $item->ownership_mode->value) {
+            if ($request->input('ownership_mode') !== OwnershipMode::DUAL_USE->value
+                || $item->tracking_type === TrackingType::SERIALIZED
+                || ! in_array($item->ownership_mode, [OwnershipMode::INSTALLABLE, OwnershipMode::INFRASTRUCTURE_ASSET], true)) {
+                throw ValidationException::withMessages(['ownership_mode' => 'Barang yang sudah punya pergerakan gudang hanya bisa diubah ke "Pelanggan & Infrastruktur" (khusus Kuantitas/Roll).']);
+            }
+            $validated['ownership_mode'] = OwnershipMode::DUAL_USE->value;
+        }
         $ownership = $locked
-            ? $item->ownership_mode->value
+            ? ($validated['ownership_mode'] ?? $item->ownership_mode->value)
             : ($validated['ownership_mode'] ?? OwnershipMode::INSTALLABLE->value);
         if ($category->code === 'modem_ont' && $ownership !== OwnershipMode::INSTALLABLE->value) {
             throw ValidationException::withMessages([
@@ -244,7 +261,7 @@ class ItemController extends Controller
             $validated['infrastructure_node_type_id'] = $item->infrastructure_node_type_id;
         }
 
-        $effectiveOwnership = $locked ? $item->ownership_mode->value : ($validated['ownership_mode'] ?? OwnershipMode::INSTALLABLE->value);
+        $effectiveOwnership = $ownership;
         $nodeTypeId = isset($validated['infrastructure_node_type_id']) ? (int) $validated['infrastructure_node_type_id'] : null;
         $validated['infrastructure_node_type_id'] = $nodeTypeId;
         if ($nodeTypeId !== null && $effectiveOwnership !== OwnershipMode::INFRASTRUCTURE_ASSET->value) {
@@ -256,9 +273,7 @@ class ItemController extends Controller
         }
 
         // Posisi Pemasangan (Task 6 rancangan hierarki §10.4): hanya aset
-        // infrastruktur atau aset perusahaan (Switch/SFP) bernomor seri. Untuk
-        // aset perusahaan, kolom inilah satu-satunya izin eksplisit untuk netap
-        // di jaringan (InventoryService::assertSerialItemFitsLocation()).
+        // infrastruktur bernomor seri (InventoryService::assertSerialItemFitsLocation()).
         if ($item && $category->is_operational && ! $request->exists('infrastructure_location_kind')) {
             $validated['infrastructure_location_kind'] = $item->infrastructure_location_kind?->value;
         }
@@ -266,10 +281,10 @@ class ItemController extends Controller
         $validated['infrastructure_location_kind'] = $locationKind;
         $effectiveTracking = $locked ? $item->tracking_type->value : ($validated['tracking_type'] ?? null);
         if ($locationKind !== null && (
-            ! in_array($effectiveOwnership, [OwnershipMode::INFRASTRUCTURE_ASSET->value, OwnershipMode::COMPANY_ASSET->value], true)
+            $effectiveOwnership !== OwnershipMode::INFRASTRUCTURE_ASSET->value
             || $effectiveTracking !== TrackingType::SERIALIZED->value
         )) {
-            throw ValidationException::withMessages(['infrastructure_location_kind' => 'Posisi pemasangan hanya untuk aset infrastruktur/aset perusahaan bernomor seri.']);
+            throw ValidationException::withMessages(['infrastructure_location_kind' => 'Posisi pemasangan hanya untuk aset infrastruktur bernomor seri.']);
         }
         if ($item && $item->infrastructure_location_kind?->value !== $locationKind
             && $item->inventorySerials()->where('status', 'deployed')->exists()) {
@@ -294,18 +309,19 @@ class ItemController extends Controller
         if (! $locked) {
             $trackingType = TrackingType::from($validated['tracking_type']);
             if ($trackingType === TrackingType::SERIALIZED) {
+                // Satu SN satu tempat — DUAL_USE gak berlaku (lihat OwnershipMode).
+                if (($validated['ownership_mode'] ?? null) === OwnershipMode::DUAL_USE->value) {
+                    throw ValidationException::withMessages(['ownership_mode' => '"Pelanggan & Infrastruktur" hanya untuk barang Kuantitas/Roll, bukan Bernomor Seri.']);
+                }
                 $validated['ownership_mode'] = $validated['ownership_mode'] ?? OwnershipMode::INSTALLABLE->value;
             } else {
-                // QUANTITY/ROLL: boleh INSTALLABLE (default) atau INFRASTRUCTURE_ASSET
-                // (aksesoris/kabel yang dipasang netap ke titik jaringan, bukan ke
-                // pelanggan — lihat InventoryService::deployQuantity()/deployRoll()).
-                // Dulu dipaksa INSTALLABLE tanpa celah → jalur deploy QUANTITY/ROLL
-                // gak pernah kejangkau dari UI. COMPANY_ASSET TIDAK berlaku di
-                // sini — itu konsep alat kerja yang dipinjam-pakaikan lalu WAJIB
-                // balik (OTDR dst), bukan barang habis pakai/dipasang netap;
-                // kalau dikirim tetap diturunkan ke INSTALLABLE.
+                // QUANTITY/ROLL: boleh INSTALLABLE (default), INFRASTRUCTURE_ASSET
+                // (dipasang netap ke titik jaringan — InventoryService::deployQuantity()/
+                // deployRoll()), atau DUAL_USE (dua-duanya). Dulu dipaksa INSTALLABLE
+                // tanpa celah → jalur deploy QUANTITY/ROLL gak pernah kejangkau dari UI.
+                // Nilai lain diturunkan ke INSTALLABLE.
                 $submitted = $validated['ownership_mode'] ?? null;
-                $validated['ownership_mode'] = in_array($submitted, [OwnershipMode::INSTALLABLE->value, OwnershipMode::INFRASTRUCTURE_ASSET->value], true)
+                $validated['ownership_mode'] = in_array($submitted, [OwnershipMode::INSTALLABLE->value, OwnershipMode::INFRASTRUCTURE_ASSET->value, OwnershipMode::DUAL_USE->value], true)
                     ? $submitted
                     : OwnershipMode::INSTALLABLE->value;
             }

@@ -70,7 +70,9 @@ class CustomerIsolirQueueController extends Controller
         $this->applySort($builder, $sort, $dir);
 
         $cases = $builder
-            ->with(['customer.pop', 'service', 'caseInvoices.invoice', 'events.actor'])
+            // `pendingPaymentClaim` — tombol "Lihat Klaim" di tab Pemulihan
+            // (kasus restored_unverified), eager supaya tidak N+1 per baris.
+            ->with(['customer.pop', 'service', 'caseInvoices.invoice', 'events.actor', 'pendingPaymentClaim'])
             ->paginate(25)
             ->withQueryString();
 

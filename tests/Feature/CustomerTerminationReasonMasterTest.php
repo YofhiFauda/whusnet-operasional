@@ -129,51 +129,49 @@ class CustomerTerminationReasonMasterTest extends TestCase
     }
 
     #[Test]
-    public function index_menampilkan_modal_alasan_hanya_untuk_user_berhak(): void
+    public function index_menampilkan_link_tambah_ubah_hanya_untuk_user_berhak(): void
     {
         $this->loginAsAdmin();
-        CustomerTerminationReason::create(['name' => 'Test Edit']);
+        $reason = CustomerTerminationReason::create(['name' => 'Test Edit']);
 
+        // Tambah/ubah lewat halaman create/edit (modal lama dibuang 2026-11-30).
         $response = $this->get(route('master.termination-reasons.index'));
         $response->assertOk();
-        $response->assertSee('reason-modal-wrapper');
-        $response->assertSee("openReasonModal('create')", false);
-        $response->assertSee("openReasonModal('edit'", false);
+        $response->assertSee(route('master.termination-reasons.create'), false);
+        $response->assertSee(route('master.termination-reasons.edit', $reason), false);
+        $response->assertDontSee('reason-modal-wrapper');
 
         $role = Role::where('code', 'pop_admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $responseNonAdmin = $this->actingAs($user)->get(route('master.termination-reasons.index'));
         $responseNonAdmin->assertOk();
-        $responseNonAdmin->assertDontSee('reason-modal-wrapper');
+        $responseNonAdmin->assertDontSee(route('master.termination-reasons.create'), false);
+        $responseNonAdmin->assertDontSee(route('master.termination-reasons.edit', $reason), false);
     }
 
     #[Test]
-    public function ajax_store_dan_update_mengembalikan_json(): void
+    public function simpan_dan_ubah_lewat_form_redirect_ke_index(): void
     {
         $this->loginAsAdmin();
 
-        $storeResponse = $this->postJson(route('master.termination-reasons.store'), [
-            'name' => 'Alasan Ajax',
+        $this->post(route('master.termination-reasons.store'), [
+            'name' => 'Alasan Form',
             'default_penalty_amount' => 25000,
             'is_active' => 1,
-        ]);
-        $storeResponse->assertOk()->assertJson(['success' => true]);
-        $this->assertDatabaseHas('customer_termination_reasons', ['name' => 'Alasan Ajax']);
+        ])->assertRedirect(route('master.termination-reasons.index'));
 
-        $reason = CustomerTerminationReason::where('name', 'Alasan Ajax')->firstOrFail();
+        $reason = CustomerTerminationReason::where('name', 'Alasan Form')->firstOrFail();
 
-        $updateResponse = $this->putJson(route('master.termination-reasons.update', $reason), [
-            'name' => 'Alasan Ajax Diubah',
+        $this->put(route('master.termination-reasons.update', $reason), [
+            'name' => 'Alasan Form Diubah',
             'default_penalty_amount' => 35000,
             'is_active' => 1,
-        ]);
-        $updateResponse->assertOk()->assertJson(['success' => true]);
-        $this->assertDatabaseHas('customer_termination_reasons', ['name' => 'Alasan Ajax Diubah']);
+        ])->assertRedirect(route('master.termination-reasons.index'));
+        $this->assertDatabaseHas('customer_termination_reasons', ['name' => 'Alasan Form Diubah']);
 
-        $failResponse = $this->postJson(route('master.termination-reasons.store'), [
-            'name' => '',
-            'is_active' => 1,
-        ]);
-        $failResponse->assertStatus(422)->assertJsonValidationErrors('name');
+        $this->from(route('master.termination-reasons.create'))
+            ->post(route('master.termination-reasons.store'), ['name' => '', 'is_active' => 1])
+            ->assertRedirect(route('master.termination-reasons.create'))
+            ->assertSessionHasErrors('name');
     }
 }

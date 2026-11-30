@@ -1,17 +1,19 @@
 <!DOCTYPE html>
 <html lang="<?php echo e(str_replace('_', '-', app()->getLocale())); ?>" class="h-full overflow-hidden bg-slate-50 dark:bg-slate-900">
 <head>
-    <meta charset="utf-8">
+<meta charset="utf-8">
     
     
-    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover">
-    <meta name="description" content="<?php echo $__env->yieldContent('meta_description', 'Sistem Billing dan Operasional ISP Whusnet'); ?>">
-    <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover">
+<meta name="description" content="<?php echo $__env->yieldContent('meta_description', 'Sistem Billing dan Operasional ISP Whusnet'); ?>">
+<meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
     
-    <meta name="user-id" content="<?php echo e(auth()->id()); ?>">
-    <?php if(auth()->guard()->check()): ?>
+<meta name="user-id" content="<?php echo e(auth()->id()); ?>">
+<?php if(auth()->guard()->check()): ?>
     
-    <?php
+<meta name="broadcast-auth-batch-url" content="<?php echo e(route('broadcasting.auth.batch')); ?>">
+    
+<?php
         $webPushRoutes = [
             'vapidKey' => route('webpush.vapid-key'),
             'subscribe' => route('webpush.subscribe'),
@@ -20,27 +22,27 @@
             'test' => route('webpush.test'),
         ];
     ?>
-    <script>
+<script>
         window.WebPushRoutes = <?php echo json_encode($webPushRoutes, 15, 512) ?>;
     </script>
-    <?php endif; ?>
+<?php endif; ?>
 
-    <title><?php echo $__env->yieldContent('title', 'Ruang Kerja Whusnet'); ?></title>
+<title><?php echo $__env->yieldContent('title', 'Ruang Kerja Whusnet'); ?></title>
 
-    <link rel="icon" type="image/svg+xml" href="<?php echo e(asset('favicon.svg')); ?>">
-    <link rel="alternate icon" type="image/png" href="<?php echo e(asset('favicon.png')); ?>">
-    <link rel="shortcut icon" href="<?php echo e(asset('favicon.ico')); ?>">
-    <link rel="manifest" href="<?php echo e(asset('manifest.json')); ?>?v=2">
-    <meta name="theme-color" content="#0f172a">
+<link rel="icon" type="image/svg+xml" href="<?php echo e(asset('favicon.svg')); ?>">
+<link rel="alternate icon" type="image/png" href="<?php echo e(asset('favicon.png')); ?>">
+<link rel="shortcut icon" href="<?php echo e(asset('favicon.ico')); ?>">
+<link rel="manifest" href="<?php echo e(asset('manifest.json')); ?>?v=2">
+<meta name="theme-color" content="#0f172a">
 
     
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="Ruang Kerja">
-    <link rel="apple-touch-icon" href="<?php echo e(asset('images/apple-touch-icon.png')); ?>?v=2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ruang Kerja">
+<link rel="apple-touch-icon" href="<?php echo e(asset('images/apple-touch-icon.png')); ?>?v=2">
 
-    <style>
+<style>
         html, body {
             height: 100%;
             overflow: hidden;
@@ -49,7 +51,7 @@
     </style>
 
     
-    <script>
+<script>
         if ('scrollRestoration' in history) {
             history.scrollRestoration = 'manual';
         }
@@ -151,7 +153,7 @@
         })();
     </script>
 
-    <!-- Alpine.js & NProgress: dibundel lewat Vite (resources/js/app.js), bukan CDN.
+<!-- Alpine.js & NProgress: dibundel lewat Vite (resources/js/app.js), bukan CDN.
          Alpine sengaja TIDAK punya tag <script> sendiri lagi — dua sumber sekaligus
          bikin Alpine memperingatkan "detected multiple instances". -->
 
@@ -223,7 +225,7 @@
 
                     <?php if(auth()->user()->hasPermission('customers.view') || auth()->user()->hasPermission('customers.create') || auth()->user()->hasPermission('customers.import.import') || auth()->user()->hasPermission('customers.import.view') || auth()->user()->hasPermission('customers.detail.survey.view') || auth()->user()->hasPermission('customers.detail.installation.view') || auth()->user()->hasPermission('customers.terminated.view') || auth()->user()->hasPermission('customers.failed.view') || auth()->user()->hasPermission('customer_cable_crossings.view')): ?>
                     <?php
-                        $isPelangganActive = Request::is('customers*') || Request::is('surveys*') || Request::is('verifications*') || Request::is('customer-registration-verifications*') || Request::is('tasks-creq-billing*');
+                        $isPelangganActive = Request::is('customers*') || Request::is('surveys*') || Request::is('verifications*') || Request::is('customer-registration-verifications*') || Request::is('tasks-creq-billing*') || Request::is('isolir-payment-claims*');
                         $badgePelangganTotal = ($badge_registration_verification_count ?? 0) + ($badge_creq_billing_verification_count ?? 0) + ($badge_survey_count ?? 0) + ($badge_verification_count ?? 0);
                     ?>
                     
@@ -328,7 +330,39 @@
                                     <span id="badge-isolir-queue"
                                           data-count-url="<?php echo e(route('customers.isolir-queue.badge-count')); ?>"
                                           data-pop-ids='<?php echo json_encode($badge_isolir_queue_pop_ids ?? [], 15, 512) ?>'
+                                          data-channels='<?php echo json_encode(\App\Support\IsolirQueueRealtimeChannels::for(auth()->user()), 15, 512) ?>'
                                           class="sidebar-badge rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-600 dark:text-rose-400 <?php echo e(($badge_isolir_queue_count ?? 0) > 0 ? '' : 'hidden'); ?>"><?php echo e($badge_isolir_queue_count ?? 0); ?></span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('customers.isolir_payment_claims.view')): ?>
+                                <?php
+                                    // Klaim Bayar NOC (2026-11-30) — badge cuma untuk yang
+                                    // berhak verifikasi; satu COUNT ber-POP-scope, bukan polling.
+                                    $badgeNocClaimCount = auth()->user()->hasPermission('customers.isolir_payment_claims.approve')
+                                        ? \App\Models\IsolationPaymentClaim::query()->applyUserScope()->where('status', \App\Enums\IsolationPaymentClaimStatus::MENUNGGU_VERIFIKASI->value)->count()
+                                        : 0;
+                                ?>
+                                <a href="<?php echo e(route('isolir-payment-claims.index')); ?>"
+                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('isolir-payment-claims.*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span>Verifikasi Bayar NOC</span>
+                                    <?php if($badgeNocClaimCount > 0): ?>
+                                    <span class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400"><?php echo e($badgeNocClaimCount); ?></span>
+                                    <?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('customers.package_change_requests.view')): ?>
+                                <?php
+                                    // Badge cuma untuk yang bisa eksekusi (NOC/admin); satu COUNT ber-POP-scope.
+                                    $badgePackageRequestCount = auth()->user()->hasPermission('customers.package_change_requests.approve')
+                                        ? \App\Models\PackageChangeRequest::query()->applyUserScope()->where('status', \App\Enums\PackageChangeRequestStatus::MENUNGGU->value)->count()
+                                        : 0;
+                                ?>
+                                <a href="<?php echo e(route('package-change-requests.index')); ?>"
+                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('package-change-requests.*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span>Request Upgrade/Downgrade</span>
+                                    <?php if($badgePackageRequestCount > 0): ?>
+                                    <span class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400"><?php echo e($badgePackageRequestCount); ?></span>
+                                    <?php endif; ?>
                                 </a>
                                 <?php endif; ?>
 
@@ -621,6 +655,18 @@
                     </a>
                     <?php endif; ?>
 
+                    <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('network_cables.view')): ?>
+                    <a href="<?php echo e(route('network.cables.index')); ?>" title="Master Kabel"
+                       class="sidebar-nav-item <?php echo e(Request::routeIs('network.cables.*') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-3 sidebar-item-content">
+                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::routeIs('network.cables.*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M7 6h4a3 3 0 0 1 3 3v6a3 3 0 0 0 3 3"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Master Kabel</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+
                     <?php if(auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view')): ?>
                     <?php
                         $isTicketingActive = Request::is('tickets*') || Request::is('noc/*');
@@ -693,7 +739,7 @@
             <?php endif; ?>
 
             
-            <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('audit_logs.view')): ?>
+            <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('audit_logs.view')): ?>
             <div>
                 <div class="sidebar-group-header px-2.5 mb-1.5">
                     <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Laporan</p>
@@ -701,7 +747,8 @@
                 </div>
                 <div class="space-y-1">
 
-                    <?php if(auth()->user()->hasPermission('reports.view')): ?>
+                    
+                    <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view')): ?>
                     <?php
                         $isReportsActive = Request::is('reports*');
                     ?>
@@ -724,6 +771,13 @@
                         <div id="submenu-laporan"
                              class="submenu-container <?php echo e($isReportsActive ? 'is-open' : ''); ?>">
                             <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
+                                <?php if(auth()->user()->hasPermission('cs_report.view')): ?>
+                                <a href="<?php echo e(route('reports.cs.index')); ?>"
+                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/cs*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span>Laporan CS</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('reports.view')): ?>
                                 <a href="<?php echo e(route('reports.customers.index')); ?>"
                                    class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/customers*') ? 'sidebar-subitem-active' : ''); ?>">
                                     <span>Laporan Pelanggan</span>
@@ -736,6 +790,7 @@
                                    class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/payments*') ? 'sidebar-subitem-active' : ''); ?>">
                                     <span>Laporan Pembayaran</span>
                                 </a>
+                                <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('collector_report.view')): ?>
                                 <a href="<?php echo e(route('reports.collector-monthly.index')); ?>"
                                    class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/collector-monthly*') ? 'sidebar-subitem-active' : ''); ?>">
@@ -754,10 +809,12 @@
                                     <span>Rekonsiliasi Modem Terjual</span>
                                 </a>
                                 <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('reports.view')): ?>
                                 <a href="<?php echo e(route('reports.imports.index')); ?>"
                                    class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/imports*') ? 'sidebar-subitem-active' : ''); ?>">
                                     <span>Laporan Import Data</span>
                                 </a>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -779,7 +836,7 @@
             <?php endif; ?>
 
             
-            <?php if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('users.view') || auth()->user()->hasPermission('roles.view')): ?>
+            <?php if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('cable_overage_settings.view') || auth()->user()->hasPermission('receipt_settings.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('cancel_categories.view') || auth()->user()->hasPermission('package_change_categories.view') || auth()->user()->hasPermission('users.view') || auth()->user()->hasPermission('roles.view')): ?>
             <div>
                 <div class="sidebar-group-header px-2.5 mb-1.5">
                     <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Master &amp; Pengaturan</p>
@@ -787,7 +844,7 @@
                 </div>
                 <div class="space-y-1">
 
-                    <?php if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('termination_reasons.view')): ?>
+                    <?php if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('cable_overage_settings.view') || auth()->user()->hasPermission('receipt_settings.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('cancel_categories.view') || auth()->user()->hasPermission('package_change_categories.view')): ?>
                     <?php
                         $isMasterActive = Request::is('master*');
                     ?>
@@ -844,8 +901,19 @@
                                 <?php if(auth()->user()->hasPermission('master_rekening.view')): ?>
                                 <a href="<?php echo e(route('master.rekening.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/rekening*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Rekening Bank</span></a>
                                 <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('termination_reasons.view')): ?>
-                                <a href="<?php echo e(route('master.termination-reasons.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/termination-reasons*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Alasan Putus Langganan</span></a>
+                                <?php if(auth()->user()->hasPermission('cable_overage_settings.view')): ?>
+                                <a href="<?php echo e(route('master.over-kabel.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/over-kabel*') ? 'sidebar-subitem-active' : ''); ?>"><span>Pengaturan Over Kabel</span></a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('receipt_settings.view')): ?>
+                                <a href="<?php echo e(route('master.kwitansi.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/kwitansi*') ? 'sidebar-subitem-active' : ''); ?>"><span>Pengaturan Kwitansi</span></a>
+                                <?php endif; ?>
+                                <?php
+                                    // Satu link untuk 3 tab "Master Alasan & Kategori" — buka tab pertama yang boleh dilihat.
+                                    $alasanKategoriRoute = collect(['termination_reasons' => 'master.termination-reasons', 'cancel_categories' => 'master.cancel-categories', 'package_change_categories' => 'master.package-change-categories'])
+                                        ->first(fn ($route, $permission) => auth()->user()->hasPermission($permission.'.view'));
+                                ?>
+                                <?php if($alasanKategoriRoute): ?>
+                                <a href="<?php echo e(route($alasanKategoriRoute.'.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/termination-reasons*', 'master/cancel-categories*', 'master/package-change-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Alasan &amp; Kategori</span></a>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -1421,6 +1489,11 @@
     }
 
     function openHelp(tab = 'keys') {
+        const template = document.getElementById('shortcuts-modal-template');
+        if (template && template.dataset.mounted !== '1') {
+            template.dataset.mounted = '1';
+            template.parentNode.insertBefore(template.content.cloneNode(true), template);
+        }
         setHelpTab(tab);
         const m = document.getElementById('shortcutsModal');
         if (m) m.classList.remove('hidden');
@@ -1442,7 +1515,9 @@
     window.pageListen(document, 'keydown', e => {
         const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)
                     || document.activeElement.isContentEditable;
-        const helpOpen = !document.getElementById('shortcutsModal')?.classList.contains('hidden');
+        // Modal yang belum dipasang (masih di <template>) = tertutup.
+        const helpModal = document.getElementById('shortcutsModal');
+        const helpOpen = !!helpModal && !helpModal.classList.contains('hidden');
 
         if (e.key === 'Escape' && helpOpen) { closeHelp(); return; }
         if (typing) return;
@@ -1603,157 +1678,160 @@
     }
     html.dark .kbd { border-color: #334155; background: #0f172a; color: #cbd5e1; }
 </style>
-<div id="shortcutsModal" onclick="closeHelp()" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle"
-     class="hidden fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div onclick="event.stopPropagation()" class="bg-white dark:bg-slate-800 rounded-lg max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
 
-        <div class="px-5 py-3 border-b border-slate-100 dark:border-slate-700/60 flex items-center justify-between shrink-0">
-            <h2 id="shortcutsTitle" class="font-bold text-slate-900 dark:text-slate-50 text-sm flex items-center gap-2">
-                <svg class="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 17h.01"/>
-                </svg>
-                Bantuan
-            </h2>
-            <button onclick="closeHelp()" aria-label="Tutup" class="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
-            </button>
-        </div>
+<template id="shortcuts-modal-template">
+<div id="shortcutsModal" onclick="closeHelp()" role="dialog" aria-modal="true" aria-labelledby="shortcutsTitle"
+class="hidden fixed inset-0 z-50 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+<div onclick="event.stopPropagation()" class="bg-white dark:bg-slate-800 rounded-lg max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+
+<div class="px-5 py-3 border-b border-slate-100 dark:border-slate-700/60 flex items-center justify-between shrink-0">
+<h2 id="shortcutsTitle" class="font-bold text-slate-900 dark:text-slate-50 text-sm flex items-center gap-2">
+<svg class="h-4 w-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 17h.01"/>
+</svg>
+Bantuan
+</h2>
+<button onclick="closeHelp()" aria-label="Tutup" class="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300">
+<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+</button>
+</div>
 
         
-        <div class="flex border-b border-slate-100 dark:border-slate-700/60 px-2 shrink-0" role="tablist">
-            <button onclick="setHelpTab('keys')" id="helptab-keys" role="tab"
-                    class="px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
-                Pintasan
-            </button>
-            <button onclick="setHelpTab('actions')" id="helptab-actions" role="tab"
-                    class="px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
+<div class="flex border-b border-slate-100 dark:border-slate-700/60 px-2 shrink-0" role="tablist">
+<button onclick="setHelpTab('keys')" id="helptab-keys" role="tab"
+class="px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5">
+<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect width="20" height="16" x="2" y="4" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+Pintasan
+</button>
+<button onclick="setHelpTab('actions')" id="helptab-actions" role="tab"
+class="px-3 py-2 text-xs font-semibold border-b-2 transition-colors flex items-center gap-1.5">
+<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
                 Tombol Aksi
-            </button>
-        </div>
+</button>
+</div>
 
-        <div class="overflow-y-auto p-5 text-xs text-slate-600 dark:text-slate-300">
+<div class="overflow-y-auto p-5 text-xs text-slate-600 dark:text-slate-300">
 
             
-            <div id="helppane-keys" role="tabpanel" aria-labelledby="helptab-keys" class="space-y-5">
-                <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Worksheet Ticketing (Helpdesk &amp; NOC)</p>
-                    <dl class="space-y-1.5">
-                        <div class="flex justify-between gap-4"><dt>Buka / toggle form tiket baru</dt><dd><kbd class="kbd">N</kbd> / <kbd class="kbd">Alt</kbd>+<kbd class="kbd">N</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Tutup panel form / batalkan aksi</dt><dd><kbd class="kbd">Esc</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Simpan &amp; buat tiket baru</dt><dd><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Enter</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Pilih pelanggan teratas di pencarian</dt><dd><kbd class="kbd">Enter</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Pindah baris tiket aktif</dt><dd><kbd class="kbd">&uarr;</kbd> <kbd class="kbd">&darr;</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Pindah tab antrean (Ticket / NOC / FOP)</dt><dd><kbd class="kbd">&larr;</kbd> <kbd class="kbd">&rarr;</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Buka detail drawer tiket</dt><dd><kbd class="kbd">Enter</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span> Quick: Selesaikan tiket</dt><dd><kbd class="kbd">C</kbd> &rarr; <kbd class="kbd">Enter</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> Quick: Eskalasi ke NOC</dt><dd><kbd class="kbd">V</kbd> &rarr; <kbd class="kbd">Enter</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span> Quick: Teruskan ke FOP</dt><dd><kbd class="kbd">B</kbd> &rarr; <kbd class="kbd">Enter</kbd></dd></div>
-                    </dl>
-                </div>
-                <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Tabel (List Pelanggan)</p>
-                    <dl class="space-y-1.5">
-                        <div class="flex justify-between gap-4"><dt>Pindah baris</dt><dd><kbd class="kbd">&uarr;</kbd> <kbd class="kbd">&darr;</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Baris pertama / terakhir</dt><dd><kbd class="kbd">Home</kbd> <kbd class="kbd">End</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Halaman sebelum / sesudah</dt><dd><kbd class="kbd">PgUp</kbd> <kbd class="kbd">PgDn</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Buka menu aksi baris</dt><dd><kbd class="kbd">Enter</kbd></dd></div>
-                    </dl>
-                </div>
-                <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Global</p>
-                    <dl class="space-y-1.5">
-                        <div class="flex justify-between gap-4"><dt>Fokus pencarian global</dt><dd><kbd class="kbd">/</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Ganti tema Light/Dark</dt><dd><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">D</kbd> / <kbd class="kbd">Alt</kbd>+<kbd class="kbd">T</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Tutup menu / modal</dt><dd><kbd class="kbd">Esc</kbd></dd></div>
-                        <div class="flex justify-between gap-4"><dt>Buka bantuan ini</dt><dd><kbd class="kbd">?</kbd></dd></div>
-                    </dl>
-                </div>
-                <p class="text-[11px] text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-700/60 pt-3">
+<div id="helppane-keys" role="tabpanel" aria-labelledby="helptab-keys" class="space-y-5">
+<div>
+<p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Worksheet Ticketing (Helpdesk &amp; NOC)</p>
+<dl class="space-y-1.5">
+<div class="flex justify-between gap-4"><dt>Buka / toggle form tiket baru</dt><dd><kbd class="kbd">N</kbd> / <kbd class="kbd">Alt</kbd>+<kbd class="kbd">N</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Tutup panel form / batalkan aksi</dt><dd><kbd class="kbd">Esc</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Simpan &amp; buat tiket baru</dt><dd><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Enter</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Pilih pelanggan teratas di pencarian</dt><dd><kbd class="kbd">Enter</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Pindah baris tiket aktif</dt><dd><kbd class="kbd">&uarr;</kbd> <kbd class="kbd">&darr;</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Pindah tab antrean (Ticket / NOC / FOP)</dt><dd><kbd class="kbd">&larr;</kbd> <kbd class="kbd">&rarr;</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Buka detail drawer tiket</dt><dd><kbd class="kbd">Enter</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span> Quick: Selesaikan tiket</dt><dd><kbd class="kbd">C</kbd> &rarr; <kbd class="kbd">Enter</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"></span> Quick: Eskalasi ke NOC</dt><dd><kbd class="kbd">V</kbd> &rarr; <kbd class="kbd">Enter</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0"></span> Quick: Teruskan ke FOP</dt><dd><kbd class="kbd">B</kbd> &rarr; <kbd class="kbd">Enter</kbd></dd></div>
+</dl>
+</div>
+<div>
+<p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Tabel (List Pelanggan)</p>
+<dl class="space-y-1.5">
+<div class="flex justify-between gap-4"><dt>Pindah baris</dt><dd><kbd class="kbd">&uarr;</kbd> <kbd class="kbd">&darr;</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Baris pertama / terakhir</dt><dd><kbd class="kbd">Home</kbd> <kbd class="kbd">End</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Halaman sebelum / sesudah</dt><dd><kbd class="kbd">PgUp</kbd> <kbd class="kbd">PgDn</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Buka menu aksi baris</dt><dd><kbd class="kbd">Enter</kbd></dd></div>
+</dl>
+</div>
+<div>
+<p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Global</p>
+<dl class="space-y-1.5">
+<div class="flex justify-between gap-4"><dt>Fokus pencarian global</dt><dd><kbd class="kbd">/</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Ganti tema Light/Dark</dt><dd><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">D</kbd> / <kbd class="kbd">Alt</kbd>+<kbd class="kbd">T</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Tutup menu / modal</dt><dd><kbd class="kbd">Esc</kbd></dd></div>
+<div class="flex justify-between gap-4"><dt>Buka bantuan ini</dt><dd><kbd class="kbd">?</kbd></dd></div>
+</dl>
+</div>
+<p class="text-[11px] text-slate-400 dark:text-slate-500 border-t border-slate-100 dark:border-slate-700/60 pt-3">
                     Pintasan tabel &amp; worksheet tidak aktif saat kursor berada di kolom isian &mdash;
                     kecuali <kbd class="kbd">Alt</kbd>+<kbd class="kbd">N</kbd> (toggle form) dan <kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Enter</kbd> (submit tiket) yang berlaku di mana saja.
-                </p>
-            </div>
+</p>
+</div>
 
             
-            <div id="helppane-actions" role="tabpanel" aria-labelledby="helptab-actions" class="hidden space-y-5">
-                <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Menu Aksi Baris &mdash; tombol [&hellip;] di kolom paling kanan</p>
-                    <dl class="space-y-2.5">
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>
-                            <div><dt class="font-semibold text-slate-800 dark:text-slate-100">Lihat Detail</dt>
-                                 <dd>Buka halaman pelanggan: layanan, riwayat tagihan, tiket, dan perangkat.</dd></div>
-                        </div>
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
-                            <div><dt class="font-semibold text-slate-800 dark:text-slate-100">Edit Data</dt>
-                                 <dd>Ubah identitas, alamat, paket, dan harga. Perubahan masuk audit log.</dd></div>
-                        </div>
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14" rx="1"/></svg>
-                            <div><dt class="font-semibold text-slate-800 dark:text-slate-100">Cetak Tagihan</dt>
-                                 <dd>Hasilkan PDF invoice periode berjalan. Tidak mengubah status bayar.</dd></div>
-                        </div>
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.4-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.07c.15.2 2.1 3.2 5.08 4.49.7.3 1.26.49 1.7.63.7.22 1.36.19 1.87.11.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26C2.16 6.45 6.6 2.02 12.05 2.02a9.82 9.82 0 0 1 6.99 2.9 9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.89-9.88 9.89"/></svg>
-                            <div><dt class="font-semibold text-slate-800 dark:text-slate-100">Kirim WhatsApp</dt>
-                                 <dd>Buka percakapan ke nomor pelanggan untuk pengingat tagihan.</dd></div>
-                        </div>
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="m4.9 4.9 14.2 14.2"/></svg>
-                            <div><dt class="font-semibold text-amber-700 dark:text-amber-300">Isolir Layanan &mdash; bisa dibatalkan</dt>
-                                 <dd>Blokir akses internet sementara. Pelanggan tetap terdaftar dan tagihan tetap berjalan. Butuh konfirmasi; untuk mengembalikan buka menu yang sama &rarr; <em>Buka Isolir</em>.</dd></div>
-                        </div>
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                            <div><dt class="font-semibold text-rose-700 dark:text-rose-300">Terminasi &mdash; permanen</dt>
-                                 <dd>Putus langganan dan keluarkan dari billing aktif. Butuh konfirmasi dan <strong>tidak bisa dibatalkan</strong> dari halaman ini.</dd></div>
-                        </div>
-                    </dl>
-                </div>
-                <div class="border-t border-slate-100 dark:border-slate-700/60 pt-4">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Aksi Cepat Ticketing (Quick Dispatch)</p>
-                    <dl class="space-y-2.5">
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
-                            <div><dt class="font-semibold text-slate-800 dark:text-slate-100">Selesaikan Tiket (<kbd class="kbd">C</kbd>)</dt>
-                                 <dd>Menutup tiket yang selesai ditangani Helpdesk/NOC secara tuntas dengan catatan penyelesaian.</dd></div>
-                        </div>
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8-8 8-4-4-6 6"/></svg>
-                            <div><dt class="font-semibold text-slate-800 dark:text-slate-100">Eskalasi ke NOC (<kbd class="kbd">V</kbd>)</dt>
-                                 <dd>Memindahkan penanganan tiket ke tim NOC untuk investigasi jaringan atau konfigurasi teknis.</dd></div>
-                        </div>
-                        <div class="flex gap-3">
-                            <svg class="h-4 w-4 text-indigo-600 dark:text-indigo-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.199l-4-4m0 0l-4 4m4-4V3"/></svg>
-                            <div><dt class="font-semibold text-slate-800 dark:text-slate-100">Teruskan ke FOP (<kbd class="kbd">B</kbd>)</dt>
-                                 <dd>Menerbitkan tugas kunjungan lapangan ke tim teknisi FOP untuk pengecekan fisik/kabel di lokasi.</dd></div>
-                        </div>
-                    </dl>
-                </div>
-                <div class="border-t border-slate-100 dark:border-slate-700/60 pt-4">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Aksi Massal</p>
-                    <p class="mb-2">Centang kotak di kiri baris &mdash; atau kotak di baris judul untuk memilih seluruh baris
-                       <em>di halaman yang sedang tampil</em> &mdash; lalu pakai bilah biru yang muncul di atas tabel.</p>
-                    <p class="text-[11px] text-slate-400 dark:text-slate-500">
+<div id="helppane-actions" role="tabpanel" aria-labelledby="helptab-actions" class="hidden space-y-5">
+<div>
+<p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Menu Aksi Baris &mdash; tombol [&hellip;] di kolom paling kanan</p>
+<dl class="space-y-2.5">
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>
+<div><dt class="font-semibold text-slate-800 dark:text-slate-100">Lihat Detail</dt>
+<dd>Buka halaman pelanggan: layanan, riwayat tagihan, tiket, dan perangkat.</dd></div>
+</div>
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+<div><dt class="font-semibold text-slate-800 dark:text-slate-100">Edit Data</dt>
+<dd>Ubah identitas, alamat, paket, dan harga. Perubahan masuk audit log.</dd></div>
+</div>
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14" rx="1"/></svg>
+<div><dt class="font-semibold text-slate-800 dark:text-slate-100">Cetak Tagihan</dt>
+<dd>Hasilkan PDF invoice periode berjalan. Tidak mengubah status bayar.</dd></div>
+</div>
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-emerald-500 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.47-2.4-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.44-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.07c.15.2 2.1 3.2 5.08 4.49.7.3 1.26.49 1.7.63.7.22 1.36.19 1.87.11.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.13-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26C2.16 6.45 6.6 2.02 12.05 2.02a9.82 9.82 0 0 1 6.99 2.9 9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.89-9.88 9.89"/></svg>
+<div><dt class="font-semibold text-slate-800 dark:text-slate-100">Kirim WhatsApp</dt>
+<dd>Buka percakapan ke nomor pelanggan untuk pengingat tagihan.</dd></div>
+</div>
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="m4.9 4.9 14.2 14.2"/></svg>
+<div><dt class="font-semibold text-amber-700 dark:text-amber-300">Isolir Layanan &mdash; bisa dibatalkan</dt>
+<dd>Blokir akses internet sementara. Pelanggan tetap terdaftar dan tagihan tetap berjalan. Butuh konfirmasi; untuk mengembalikan buka menu yang sama &rarr; <em>Buka Isolir</em>.</dd></div>
+</div>
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-rose-600 dark:text-rose-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+<div><dt class="font-semibold text-rose-700 dark:text-rose-300">Terminasi &mdash; permanen</dt>
+<dd>Putus langganan dan keluarkan dari billing aktif. Butuh konfirmasi dan <strong>tidak bisa dibatalkan</strong> dari halaman ini.</dd></div>
+</div>
+</dl>
+</div>
+<div class="border-t border-slate-100 dark:border-slate-700/60 pt-4">
+<p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Aksi Cepat Ticketing (Quick Dispatch)</p>
+<dl class="space-y-2.5">
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+<div><dt class="font-semibold text-slate-800 dark:text-slate-100">Selesaikan Tiket (<kbd class="kbd">C</kbd>)</dt>
+<dd>Menutup tiket yang selesai ditangani Helpdesk/NOC secara tuntas dengan catatan penyelesaian.</dd></div>
+</div>
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8-8 8-4-4-6 6"/></svg>
+<div><dt class="font-semibold text-slate-800 dark:text-slate-100">Eskalasi ke NOC (<kbd class="kbd">V</kbd>)</dt>
+<dd>Memindahkan penanganan tiket ke tim NOC untuk investigasi jaringan atau konfigurasi teknis.</dd></div>
+</div>
+<div class="flex gap-3">
+<svg class="h-4 w-4 text-indigo-600 dark:text-indigo-400 mt-0.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.199l-4-4m0 0l-4 4m4-4V3"/></svg>
+<div><dt class="font-semibold text-slate-800 dark:text-slate-100">Teruskan ke FOP (<kbd class="kbd">B</kbd>)</dt>
+<dd>Menerbitkan tugas kunjungan lapangan ke tim teknisi FOP untuk pengecekan fisik/kabel di lokasi.</dd></div>
+</div>
+</dl>
+</div>
+<div class="border-t border-slate-100 dark:border-slate-700/60 pt-4">
+<p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Aksi Massal</p>
+<p class="mb-2">Centang kotak di kiri baris &mdash; atau kotak di baris judul untuk memilih seluruh baris
+<em>di halaman yang sedang tampil</em> &mdash; lalu pakai bilah biru yang muncul di atas tabel.</p>
+<p class="text-[11px] text-slate-400 dark:text-slate-500">
                        Centang di baris judul sengaja tidak menyapu seluruh hasil filter: memilih ribuan baris
                        yang tidak terlihat terlalu berisiko untuk aksi seperti Isolir.
-                    </p>
-                </div>
-                <div class="border-t border-slate-100 dark:border-slate-700/60 pt-4">
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Membaca Kolom Tagihan</p>
-                    <dl class="space-y-1.5">
-                        <div class="flex justify-between gap-4"><dt>Nominal hijau + &ldquo;Lunas&rdquo;</dt><dd class="text-emerald-600 dark:text-emerald-400">sudah dibayar</dd></div>
-                        <div class="flex justify-between gap-4"><dt>Nominal netral + &ldquo;Belum dibayar&rdquo;</dt><dd class="text-slate-500 dark:text-slate-400">belum jatuh tempo</dd></div>
-                        <div class="flex justify-between gap-4"><dt>Nominal &amp; tanggal merah</dt><dd class="text-rose-600 dark:text-rose-400">sudah lewat tempo</dd></div>
-                    </dl>
-                </div>
-            </div>
-        </div>
-    </div>
+</p>
 </div>
+<div class="border-t border-slate-100 dark:border-slate-700/60 pt-4">
+<p class="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500 mb-2">Membaca Kolom Tagihan</p>
+<dl class="space-y-1.5">
+<div class="flex justify-between gap-4"><dt>Nominal hijau + &ldquo;Lunas&rdquo;</dt><dd class="text-emerald-600 dark:text-emerald-400">sudah dibayar</dd></div>
+<div class="flex justify-between gap-4"><dt>Nominal netral + &ldquo;Belum dibayar&rdquo;</dt><dd class="text-slate-500 dark:text-slate-400">belum jatuh tempo</dd></div>
+<div class="flex justify-between gap-4"><dt>Nominal &amp; tanggal merah</dt><dd class="text-rose-600 dark:text-rose-400">sudah lewat tempo</dd></div>
+</dl>
+</div>
+</div>
+</div>
+</div>
+</div>
+</template>
 
 <script>
     /*
@@ -1784,7 +1862,12 @@
 
         const format = (mentah) => {
             // Satu koma desimal saja; sisanya dibuang supaya "1,5,7" tak lahir.
-            const [utuh, ...ekor] = mentah.replace(/[^\d,]/g, '').split(',');
+            const [utuhMentah, ...ekor] = mentah.replace(/[^\d,]/g, '').split(',');
+            // Nol di depan dibuang ("05" → "5", "0150000" → "150.000"): kolom
+            // default "0" dulu harus dihapus manual dulu, kalau tidak hasil
+            // ketikan jadi "05"/"50". Satu "0" tetap dipertahankan kalau memang
+            // cuma itu isinya (atau sebelum koma: "0,5").
+            const utuh = utuhMentah.replace(/^0+(?=\d)/, '');
             const ribuan = utuh.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
             if (ekor.length === 0) return ribuan;
@@ -1835,7 +1918,11 @@
         const rapikan = (input) => {
             const sebelum = input.value;
             const posisi = input.selectionStart ?? sebelum.length;
-            const digit = digitSebelumKursor(sebelum, posisi);
+            // Nol depan yang dibuang format() ikut dikurangkan dari hitungan
+            // digit sebelum kursor — tanpa ini kursor meloncat satu digit ke
+            // kanan setiap kali "0" di depan hilang.
+            const nolDepanTerbuang = (sebelum.replace(/[^\d,]/g, '').split(',')[0].match(/^0+(?=\d)/) || [''])[0].length;
+            const digit = Math.max(0, digitSebelumKursor(sebelum, posisi) - nolDepanTerbuang);
 
             input.value = format(sebelum);
 
@@ -1848,15 +1935,62 @@
                 if (/\d/.test(input.value[i])) hitung++;
                 if (hitung === digit) { target = i + 1; break; }
             }
-            if (digit === 0) target = input.value.length;
+            // Tak ada digit di kiri kursor ⇒ kursor sebelum digit pertama (mis.
+            // habis hapus digit pertama), bukan dilempar ke ujung kanan.
+            if (digit === 0) {
+                const digitPertama = input.value.search(/\d/);
+                target = digitPertama === -1 ? input.value.length : digitPertama;
+            }
 
             if (document.activeElement === input) {
                 input.setSelectionRange(target, target);
             }
         };
 
+        const kolomRupiah = (el) => el instanceof HTMLInputElement && el.matches('[data-rupiah]');
+        // "0" / "0,00" — nilai bawaan yang mestinya langsung tertimpa ketikan.
+        // Sengaja BUKAN "0," (orang sedang mengetik desimal "0,5").
+        const masihNol = (nilai) => /^[0.\s]+(,00)?$/.test(nilai);
+
+        // Kolom yang masih nol: ketikan digit pertama MENGGANTI nolnya, di mana
+        // pun kursornya. Tanpa ini klik di kiri "0" lalu ketik 5 jadi "50".
+        document.addEventListener('beforeinput', (e) => {
+            if (! kolomRupiah(e.target) || e.inputType !== 'insertText' || ! /^\d+$/.test(e.data ?? '')) return;
+            if (! masihNol(e.target.value)) return;
+
+            e.preventDefault();
+            e.target.value = format(e.data);
+            e.target.setSelectionRange(e.target.value.length, e.target.value.length);
+            e.target.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+
+        // Backspace/Delete tepat di sebelah titik ribuan: hapus DIGIT di
+        // baliknya. Sebelumnya yang terhapus cuma titiknya, lalu format()
+        // memasangnya lagi — kelihatan seperti tombol hapus tidak jalan,
+        // nominal di tengah tidak bisa diedit.
+        document.addEventListener('keydown', (e) => {
+            const input = e.target;
+            if (! kolomRupiah(input) || (e.key !== 'Backspace' && e.key !== 'Delete')) return;
+            const posisi = input.selectionStart;
+            if (posisi === null || posisi !== input.selectionEnd) return;
+
+            if (e.key === 'Backspace' && input.value[posisi - 1] === '.') {
+                input.setSelectionRange(posisi - 1, posisi - 1);
+            } else if (e.key === 'Delete' && input.value[posisi] === '.') {
+                input.setSelectionRange(posisi + 1, posisi + 1);
+            }
+        });
+
+        // Fokus ke kolom bernilai nol ⇒ isinya terseleksi, siap ditimpa.
+        document.addEventListener('focusin', (e) => {
+            if (kolomRupiah(e.target) && masihNol(e.target.value)) {
+                const input = e.target;
+                requestAnimationFrame(() => input.select());
+            }
+        });
+
         document.addEventListener('input', (e) => {
-            if (e.target instanceof HTMLInputElement && e.target.matches('[data-rupiah]')) {
+            if (kolomRupiah(e.target)) {
                 rapikan(e.target);
             }
         });
@@ -1931,21 +2065,21 @@
 
 
 <div id="realtime-offline-banner"
-     class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100%-2rem)]
+class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] max-w-[calc(100%-2rem)]
             flex items-center gap-2.5 px-4 py-2.5 rounded-xl shadow-lg
             bg-amber-50 text-amber-900 border border-amber-200
             dark:bg-amber-950/90 dark:text-amber-200 dark:border-amber-800">
-    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
-    </svg>
-    <span class="text-xs font-semibold">
+<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
+</svg>
+<span class="text-xs font-semibold">
         Koneksi realtime terputus — data di halaman ini mungkin tertinggal.
-    </span>
-    <button type="button" onclick="window.location.reload()"
-            class="text-xs font-bold underline underline-offset-2 hover:opacity-80 cursor-pointer shrink-0">
+</span>
+<button type="button" onclick="window.location.reload()"
+class="text-xs font-bold underline underline-offset-2 hover:opacity-80 cursor-pointer shrink-0">
         Muat ulang
-    </button>
+</button>
 </div>
 
 <script>
@@ -2127,7 +2261,11 @@
         }
 
         const popIds = JSON.parse(el.dataset.popIds || '[]');
-        if (popIds.length === 0) {
+        // Hanya channel yang izinnya dipegang user (App\Support\
+        // IsolirQueueRealtimeChannels) — dulu ketiganya selalu di-subscribe
+        // ⇒ 403 per POP di setiap halaman untuk role tanpa invoices.view.
+        const channels = JSON.parse(el.dataset.channels || '{}');
+        if (popIds.length === 0 || Object.keys(channels).length === 0) {
             return;
         }
 
@@ -2167,9 +2305,9 @@
             }
             window.__isolirQueueBadgeBound = true;
             popIds.forEach((popId) => {
-                window.Echo.private('customers-list.' + popId).listen('.CustomerVerificationStatusChanged', refresh);
-                window.Echo.private('invoices.' + popId).listen('.InvoiceStatusUpdated', refresh);
-                window.Echo.private('isolation-cases.' + popId).listen('.IsolationCaseQueueChanged', refresh);
+                Object.entries(channels).forEach(([prefix, event]) => {
+                    window.Echo.private(prefix + '.' + popId).listen(event, refresh);
+                });
             });
         };
 

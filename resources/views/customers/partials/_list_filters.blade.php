@@ -91,12 +91,14 @@
         </div>
     </div>
 
-    {{-- Konten Filter: Terbuka selalu di Desktop, Collapsible di Mobile --}}
+    {{-- Konten Filter: Terbuka selalu di Desktop, Collapsible di Mobile.
+         x-cloak-mobile-only: di desktop tampil sejak paint pertama (tanpa
+         nunggu Alpine) supaya tabel di bawahnya tidak tergeser — lihat app.css. --}}
     <div id="customer-filters-content"
          x-show="isDesktop || mobileFilterOpen"
          x-collapse
          x-cloak
-         class="p-4 space-y-3">
+         class="x-cloak-mobile-only p-4 space-y-3">
     <!-- Status Tabs & Search Row -->
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <!-- Status Tabs Filter -->
@@ -263,7 +265,7 @@
                     class="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:border-sky-500">
                 <option value="">Semua Paket Internet</option>
                 @foreach($packages as $package)
-                    <option value="{{ $package->id }}" {{ $packageId == $package->id ? 'selected' : '' }}>{{ $package->package_code }} - {{ $package->name }}</option>
+                    <option value="{{ $package->id }}" {{ $packageId == $package->id ? 'selected' : '' }}>{{ $package->display_label }}</option>
                 @endforeach
             </select>
         </div>

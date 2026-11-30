@@ -54,6 +54,9 @@
                     <span class="text-xs text-text-muted truncate">{{ $odp->name }}</span>
                     <span class="text-[10px] text-text-muted">· {{ $customersPerOdp[$odp->id] ?? 0 }} pelanggan aktif</span>
                 </div>
+                @if($odp->parent_id !== $pon->id && $odp->parent)
+                    <p class="text-[10px] font-medium text-sky-700 dark:text-sky-400">↳ disuplai dari {{ $odp->parent->code }}</p>
+                @endif
                 @include('network.nodes._panel-capacity', ['cap' => $odpCapacity, 'unit' => 'port ODP'])
             </div>
             <div class="flex shrink-0 items-center gap-1.5">

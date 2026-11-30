@@ -13,11 +13,8 @@ use App\Models\Customer;
 use App\Models\FopTask;
 use App\Models\InventoryRoll;
 use App\Models\InventorySerial;
-use App\Models\NetworkNode;
-use App\Models\NetworkNodePort;
 use App\Models\Pop;
 use App\Models\Task;
-use App\Models\TaskInfrastructureAction;
 use App\Models\TaskMemberRelease;
 use App\Models\TechnicianCustody;
 use App\Models\User;
@@ -25,6 +22,8 @@ use App\Notifications\AppNotification;
 use App\Services\CustomerWorkflowService;
 use App\Services\EffectiveAccessService;
 use App\Services\TaskService;
+use App\Services\TaskWorkTrailExporter;
+use App\Services\TaskWorkTrailService;
 use App\Support\ReasonValidationRule;
 use App\Support\TaskAuditTimeline;
 use Illuminate\Database\Eloquent\Collection;
@@ -314,21 +313,32 @@ class TaskController extends Controller
         // adanya satu klik user tampil dua baris. Lihat App\Support\TaskAuditTimeline.
         $statusTimeline = TaskAuditTimeline::for($task);
 
-        $infraActions = in_array($task->task_type, [TaskType::OREQ, TaskType::INFR], true)
-            ? TaskInfrastructureAction::query()->where('task_id', $task->id)
-                ->with(['node', 'technician', 'transactions.serial.item', 'transactions.item'])
-                ->orderBy('id')->get()
-            : collect();
+        // ADHOC-336: Jejak Pekerjaan — penyusun yang sama dengan Riwayat Task
+        // FOP (dulu partial infra-action-review: 6 jenis tindakan, lokasi node saja).
+        $workTrail = app(TaskWorkTrailService::class)->build(null, $task);
+        $canSeeTrailTimeline = $this->canSeeWorkTrailTimeline($task);
 
-        $targetNodeIds = $infraActions->pluck('mutation.target_node_id')->filter()->unique();
-        $portIds = $infraActions->flatMap(fn ($action) => [
-            $action->mutation['port_id'] ?? null,
-            $action->mutation['target_port_id'] ?? null,
-        ])->filter()->unique();
-        $infraTargetNodes = NetworkNode::query()->whereIn('id', $targetNodeIds)->get()->keyBy('id');
-        $infraPorts = NetworkNodePort::query()->whereIn('id', $portIds)->get()->keyBy('id');
+        return view('tasks.show', compact('task', 'recentMaintenanceTasks', 'statusTimeline', 'workTrail', 'canSeeTrailTimeline'));
+    }
 
-        return view('tasks.show', compact('task', 'recentMaintenanceTasks', 'statusTimeline', 'infraActions', 'infraTargetNodes', 'infraPorts'));
+    /**
+     * PDF Jejak Pekerjaan (ADHOC-336 K7). Berisi timeline audit, jadi
+     * aturannya sama dengan timeline di Detail Task.
+     */
+    public function workTrailPdf(Task $task)
+    {
+        $this->authorize('view', $task);
+        abort_unless($this->canSeeWorkTrailTimeline($task), 403);
+
+        return app(TaskWorkTrailExporter::class)->download(null, $task);
+    }
+
+    /** Sama dengan penjaga blok riwayat lama di tasks/show.blade.php. */
+    private function canSeeWorkTrailTimeline(Task $task): bool
+    {
+        $user = auth()->user();
+
+        return $user->hasRole(['owner', 'admin', 'fop']) || $task->isMember($user->id);
     }
 
     /**

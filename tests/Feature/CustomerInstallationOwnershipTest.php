@@ -594,6 +594,26 @@ class CustomerInstallationOwnershipTest extends TestCase
         $this->assertEquals(DeviceAcquisitionSource::BELI_SENDIRI, $customer->customerDevice()->first()->acquisition_source);
     }
 
+    /**
+     * Teknisi mengetik `200.000` (format Indonesia). Tanpa normalisasi server
+     * nilai itu lolos `numeric` sebagai 200 rupiah.
+     */
+    #[Test]
+    public function harga_jual_modem_format_indonesia_disimpan_sebagai_ribuan(): void
+    {
+        Storage::fake('public');
+        [$customer, $technician, , $pusat, $cabang] = $this->setupInstallingCustomer('beli');
+        $serial = $this->issueSerialToTechnician($pusat, $cabang, $technician, 'SN-OWN-RUPIAH-001');
+
+        $this->actingAs($technician)->post(route('customers.installation.pemasangan', $customer->id), $this->basePemasanganPayload($technician, $cabang) + [
+            'selected_inventory_serial_id' => $serial->id,
+            'modem_acquisition_choice' => 'beli_gudang',
+            'modem_sale_price' => '200.000',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertEquals(200000.00, (float) $customer->installations()->latest()->first()->modem_sale_price);
+    }
+
     #[Test]
     public function beli_gudang_tanpa_sn_ditolak(): void
     {

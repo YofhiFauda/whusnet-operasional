@@ -40,7 +40,7 @@
                 <span x-show="sidebarOpen" class="truncate">Antrean Survey</span>
             </div>
             @if(isset($badge_survey_count) && $badge_survey_count > 0)
-                <span x-show="sidebarOpen" class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">{{ $badge_survey_count }}</span>
+                <span x-show="sidebarOpen" class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">{{ \App\Helpers\FormatHelper::badgeCount($badge_survey_count) }}</span>
             @endif
         </a>
         @endif
@@ -54,7 +54,7 @@
                 <span x-show="sidebarOpen" class="truncate">Verifikasi & Instalasi</span>
             </div>
             @if(isset($badge_verification_count) && $badge_verification_count > 0)
-                <span x-show="sidebarOpen" class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">{{ $badge_verification_count }}</span>
+                <span x-show="sidebarOpen" class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">{{ \App\Helpers\FormatHelper::badgeCount($badge_verification_count) }}</span>
             @endif
         </a>
         @endif
@@ -119,7 +119,7 @@
         @endif
 
         <!-- Master Data -->
-        @if(auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('termination_reasons.view'))
+        @if(auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('cable_overage_settings.view') || auth()->user()->hasPermission('receipt_settings.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('cancel_categories.view') || auth()->user()->hasPermission('package_change_categories.view'))
         <div class="pt-3 pb-1">
             <p x-show="sidebarOpen" class="px-3 text-xs font-semibold text-text-muted uppercase tracking-wider">Master Data</p>
             <div x-show="!sidebarOpen" class="w-full border-t border-border my-2"></div>
@@ -188,12 +188,35 @@
         </a>
         @endif
 
-        @if(auth()->user()->hasPermission('termination_reasons.view'))
-        <a href="{{ route('master.termination-reasons.index') }}" title="Alasan Putus Langganan"
-           class="flex items-center gap-3 px-3 py-2 rounded-md transition-colors {{ request()->routeIs('master.termination-reasons.*') ? 'bg-primary-soft text-primary-hover font-semibold' : 'text-text-secondary hover:bg-surface-muted hover:text-text-main' }}"
+        @if(auth()->user()->hasPermission('cable_overage_settings.view'))
+        <a href="{{ route('master.over-kabel.index') }}" title="Pengaturan Over Kabel"
+           class="flex items-center gap-3 px-3 py-2 rounded-md transition-colors {{ request()->routeIs('master.over-kabel.*') ? 'bg-primary-soft text-primary-hover font-semibold' : 'text-text-secondary hover:bg-surface-muted hover:text-text-main' }}"
            :class="{ 'justify-center px-0': !sidebarOpen }">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-            <span x-show="sidebarOpen" class="truncate">Alasan Putus Langganan</span>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><path d="M4 12c0-4 3-7 7-7h2"/><path d="M20 12c0 4-3 7-7 7h-2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="19" r="2"/></svg>
+            <span x-show="sidebarOpen" class="truncate">Over Kabel</span>
+        </a>
+        @endif
+
+        @if(auth()->user()->hasPermission('receipt_settings.view'))
+        <a href="{{ route('master.kwitansi.index') }}" title="Pengaturan Kwitansi"
+           class="flex items-center gap-3 px-3 py-2 rounded-md transition-colors {{ request()->routeIs('master.kwitansi.*') ? 'bg-primary-soft text-primary-hover font-semibold' : 'text-text-secondary hover:bg-surface-muted hover:text-text-main' }}"
+           :class="{ 'justify-center px-0': !sidebarOpen }">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+            <span x-show="sidebarOpen" class="truncate">Pengaturan Kwitansi</span>
+        </a>
+        @endif
+
+        @php
+            // Satu link untuk 3 tab "Master Alasan & Kategori" — buka tab pertama yang boleh dilihat.
+            $alasanKategoriRoute = collect(['termination_reasons' => 'master.termination-reasons', 'cancel_categories' => 'master.cancel-categories', 'package_change_categories' => 'master.package-change-categories'])
+                ->first(fn ($route, $permission) => auth()->user()->hasPermission($permission.'.view'));
+        @endphp
+        @if($alasanKategoriRoute)
+        <a href="{{ route($alasanKategoriRoute.'.index') }}" title="Alasan & Kategori"
+           class="flex items-center gap-3 px-3 py-2 rounded-md transition-colors {{ request()->routeIs('master.termination-reasons.*', 'master.cancel-categories.*', 'master.package-change-categories.*') ? 'bg-primary-soft text-primary-hover font-semibold' : 'text-text-secondary hover:bg-surface-muted hover:text-text-main' }}"
+           :class="{ 'justify-center px-0': !sidebarOpen }">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+            <span x-show="sidebarOpen" class="truncate">Alasan &amp; Kategori</span>
         </a>
         @endif
         @endif

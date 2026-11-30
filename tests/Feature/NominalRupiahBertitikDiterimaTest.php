@@ -149,7 +149,7 @@ class NominalRupiahBertitikDiterimaTest extends TestCase
             'package_code' => 'PKT-RPH',
             'name' => 'Paket Rupiah 20M',
             'category' => 'Paket Home Broadband',
-            'package_group' => 'Home',
+            'package_group' => 'Reguler Broadband Home Internet Only',
             'bandwidth_label' => '20 Mbps',
             'is_active' => 1,
             'download_speed_mbps' => 20,

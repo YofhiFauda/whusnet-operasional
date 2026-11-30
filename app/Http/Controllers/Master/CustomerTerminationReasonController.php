@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomerTerminationReason;
 use App\Support\LikeSearch;
 use App\Support\RupiahInput;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,6 +15,11 @@ use Illuminate\View\View;
  * Master Alasan Putus Langganan (ADHOC-69) — pola sama
  * `TicketIssueCategoryController`, satu beda: punya aksi hapus permanen
  * (§3.4 rancangan) karena alasan ini dikonsumsi FK `restrictOnDelete()`.
+ *
+ * Sejak 2026-11-30 jadi tab pertama halaman "Master Alasan & Kategori"
+ * (bareng Kategori Cancel & Kategori Upgrade/Downgrade). Tambah/ubah lewat
+ * halaman create/edit — modal + respons JSON lamanya dibuang supaya tiga
+ * tab konsisten (CLAUDE.md pola #2: mutasi data = halaman sendiri).
  */
 class CustomerTerminationReasonController extends Controller
 {
@@ -47,19 +51,11 @@ class CustomerTerminationReasonController extends Controller
         return view('master.customer-termination-reasons.create');
     }
 
-    public function store(Request $request): RedirectResponse|JsonResponse
+    public function store(Request $request): RedirectResponse
     {
         $validated = $this->validateReason($request);
 
         $reason = CustomerTerminationReason::create($validated);
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Alasan putus langganan "'.$validated['name'].'" berhasil ditambahkan.',
-                'data' => $reason,
-            ]);
-        }
 
         return redirect()
             ->route('master.termination-reasons.index')
@@ -71,19 +67,11 @@ class CustomerTerminationReasonController extends Controller
         return view('master.customer-termination-reasons.edit', compact('reason'));
     }
 
-    public function update(Request $request, CustomerTerminationReason $reason): RedirectResponse|JsonResponse
+    public function update(Request $request, CustomerTerminationReason $reason): RedirectResponse
     {
         $validated = $this->validateReason($request, $reason);
 
         $reason->update($validated);
-
-        if ($request->wantsJson()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Alasan putus langganan "'.$reason->name.'" berhasil diperbarui.',
-                'data' => $reason,
-            ]);
-        }
 
         return redirect()
             ->route('master.termination-reasons.index')

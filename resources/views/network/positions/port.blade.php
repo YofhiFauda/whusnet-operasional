@@ -63,7 +63,11 @@
         <h2 class="text-sm font-black uppercase tracking-wider text-text-main">ODP pada PON ini</h2>
         @forelse($odps as $odp)
             <a href="{{ route('network.nodes.show', $odp) }}" class="flex items-center justify-between border-t border-border pt-2 text-sm hover:text-primary">
-                <span><span class="font-mono font-semibold">{{ $odp->code }}</span> <span class="text-text-muted">· {{ $odp->name }}</span></span>
+                <span><span class="font-mono font-semibold">{{ $odp->code }}</span> <span class="text-text-muted">· {{ $odp->name }}</span>
+                    @if($odp->parent_id !== $port->id && $odp->parent)
+                        <span class="text-[11px] text-sky-700 dark:text-sky-400">↳ disuplai dari {{ $odp->parent->code }}</span>
+                    @endif
+                </span>
                 <span class="text-xs font-mono text-text-muted">{{ (int) $odp->used_ports_count }}/{{ (int) $odp->ports_count }} port</span>
             </a>
         @empty

@@ -1,0 +1,11 @@
+{
+    "name_cid_overrides": {
+        "diki-lukman-setyawan": "K1X19ARQ000006",
+        "jujur-dwi-cahyo": "K1X19ARQ000113",
+        "ugi-hawan-pundianto": "K1X19ARQ000149"
+    },
+    "exclude_names": [
+        "novita-sari",
+        "rajif-zaky-mubarok"
+    ]
+}

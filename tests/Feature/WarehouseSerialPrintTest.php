@@ -78,6 +78,15 @@ class WarehouseSerialPrintTest extends TestCase
     }
 
     #[Test]
+    public function label_sn_pakai_ukuran_stiker_60x25mm_sama_dengan_label_roll(): void
+    {
+        $this->actingAs($this->owner)->get(route('warehouse.serials.print', $this->serial))
+            ->assertOk()
+            ->assertSee('size: 60mm 25mm;', false)
+            ->assertDontSee('size: 104mm 40mm;', false);
+    }
+
+    #[Test]
     public function cetak_label_batch_render_semua_sn_dari_satu_referensi(): void
     {
         $response = $this->actingAs($this->owner)->get(route('warehouse.receive.serials.print', $this->reference))

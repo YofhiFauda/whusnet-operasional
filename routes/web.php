@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\BroadcastAuthBatchController;
 use App\Http\Controllers\BusinessDevelopment\AgentController;
 use App\Http\Controllers\BusinessDevelopment\BusinessCustomerController;
 use App\Http\Controllers\BusinessDevelopment\PackageRestrictionController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\CollectorPaymentReportController;
 use App\Http\Controllers\CollectorVisitController;
 use App\Http\Controllers\CollectorWorklistController;
 use App\Http\Controllers\CollectorWorksheetController;
+use App\Http\Controllers\CsReportController;
 use App\Http\Controllers\CustomerAcquisitionController;
 use App\Http\Controllers\CustomerAdditionalDeviceController;
 use App\Http\Controllers\CustomerBillingWaiverController;
@@ -37,6 +39,7 @@ use App\Http\Controllers\CustomerSurveyController;
 use App\Http\Controllers\CustomerTerminatedController;
 use App\Http\Controllers\CustomerTerminationController;
 use App\Http\Controllers\CustomerTestReportController;
+use App\Http\Controllers\CustomerTimelineDateController;
 use App\Http\Controllers\CustomerVerificationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceRetrievalPhotoController;
@@ -48,8 +51,11 @@ use App\Http\Controllers\ImportReportController;
 use App\Http\Controllers\InfrastructureLocationOptionsController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\InvoiceReportController;
+use App\Http\Controllers\IsolationPaymentClaimController;
 use App\Http\Controllers\ManualBookController;
 use App\Http\Controllers\Master\BankAccountController;
+use App\Http\Controllers\Master\CableOverageSettingController;
+use App\Http\Controllers\Master\CsCategoryController;
 use App\Http\Controllers\Master\CustomerTerminationReasonController;
 use App\Http\Controllers\Master\DistributionController;
 use App\Http\Controllers\Master\InternetPackageController;
@@ -57,7 +63,9 @@ use App\Http\Controllers\Master\ItemCategoryController;
 use App\Http\Controllers\Master\ItemController;
 use App\Http\Controllers\Master\NetworkNodeTypeController;
 use App\Http\Controllers\Master\PackageCategoryController;
+use App\Http\Controllers\Master\PackageGroupController;
 use App\Http\Controllers\Master\PopController;
+use App\Http\Controllers\Master\ReceiptSettingController;
 use App\Http\Controllers\Master\RegionController;
 use App\Http\Controllers\Master\RegionMasterController;
 use App\Http\Controllers\Master\SlaTimelineController;
@@ -67,6 +75,7 @@ use App\Http\Controllers\Master\WorkToolController;
 use App\Http\Controllers\ModemSaleReconciliationController;
 use App\Http\Controllers\Network\GenerateInfrastructureStructureController;
 use App\Http\Controllers\Network\InfraAssetRegistrationController;
+use App\Http\Controllers\Network\InfrastructureCableController;
 use App\Http\Controllers\Network\InfrastructureMapController;
 use App\Http\Controllers\Network\InfrastructurePortController;
 use App\Http\Controllers\Network\InfrastructurePositionController;
@@ -74,6 +83,7 @@ use App\Http\Controllers\Network\NetworkNodeController;
 use App\Http\Controllers\NocDashboardController;
 use App\Http\Controllers\NocWorksheetController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PackageChangeRequestController;
 use App\Http\Controllers\PaymentBatchController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentReceiptController;
@@ -219,6 +229,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/webpush/subscriptions', [PushSubscriptionController::class, 'subscriptions'])->name('webpush.subscriptions');
     Route::post('/webpush/test', [PushSubscriptionController::class, 'sendTest'])->name('webpush.test');
 
+    // Otorisasi banyak channel Echo dalam SATU request (audit Lighthouse
+    // 2026-11-24: dulu 33× POST /broadcasting/auth per load halaman). Izin
+    // tetap dari routes/channels.php — lihat BroadcastAuthBatchController.
+    Route::post('/broadcasting/auth/batch', BroadcastAuthBatchController::class)->name('broadcasting.auth.batch');
+
     Route::get('/panduan', [ManualBookController::class, 'index'])->name('manuals.index');
     Route::get('/panduan/konteks', [ManualBookController::class, 'context'])->name('manuals.context');
     Route::middleware('permission:manuals.create|manuals.update|manuals.publish')->group(function () {
@@ -313,6 +328,42 @@ Route::middleware('auth')->group(function () {
         Route::delete('/customers/isolir-queue/{customerService}', [CustomerIsolirQueueController::class, 'destroy'])->name('customers.isolir-queue.destroy');
     });
 
+    // Klaim Bayar NOC (2026-11-30, docs/superpowers/specs/2026-11-30-klaim-
+    // bayar-noc-isolir-design.md) — prefix sendiri (bukan di bawah
+    // /customers/{customer}). Static (`cases/...`) SEBELUM `{claim}` dinamis.
+    Route::middleware('permission:customers.isolir_payment_claims.create')->group(function () {
+        Route::get('/isolir-payment-claims/cases/{isolationCase}/create', [IsolationPaymentClaimController::class, 'create'])->whereNumber('isolationCase')->name('isolir-payment-claims.create');
+        Route::post('/isolir-payment-claims/cases/{isolationCase}', [IsolationPaymentClaimController::class, 'store'])->whereNumber('isolationCase')->name('isolir-payment-claims.store');
+    });
+    Route::middleware('permission:customers.isolir_payment_claims.view')->group(function () {
+        Route::get('/isolir-payment-claims', [IsolationPaymentClaimController::class, 'index'])->name('isolir-payment-claims.index');
+        Route::get('/isolir-payment-claims/{claim}', [IsolationPaymentClaimController::class, 'show'])->whereNumber('claim')->name('isolir-payment-claims.show');
+        Route::get('/isolir-payment-claims/{claim}/proof', [IsolationPaymentClaimController::class, 'proof'])->whereNumber('claim')->name('isolir-payment-claims.proof');
+    });
+    Route::middleware('permission:customers.isolir_payment_claims.approve')->group(function () {
+        Route::post('/isolir-payment-claims/{claim}/approve', [IsolationPaymentClaimController::class, 'approve'])->whereNumber('claim')->name('isolir-payment-claims.approve');
+        Route::post('/isolir-payment-claims/{claim}/reject', [IsolationPaymentClaimController::class, 'reject'])->whereNumber('claim')->name('isolir-payment-claims.reject');
+    });
+
+    // Request Upgrade/Downgrade paket (2026-11-30) — CS ajukan, NOC eksekusi
+    // dari List. Static (`customers/...`) SEBELUM `{packageChangeRequest}` dinamis.
+    Route::middleware('permission:customers.package_change_requests.create')->group(function () {
+        Route::get('/package-change-requests/customers', [PackageChangeRequestController::class, 'pickCustomer'])->name('package-change-requests.pick-customer');
+        Route::get('/package-change-requests/customers/{customer}/create', [PackageChangeRequestController::class, 'create'])->whereNumber('customer')->name('package-change-requests.create');
+        Route::post('/package-change-requests/customers/{customer}', [PackageChangeRequestController::class, 'store'])->whereNumber('customer')->name('package-change-requests.store');
+    });
+    Route::middleware('permission:customers.package_change_requests.view')->group(function () {
+        Route::get('/package-change-requests', [PackageChangeRequestController::class, 'index'])->name('package-change-requests.index');
+        Route::get('/package-change-requests/{packageChangeRequest}', [PackageChangeRequestController::class, 'show'])->whereNumber('packageChangeRequest')->name('package-change-requests.show');
+    });
+    Route::middleware('permission:customers.package_change_requests.approve')->group(function () {
+        Route::post('/package-change-requests/{packageChangeRequest}/execute', [PackageChangeRequestController::class, 'execute'])->whereNumber('packageChangeRequest')->name('package-change-requests.execute');
+        Route::post('/package-change-requests/{packageChangeRequest}/reject', [PackageChangeRequestController::class, 'reject'])->whereNumber('packageChangeRequest')->name('package-change-requests.reject');
+    });
+    Route::middleware('permission:customers.package_change_requests.cancel')->group(function () {
+        Route::post('/package-change-requests/{packageChangeRequest}/cancel', [PackageChangeRequestController::class, 'cancel'])->whereNumber('packageChangeRequest')->name('package-change-requests.cancel');
+    });
+
     // Daftar pemantauan Kabel Melintang Jalan (ADHOC-205) — static, sebelum /customers/{customer}.
     Route::middleware('permission:customer_cable_crossings.view')->group(function () {
         Route::get('/customer-cable-crossings', [CustomerCableCrossingController::class, 'index'])->name('customer-cable-crossings.index');
@@ -366,6 +417,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->name('customers.edit');
         Route::put('/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+    });
+
+    // Koreksi Tanggal Tahapan (ADHOC-342) — permission sendiri, lihat
+    // komentar 'customers.detail.timeline' di config/rbac.php.
+    Route::middleware('permission:customers.detail.timeline.update')->group(function () {
+        Route::put('/customers/{customer}/timeline-dates', [CustomerTimelineDateController::class, 'update'])->name('customers.timeline-dates.update');
     });
 
     // Isolir/aktivasi-kembali layanan — permission SENDIRI (customers.isolir),
@@ -891,6 +948,29 @@ Route::middleware('auth')->group(function () {
         Route::post('/master/rekening/{bankAccount}/toggle', [BankAccountController::class, 'toggleStatus'])->name('master.rekening.toggle');
     });
 
+    // Pengaturan Over Kabel (ADHOC-334) — jatah gratis + tarif per meter.
+    // Simpan = baris riwayat baru, jadi `.update` (tanpa create/delete).
+    Route::middleware('permission:cable_overage_settings.view')->group(function () {
+        Route::get('/master/over-kabel', [CableOverageSettingController::class, 'index'])->name('master.over-kabel.index');
+    });
+
+    Route::middleware('permission:cable_overage_settings.update')->group(function () {
+        Route::post('/master/over-kabel', [CableOverageSettingController::class, 'store'])->name('master.over-kabel.store');
+    });
+
+    // Pengaturan Kwitansi (ADHOC-335) — kop/teks/tata letak/ukuran kertas,
+    // GLOBAL. Pratinjau cuma merender (tak menulis DB) jadi cukup `.view`;
+    // simpan & reset = baris riwayat baru, jadi `.update`.
+    Route::middleware('permission:receipt_settings.view')->group(function () {
+        Route::get('/master/kwitansi', [ReceiptSettingController::class, 'index'])->name('master.kwitansi.index');
+        Route::post('/master/kwitansi/preview', [ReceiptSettingController::class, 'preview'])->name('master.kwitansi.preview');
+    });
+
+    Route::middleware('permission:receipt_settings.update')->group(function () {
+        Route::put('/master/kwitansi', [ReceiptSettingController::class, 'update'])->name('master.kwitansi.update');
+        Route::post('/master/kwitansi/reset', [ReceiptSettingController::class, 'reset'])->name('master.kwitansi.reset');
+    });
+
     // Master Alasan Putus Langganan (ADHOC-69) - Static Routes First
     Route::middleware('permission:termination_reasons.create|termination_reasons.update')->group(function () {
         Route::get('/master/termination-reasons/create', [CustomerTerminationReasonController::class, 'create'])->name('master.termination-reasons.create');
@@ -911,6 +991,33 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:termination_reasons.delete')->group(function () {
         Route::delete('/master/termination-reasons/{reason}', [CustomerTerminationReasonController::class, 'destroy'])->name('master.termination-reasons.destroy');
     });
+
+    // Master Kategori Laporan CS: Kategori Cancel Registrasi & Kategori
+    // Upgrade/Downgrade — satu controller, jenis dari route default `type`,
+    // permission terpisah per jenis. Static routes dulu, dynamic belakangan.
+    foreach ([
+        'cancel' => ['cancel-categories', 'cancel_categories'],
+        'package-change' => ['package-change-categories', 'package_change_categories'],
+    ] as $categoryType => [$categorySlug, $categoryPermission]) {
+        Route::middleware("permission:{$categoryPermission}.create")->group(function () use ($categoryType, $categorySlug) {
+            Route::get("/master/{$categorySlug}/create", [CsCategoryController::class, 'create'])->defaults('type', $categoryType)->name("master.{$categorySlug}.create");
+            Route::post("/master/{$categorySlug}", [CsCategoryController::class, 'store'])->defaults('type', $categoryType)->name("master.{$categorySlug}.store");
+        });
+
+        Route::middleware("permission:{$categoryPermission}.view")->group(function () use ($categoryType, $categorySlug) {
+            Route::get("/master/{$categorySlug}", [CsCategoryController::class, 'index'])->defaults('type', $categoryType)->name("master.{$categorySlug}.index");
+        });
+
+        Route::middleware("permission:{$categoryPermission}.update")->group(function () use ($categoryType, $categorySlug) {
+            Route::get("/master/{$categorySlug}/{category}/edit", [CsCategoryController::class, 'edit'])->defaults('type', $categoryType)->whereNumber('category')->name("master.{$categorySlug}.edit");
+            Route::put("/master/{$categorySlug}/{category}", [CsCategoryController::class, 'update'])->defaults('type', $categoryType)->whereNumber('category')->name("master.{$categorySlug}.update");
+            Route::post("/master/{$categorySlug}/{category}/toggle", [CsCategoryController::class, 'toggleStatus'])->defaults('type', $categoryType)->whereNumber('category')->name("master.{$categorySlug}.toggle");
+        });
+
+        Route::middleware("permission:{$categoryPermission}.delete")->group(function () use ($categoryType, $categorySlug) {
+            Route::delete("/master/{$categorySlug}/{category}", [CsCategoryController::class, 'destroy'])->defaults('type', $categoryType)->whereNumber('category')->name("master.{$categorySlug}.destroy");
+        });
+    }
 
     // Kelola PIC Gudang per Cabang (ADHOC-120) — halaman TERPISAH dari
     // Manajemen User (keputusan §15.2 no. 6 docs/plan/warehouse/
@@ -984,6 +1091,7 @@ Route::middleware('auth')->group(function () {
     // Peta Infrastruktur/Master Node (keputusan user 2026-11-05).
     Route::middleware('permission:warehouse.infra_stock.view')->group(function () {
         Route::get('/warehouse/infra-stock', [WarehouseInfraStockController::class, 'index'])->name('warehouse.infra_stock.index');
+        Route::get('/warehouse/infra-stock/cari-titik', [WarehouseInfraStockController::class, 'nodeSearch'])->name('warehouse.infra_stock.node-search');
     });
 
     // Ambang Stok Rendah (2026-09-03) — reuse permission warehouse_adjustment.create,
@@ -1207,6 +1315,9 @@ Route::middleware('auth')->group(function () {
         // Dipanggil AJAX dari modal "Tambah Kategori" di form paket — lihat
         // PackageCategoryController::quickStore().
         Route::post('/master/paket/categories', [PackageCategoryController::class, 'quickStore'])->name('master.paket.categories.store');
+        // Dipanggil AJAX dari modal "Tambah Group" — lihat
+        // PackageGroupController::quickStore().
+        Route::post('/master/paket/groups', [PackageGroupController::class, 'quickStore'])->name('master.paket.groups.store');
     });
 
     Route::middleware('permission:packages.view')->group(function () {
@@ -1357,6 +1468,19 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports/collector-monthly/export', [CollectorMonthlyReportController::class, 'export'])->name('reports.collector-monthly.export');
         Route::get('/reports/collector-monthly/detail/export', [CollectorMonthlyReportController::class, 'detailExport'])->name('reports.collector-monthly.detail-export');
     });
+    // Dashboard Laporan CS (template Report-CS 2026.xlsx) — permission sendiri,
+    // bukan numpang reports.view: role CS butuh halaman ini tanpa laporan
+    // keuangan (Tagihan/Pembayaran) yang ada di balik reports.view.
+    Route::middleware('permission:cs_report.view')->group(function () {
+        Route::get('/reports/cs', [CsReportController::class, 'index'])->name('reports.cs.index');
+    });
+    Route::middleware('permission:cs_report.export')->group(function () {
+        Route::get('/reports/cs/export', [CsReportController::class, 'export'])->name('reports.cs.export');
+    });
+    Route::middleware('permission:cs_report.update')->group(function () {
+        Route::put('/reports/cs/cancel-category/{customer}', [CsReportController::class, 'updateCancelCategory'])
+            ->whereNumber('customer')->name('reports.cs.cancel-category');
+    });
     // Laporan Bayar Kolektor (tabel "Bayar Wifi Cash" per kolektor) — halaman
     // lain dari Laporan Bulanan Admin di atas, jadi permission sendiri juga.
     Route::middleware('permission:collector_payment_report.view')->group(function () {
@@ -1384,6 +1508,22 @@ Route::middleware('auth')->group(function () {
         Route::get('/api/fop/pipeline', [FopDashboardController::class, 'pipeline'])->name('fop.pipeline');
     });
 
+    // ── Master Kabel (ADHOC-326) ── statis (create/search) SEBELUM `{cable}`.
+    Route::middleware('permission:network_cables.create')->group(function () {
+        Route::get('/network/cables/create', [InfrastructureCableController::class, 'create'])->name('network.cables.create');
+        Route::post('/network/cables', [InfrastructureCableController::class, 'store'])->name('network.cables.store');
+    });
+    Route::middleware('permission:network_cables.view')->group(function () {
+        Route::get('/network/cables', [InfrastructureCableController::class, 'index'])->name('network.cables.index');
+        Route::get('/network/cables/search', [InfrastructureCableController::class, 'search'])->name('network.cables.search');
+        Route::get('/network/cables/{cable}', [InfrastructureCableController::class, 'show'])->whereNumber('cable')->name('network.cables.show');
+    });
+    Route::middleware('permission:network_cables.update')->group(function () {
+        Route::get('/network/cables/{cable}/edit', [InfrastructureCableController::class, 'edit'])->whereNumber('cable')->name('network.cables.edit');
+        Route::put('/network/cables/{cable}', [InfrastructureCableController::class, 'update'])->whereNumber('cable')->name('network.cables.update');
+        Route::patch('/network/cables/{cable}/status', [InfrastructureCableController::class, 'updateStatus'])->whereNumber('cable')->name('network.cables.status');
+    });
+
     Route::middleware('permission:network_nodes.view')->group(function () {
         Route::get('/network/peta', [InfrastructureMapController::class, 'index'])->name('network.map.index');
         Route::get('/network/peta/ekspor', [InfrastructureMapController::class, 'export'])->name('network.map.export');
@@ -1395,6 +1535,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/network/nodes', [NetworkNodeController::class, 'index'])->name('network.nodes.index');
         // Statis SEBELUM `{node}` — kalau tidak, "pon-search" ditelan route model binding.
         Route::get('/network/nodes/pon-search', [NetworkNodeController::class, 'ponSearch'])->name('network.nodes.pon-search');
+        Route::get('/network/nodes/search', [NetworkNodeController::class, 'search'])->name('network.nodes.search');
         Route::get('/network/nodes/{node}', [NetworkNodeController::class, 'show'])->name('network.nodes.show');
         Route::get('/network/nodes/{node}/children', [NetworkNodeController::class, 'children'])->name('network.nodes.children');
         Route::get('/network/nodes/{node}/panel', [NetworkNodeController::class, 'panel'])->name('network.nodes.panel');
@@ -1466,6 +1607,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:task.view.all|task.view.own')->group(function () {
         Route::get('/tasks/{task}/status-panel', [TaskController::class, 'statusPanel'])->name('tasks.status-panel');
         Route::get('/tasks/{task}', [TaskController::class, 'show'])->name('tasks.show');
+        // ADHOC-336: PDF Jejak Pekerjaan (aturan lihat = timeline Detail Task).
+        Route::get('/tasks/{task}/jejak/pdf', [TaskController::class, 'workTrailPdf'])->name('tasks.work-trail.pdf');
     });
 
     // FOP: Review actions
@@ -1495,6 +1638,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/tasks/{task}/maintenance-report', [TaskMaintenanceController::class, 'store'])->name('tasks.maintenance.store');
     Route::get('/tasks/{task}/infrastructure/location-options', [InfrastructureLocationOptionsController::class, 'taskOptions'])->name('tasks.infrastructure.location-options');
     Route::get('/tasks/{task}/infrastructure/location-assets', [InfrastructureLocationOptionsController::class, 'taskAssets'])->name('tasks.infrastructure.location-assets');
+    Route::get('/tasks/{task}/infrastructure/location-search', [InfrastructureLocationOptionsController::class, 'taskSearch'])->name('tasks.infrastructure.location-search');
+    Route::get('/tasks/{task}/infrastructure/material-sources', [InfrastructureLocationOptionsController::class, 'taskMaterialSources'])->name('tasks.infrastructure.material-sources');
 
     // Laporan Ambil Modem (DEAC) — form khusus, ADHOC-86.
     Route::get('/tasks/{task}/device-retrieval-report', [TaskDeviceRetrievalController::class, 'report'])->name('tasks.device-retrieval.report');
@@ -1548,8 +1693,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/fop-tasks', [FopTaskController::class, 'index'])->name('fop-tasks.index');
         Route::get('/fop-tasks/history', [FopTaskController::class, 'history'])->name('fop-tasks.history');
         Route::get('/fop-tasks/history/{fop_task}', [FopTaskController::class, 'showHistory'])->name('fop-tasks.history.show');
+        // ADHOC-336: PDF jejak satu task = isi halaman Riwayat itu sendiri.
+        Route::get('/fop-tasks/history/{fop_task}/pdf', [FopTaskController::class, 'historyPdf'])->name('fop-tasks.history.pdf');
         Route::get('/fop-tasks/technicians-availability', [FopTaskController::class, 'techniciansAvailability'])->name('fop-tasks.technicians-availability');
+        Route::get('/fop-tasks/switch-targets', [FopTaskController::class, 'switchTargets'])->name('fop-tasks.switch-targets');
         Route::get('/fop-tasks/infrastructure-scope-options', [InfrastructureLocationOptionsController::class, 'scopeOptions'])->name('fop-tasks.infrastructure-scope-options');
+        Route::get('/fop-tasks/infrastructure-scope-search', [InfrastructureLocationOptionsController::class, 'scopeSearch'])->name('fop-tasks.infrastructure-scope-search');
         Route::get('/fop-tasks/{fop_task}/row', [FopTaskController::class, 'row'])->name('fop-tasks.row');
         Route::get('/fop-tasks/{fop_task}/available-teams', [FopTaskController::class, 'availableTeams'])->name('fop-tasks.available-teams');
     });

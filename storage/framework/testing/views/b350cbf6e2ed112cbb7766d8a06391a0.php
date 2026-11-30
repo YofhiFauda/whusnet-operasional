@@ -1,35 +1,35 @@
 <!-- Global Dialog Container -->
 <div id="global-dialog-container" class="fixed inset-0 z-[100] flex items-center justify-center hidden bg-slate-900/50 backdrop-blur-sm transition-opacity opacity-0 duration-300">
-    <!-- Dialog Box -->
-    <div id="global-dialog-box" class="bg-surface border border-border rounded-xl shadow-xl w-full max-w-lg mx-4 transform transition-all scale-95 opacity-0 flex flex-col max-h-[90vh]">
+<!-- Dialog Box -->
+<div id="global-dialog-box" class="bg-surface border border-border rounded-xl shadow-xl w-full max-w-lg mx-4 transform transition-all scale-95 opacity-0 flex flex-col max-h-[90vh]">
         
-        <!-- Header -->
-        <div class="px-6 py-4 border-b border-border flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-3">
-                <!-- Optional Icon Slot -->
-                <div id="global-dialog-icon-container" class="hidden flex-shrink-0 p-1.5 rounded-full">
-                    <!-- Icon SVG injected here -->
-                </div>
-                <h3 id="global-dialog-title" class="text-lg font-bold text-text-main">Dialog Title</h3>
-            </div>
-            <button type="button" onclick="window.Dialog.close()" class="text-text-disabled hover:text-text-main transition-colors focus:outline-none rounded-md hover:bg-surface-muted p-1 cursor-pointer">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
+<!-- Header -->
+<div class="px-6 py-4 border-b border-border flex items-center justify-between shrink-0">
+<div class="flex items-center gap-3">
+<!-- Optional Icon Slot -->
+<div id="global-dialog-icon-container" class="hidden flex-shrink-0 p-1.5 rounded-full">
+<!-- Icon SVG injected here -->
+</div>
+<h3 id="global-dialog-title" class="text-lg font-bold text-text-main">Dialog Title</h3>
+</div>
+<button type="button" onclick="window.Dialog.close()" aria-label="Tutup" class="text-text-disabled hover:text-text-main transition-colors focus:outline-none rounded-md hover:bg-surface-muted p-1 cursor-pointer">
+<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+</svg>
+</button>
+</div>
         
-        <!-- Body (Scrollable) -->
-        <div id="global-dialog-body" class="px-6 py-5 overflow-y-auto text-sm text-text-secondary whitespace-pre-line">
-            <!-- Message or Custom Form HTML gets injected here -->
-        </div>
+<!-- Body (Scrollable) -->
+<div id="global-dialog-body" class="px-6 py-5 overflow-y-auto text-sm text-text-secondary whitespace-pre-line">
+<!-- Message or Custom Form HTML gets injected here -->
+</div>
         
-        <!-- Footer (Actions) -->
-        <div id="global-dialog-footer" class="px-6 py-4 border-t border-border flex items-center justify-end gap-3 shrink-0 bg-surface-muted rounded-b-xl">
-            <!-- Buttons get injected here -->
-        </div>
+<!-- Footer (Actions) -->
+<div id="global-dialog-footer" class="px-6 py-4 border-t border-border flex items-center justify-end gap-3 shrink-0 bg-surface-muted rounded-b-xl">
+<!-- Buttons get injected here -->
+</div>
         
-    </div>
+</div>
 </div>
 
 <script>
@@ -98,7 +98,8 @@
                     let baseClasses = 'px-4 py-2 text-sm font-semibold rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 cursor-pointer ';
                     
                     if (btn.type === 'primary' || btn.type === 'submit') {
-                        baseClasses += 'bg-sky-600 hover:bg-sky-700 text-white focus:ring-sky-500 active:scale-95';
+                        // sky-700, bukan sky-600: teks putih di sky-600 cuma 4,0:1 (< AA 4,5:1).
+                        baseClasses += 'bg-sky-700 hover:bg-sky-800 text-white focus:ring-sky-500 active:scale-95';
                     } else if (btn.type === 'danger') {
                         baseClasses += 'bg-rose-600 hover:bg-rose-700 text-white focus:ring-rose-500 active:scale-95';
                     } else {

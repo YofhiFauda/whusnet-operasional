@@ -137,9 +137,9 @@ class OdpDiBawahPonTampilInspectorPortTest extends TestCase
         $html = $response->getContent();
 
         // `$nodes` (sumber pohon/penghitung) TETAP tanpa ODP anak PON; hanya
-        // daftar inspector yang ketambahan tepat ODP terpilih.
+        // daftar inspector berisi tepat ODP terpilih (perangkat lain lazy, P4).
         $this->assertSame([$olt->id], $response->viewData('nodes')->pluck('id')->all());
-        $this->assertSame([$olt->id, $odp->id], $response->viewData('inspectorNodes')->pluck('id')->all());
+        $this->assertSame([$odp->id], $response->viewData('inspectorNodes')->pluck('id')->all());
         $this->assertSame($odp->id, $response->viewData('selectedNodeId'));
         $this->assertNull($response->viewData('selectedPosition'));
         $this->assertSame([$olt->id, $slot->id, $pon->id], $response->viewData('treeOpenIds'));
@@ -288,7 +288,7 @@ class OdpDiBawahPonTampilInspectorPortTest extends TestCase
 
         $index = $this->get(route('network.nodes.index'))->assertOk()->getContent();
         $this->assertStringContainsString('Penghuni Port Aktif', $index);
-        $this->assertStringContainsString('fetch(child.inspector_url', $index);
+        $this->assertStringContainsString('this.loadInspector(child.id, child.inspector_url)', $index);
         $this->assertStringNotContainsString('window.location.assign(child.select_url)', $index);
 
         $this->get(route('network.nodes.inspector', $odpB))->assertNotFound();

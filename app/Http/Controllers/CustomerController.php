@@ -1594,7 +1594,18 @@ class CustomerController extends Controller
                 'no' => 1,
                 'title' => 'Registrasi & Input Pelanggan',
                 'subtitle' => 'Pendaftaran Awal Data Pelanggan',
-                'at' => $customer->registered_by_name ? $regDate : $customer->created_at,
+                // created_at cuma dipakai kalau registration_date jatuh di hari
+                // yang sama tanpa jam (input form = tanggal saja) — itu satu-
+                // satunya kasus created_at lebih informatif. Begitu tanggalnya
+                // beda (data legacy, atau dikoreksi lewat Koreksi Tanggal
+                // Tahapan ADHOC-342), registration_date yang ditampilkan;
+                // kalau tidak, koreksi tidak pernah kelihatan di tabel ini.
+                'at' => $customer->registered_by_name
+                    || ! $customer->created_at
+                    || $regDate->format('H:i:s') !== '00:00:00'
+                    || ! $regDate->isSameDay($customer->created_at)
+                    ? $regDate
+                    : $customer->created_at,
                 'date_fallback' => IndonesianDate::date($regDate),
                 'pic' => $customer->registered_by_name ?? $customer->creator?->name,
                 'pic_role' => $customer->registered_by_name ? 'Data Migrasi Legacy' : $customer->creator?->role?->name,
@@ -1642,6 +1653,21 @@ class CustomerController extends Controller
                 'pic_role' => $service?->activatedBy?->role?->name ?? 'Verifikator',
                 'accent' => 'emerald',
             ],
+        ];
+
+        // Nilai awal form Koreksi Tanggal Tahapan (ADHOC-342) — diambil dari
+        // record yang SAMA dengan yang ditulis CustomerTimelineDateService,
+        // bukan dari fallback tampilan di atas (task scheduled_at dsb.),
+        // supaya korektor melihat nilai kolom yang benar-benar akan ditimpa.
+        $timelineInput = static fn ($value): ?string => $value ? Carbon::parse($value)->format('Y-m-d\TH:i') : null;
+        $timelineDateDefaults = [
+            'registration_at' => $timelineInput($customer->registration_date),
+            'survey_at' => $timelineInput($latestSurvey?->assigned_at),
+            'admin_filter_at' => $timelineInput($service?->admin_filter_at),
+            'installation_at' => $timelineInput($latestInstallation?->assigned_at),
+            'activation_at' => $service?->activation_date
+                ? $timelineInput($service->activation_date->format('Y-m-d').' '.($service->activation_time ?? '00:00:00'))
+                : null,
         ];
 
         // Anomali migrasi legacy: tanggal registrasi bisa tercatat LEBIH AKHIR
@@ -1806,6 +1832,7 @@ class CustomerController extends Controller
             'customerNetworkLocation',
             'timeline',
             'workflowStages',
+            'timelineDateDefaults',
             'timelineAnomaly',
             'activeUsers',
             'auditLogs',

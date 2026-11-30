@@ -36,6 +36,9 @@
 @section('content')
 <div x-data="networkNodeManager({
     selectedNodeId: @js($selectedNodeId),
+    {{-- URL inspector per perangkat (dirender server). Inspector cuma dirender
+         untuk node terpilih; node lain dimuat saat diklik (`selectNode`). --}}
+    inspectorUrls: @js($inspectorUrls),
     {{-- Slot/PON yang dipilih ulang lewat `?node=` setelah PRG dari panelnya
          (posisi tidak ada di $nodes — fix C2). Bentuk = baris JSON children. --}}
     selectedPosition: @js($selectedPosition),
@@ -245,6 +248,15 @@
                     </div>
                 </div>
 
+                {{-- Cari Titik (P4 analisa skala 10k): cari di SERVER lintas kedalaman
+                     (Slot/PON/ODP di bawah PON yang tidak ada di pohon awal), lalu buka
+                     lewat deep link `?node=`. Filter di bawahnya hanya menyaring pohon
+                     yang sudah dimuat. --}}
+                <x-node-search-picker :search-url="route('network.nodes.search')" navigate="open_url"
+                                      placeholder="Cari titik (OLT/PON/ODP)… lalu buka"
+                                      input-class="w-full px-3 py-1.5 text-xs bg-surface-muted border border-border rounded-full text-text-main placeholder:text-text-muted focus:bg-surface focus:border-primary outline-none"
+                                      class="mb-2" />
+
                 {{-- Naked Filter Bar (Design.md §1.8) --}}
                 <div class="flex gap-2">
                     <div class="relative flex-1">
@@ -322,15 +334,17 @@
                  sejak Task 11 Master Node tidak memuat posisi sama sekali (lazy) —
                  tak pernah merender apa pun. Slot/PON kini tampil di panel
                  perangkat lazy di bawah dan di halaman Detail masing-masing.
-                 `$inspectorNodes` = `$nodes` + paling banyak SATU ODP anak PON yang
-                 dipilih lewat `?node=` (putaran UI 3) — ODP itu memakai blok
+                 `$inspectorNodes` = SATU node terpilih saja (perangkat dari `$nodes`,
+                 atau ODP anak PON yang
+                 dipilih lewat `?node=`, putaran UI 3) — node lain dimuat lazy ke
+                 `#lazy-odp-inspector` (`loadInspector`, P4 skala 10k). Semua memakai blok
                  inspector yang sama persis (grid port, modal, relokasi). --}}
             <div id="node-inspector-list">
                 @include('network.nodes._inspector-node')
             </div>
             <div id="lazy-odp-inspector"></div>
-            <div x-show="odpLoading" x-cloak class="p-5 text-xs text-text-muted">Memuat panel ODP...</div>
-            <div x-show="odpLoadError" x-cloak class="p-5 text-xs text-rose-700 dark:text-rose-300">Panel ODP gagal dimuat. Klik ODP lagi untuk mencoba ulang.</div>
+            <div x-show="odpLoading" x-cloak class="p-5 text-xs text-text-muted">Memuat panel node...</div>
+            <div x-show="odpLoadError" x-cloak class="p-5 text-xs text-rose-700 dark:text-rose-300">Panel node gagal dimuat. Klik node lagi untuk mencoba ulang.</div>
 
             {{-- Inspector Slot/PON (putaran UI 2): SATU blok generik untuk posisi
                  yang dipilih — bukan satu blok per posisi (posisi tidak dimuat ke
@@ -955,6 +969,7 @@ function networkNodeManager(config) {
         inspectorTab: 'ports',
         openRelocateId: null,
         selectedNodeId: config.selectedNodeId,
+        inspectorUrls: config.inspectorUrls || {},
         selectedPosition: config.selectedPosition || null,
         treeOpenIds: config.treeOpenIds || [],
         odpLoading: false,
@@ -1206,6 +1221,12 @@ function networkNodeManager(config) {
         },
 
         selectNode(id) {
+            // Inspector cuma dirender server untuk node terpilih saat halaman
+            // dibuka; node lain diambil sekali klik dari URL server.
+            if (!document.getElementById('inspector-node-' + id) && this.inspectorUrls[id]) {
+                this.loadInspector(id, this.inspectorUrls[id]);
+                return;
+            }
             this.odpLoadSeq++;
             this.odpLoading = false;
             this.odpLoadError = false;
@@ -1247,35 +1268,40 @@ function networkNodeManager(config) {
             this.$nextTick(() => document.getElementById('inspector-position')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
         },
 
-        // ODP anak PON tidak dimuat massal di index. Klik mengambil hanya
-        // inspector ODP terpilih; URL ?node= tetap dipakai untuk akses langsung
-        // dan redirect setelah form disimpan.
-        async openOdp(child) {
+        // ODP anak PON (pohon lazy / panel PON) membawa `inspector_url` sendiri.
+        openOdp(child) {
             if (!child?.id || !child.inspector_url) return;
             if (document.getElementById('inspector-node-' + child.id)) {
                 this.selectNode(child.id);
                 return;
             }
+            this.loadInspector(child.id, child.inspector_url);
+        },
 
+        // Inspector tidak dimuat massal di index (P4 analisa skala 10k): klik
+        // mengambil hanya inspector node itu; URL ?node= tetap dipakai untuk
+        // akses langsung dan redirect setelah form disimpan. Satu host —
+        // inspector hasil fetch sebelumnya dibuang, klik ulang = data segar.
+        async loadInspector(id, url) {
             const seq = ++this.odpLoadSeq;
             this.odpLoading = true;
             this.odpLoadError = false;
             try {
-                const response = await fetch(child.inspector_url, {
+                const response = await fetch(url, {
                     headers: { Accept: 'text/html' },
                     credentials: 'same-origin',
                 });
-                if (!response.ok) throw new Error('Gagal memuat inspector ODP');
+                if (!response.ok) throw new Error('Gagal memuat inspector node');
                 const html = await response.text();
                 if (seq !== this.odpLoadSeq) return;
 
                 const host = document.getElementById('lazy-odp-inspector');
-                if (!host) throw new Error('Kontainer inspector ODP tidak ditemukan');
+                if (!host) throw new Error('Kontainer inspector tidak ditemukan');
                 Alpine.destroyTree(host);
                 host.innerHTML = html;
-                if (!host.querySelector('#inspector-node-' + child.id)) throw new Error('Respons inspector ODP tidak valid');
+                if (!host.querySelector('#inspector-node-' + id)) throw new Error('Respons inspector tidak valid');
                 Alpine.initTree(host);
-                this.selectNode(child.id);
+                this.selectNode(id);
             } catch {
                 if (seq === this.odpLoadSeq) {
                     this.odpLoading = false;

@@ -41,56 +41,58 @@ foreach ($attributes->all() as $__key => $__value) {
 unset($__defined_vars, $__key, $__value); ?>
 
 <div
-    x-data="countdownTimer(
+x-data="countdownTimer(
         '<?php echo e($deadline); ?>',
-        <?php echo e((int) $totalSeconds); ?>
+<?php echo e((int) $totalSeconds); ?>
 
     )"
-    x-init="start()"
-    class="inline-flex items-center gap-1.5"
+x-init="start()"
+class="inline-flex items-center gap-1.5"
 >
     
-    <template x-if="isLate">
-        <span
-            class="inline-flex items-center gap-1 font-semibold rounded-full border animate-pulse"
-            :class="<?php echo e($compact ? '\'text-[10px] px-1.5 py-0.5\'' : '\'text-xs px-2 py-0.5\''); ?>"
-            style="background:var(--color-error-bg); color:var(--color-error); border-color:var(--color-error-border)"
-        >
-            <?php if(!$compact): ?>
-            <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-            </svg>
-            <?php endif; ?>
-            <span x-text="'TERLAMBAT ' + formatTime(remainSeconds, true)"></span>
-        </span>
-    </template>
+<template x-if="isLate">
+        
+<span
+class="inline-flex items-center gap-1 font-semibold rounded-full border text-red-700 dark:text-red-300"
+:class="<?php echo e($compact ? '\'text-[10px] px-1.5 py-0.5\'' : '\'text-xs px-2 py-0.5\''); ?>"
+style="background:var(--color-error-bg); border-color:var(--color-error-border)"
+>
+<span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse shrink-0" aria-hidden="true"></span>
+<?php if(!$compact): ?>
+<svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+</svg>
+<?php endif; ?>
+<span x-text="'TERLAMBAT ' + formatTime(remainSeconds, true)"></span>
+</span>
+</template>
 
     
-    <template x-if="!isLate">
-        <span
-            class="inline-flex items-center gap-1 font-mono font-semibold rounded-full border transition-colors duration-500"
-            :class="[
-                <?php echo e($compact ? '\'text-[10px] px-1.5 py-0.5\'' : '\'text-xs px-2 py-0.5\''); ?>,
-                colorClass
+<template x-if="!isLate">
+<span
+class="inline-flex items-center gap-1 font-mono font-semibold rounded-full border transition-colors duration-500"
+:class="[
+<?php echo e($compact ? '\'text-[10px] px-1.5 py-0.5\'' : '\'text-xs px-2 py-0.5\''); ?>,
+colorClass
             ]"
-        >
+>
             
-            <?php if(!$compact): ?>
-            <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <?php endif; ?>
-            <span x-text="formatTime(remainSeconds, false)"></span>
-        </span>
-    </template>
+<?php if(!$compact): ?>
+<svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+</svg>
+<?php endif; ?>
+<span x-text="formatTime(remainSeconds, false)"></span>
+</span>
+</template>
 
     
-    <?php if($label && !$compact): ?>
-    <span class="text-[11px] text-text-muted"><?php echo e($label); ?></span>
-    <?php endif; ?>
+<?php if($label && !$compact): ?>
+<span class="text-[11px] text-text-muted"><?php echo e($label); ?></span>
+<?php endif; ?>
 </div>
 
-<?php if (! $__env->hasRenderedOnce('266f81a9-d74f-4429-95c9-39351d49813b')): $__env->markAsRenderedOnce('266f81a9-d74f-4429-95c9-39351d49813b'); ?>
+<?php if (! $__env->hasRenderedOnce('6f1c5cac-e4d4-4542-880f-6c42ec8e8a96')): $__env->markAsRenderedOnce('6f1c5cac-e4d4-4542-880f-6c42ec8e8a96'); ?>
 <?php $__env->startPush('scripts'); ?>
 <script>
 function countdownTimer(deadlineIso, totalSeconds) {
@@ -159,7 +161,7 @@ function countdownTimer(deadlineIso, totalSeconds) {
 <?php endif; ?>
 
 
-<?php if (! $__env->hasRenderedOnce('a119d728-3ace-4c73-bff0-70f35d715e6b')): $__env->markAsRenderedOnce('a119d728-3ace-4c73-bff0-70f35d715e6b'); ?>
+<?php if (! $__env->hasRenderedOnce('d8256ba5-1077-4042-87a1-4ed1f5b5e8ac')): $__env->markAsRenderedOnce('d8256ba5-1077-4042-87a1-4ed1f5b5e8ac'); ?>
 <style>
 .countdown-green {
     background: var(--color-success-bg);

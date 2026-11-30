@@ -36,14 +36,24 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {{-- Dropdown Group mengikuti Kategori terpilih. Peta kategori → group
+                 dirender server (`$groupOptions`); group baru dari modal masuk
+                 lewat event `package-group-created`. --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5"
+                 x-data="{
+                     category: @js(old('category') ?? ''),
+                     group: @js(old('package_group') ?? ''),
+                     groups: @js($groupOptions),
+                     get options() { return this.groups[this.category] || []; },
+                 }"
+                 x-on:package-group-created.document="groups[$event.detail.category] = [...(groups[$event.detail.category] || []), $event.detail.name]; if ($event.detail.category === category) { group = $event.detail.name; }">
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
                         <label for="category" class="block text-xs font-semibold text-slate-600 dark:text-slate-400">Kategori <span class="text-rose-500">*</span></label>
                         <button type="button" onclick="openPackageCategoryModal(this.dataset.storeUrl)" data-store-url="{{ route('master.paket.categories.store') }}"
                                 class="text-[11px] font-semibold text-sky-600 hover:text-sky-700 dark:text-sky-400 cursor-pointer">+ Tambah Kategori</button>
                     </div>
-                    <select id="category" name="category" class="w-full px-3 py-2 border rounded-md text-sm bg-white dark:bg-slate-800 {{ $errors->has('category') ? 'border-rose-400 bg-rose-50 dark:bg-rose-900/20' : 'border-slate-300 dark:border-slate-600' }}">
+                    <select id="category" name="category" x-model="category" x-on:change="group = ''" class="w-full px-3 py-2 border rounded-md text-sm bg-white dark:bg-slate-800 {{ $errors->has('category') ? 'border-rose-400 bg-rose-50 dark:bg-rose-900/20' : 'border-slate-300 dark:border-slate-600' }}">
                         <option value="">-- Pilih Kategori --</option>
                         @foreach($categories as $item)
                             <option value="{{ $item->name }}" {{ old('category') === $item->name ? 'selected' : '' }}>{{ $item->name }}</option>
@@ -52,12 +62,7 @@
                     @error('category')<p class="mt-1 text-xs text-rose-500">{{ $message }}</p>@enderror
                 </div>
 
-                <div>
-                    <label for="package_group" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Group Paket <span class="text-rose-500">*</span></label>
-                    <input type="text" id="package_group" name="package_group" value="{{ old('package_group') }}" placeholder="Reguler Broadband Home Internet Only"
-                           class="w-full px-3 py-2 border rounded-md text-sm {{ $errors->has('package_group') ? 'border-rose-400 bg-rose-50 dark:bg-rose-900/20' : 'border-slate-300 dark:border-slate-600' }}">
-                    @error('package_group')<p class="mt-1 text-xs text-rose-500">{{ $message }}</p>@enderror
-                </div>
+                @include('master.paket.partials._group_select')
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-4 gap-5">
@@ -150,24 +155,20 @@
                            class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm">
                 </div>
                 <div>
-                    <label for="profile" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Profile Teknis</label>
-                    <input type="text" id="profile" name="profile" value="{{ old('profile') }}" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm">
+                    {{-- Satu-satunya field profile. Dulu ada juga "Technical Profile"
+                         (`technical_profile`) yang maknanya sama persis & tak pernah
+                         terisi — dibuang dari form (ADHOC-341), kolom DB dibiarkan. --}}
+                    <label for="profile" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Profile PPPoE/MikroTik</label>
+                    <input type="text" id="profile" name="profile" value="{{ old('profile') }}" placeholder="NET-35M" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm">
+                    <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Nama profile di router/RADIUS untuk paket ini. Opsional.</p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                    <label for="technical_profile" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Technical Profile</label>
-                    <input type="text" id="technical_profile" name="technical_profile" value="{{ old('technical_profile') }}"
-                           class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm">
-                    <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Field tambahan dari Internet Package.</p>
-                </div>
-                <div>
-                    <label for="description" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Description</label>
-                    <input type="text" id="description" name="description" value="{{ old('description') }}"
-                           class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm">
-                    <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Field tambahan dari Internet Package.</p>
-                </div>
+            <div>
+                <label for="description" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Deskripsi</label>
+                <input type="text" id="description" name="description" value="{{ old('description') }}"
+                       class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm">
+                <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Catatan bebas, tampil di daftar paket. Opsional.</p>
             </div>
 
             <div>
@@ -199,6 +200,7 @@
 </div>
 
 @include('master.paket.partials._category_modal')
+@include('master.paket.partials._group_modal')
 @endsection
 
 @section('scripts')
@@ -213,6 +215,8 @@
         option.textContent = e.detail.name;
         option.selected = true;
         select.appendChild(option);
+        // Kabari x-model dropdown Group: kategori berubah → daftar group ikut.
+        select.dispatchEvent(new Event('change'));
     });
 
     function updateTotalPreview() {

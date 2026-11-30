@@ -47,6 +47,20 @@ class NetworkNodeTypeSeeder extends Seeder
             ]
         );
 
+        // Master Kabel (ADHOC-326) — ditanam di seeder yang sama dengan
+        // `network_nodes` supaya permission-nya selalu ada sebelum
+        // RolePermissionSeeder membagikannya (urutan DatabaseSeeder & test).
+        Feature::updateOrCreate(
+            ['code' => 'network_cables'],
+            [
+                'name' => 'Master Kabel Infrastruktur',
+                'type' => FeatureType::ROOT,
+                'sort_order' => 34,
+                'is_active' => true,
+                'parent_id' => null,
+            ]
+        );
+
         app(PermissionGeneratorService::class)->generate();
 
         // core_router, aggregation_switch, pon_port, olt_card, odc DIHAPUS
@@ -107,8 +121,9 @@ class NetworkNodeTypeSeeder extends Seeder
             // chassis OLT sekaligus — jadi chassis boleh anchor Mini POP ATAU
             // Cabang langsung (bukan 1:1 lagi).
             'olt_chassis' => ['pops' => ['mini_pop', 'cabang'], 'nodes' => []],
-            // ODP wajib di bawah PON (anchor Cabang/Mini POP dicabut, ADHOC-213).
-            'odp' => ['pops' => [], 'nodes' => ['olt_pon']],
+            // ODP wajib di bawah PON (anchor Cabang/Mini POP dicabut, ADHOC-213),
+            // atau di bawah ODP lain = ODP bertingkat (ADHOC-325).
+            'odp' => ['pops' => [], 'nodes' => ['olt_pon', 'odp']],
             'olt_slot' => ['pops' => [], 'nodes' => ['olt_chassis']],
             'olt_pon' => ['pops' => [], 'nodes' => ['olt_slot']],
             'switch_slot' => ['pops' => [], 'nodes' => ['switch_mini_pop']],

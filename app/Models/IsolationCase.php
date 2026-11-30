@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * Satu kasus = satu siklus isolir untuk satu layanan, dari pertama kali
@@ -97,6 +98,27 @@ class IsolationCase extends Model
     public function actions(): HasMany
     {
         return $this->hasMany(IsolationAction::class);
+    }
+
+    /**
+     * Klaim bayar NOC (2026-11-30) — lihat `IsolationPaymentClaimService`.
+     *
+     * @return HasMany<IsolationPaymentClaim, $this>
+     */
+    public function paymentClaims(): HasMany
+    {
+        return $this->hasMany(IsolationPaymentClaim::class);
+    }
+
+    /**
+     * Klaim yang masih menunggu verifikasi — maks satu per kasus (guard
+     * `pending_slot`), jadi HasOne aman.
+     *
+     * @return HasOne<IsolationPaymentClaim, $this>
+     */
+    public function pendingPaymentClaim(): HasOne
+    {
+        return $this->hasOne(IsolationPaymentClaim::class)->where('pending_slot', 1);
     }
 
     /**

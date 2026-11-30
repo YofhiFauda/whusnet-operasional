@@ -804,7 +804,7 @@
 
                                         <div x-show="modemAcquisition === 'beli_gudang'" x-cloak class="mt-2.5">
                                             <label for="modem_sale_price" class="block mb-1 font-medium uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Harga Jual Modem <span class="text-rose-500">*</span></label>
-                                            <input type="number" step="0.01" min="0.01" name="modem_sale_price" id="modem_sale_price" value="{{ old('modem_sale_price', $installation->modem_sale_price ?? '') }}" placeholder="Contoh: 150000" class="w-full text-xs font-mono px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 shadow-xs">
+                                            <input type="text" inputmode="decimal" data-rupiah name="modem_sale_price" id="modem_sale_price" value="{{ old('modem_sale_price', isset($installation->modem_sale_price) ? rtrim(rtrim((string) $installation->modem_sale_price, '0'), '.') : '') }}" placeholder="Contoh: 200.000" class="w-full text-xs font-mono px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 shadow-xs">
                                             <p class="text-[10px] mt-1 text-slate-500 dark:text-slate-400">Modem ini dijual ke pelanggan — dicatat sebagai penjualan SN, ditagihkan di tagihan AWAL.</p>
                                         </div>
                                     </div>
@@ -939,12 +939,12 @@
                                     </div>
 
                                     <div>
-                                        <label for="wifi_ssid" class="block mb-1 font-medium uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">SSID WiFi <span class="text-rose-500">*</span></label>
+                                        <label for="wifi_ssid" class="block mb-1 font-medium uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">SSID WiFi</label>
                                         <input type="text" name="wifi_ssid" id="wifi_ssid" value="{{ old('wifi_ssid', $dev->wifi_ssid ?? '') }}" class="w-full text-xs font-sans px-3 py-2 border @error('wifi_ssid') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 shadow-xs" placeholder="SSID Pelanggan">
                                     </div>
 
                                     <div>
-                                        <label for="wifi_password" class="block mb-1 font-medium uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Password WiFi <span class="text-rose-500">*</span></label>
+                                        <label for="wifi_password" class="block mb-1 font-medium uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Password WiFi</label>
                                         <input type="text" name="wifi_password" id="wifi_password" value="{{ old('wifi_password', $dev->wifi_password ?? '') }}" class="w-full text-xs font-sans px-3 py-2 border @error('wifi_password') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 shadow-xs" placeholder="Password WiFi Pelanggan">
                                     </div>
                                 </div>
@@ -977,7 +977,7 @@
                                     <div class="grid grid-cols-2 gap-2">
                                         <div>
                                             <label for="odp_number" class="block mb-1 font-medium uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Nomor ODP <span class="text-rose-500">*</span></label>
-                                            <input type="text" name="odp_number" id="odp_number" value="{{ old('odp_number', $tech5->odp_number ?? $customer->latestSurvey->nearest_odp ?? '') }}" class="w-full text-xs font-mono px-3 py-2 border @error('odp_number') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 shadow-xs" placeholder="ODP-01">
+                                            <input type="text" name="odp_number" id="odp_number" value="{{ old('odp_number', $tech5->odp_number ?? '') }}" class="w-full text-xs font-mono px-3 py-2 border @error('odp_number') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 shadow-xs" placeholder="{{ $customer->latestSurvey?->nearest_odp ? 'Survey: '.$customer->latestSurvey->nearest_odp : 'ODP-01' }}">
                                         </div>
                                         <div>
                                             <label for="odp_port" class="block mb-1 font-medium uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Port ODP <span class="text-rose-500">*</span></label>
@@ -1393,7 +1393,16 @@
     }
 
     function handlePemasanganSubmit() {
-        document.getElementById('form-pemasangan').submit();
+        const form = document.getElementById('form-pemasangan');
+        // form.submit() tidak memicu event `submit`, jadi listener global yang
+        // melucuti masking [data-rupiah] (Harga Jual Modem) tidak jalan.
+        window.Rupiah && window.Rupiah.normalisasiForm(form);
+        form.submit();
+    }
+
+    // Meter roll > sisa roll ⇒ Aktivasi diblok di klien (server juga menolak).
+    function rollMetersExceeded() {
+        return document.querySelector('#form-pemasangan input[name="roll_meters_used"][data-roll-exceeded="true"]') !== null;
     }
 
     // Ownership modem (rancangan ownership modem sewa/beli, 2026-10-09, task 4)
@@ -1407,12 +1416,12 @@
     }
 
     function getAktivasiRequiredFields() {
-        const base = ['device_type', 'connection_mode', 'selected_inventory_serial_id', 'wifi_ssid', 'wifi_password', 'odp_number', 'odp_port'];
+        const base = ['device_type', 'connection_mode', 'selected_inventory_serial_id', 'odp_number', 'odp_port'];
         return modemAcquisitionIsBeliSendiri() ? base.filter(field => field !== 'selected_inventory_serial_id') : base;
     }
 
     function getPemasanganRequiredFields() {
-        const base = ['device_type', 'connection_mode', 'selected_inventory_serial_id', 'wifi_ssid', 'wifi_password', 'odp_number', 'odp_port', 'installation_photo', 'contract_photo', 'signature_photo'];
+        const base = ['device_type', 'connection_mode', 'selected_inventory_serial_id', 'odp_number', 'odp_port', 'installation_photo', 'contract_photo', 'signature_photo'];
         return modemAcquisitionIsBeliSendiri() ? base.filter(field => field !== 'selected_inventory_serial_id') : base;
     }
 
@@ -1421,6 +1430,13 @@
         if (missing.length > 0) {
             if (window.Toast) {
                 window.Toast.warning('Data Aktivasi Belum Lengkap', 'Wajib diisi dulu: ' + missing.join(', '));
+            }
+            return;
+        }
+
+        if (rollMetersExceeded()) {
+            if (window.Toast) {
+                window.Toast.warning('Kabel Melebihi Sisa Roll', 'Meter kabel yang diinput melebihi sisa roll yang dipilih. Kurangi meter atau pilih roll lain.');
             }
             return;
         }
@@ -1483,7 +1499,7 @@
     var formFields = {
         'pemasangan': {
             get required() { return getPemasanganRequiredFields(); },
-            optional: ['brand', 'model', 'mac_address', 'pppoe_username', 'pppoe_password', 'olt_number', 'olt_slot', 'olt_port', 'vlan', 'router_number', 'initial_attenuation', 'installation_note']
+            optional: ['brand', 'model', 'mac_address', 'wifi_ssid', 'wifi_password', 'pppoe_username', 'pppoe_password', 'olt_number', 'olt_slot', 'olt_port', 'vlan', 'router_number', 'initial_attenuation', 'installation_note']
         },
         'uji': {
             required: ['test_download', 'test_upload', 'speedtest_photo'],

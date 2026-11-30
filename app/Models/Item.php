@@ -68,6 +68,19 @@ class Item extends Model
         return $this->belongsTo(NetworkNodeType::class, 'infrastructure_node_type_id');
     }
 
+    /**
+     * "Dipasang di: Semua node" di Master Barang (keputusan user 2026-11-26,
+     * ADHOC-331): posisi Node (atau kosong) TANPA tipe node = boleh di node
+     * mana pun — OLT, ODP, Switch, Server — termasuk Slot dan PON. Dulu
+     * artinya "semua node kecuali OLT, dan bukan Slot/PON", yang di layar
+     * terbaca ambigu.
+     */
+    public function installsOnAnyNode(): bool
+    {
+        return in_array($this->infrastructure_location_kind, [null, InfrastructureLocationKind::NODE], true)
+            && $this->infrastructure_node_type_id === null;
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(ItemCategory::class, 'item_category_id');

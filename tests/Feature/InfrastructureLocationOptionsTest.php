@@ -337,7 +337,150 @@ class InfrastructureLocationOptionsTest extends TestCase
         $this->actingAs($fop)->get(route('fop-tasks.index'))
             ->assertOk()
             ->assertSee('data-scope-options-url="'.route('fop-tasks.infrastructure-scope-options').'"', false)
-            ->assertSee('Lokasi kerja (akar scope)');
+            ->assertSee('Titik yang dikerjakan')
+            ->assertSee('Teknisi bekerja di')
+            ->assertSee('Pilih manual')
+            ->assertSee(json_encode(route('fop-tasks.infrastructure-scope-search')), false)
+            ->assertDontSee('Lokasi kerja (akar scope)')
+            ->assertDontSee('akar scope');
+    }
+
+    /**
+     * Temuan user 2026-11-24: FOP harus hafal ODP ada di bawah OLT/Slot/PON
+     * mana, sering salah pilih. "Cari titik" mengembalikan jalur lengkap
+     * untuk mengisi kelima dropdown sekaligus.
+     */
+    #[Test]
+    public function cari_titik_area_kerja_fop_mengembalikan_jalur_dropdown_lengkap(): void
+    {
+        $fop = User::factory()->create(['role_id' => Role::where('code', 'fop')->firstOrFail()->id]);
+        $this->giveAllPopScope($fop);
+        $search = fn (string $q) => $this->actingAs($fop)
+            ->getJson(route('fop-tasks.infrastructure-scope-search', ['pop_id' => $this->cabang->id, 'q' => $q]))->assertOk()->json('options');
+
+        $odp = collect($search('ODP-A'))->firstWhere('id', $this->odpA->id);
+        $this->assertNotNull($odp);
+        $this->assertSame(['mini_pop', 'device', 'slot', 'port', 'odp'], array_keys($odp['path']));
+        $this->assertSame(
+            [$this->miniA1->id, $this->oltA->id, $this->slotA1->id, $this->ponA11->id, $this->odpA->id],
+            array_column($odp['path'], 'id'),
+        );
+
+        $minis = collect($search('C1-M'))->where('type', 'mini_pop');
+        $this->assertEqualsCanonicalizing([$this->miniA1->id, $this->miniA2->id], $minis->pluck('id')->all());
+        $this->assertSame(['mini_pop'], array_keys($minis->first()['path']));
+
+        $this->assertSame([], $search('OLT-LAIN'), 'Titik Cabang lain tidak boleh muncul.');
+    }
+
+    /**
+     * Temuan user 2026-11-24: "kenapa hanya bisa ODP? bagaimana OLT, Slot,
+     * PON?" — semua tingkat wajib bisa dicari, termasuk banyak kata.
+     */
+    #[Test]
+    public function cari_titik_menemukan_olt_slot_pon_dan_kata_majemuk(): void
+    {
+        $fop = User::factory()->create(['role_id' => Role::where('code', 'fop')->firstOrFail()->id]);
+        $this->giveAllPopScope($fop);
+        $search = fn (string $q) => $this->actingAs($fop)
+            ->getJson(route('fop-tasks.infrastructure-scope-search', ['pop_id' => $this->cabang->id, 'q' => $q]))->assertOk()->json('options');
+
+        $olt = $search('OLT-A');
+        $this->assertSame($this->oltA->id, $olt[0]['id'], 'Titik yang namanya cocok persis harus paling atas.');
+        $this->assertContains('olt_slot', array_column($olt, 'type'));
+        $this->assertContains('olt_pon', array_column($olt, 'type'));
+
+        $pon = $search('OLT-A PON 1');
+        $this->assertSame($this->ponA11->id, $pon[0]['id']);
+        $this->assertSame(['mini_pop', 'device', 'slot', 'port'], array_keys($pon[0]['path']));
+
+        $slot = $search('OLT-A Slot 1');
+        $this->assertSame($this->slotA1->id, $slot[0]['id']);
+    }
+
+    /**
+     * Dulu hasil diurutkan menurut kedalaman: OLT "OLT I1-1" + Slot + 25 PON
+     * di bawahnya (cocok lewat jalur) menghabiskan jatah 20 hasil, ODP
+     * "ODP I1-1" yang dicari tidak pernah muncul.
+     */
+    #[Test]
+    public function cari_titik_mengutamakan_nama_yang_cocok_daripada_anak_sejalur(): void
+    {
+        $fop = User::factory()->create(['role_id' => Role::where('code', 'fop')->firstOrFail()->id]);
+        $this->giveAllPopScope($fop);
+        $positions = app(InfrastructurePositionService::class);
+        $olt = $this->node('olt_chassis', $this->miniA1, 'OLT I1-1');
+        $slot = $positions->createSlot($olt, 1);
+        $lastPort = null;
+        foreach (range(1, 25) as $number) {
+            $lastPort = $positions->createPort($slot, $number);
+        }
+        $odp = $this->node('odp', $this->miniA1, 'ODP I1-1');
+        $odp->update(['anchor_pop_id' => null, 'parent_id' => $lastPort->id]);
+
+        $results = $this->actingAs($fop)
+            ->getJson(route('fop-tasks.infrastructure-scope-search', ['pop_id' => $this->cabang->id, 'q' => 'I1-1']))
+            ->assertOk()->json('options');
+
+        $this->assertContains($odp->id, array_slice(array_column($results, 'id'), 0, 2));
+        $this->assertSame(['mini_pop', 'device', 'slot', 'port', 'odp'], array_keys(collect($results)->firstWhere('id', $odp->id)['path']));
+    }
+
+    #[Test]
+    public function cari_titik_area_kerja_fop_dibatasi_pop_scope_aktor(): void
+    {
+        $fop = User::factory()->create(['role_id' => Role::where('code', 'fop')->firstOrFail()->id]);
+        $scope = UserRoleScope::create(['user_id' => $fop->id, 'role_id' => $fop->role_id, 'scope_type' => 'selected_pop']);
+        UserRoleScopeTarget::create(['user_role_scope_id' => $scope->id, 'pop_id' => $this->miniA2->id]);
+        app(EffectiveAccessService::class)->clearCache($fop);
+        $search = fn (string $q) => $this->actingAs($fop)
+            ->getJson(route('fop-tasks.infrastructure-scope-search', ['pop_id' => $this->cabang->id, 'q' => $q]))->assertOk()->json('options');
+
+        $this->assertSame([], $search('ODP-A'));
+        $this->assertSame([$this->miniA2->id], array_column($search('C1-M'), 'id'));
+    }
+
+    /**
+     * T6 ADHOC-331 (disetujui user 2026-11-28): area di PON padahal ODP
+     * targetnya sudah ada → form FOP menyarankan ODP-nya (satu klik), dan
+     * tindakan kabel diarahkan memilih kabelnya.
+     */
+    #[Test]
+    public function form_fop_menyarankan_titik_target_dan_kabel_supaya_teknisi_tidak_menebak(): void
+    {
+        $this->withoutVite();
+        $fop = User::factory()->create(['role_id' => Role::where('code', 'fop')->firstOrFail()->id]);
+        $this->giveAllPopScope($fop);
+
+        $this->actingAs($fop)->get(route('fop-tasks.index'))
+            ->assertOk()
+            ->assertSee('infraScopeDeeper()', false)
+            ->assertSee('pickInfraScopeDeeper(option)', false)
+            ->assertSee('targetnya supaya teknisi tidak menebak')
+            ->assertSee('Tindakan kabel: pilih kabelnya');
+    }
+
+    /**
+     * T5 ADHOC-331: area kerja di PON yang punya ODP → baris laporan
+     * menawarkan "Cari lokasinya" / "Di PON 1 saja"; dropdown bertingkat
+     * cuma cadangan di balik "Pilih bertingkat".
+     */
+    #[Test]
+    public function laporan_area_pon_menawarkan_jalan_pintas_lokasi_tanpa_dropdown_terbuka(): void
+    {
+        $this->withoutVite();
+        $task = $this->task([
+            'scope_mini_pop_id' => $this->miniA1->id, 'scope_device_id' => $this->oltA->id,
+            'scope_slot_id' => $this->slotA1->id, 'scope_port_id' => $this->ponA11->id,
+        ]);
+
+        $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $task))
+            ->assertOk()
+            ->assertSee('PON 1')
+            ->assertSee('x-show="pendingLevel(row)"', false)
+            ->assertSee('Cari lokasinya')
+            ->assertSee('Pilih bertingkat')
+            ->assertSee('x-show="row.manual_open"', false);
     }
 
     #[Test]

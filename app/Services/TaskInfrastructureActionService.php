@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\TaskType;
 use App\Models\FopTask;
+use App\Models\InfrastructureCable;
 use App\Models\InventoryRoll;
 use App\Models\InventorySerial;
 use App\Models\Item;
@@ -25,8 +26,10 @@ use InvalidArgumentException;
  * 1. Lokasi kerja akhir ditentukan `InfrastructureReportLocationParser`
  *    (dropdown bertingkat) atau, untuk baris format lama, `network_node_id`
  *    — keduanya lalu wajib lolos irisan scope (aktor ∩ Cabang task ∩ subtree).
- * 2. Ujung sambungan kabel, SN lama, SN baru, port, dan target sambungan
- *    diperiksa terhadap lokasi/scope yang sama.
+ * 2. SN lama, SN baru, port, dan target sambungan diperiksa terhadap
+ *    lokasi/scope yang sama. Kabel (ADHOC-326) punya aksi sendiri
+ *    (`cable_*`): lokasinya ujung A kabel, ujung B dicek setelah adopsi —
+ *    isian "ujung sambungan" per laporan sudah dihapus.
  * 3. `action_key` + `mutation_hash` menjaga idempotensi; satu baris gagal =
  *    seluruh laporan rollback (pemanggil membungkus transaksi).
  *
@@ -37,6 +40,29 @@ class TaskInfrastructureActionService
     /** @var list<string> */
     private const COMMON_FIELDS = ['action_type', ...InfrastructureReportLocationParser::LEVELS, 'network_node_id'];
 
+    /** Aksi per ruas kabel (ADHOC-326). */
+    public const CABLE_ACTIONS = ['cable_install', 'cable_repair', 'cable_dismantle'];
+
+    /**
+     * Semua jenis tindakan laporan + label untuk FOP (rencana kerja,
+     * ADHOC-330). Label HARUS sama dengan `actionNames` di
+     * resources/js/task-infrastructure-report.js — FOP dan teknisi
+     * menyebut tindakan yang sama dengan kata yang sama.
+     *
+     * @var array<string, string>
+     */
+    public const ACTION_LABELS = [
+        'inspect' => 'Periksa lokasi',
+        'install' => 'Pasang barang jaringan',
+        'retrieve' => 'Cabut perangkat ber-SN',
+        'replace' => 'Ganti perangkat ber-SN',
+        'port_connect' => 'Sambung port antar node',
+        'port_release' => 'Lepas sambungan port',
+        'cable_install' => 'Pasang kabel',
+        'cable_repair' => 'Perbaikan kabel',
+        'cable_dismantle' => 'Bongkar kabel',
+    ];
+
     public function __construct(
         private readonly InventoryService $inventory,
         private readonly NetworkPortAssignmentService $ports,
@@ -44,6 +70,7 @@ class TaskInfrastructureActionService
         private readonly InfrastructureLocationResolver $resolver,
         private readonly FopTaskInfrastructureScopeService $scopes,
         private readonly NetworkNodeAttentionService $attention,
+        private readonly InfrastructureCableService $cables,
     ) {}
 
     /** @param array<int, array<string, mixed>> $rows */
@@ -74,12 +101,20 @@ class TaskInfrastructureActionService
             }
             $this->validateActionFields($mutation);
 
-            $location = $this->locationOf($fopTask, $mutation, $actor);
+            $cable = null;
+            if (in_array($mutation['action_type'], self::CABLE_ACTIONS, true)) {
+                // Lokasi kabel = ujung A (pemasok) dari master kabel, bukan
+                // dropdown baris — teknisi tidak memilih ujung lagi. Dropdown
+                // lokasi yang ikut terkirim (warisan lokasi kerja) diabaikan.
+                $cable = InfrastructureCable::query()->with(['endA.nodeType', 'endB.nodeType'])->findOrFail($mutation['infrastructure_cable_id']);
+                $location = $this->resolver->forNode($cable->endA);
+                $this->scopes->assertLocationInTaskScope($fopTask, $location, $actor);
+            } else {
+                $location = $this->locationOf($fopTask, $mutation, $actor);
+            }
             if ($location === null && ($mutation['action_type'] !== 'inspect' || $task->task_type === TaskType::INFR)) {
                 throw ValidationException::withMessages(['infra_actions' => 'Lokasi kerja wajib dipilih untuk aksi ini.']);
             }
-            $endFrom = $this->parser->parseEnd($fopTask, $mutation['end_from'] ?? null, $actor);
-            $endTo = $this->parser->parseEnd($fopTask, $mutation['end_to'] ?? null, $actor);
 
             $deviceNodeId = $location?->ancestorId(InfrastructureLocation::NODE);
             $action = TaskInfrastructureAction::create([
@@ -90,14 +125,16 @@ class TaskInfrastructureActionService
                 'work_latitude' => $mutation['work_latitude'] ?? null,
                 'work_longitude' => $mutation['work_longitude'] ?? null,
                 'work_location_snapshot' => $location?->snapshot(),
-                ...$this->endColumns('end_from', $endFrom),
-                ...$this->endColumns('end_to', $endTo),
+                'infrastructure_cable_id' => $cable?->id,
                 'mutation_hash' => $hash, 'mutation' => $mutation,
                 'scope_snapshot' => $fopTask->scope_snapshot ?? $this->scopes->rootFor($fopTask)->snapshot(),
                 'result_note' => $row['result_note'] ?? null,
                 'performed_by' => $actor->id, 'performed_at' => now(),
             ]);
-            foreach ($this->apply($mutation, $location, $fopTask, $technicians, $actor) as $id) {
+            $transactionIds = $cable !== null
+                ? $this->applyCable($mutation, $cable, $location, $fopTask, $technicians, $actor)
+                : $this->apply($mutation, $location, $fopTask, $technicians, $actor);
+            foreach ($transactionIds as $id) {
                 $action->transactions()->attach($id);
             }
             if ($deviceNodeId !== null && in_array($mutation['action_type'], NetworkNodeAttentionService::ACTION_TYPES, true)) {
@@ -119,7 +156,6 @@ class TaskInfrastructureActionService
     {
         $int = static fn (string $field): ?int => isset($row[$field]) && $row[$field] !== '' ? (int) $row[$field] : null;
         $float = static fn (string $field): ?float => isset($row[$field]) && $row[$field] !== '' ? (float) $row[$field] : null;
-        $text = static fn (string $field): ?string => isset($row[$field]) && $row[$field] !== '' ? (string) $row[$field] : null;
 
         $location = [];
         foreach (InfrastructureReportLocationParser::LEVELS as $level) {
@@ -138,14 +174,46 @@ class TaskInfrastructureActionService
             'qty' => $float('qty'),
             'roll_id' => $int('roll_id'),
             'meters' => $float('meters'),
+            ...$this->rollEntriesOf($row),
             'port_id' => $int('port_id'),
             'target_node_id' => $int('target_node_id'),
             'target_port_id' => $int('target_port_id'),
-            'end_from' => $text('end_from'),
-            'end_to' => $text('end_to'),
+            'infrastructure_cable_id' => $int('infrastructure_cable_id'),
             'work_latitude' => $float('work_latitude'),
             'work_longitude' => $float('work_longitude'),
         ], static fn ($value) => $value !== null);
+    }
+
+    /**
+     * Banyak roll dalam satu baris kabel (ADHOC-332 K5): satu tarikan kabel
+     * bisa menghabiskan lebih dari satu roll, tiap roll tetap satu transaksi
+     * ledger sendiri. Form mengirim `rolls[j][roll_id|meters]`.
+     *
+     * Satu entri dinormalkan ke `roll_id`/`meters` (bentuk lama) supaya hash
+     * mutasi laporan yang sudah tersimpan tidak berubah — kirim ulang laporan
+     * lama tetap idempoten. Dua entri atau lebih → `rolls`.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    private function rollEntriesOf(array $row): array
+    {
+        $entries = [];
+        foreach ((array) ($row['rolls'] ?? []) as $entry) {
+            $rollId = isset($entry['roll_id']) && $entry['roll_id'] !== '' ? (int) $entry['roll_id'] : null;
+            $meters = isset($entry['meters']) && $entry['meters'] !== '' ? (float) $entry['meters'] : null;
+            if ($rollId !== null || $meters !== null) {
+                $entries[] = ['roll_id' => $rollId, 'meters' => $meters];
+            }
+        }
+        if ($entries === []) {
+            return [];
+        }
+        if (isset($row['roll_id']) && $row['roll_id'] !== '') {
+            throw ValidationException::withMessages(['infra_actions' => 'Roll kabel dikirim dalam dua format sekaligus.']);
+        }
+
+        return count($entries) === 1 ? $entries[0] : ['rolls' => $entries];
     }
 
     /** @param array<string, mixed> $row */
@@ -153,13 +221,20 @@ class TaskInfrastructureActionService
     {
         $specific = match ($row['action_type']) {
             'inspect' => ['port_id'],
-            'install' => ['serial_id', 'item_id', 'qty', 'roll_id', 'meters', 'end_from', 'end_to', 'work_latitude', 'work_longitude'],
+            // Roll kabel TIDAK lagi lewat Pasang barang (ADHOC-326): meter
+            // kabel wajib punya identitas kabel → aksi `cable_install`.
+            'install' => ['serial_id', 'item_id', 'qty'],
             'retrieve' => ['old_serial_id'],
             'replace' => ['old_serial_id', 'serial_id'],
             'port_connect' => ['port_id', 'target_node_id', 'target_port_id'],
             'port_release' => ['port_id'],
+            'cable_install', 'cable_repair' => ['infrastructure_cable_id', 'roll_id', 'meters', 'rolls', 'work_latitude', 'work_longitude'],
+            'cable_dismantle' => ['infrastructure_cable_id', 'work_latitude', 'work_longitude'],
             default => throw ValidationException::withMessages(['infra_actions' => 'Jenis aksi tidak dikenal.']),
         };
+        if ($row['action_type'] === 'install' && isset($row['roll_id'])) {
+            throw ValidationException::withMessages(['infra_actions' => 'Kabel dari roll dicatat lewat tindakan "Pasang kabel" supaya meter tercatat di kabelnya.']);
+        }
         if (array_diff(array_keys($row), [...self::COMMON_FIELDS, ...$specific]) !== []) {
             throw ValidationException::withMessages(['infra_actions' => 'Isian aksi tidak sesuai dengan jenis tindakan.']);
         }
@@ -181,11 +256,22 @@ class TaskInfrastructureActionService
         if ($row['action_type'] === 'replace' && ! isset($row['serial_id'])) {
             throw ValidationException::withMessages(['infra_actions' => 'Ganti aset wajib memilih SN baru.']);
         }
-        // Ujung sambungan & titik koordinat hanya bermakna untuk pemakaian
-        // kabel (§11.2) — barang lain tidak "menyambung" dua titik.
-        $cableOnly = array_intersect(['end_from', 'end_to', 'work_latitude', 'work_longitude'], array_keys($row));
-        if ($cableOnly !== [] && ! isset($row['roll_id'])) {
-            throw ValidationException::withMessages(['infra_actions' => 'Ujung sambungan dan koordinat hanya untuk pemakaian kabel.']);
+        if (in_array($row['action_type'], self::CABLE_ACTIONS, true) && ! isset($row['infrastructure_cable_id'])) {
+            throw ValidationException::withMessages(['infra_actions' => 'Pilih kabel yang dikerjakan.']);
+        }
+        if ($row['action_type'] === 'cable_install' && ! isset($row['roll_id']) && ! isset($row['rolls'])) {
+            throw ValidationException::withMessages(['infra_actions' => 'Pasang kabel wajib memilih roll dan meter yang dipakai.']);
+        }
+        if (isset($row['rolls'])) {
+            $rollIds = array_column($row['rolls'], 'roll_id');
+            foreach ($row['rolls'] as $entry) {
+                if ($entry['roll_id'] === null || ($entry['meters'] ?? 0) <= 0) {
+                    throw ValidationException::withMessages(['infra_actions' => 'Tiap roll kabel wajib diisi berpasangan dengan meternya.']);
+                }
+            }
+            if (count($rollIds) !== count(array_unique($rollIds))) {
+                throw ValidationException::withMessages(['infra_actions' => 'Roll yang sama dicatat dua kali dalam satu tindakan kabel — gabungkan meternya.']);
+            }
         }
         if (isset($row['work_latitude']) !== isset($row['work_longitude'])) {
             throw ValidationException::withMessages(['infra_actions' => 'Latitude dan longitude diisi berpasangan.']);
@@ -236,15 +322,36 @@ class TaskInfrastructureActionService
     }
 
     /**
-     * @return array<string, ?int>
+     * Aksi ruas kabel (ADHOC-326). Meter roll tercatat sebagai saldo KABEL
+     * (`consumeInfrastructureRoll(..., cable:)`), transaksi lokasinya ujung A.
+     * Ujung B dicek terhadap area task SESUDAH adopsi: kabel A → B yang
+     * menjadikan B anak A membawa B masuk area yang FOP pilih (pola sama
+     * dengan Sambung Port ODP, ADHOC-325).
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<int, int>
      */
-    private function endColumns(string $prefix, ?InfrastructureLocation $end): array
+    private function applyCable(array $row, InfrastructureCable $cable, InfrastructureLocation $location, FopTask $fopTask, iterable $technicians, User $actor): array
     {
-        return [
-            "{$prefix}_pop_id" => in_array($end?->kind, [InfrastructureLocation::POP, InfrastructureLocation::MINI_POP], true) ? $end->id : null,
-            "{$prefix}_network_node_id" => $end?->kind === InfrastructureLocation::NODE ? $end->id : null,
-            "{$prefix}_infrastructure_port_id" => $end?->kind === InfrastructureLocation::PORT ? $end->id : null,
-        ];
+        if ($row['action_type'] === 'cable_install') {
+            $this->cables->install($cable, $actor);
+        } elseif ($row['action_type'] === 'cable_repair') {
+            $this->cables->repair($cable, $actor);
+        } else {
+            $this->cables->dismantle($cable, $actor);
+        }
+
+        $this->scopes->assertLocationInTaskScope($fopTask, $this->resolver->forNode($cable->endB()->firstOrFail()), $actor);
+
+        // Meter roll lama di kabel ini TIDAK disentuh: saldo kabel per roll
+        // (`infrastructure_balances` lokasi `cable:{id}`) hanya ditambah, jadi
+        // perbaikan/penambahan kabel tidak menghapus jejak roll sebelumnya.
+        $entries = $row['rolls'] ?? (isset($row['roll_id']) ? [['roll_id' => $row['roll_id'], 'meters' => $row['meters'] ?? 0]] : []);
+
+        return array_map(fn (array $entry): int => $this->inventory->consumeInfrastructureRoll(
+            InventoryRoll::findOrFail($entry['roll_id']), $entry['meters'],
+            $location, $technicians, $fopTask, $actor, cable: $cable,
+        )->id, $entries);
     }
 
     /** @param array<string, mixed> $row
@@ -271,7 +378,21 @@ class TaskInfrastructureActionService
                 throw new InvalidArgumentException('Port bukan milik node aksi.');
             }
             if ($type === 'port_connect') {
-                $target = NetworkNode::findOrFail($row['target_node_id'] ?? 0);
+                $target = NetworkNode::query()->with('nodeType')->findOrFail($row['target_node_id'] ?? 0);
+                if (self::canAdoptOdp($node, $target)) {
+                    // ODP bertingkat (ADHOC-325): kabel dari port ODP A ke
+                    // ODP B = B kini disuplai A, jadi induknya ikut pindah ke
+                    // A. Dulu ditolak "Node tujuan harus anak langsung", dan
+                    // Master Node juga melarang ODP di bawah ODP — kasus
+                    // TASK-20261124-000327 tak bisa dicatat di area mana pun.
+                    // Lewat `move()` supaya penjaga siklus, scope Cabang
+                    // aktor, dan audit pindah node tetap satu jalur.
+                    app(NetworkNodeService::class)->move($target, $node, null, $actor);
+                    $target = NetworkNode::query()->with('nodeType')->findOrFail($target->id);
+                }
+                // Dicek SESUDAH pindah: ODP B di luar area (mis. area = ODP A)
+                // masuk area karena kini anak A — itu yang FOP maksud saat
+                // memilih "kerja di ODP A".
                 $this->scopes->assertLocationInTaskScope($fopTask, $this->resolver->forNode($target), $actor);
                 $targetPort = NetworkNodePort::findOrFail($row['target_port_id']);
                 $this->ports->assignNode($port, $target, $actor, $targetPort);
@@ -308,20 +429,40 @@ class TaskInfrastructureActionService
                 $ids[] = $this->inventory->deploySerialAt(
                     InventorySerial::findOrFail($row['serial_id']), $location, $fopTask, $technicians, $actor
                 )->id;
-            } elseif (isset($row['item_id'])) {
+            } else {
                 foreach ($this->inventory->deployQuantityAt(
                     $technicians, Item::findOrFail($row['item_id']), $row['qty'] ?? 0, $location, $fopTask, $actor
                 ) as $lot) {
                     $ids[] = $lot['transaction_id'];
                 }
-            } else {
-                $ids[] = $this->inventory->consumeInfrastructureRoll(
-                    InventoryRoll::findOrFail($row['roll_id']), $row['meters'] ?? 0,
-                    $location, $technicians, $fopTask, $actor
-                )->id;
             }
         }
 
         return $ids;
+    }
+
+    /**
+     * Sambung port ODP → ODP yang belum jadi anaknya boleh memindah induk
+     * tujuan bila: keduanya ODP, satu PON pemasok, tujuan bukan leluhur
+     * asal (anti siklus), dan tujuan belum disuplai port lain. Syarat yang
+     * sama ditampilkan sebagai calon tujuan di form laporan
+     * (`InfrastructureLocationOptionsService::cascadeTargetsFor()`).
+     */
+    public static function canAdoptOdp(NetworkNode $source, NetworkNode $target): bool
+    {
+        if ($target->parent_id === $source->id || $target->id === $source->id) {
+            return false;
+        }
+        if ($source->nodeType?->code !== 'odp' || $target->nodeType?->code !== 'odp') {
+            return false;
+        }
+        $pon = $source->uplinkPon();
+        if ($pon === null || $target->uplinkPon()?->id !== $pon->id) {
+            return false;
+        }
+
+        // Siklus, "sudah disuplai port/kabel lain" — satu penjaga bersama
+        // ruas kabel (ADHOC-326), bukan salinan kedua.
+        return InfrastructureCableService::canAdopt($source, $target);
     }
 }

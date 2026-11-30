@@ -62,7 +62,7 @@ class ItemSeederTrackingTypeTest extends TestCase
     #[Test]
     public function splitter_odp_and_feeder_are_seeded_as_infrastructure_assets(): void
     {
-        foreach (['SPL-1X2', 'SPL-1X4', 'SPL-1X8', 'SPL-1X16', 'SPL-1X32', 'ODP-8', 'ODP-16', 'ODC-24', 'KBL-FEEDER-12C'] as $code) {
+        foreach (['SPL-1X2', 'SPL-1X4', 'SPL-1X8', 'SPL-1X16', 'SPL-1X32', 'ODP-8', 'ODP-16', 'ODC-24', 'DC-12C'] as $code) {
             $this->assertSame(
                 OwnershipMode::INFRASTRUCTURE_ASSET,
                 Item::where('code', $code)->firstOrFail()->ownership_mode,
@@ -72,10 +72,10 @@ class ItemSeederTrackingTypeTest extends TestCase
     }
 
     #[Test]
-    public function dropcore_stays_installable_because_it_is_cut_to_customers(): void
+    public function dropcore_is_dual_use_because_it_is_cut_to_customers_and_deployed_to_infrastructure(): void
     {
         foreach (['DC-1C', 'DC-2C'] as $code) {
-            $this->assertSame(OwnershipMode::INSTALLABLE, Item::where('code', $code)->firstOrFail()->ownership_mode);
+            $this->assertSame(OwnershipMode::DUAL_USE, Item::where('code', $code)->firstOrFail()->ownership_mode);
         }
     }
 

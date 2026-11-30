@@ -78,6 +78,7 @@ export default function () {
   const res = http.post(`${BASE}/api/customer-portal/auth/login`, payload, {
     headers: headers(),
     tags: { name: 'auth/login-bruteforce' },
+    timeout: '15s', // jangan ngelilin tanpa batas kalau tunnel/koneksi putus
   });
 
   if (res.status === 200) unexpectedOk200.add(1);
@@ -87,8 +88,13 @@ export default function () {
   else if (res.status >= 500) serverError5xx.add(1);
 
   check(res, {
-    'password salah gak pernah lolos': (r) => r.status !== 200,
-    'bukan 5xx': (r) => r.status < 500,
+    // r.status === 0 = request GAK PERNAH nyampe server (DNS/koneksi gagal
+    // total) — tanpa guard ini, backend yang lagi mati bakal dibaca "lolos"
+    // oleh dua check di bawah (0 !== 200 dan 0 < 500 keduanya trivially true),
+    // seolah limiter kerja padahal sebenarnya gak ngetest apa-apa.
+    'request beneran nyampe server': (r) => r.status !== 0,
+    'password salah gak pernah lolos': (r) => r.status !== 0 && r.status !== 200,
+    'bukan 5xx': (r) => r.status !== 0 && r.status < 500,
   });
 
   sleep(0.5);

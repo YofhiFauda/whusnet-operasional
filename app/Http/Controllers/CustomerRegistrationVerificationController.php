@@ -14,6 +14,7 @@ use App\Models\Pop;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\AppNotification;
+use App\Notifications\AppPushNotification;
 use App\Services\CustomerVerificationEditService;
 use App\Services\CustomerWorkflowService;
 use App\Services\EffectiveAccessService;
@@ -25,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -192,6 +194,8 @@ class CustomerRegistrationVerificationController extends Controller
 
             $this->notifyCreator($customer, 'Registrasi Ditolak: '.$customer->full_name,
                 "Registrasi {$customer->full_name} ditolak. Alasan: {$validated['reason']}");
+
+            $this->pushRejectionToFieldCreator($customer, $validated['reason']);
         });
 
         return redirect()
@@ -258,6 +262,34 @@ class CustomerRegistrationVerificationController extends Controller
         if (! $access->hasAllPopAccess($user) && ! in_array($customer->pop_id, $access->getAllowedPopIds($user), true)) {
             abort(403, 'Pelanggan ini di luar POP scope Anda.');
         }
+    }
+
+    /**
+     * Push device "Registrasi Ditolak" ke pendaftar — HANYA kalau dia Sales
+     * atau Teknisi (permintaan user 2026-11-28). Dua role itu yang input
+     * pendaftaran dari lapangan dan jarang buka dashboard, jadi tanpa push
+     * mereka baru tahu ditolak saat calon pelanggan menanyakan kabar.
+     * Pendaftar lain (admin/CS di meja) cukup in-app dari notifyCreator().
+     * Approve sengaja tidak di-push: tolak butuh tindakan (perbaiki data /
+     * kabari calon pelanggan), setuju tidak.
+     *
+     * Dipanggil di dalam transaksi — aman: AppPushNotification afterCommit(),
+     * jadi rollback tidak mengirim push untuk penolakan yang batal.
+     */
+    private function pushRejectionToFieldCreator(Customer $customer, string $reason): void
+    {
+        $creator = $customer->creator ?? ($customer->created_by ? User::find($customer->created_by) : null);
+        if (! $creator || $creator->id === auth()->id() || ! $creator->hasRole(['sales', 'teknisi'])) {
+            return;
+        }
+
+        // Lockscreen cuma muat ~1 baris — alasan dipotong, detail lengkap
+        // tetap ada di notif in-app & halaman pelanggan.
+        $creator->notify(new AppPushNotification(
+            'Registrasi Ditolak: '.$customer->full_name,
+            Str::limit("REG {$customer->customer_code}. Alasan: {$reason}", 120),
+            route('customers.show', $customer->id, false)
+        ));
     }
 
     private function notifyCreator(Customer $customer, string $title, string $message): void

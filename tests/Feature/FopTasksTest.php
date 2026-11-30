@@ -440,11 +440,19 @@ class FopTasksTest extends TestCase
         $response->assertStatus(200);
 
         // Task C sengaja gak match filter team_id ini, jadi gak nongol di baris TABEL —
-        // tapi tetap wajib ada di allTasksData (state Alpine) biar bisa dipilih di dropdown "Task Tujuan".
+        // tapi tetap wajib ditawarkan di dropdown "Task Tujuan", yang sekarang diambil
+        // per tanggal lewat endpoint switch-targets (bukan lagi allTasksData yang
+        // di-embed ke halaman — audit Lighthouse 2026-11-24).
         $content = $response->getContent();
-        $tableSection = substr($content, 0, strpos($content, 'allTasksData:'));
+        $tableStart = strpos($content, '<tbody');
+        $tableSection = substr($content, $tableStart, strpos($content, '</tbody>', $tableStart) - $tableStart);
+        $this->assertStringContainsString($taskA->task_number, $tableSection, 'Prasyarat: Task A tampil di tabel.');
         $this->assertStringNotContainsString($taskC->task_number, $tableSection, 'Task C seharusnya gak nongol di baris tabel karena kefilter team_id.');
-        $response->assertSee('"task_number":"'.$taskC->task_number.'"', false);
+        $targets = collect($this->actingAs($this->fopUser)
+            ->getJson(route('fop-tasks.switch-targets', ['date' => now()->toDateString()]))
+            ->assertOk()
+            ->json('tasks'));
+        $this->assertContains($taskC->task_number, $targets->pluck('task_number')->all(), 'Task C (tim lain, kefilter di tabel) wajib tetap jadi kandidat Task Tujuan.');
     }
 
     public function test_technicians_availability_returns_correct_workload_and_teams(): void

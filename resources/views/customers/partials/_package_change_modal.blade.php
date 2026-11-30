@@ -59,6 +59,17 @@
                 </select>
             </div>
 
+            {{-- Kategori ganti paket — dipakai Laporan CS (PackageChangeCategory). --}}
+            <div>
+                <label for="pkg-category" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Kategori</label>
+                <select id="pkg-category" name="category_id" required class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all">
+                    <option value="">Pilih kategori...</option>
+                    @foreach(\App\Models\PackageChangeCategory::query()->active()->ordered()->get(['id', 'name']) as $category)
+                    <option value="{{ $category->id }}">{{ $category->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
             {{-- Rincian prorate (babak "kenapa nominalnya gak bulat?", 2026-11-02):
                  teks lama di sini bilang "tagihan bulan berjalan tidak berubah" — SALAH
                  sejak ADHOC-68, `CustomerPackageService::change()` menimpa ULANG invoice
@@ -73,7 +84,7 @@
             <div id="pkg-preview-detail" class="hidden text-[11px] text-slate-700 dark:text-slate-300 bg-sky-50/60 dark:bg-sky-950/20 p-2.5 rounded-xl border border-sky-100 dark:border-sky-900/40 space-y-1"></div>
 
             <p class="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                Kalau tagihan periode ini sudah terbit, nominalnya dihitung ulang prorata (pilih paket di atas buat lihat rinciannya) — bukan otomatis full harga baru.
+                Hari ini masih dihitung paket lama; paket baru berlaku mulai besok. Tagihan periode ini yang <b>sudah lunas</b> tidak diubah — selisih upgrade terbit sebagai tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit. Yang <b>belum lunas</b> dihitung ulang prorata. Harga penuh paket baru berlaku mulai tagihan bulan depan.
             </p>
 
             <!-- Footer Buttons -->

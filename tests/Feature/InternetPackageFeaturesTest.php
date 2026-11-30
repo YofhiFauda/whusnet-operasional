@@ -72,7 +72,7 @@ class InternetPackageFeaturesTest extends TestCase
             'package_code' => 'MANUAL1G',
             'name' => 'Paket Manual 1G',
             'category' => 'Paket Bisnis Broadband',
-            'package_group' => 'Bisnis Broadband',
+            'package_group' => 'Bisnis Broadband 1:4 & 1:8',
             'bandwidth_label' => '1 Gbps',
             'monthly_price' => '8900000',
             'is_active' => 1,

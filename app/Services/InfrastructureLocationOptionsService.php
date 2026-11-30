@@ -3,10 +3,14 @@
 namespace App\Services;
 
 use App\Enums\InfrastructureSlotKind;
+use App\Enums\InventoryTransactionType;
 use App\Enums\SerialStatus;
+use App\Enums\TaskType;
 use App\Models\FopTask;
 use App\Models\InventorySerial;
+use App\Models\InventoryTransaction;
 use App\Models\NetworkNode;
+use App\Models\NetworkNodePort;
 use App\Models\Pop;
 use App\Models\User;
 use App\Support\InfrastructureLocation;
@@ -113,7 +117,72 @@ class InfrastructureLocationOptionsService
                 'id' => $serial->id, 'serial_number' => $serial->serial_number, 'item' => $serial->item?->name,
             ])->values()->all(),
             'descendant_count' => $descendantCount,
+            ...$this->portsAndChildrenAt($location),
         ];
+    }
+
+    /**
+     * Port node (`network_node_ports`) + node anak langsung beserta port-nya
+     * — bahan "Port pada lokasi ini" dan "Node tujuan" sambung port (L3).
+     * Dulu SELURUH node & port Cabang ditanam sebagai JSON di halaman
+     * laporan; kini hanya lokasi terpilih, dua query berapa pun besar Cabang.
+     *
+     * @return array{ports: list<array{id: int, label: string, used: bool}>, children: list<array{id: int, label: string, type: ?string, ports: list<array{id: int, label: string, used: bool}>}>}
+     */
+    private function portsAndChildrenAt(InfrastructureLocation $location): array
+    {
+        if ($location->kind !== InfrastructureLocation::NODE) {
+            return ['ports' => [], 'children' => []];
+        }
+
+        $children = NetworkNode::query()->with('nodeType')->where('parent_id', $location->id)->orderBy('code')->get();
+        $cascade = $this->cascadeTargetsFor($location->id, $children->pluck('id')->all());
+        $ports = NetworkNodePort::query()
+            ->whereIn('network_node_id', $children->pluck('id')->merge($cascade->pluck('id'))->push($location->id))
+            ->orderBy('number')->get()->groupBy('network_node_id');
+        $portRows = static fn ($rows): array => collect($rows)->map(fn (NetworkNodePort $port): array => [
+            'id' => $port->id, 'label' => (string) $port->number, 'used' => (bool) $port->is_used,
+        ])->values()->all();
+        $row = static fn (NetworkNode $child, bool $moves): array => [
+            'id' => $child->id,
+            'label' => $child->code.' · '.$child->name,
+            'type' => $child->nodeType?->code,
+            // true = ODP lain satu PON; menyambung ke sini memindah induknya
+            // ke ODP lokasi ini (ODP bertingkat, ADHOC-325).
+            'moves' => $moves,
+            'ports' => $portRows($ports->get($child->id, [])),
+        ];
+
+        return [
+            'ports' => $portRows($ports->get($location->id, [])),
+            'children' => $children->map(fn (NetworkNode $child): array => $row($child, false))
+                ->concat($cascade->map(fn (NetworkNode $odp): array => $row($odp, true)))
+                ->values()->all(),
+        ];
+    }
+
+    /**
+     * Calon tujuan ODP bertingkat untuk lokasi ODP: ODP lain satu PON yang
+     * boleh "diadopsi" (`TaskInfrastructureActionService::canAdoptOdp()` —
+     * syarat yang sama dengan simpan). Terbatas satu subtree PON, jadi kecil
+     * berapa pun besar jaringan.
+     *
+     * @param  list<int>  $childIds
+     * @return Collection<int, NetworkNode>
+     */
+    private function cascadeTargetsFor(int $nodeId, array $childIds): Collection
+    {
+        $source = NetworkNode::query()->with('nodeType')->find($nodeId);
+        $pon = $source?->nodeType?->code === 'odp' ? $source->uplinkPon() : null;
+        if ($pon === null) {
+            return collect();
+        }
+
+        return NetworkNode::query()->with('nodeType')->odpsOfPon($pon)
+            ->whereKeyNot($source->id)->whereNotIn('id', $childIds)
+            ->orderBy('path_label')->orderBy('code')->limit(100)->get()
+            ->filter(fn (NetworkNode $odp): bool => TaskInfrastructureActionService::canAdoptOdp($source, $odp))
+            ->values();
     }
 
     /**
@@ -125,12 +194,193 @@ class InfrastructureLocationOptionsService
     public function rootPathFor(FopTask $fopTask): array
     {
         $root = $this->scopes->rootFor($fopTask);
-        $levels = array_flip(self::LEVEL_DEPTH);
+        $depth = $this->depthOf($root);
+
+        return [
+            'depth' => $depth,
+            'breadcrumb' => $root->breadcrumb(),
+            'path' => array_filter($this->levelPath($root), static fn (string $level): bool => self::LEVEL_DEPTH[$level] <= $depth, ARRAY_FILTER_USE_KEY),
+            'levels' => array_flip(self::LEVEL_DEPTH),
+        ];
+    }
+
+    /**
+     * Tipe node yang punya tingkat di dropdown bertingkat (perangkat, Slot,
+     * PON/Port, ODP). Tipe lain tidak bisa diterjemahkan ke `loc_*`, jadi
+     * tidak ditawarkan "Cari lokasi" mode hierarki.
+     */
+    private const HIERARCHY_TYPE_CODES = ['olt_chassis', 'switch_mini_pop', 'olt_slot', 'switch_slot', 'olt_pon', 'switch_port', 'odp'];
+
+    /**
+     * "Cari lokasi" laporan (L2 analisa skala 10k): teknisi mengetik kode/
+     * nama titik — ODP terdalam sekalipun — lalu form langsung mengisi semua
+     * tingkat `loc_*` dari `path`. Pengganti klik 4–6 dropdown bertingkat.
+     *
+     * Dua lapis saring, sama dengan validasi simpan:
+     *   1) SQL: hanya node di dalam akar scope task (prefix `path` kalau akar
+     *      node, `root_pop_id` kalau akar POP) — tidak pernah memuat seluruh
+     *      Cabang;
+     *   2) PHP: `contains()` + `reachable()` per kandidat (maks 20).
+     *
+     * Juga dipakai mode "Titik jaringan lama" dan target koreksi material
+     * (`hierarchy_only = false`) — pengganti JSON seluruh node Cabang yang
+     * dulu ditanam di halaman.
+     *
+     * @return list<array{id: int, label: string, kind: string, type: ?string, type_id: ?int, parent_id: ?int, path: ?array<string, array{id: int, label: string, type: ?string}>}>
+     */
+    public function searchForTask(FopTask $fopTask, User $actor, string $term, bool $hierarchyOnly = true): array
+    {
+        $term = trim($term);
+        if (mb_strlen($term) < 2) {
+            return [];
+        }
+
+        $root = $this->scopes->rootFor($fopTask);
+        $cabangId = Pop::resolveCabangId($fopTask->pop_id);
+        if ($cabangId === null) {
+            return [];
+        }
+
+        // Tiap kata wajib cocok di kode/nama/jalur — "OLT4 PON 1" dulu 0 hasil
+        // karena dicari utuh, padahal `path_label` = "…OLT4 → Slot 1 → PON 1".
+        $tokens = array_slice(preg_split('/\s+/u', $term, -1, PREG_SPLIT_NO_EMPTY), 0, 5);
+        $query = NetworkNode::query()->with('nodeType')
+            ->when($hierarchyOnly, fn ($query) => $query->whereHas('nodeType', fn ($type) => $type->whereIn('code', self::HIERARCHY_TYPE_CODES)));
+        foreach ($tokens as $token) {
+            $tokenPattern = $this->likePattern($token);
+            $query->where(fn ($match) => $match
+                ->whereRaw("network_nodes.code LIKE ? ESCAPE '!'", [$tokenPattern])
+                ->orWhereRaw("network_nodes.name LIKE ? ESCAPE '!'", [$tokenPattern])
+                ->orWhereRaw("network_nodes.path_label LIKE ? ESCAPE '!'", [$tokenPattern]));
+        }
+
+        // Urutan = kecocokan dulu, baru kedalaman. Dulu langsung `depth`:
+        // ketik "I1-1" → OLT "OLT I1-1" + seluruh Slot/PON-nya (cocok lewat
+        // `path_label`) menghabiskan jatah 20, ODP I1-1 yang dicari tidak
+        // pernah tampil (temuan user 2026-11-24). Peringkat di SQL sebelum
+        // LIMIT, jadi tetap benar di 40k node.
+        $pattern = $this->likePattern($term);
+        $query->orderByRaw(
+            "CASE WHEN network_nodes.code = ? OR network_nodes.name = ? THEN 0
+                  WHEN network_nodes.code LIKE ? ESCAPE '!' OR network_nodes.name LIKE ? ESCAPE '!' THEN 1
+                  ELSE 2 END",
+            [$term, $term, $pattern, $pattern],
+        )
+            // Kode pendek = paling mirip ketikan ("ODP I1-1" di atas
+            // "DMY-I1-OLT2-S4-P13-ODP8" yang kebetulan memuat "I1-1").
+            ->orderByRaw('LENGTH(network_nodes.code)');
+
+        if (in_array($root->kind, [InfrastructureLocation::NODE, InfrastructureLocation::SLOT, InfrastructureLocation::PORT], true)) {
+            $query->inSubtree(NetworkNode::query()->findOrFail($root->id));
+        } else {
+            $popIds = $root->kind === InfrastructureLocation::MINI_POP
+                ? [$root->id]
+                : Pop::query()->where('parent_id', $cabangId)->pluck('id')->map(fn ($id): int => (int) $id)->push($cabangId)->all();
+            $query->inPops($popIds);
+        }
+
+        // Scope POP aktor HARUS di SQL, sebelum LIMIT: dulu cuma dicek di
+        // PHP (`reachable()`) sesudah 20 baris diambil — teknisi ber-scope
+        // sempit bisa dapat hasil kosong walau titik miliknya cocok (review
+        // ADHOC-318). `reachable()` di bawah tetap jadi penjaga kedua.
+        if (! $this->access->hasAllPopAccess($actor)) {
+            $query->inPops(array_map('intval', $this->access->getAllowedPopIds($actor)));
+        }
+
+        $results = [];
+        foreach ($query->orderBy('depth')->orderBy('code')->limit(self::SEARCH_LIMIT)->get() as $node) {
+            try {
+                $location = $this->resolver->resolve($this->kindOf($node), $node->id);
+            } catch (\InvalidArgumentException) {
+                continue;
+            }
+            if ($location->cabangId !== $cabangId || ! $root->contains($location) || ! $this->reachable($location, $actor)) {
+                continue;
+            }
+
+            $path = in_array($node->nodeType?->code, self::HIERARCHY_TYPE_CODES, true) ? $this->levelPath($location) : null;
+            // Jalur bolong (mis. OLT lama langsung di Cabang tanpa Mini POP)
+            // ditolak parser simpan — jangan ditawarkan sebagai lokasi hierarki.
+            if ($path !== null && array_keys($path) !== array_slice(array_keys(self::LEVEL_DEPTH), 0, count($path))) {
+                $path = null;
+            }
+
+            $results[] = [
+                'id' => $node->id,
+                'label' => $location->breadcrumb(),
+                'kind' => $location->kind,
+                'type' => $node->nodeType?->code,
+                'type_id' => $node->node_type_id,
+                'parent_id' => $node->parent_id,
+                'path' => $path,
+            ];
+        }
+
+        return $results;
+    }
+
+    /** `%term%` aman untuk LIKE … ESCAPE '!' (wildcard ketikan user jadi literal). */
+    private function likePattern(string $term): string
+    {
+        return '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+    }
+
+    public const SEARCH_LIMIT = 20;
+
+    /**
+     * "Cari titik" form Area Kerja Teknisi (Task FOP, belum ada task): FOP
+     * mengetik "ODP I1-1"/"OLT4"/"I1" lalu kelima dropdown terisi sekaligus
+     * dari `path`. Dulu FOP harus hafal ODP itu di bawah OLT/Slot/PON mana
+     * dan sering salah pilih (temuan user 2026-11-24). Memakai
+     * `searchForTask()` dengan FopTask sementara ber-akar Cabang — saringan
+     * scope POP aktor & `contains()` sama persis dengan laporan.
+     *
+     * @return list<array{id: int, label: string, type: ?string, path: array<string, array{id: int, label: string, type: ?string}>}>
+     */
+    public function searchForScopeForm(Pop $taskPop, User $actor, string $term): array
+    {
+        $term = trim($term);
+        $cabangId = Pop::resolveCabangId($taskPop->id);
+        if (mb_strlen($term) < 2 || $cabangId === null) {
+            return [];
+        }
+
+        $pattern = $this->likePattern($term);
+        $miniPops = Pop::query()->where('type', 'mini_pop')->where('parent_id', $cabangId)
+            ->whereRaw("name LIKE ? ESCAPE '!'", [$pattern])->orderBy('name')->limit(5)->get()
+            ->map(fn (Pop $pop): InfrastructureLocation => $this->resolver->forPop($pop))
+            ->filter(fn (InfrastructureLocation $location): bool => $this->reachable($location, $actor))
+            ->map(fn (InfrastructureLocation $location): array => [
+                'id' => $location->id, 'label' => $location->breadcrumb(), 'type' => 'mini_pop',
+                'path' => ['mini_pop' => ['id' => $location->id, 'label' => $location->label(), 'type' => 'mini_pop']],
+            ]);
+
+        $anchor = new FopTask(['pop_id' => $cabangId, 'category' => TaskType::INFR->value]);
+        $nodes = collect($this->searchForTask($anchor, $actor, $term))
+            // Tingkat `pop` (Cabang) bukan dropdown di form FOP — Cabang dipilih di field Cabang.
+            ->filter(fn (array $row): bool => $row['path'] !== null && isset($row['path']['mini_pop']))
+            ->map(fn (array $row): array => [
+                'id' => $row['id'], 'label' => $row['label'], 'type' => $row['type'],
+                'path' => array_diff_key($row['path'], ['pop' => true]),
+            ]);
+
+        return $miniPops->concat($nodes)->take(self::SEARCH_LIMIT)->values()->all();
+    }
+
+    /**
+     * Tingkat dropdown (`pop` … `odp`) untuk rantai leluhur sebuah lokasi.
+     * Satu-satunya pemetaan lokasi → `loc_*`; dipakai akar scope task dan
+     * hasil "Cari lokasi" supaya keduanya tidak bisa menyimpang.
+     *
+     * @return array<string, array{id: int, label: string, type: ?string}>
+     */
+    private function levelPath(InfrastructureLocation $location): array
+    {
         $path = [];
         $afterPort = false;
-        $cabangId = (int) $root->cabangId;
+        $cabangId = (int) $location->cabangId;
 
-        foreach ($root->ancestors as $ancestor) {
+        foreach ($location->ancestors as $ancestor) {
             $level = match ($ancestor['kind']) {
                 InfrastructureLocation::POP => $ancestor['id'] === $cabangId ? 'pop' : null,
                 InfrastructureLocation::MINI_POP => 'mini_pop',
@@ -142,18 +392,60 @@ class InfrastructureLocationOptionsService
                 $afterPort = true;
             }
             if ($level !== null) {
-                $path[$level] = ['id' => $ancestor['id'], 'label' => $ancestor['label']];
+                $path[$level] = ['id' => $ancestor['id'], 'label' => $ancestor['label'], 'type' => $ancestor['type'] ?? null];
             }
         }
 
-        $depth = $this->depthOf($root);
+        return $path;
+    }
 
-        return [
-            'depth' => $depth,
-            'breadcrumb' => $root->breadcrumb(),
-            'path' => array_filter($path, static fn (string $level): bool => self::LEVEL_DEPTH[$level] <= $depth, ARRAY_FILTER_USE_KEY),
-            'levels' => $levels,
-        ];
+    private function kindOf(NetworkNode $node): string
+    {
+        return match (true) {
+            $node->isSlot() => InfrastructureLocation::SLOT,
+            $node->isPort() => InfrastructureLocation::PORT,
+            default => InfrastructureLocation::NODE,
+        };
+    }
+
+    /**
+     * Transaksi DEPLOY qty (bukan SN) di Cabang task — acuan "Koreksi / cabut
+     * material". Dulu SELURUH riwayat DEPLOY Cabang tanpa batas tanggal
+     * ditanam di halaman; kini dicari (nomor referensi / nama barang / kode
+     * node), terbaru dulu, maksimal 20.
+     *
+     * @return list<array{id: int, label: string}>
+     */
+    public function materialSourcesForTask(FopTask $fopTask, User $actor, string $term): array
+    {
+        $cabangId = Pop::resolveCabangId($fopTask->pop_id);
+        if ($cabangId === null) {
+            return [];
+        }
+
+        $popIds = Pop::query()->where('parent_id', $cabangId)->pluck('id')->map(fn ($id): int => (int) $id)->push($cabangId)->all();
+        if (! $this->access->hasAllPopAccess($actor)) {
+            $popIds = array_values(array_intersect($popIds, array_map('intval', $this->access->getAllowedPopIds($actor))));
+        }
+        $term = trim($term);
+        $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term).'%';
+
+        return InventoryTransaction::query()
+            ->where('type', InventoryTransactionType::DEPLOY->value)
+            ->whereNull('serial_id')
+            ->whereIn('to_network_node_id', NetworkNode::query()->select('id')->inPops($popIds))
+            ->when($term !== '', fn ($query) => $query->where(fn ($match) => $match
+                ->whereRaw("reference_number LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereHas('item', fn ($item) => $item->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]))
+                ->orWhereHas('toNetworkNode', fn ($node) => $node->whereRaw("code LIKE ? ESCAPE '!'", [$pattern])->orWhereRaw("path_label LIKE ? ESCAPE '!'", [$pattern]))))
+            ->with(['item', 'toNetworkNode'])
+            ->orderByDesc('id')
+            ->limit(self::SEARCH_LIMIT)
+            ->get()
+            ->map(fn (InventoryTransaction $source): array => [
+                'id' => $source->id,
+                'label' => $source->reference_number.' · '.$source->item?->name.' · '.$source->qty.' '.$source->item?->unit.' · '.($source->toNetworkNode?->path_label ?? $source->toNetworkNode?->name),
+            ])->values()->all();
     }
 
     /**
@@ -283,10 +575,11 @@ class InfrastructureLocationOptionsService
             return [collect(), true];
         }
 
-        // ODP anak langsung PON (parent_id); InfrastructureConnection kini khusus Port Switch.
-        $odps = NetworkNode::query()->with('nodeType')->where('parent_id', $model->id)
-            ->whereHas('nodeType', fn ($query) => $query->where('code', 'odp'))
-            ->orderBy('code')->get();
+        // Semua ODP milik PON ini, termasuk ODP bertingkat (ODP di bawah ODP,
+        // ADHOC-325) — subtree lewat `path`, urut jalur supaya ODP B tampil
+        // tepat di bawah ODP A pemasoknya.
+        $odps = NetworkNode::query()->with('nodeType')->odpsOfPon($model)
+            ->orderBy('path_label')->orderBy('code')->get();
 
         return [$odps->map(fn (NetworkNode $odp) => $this->resolver->forNode($odp)), false];
     }

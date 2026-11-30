@@ -23,6 +23,7 @@ use App\Services\FopTaskTeamService;
 use App\Services\FopUnifiedDashboardService;
 use App\Services\TaskService;
 use App\Services\TeknisiWorkloadService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -213,13 +214,30 @@ class FopDashboardController extends Controller
             true
         );
 
+        // Task yang DIRENDER di kartu tim. Tim tanggal lampau tampil di papan
+        // HANYA karena masih punya task aktif — task selesai/batal miliknya
+        // sudah jadi arsip di Riwayat Task FOP (/fop-tasks/history), jadi ikut
+        // ditampilkan di sini cuma bikin papan kerja harian penuh task kemarin
+        // yang sudah beres. Tim hari ini tetap menampilkan semuanya. Task POP
+        // lain tidak pernah dirender, walau satu tim dengan task dalam scope.
+        $visibleTasks = function (FopTaskTeam $team) use ($startOfToday, $inScope, $isClosed) {
+            $scopedTasks = $team->fopTasks->filter($inScope);
+
+            return $team->work_date->lt($startOfToday)
+                ? $scopedTasks->reject($isClosed)
+                : $scopedTasks;
+        };
+
+        // Eager load DUA TAHAP. Tahap 1 (query ini) cuma yang dibutuhkan untuk
+        // menyaring tim & menghitung progres: fopTasks + status Task-nya. Relasi
+        // berat (teknisi, pelanggan + wilayah untuk clean_address) dimuat di
+        // tahap 2 HANYA untuk task yang dirender. Dulu semuanya dimuat untuk
+        // setiap task tim — di data 50k 1.800 task dihidrasi lengkap padahal
+        // yang tampil 545 (sisanya task selesai tim lampau, cuma dihitung),
+        // ±450 ms dari TTFB (audit Lighthouse 2026-11-24).
         $activeFopTeams = FopTaskTeam::with([
-            'members',
-            'fopTasks.technicians',
-            'fopTasks.customer.village',
-            'fopTasks.customer.district',
-            'fopTasks.customer.city',
-            'fopTasks.task',
+            'members:id,name',
+            'fopTasks.task:id,status',
         ])
             // Rentang, bukan `where('work_date', $tanggal)`: MySQL menyimpan
             // work_date sebagai DATE, tapi sqlite (dipakai test) tidak punya tipe
@@ -254,19 +272,23 @@ class FopDashboardController extends Controller
             ->filter(fn (FopTaskTeam $team) => $team->fopTasks->contains(
                 fn (FopTask $t) => $inScope($t) && ! $isClosed($t)
             ))
-            ->map(function (FopTaskTeam $team) use ($startOfToday, $inScope, $isClosed) {
-                // Task POP lain tidak pernah dirender, walau satu tim dengan
-                // task yang dalam scope user.
+            // Tahap 2 eager load (lihat komentar di atas query). Kolom
+            // dipersempit ke yang dibaca map di bawah: full_name, clean_address
+            // (address + nama wilayah), nama teknisi. Atribut yang tak di-select
+            // terbaca null, bukan error — tambah kolom di sini kalau map membaca
+            // atribut baru.
+            ->tap(fn ($teams) => (new EloquentCollection(
+                $teams->flatMap(fn (FopTaskTeam $team) => $visibleTasks($team)->all())->all()
+            ))->load([
+                'technicians:id,name',
+                'customer:id,full_name,address,village_id,district_id,city_id',
+                'customer.village:id,name',
+                'customer.district:id,name',
+                'customer.city:id,name',
+            ]))
+            ->map(function (FopTaskTeam $team) use ($inScope, $visibleTasks) {
                 $scopedTasks = $team->fopTasks->filter($inScope);
-
-                // Tim tanggal lampau tampil di papan HANYA karena masih punya
-                // task aktif — task selesai/batal miliknya sudah jadi arsip di
-                // Riwayat Task FOP (/fop-tasks/history), jadi ikut ditampilkan di
-                // sini cuma bikin papan kerja harian penuh task kemarin yang sudah
-                // beres. Tim hari ini tetap menampilkan semuanya.
-                $tasks = $team->work_date->lt($startOfToday)
-                    ? $scopedTasks->reject($isClosed)
-                    : $scopedTasks;
+                $tasks = $visibleTasks($team);
 
                 $mappedTasks = $tasks->map(function (FopTask $t) {
                     // FopTask.status share vocab persis TaskStatus (unifikasi 2026-07-20)
@@ -276,16 +298,10 @@ class FopDashboardController extends Controller
                     $statusValue = $refStatus->value;
                     $status = $refStatus->label();
 
-                    $statusStyle = match (true) {
-                        $statusValue === 'terjadwal' => 'background:var(--color-info-bg); color:var(--color-info); border-color:var(--color-info-border)',
-                        $statusValue === 'in_progress' => 'background:var(--color-warning-bg); color:var(--color-warning); border-color:var(--color-warning-border)',
-                        $statusValue === 'selesai' => 'background:var(--color-success-bg); color:var(--color-success); border-color:var(--color-success-border)',
-                        $statusValue === 'dibatalkan' => 'background:var(--color-error-bg); color:var(--color-error); border-color:var(--color-error-border)',
-                        $statusValue === TaskStatus::LAPOR_NANTI->value => 'background:#f5f3ff; color:#6d28d9; border-color:#c4b5fd',
-                        $statusValue === 'pending' => 'background:#fefce8; color:#a16207; border-color:#fde68a',
-                        default => 'background:var(--color-surface-muted); color:var(--color-text-main); border-color:var(--color-border)',
-                    };
-
+                    // style status & kelas badge kategori TIDAK ikut per task —
+                    // keduanya murni turunan status_value/category_label dan dulu
+                    // ±110 KB dari payload papan (545 task, data 50k). View
+                    // membacanya dari $taskStatusStyles / $categoryBadges.
                     return [
                         'fop_task_id' => $t->id,
                         'task_id' => $t->task_id,
@@ -293,11 +309,9 @@ class FopDashboardController extends Controller
                         'tugas' => $t->tugas,
                         'status' => $status,
                         'status_value' => $statusValue,
-                        'status_style' => $statusStyle,
                         // Lapor Nanti terkunci ke teknisi — gak boleh digeser ke team lain.
                         'draggable' => ! in_array($statusValue, ['selesai', 'dibatalkan', 'in_progress', TaskStatus::LAPOR_NANTI->value], true),
                         'category_label' => $t->category->value,
-                        'badge_classes' => $t->category->badgeClasses(),
                         'customer_name' => $t->customer?->full_name ?? '—',
                         'customer_address' => $t->customer?->clean_address ?? '—',
                         'technicians' => $t->technicians->pluck('name')->values(),
@@ -339,7 +353,14 @@ class FopDashboardController extends Controller
         $emergencyAlerts = $this->unifiedService->getEmergencyAlerts($hasAllPopAccess, $allowedPopIds);
         $materialUsageDetail = $this->unifiedService->getMaterialUsageDetail($hasAllPopAccess, $allowedPopIds, $today);
 
+        $taskStatusStyles = collect(TaskStatus::cases())
+            ->mapWithKeys(fn (TaskStatus $s) => [$s->value => self::taskStatusStyle($s)]);
+        $categoryBadges = collect(TaskType::cases())
+            ->mapWithKeys(fn (TaskType $c) => [$c->value => $c->badgeClasses()]);
+
         return view('fop.dashboard', compact(
+            'taskStatusStyles',
+            'categoryBadges',
             'surveyQueue',
             'stats',
             'gudangStats',
@@ -355,6 +376,22 @@ class FopDashboardController extends Controller
             'emergencyAlerts',
             'materialUsageDetail',
         ));
+    }
+
+    /**
+     * Style inline badge status task di papan & modal detail tim.
+     */
+    private static function taskStatusStyle(TaskStatus $status): string
+    {
+        return match ($status) {
+            TaskStatus::TERJADWAL => 'background:var(--color-info-bg); color:var(--color-info); border-color:var(--color-info-border)',
+            TaskStatus::IN_PROGRESS => 'background:var(--color-warning-bg); color:var(--color-warning); border-color:var(--color-warning-border)',
+            TaskStatus::SELESAI => 'background:var(--color-success-bg); color:var(--color-success); border-color:var(--color-success-border)',
+            TaskStatus::DIBATALKAN => 'background:var(--color-error-bg); color:var(--color-error); border-color:var(--color-error-border)',
+            TaskStatus::LAPOR_NANTI => 'background:#f5f3ff; color:#6d28d9; border-color:#c4b5fd',
+            TaskStatus::PENDING => 'background:#fefce8; color:#a16207; border-color:#fde68a',
+            default => 'background:var(--color-surface-muted); color:var(--color-text-main); border-color:var(--color-border)',
+        };
     }
 
     /**

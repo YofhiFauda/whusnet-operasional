@@ -14,6 +14,7 @@ use App\Models\Customer;
 use App\Models\FopTask;
 use App\Models\FopTaskStatusHistory;
 use App\Models\FopTaskTeam;
+use App\Models\InfrastructureCable;
 use App\Models\Pop;
 use App\Models\Task;
 use App\Models\User;
@@ -21,11 +22,15 @@ use App\Models\Village;
 use App\Notifications\AppNotification;
 use App\Services\CustomerWorkflowService;
 use App\Services\EffectiveAccessService;
+use App\Services\FopTaskInfrastructurePlanService;
 use App\Services\FopTaskInfrastructureScopeService;
 use App\Services\FopTaskProvisioningService;
 use App\Services\FopTaskTeamService;
+use App\Services\InfrastructureCableService;
 use App\Services\NumberSequenceService;
 use App\Services\TaskService;
+use App\Services\TaskWorkTrailExporter;
+use App\Services\TaskWorkTrailService;
 use App\Support\LikeSearch;
 use App\Support\ReasonValidationRule;
 use App\Support\SortRequest;
@@ -68,6 +73,10 @@ class FopTaskController extends Controller
             'ticket:id,ticket_number,fop_task_id,customer_id,detail_keluhan,catatan_teknis,customer_name,customer_address,customer_phone,customer_odp,customer_package,customer_device,customer_latitude,customer_longitude',
             'ticket.customer:id,cid,customer_code,pop_id,status,distribution_id',
             'ticket.customer.pop:id,name,cid_prefix',
+            // Kabel yang dijadwalkan (ADHOC-326) — label untuk modal Edit.
+            'scopeCable:id,code,end_a_node_id,end_b_node_id',
+            'scopeCable.endA:id,code',
+            'scopeCable.endB:id,code',
         ])
             ->applyUserScope()
             ->whereNotIn('status', [TaskStatus::SELESAI, TaskStatus::DIBATALKAN]);
@@ -207,38 +216,6 @@ class FopTaskController extends Controller
 
         $teamConflicts = $this->currentTeamConflicts();
 
-        // Daftar task ringkas buat dropdown "Task Tujuan" di modal Switch Teknisi — query
-        // TERPISAH dari $fopTasks (yang kena filter/paginate dari request), soalnya "Task
-        // Tujuan" harus nampilin SEMUA task aktif (lintas team, lintas filter/halaman
-        // berapapun), bukan cuma yang lagi kebetulan tampil di tabel.
-        // Hanya kolom yang benar-benar dipakai map di bawah, dan hanya task yang
-        // punya task_date: switchTeam() menolak task tanpa task_date (team tujuan
-        // wajib se-tanggal), jadi task tanpa tanggal tidak pernah bisa jadi target
-        // dan cuma membebani JSON yang di-render ke halaman.
-        // Lapor Nanti gak boleh jadi tujuan switch teknisi — terkunci ke tim
-        // teknisinya sendiri (switchTechnician() juga nolak).
-        $targetTaskRows = FopTask::applyUserScope()
-            ->whereNotIn('status', [TaskStatus::SELESAI, TaskStatus::DIBATALKAN, TaskStatus::LAPOR_NANTI])
-            ->whereNotNull('task_date')
-            ->toBase()
-            ->get(['id', 'task_number', 'tugas', 'task_date']);
-
-        $targetTechnicianIds = DB::table('fop_task_user')
-            ->whereIn('fop_task_id', $targetTaskRows->pluck('id')->all())
-            ->get(['fop_task_id', 'user_id'])
-            ->groupBy('fop_task_id')
-            ->map(fn ($rows) => $rows->pluck('user_id')->map(fn ($id) => (int) $id)->all());
-
-        $switchTargetTasks = $targetTaskRows
-            ->map(fn ($t) => [
-                'id' => (int) $t->id,
-                'task_number' => $t->task_number,
-                'tugas' => $t->tugas,
-                'task_date' => Carbon::parse($t->task_date)->toDateString(),
-                'technician_ids' => $targetTechnicianIds->get($t->id, []),
-            ])
-            ->values();
-
         $today = now()->toDateString();
         $todayWorkloadByTech = DB::table('fop_task_user')
             ->join('fop_tasks', 'fop_tasks.id', '=', 'fop_task_user.fop_task_id')
@@ -255,7 +232,55 @@ class FopTaskController extends Controller
         // Tim aktif khusus hari ini (untuk Roster Summary Bar di atas tabel)
         $todayTeams = $teams->filter(fn ($t) => $t['work_date'] === $today)->values();
 
-        return view('fop_tasks.index', compact('fopTasks', 'activeSort', 'villages', 'pops', 'cabangPops', 'technicians', 'categories', 'manualCategories', 'canEditFopTaskType', 'teams', 'teamConflicts', 'switchTargetTasks', 'todayTeams', 'todayWorkloadByTech'));
+        // Rencana kerja INFR (ADHOC-330): paket aktif + jenis tindakan.
+        $infraPlanOptions = app(FopTaskInfrastructurePlanService::class)->formOptions();
+
+        return view('fop_tasks.index', compact('fopTasks', 'activeSort', 'villages', 'pops', 'cabangPops', 'technicians', 'categories', 'manualCategories', 'canEditFopTaskType', 'teams', 'teamConflicts', 'todayTeams', 'todayWorkloadByTech', 'infraPlanOptions'));
+    }
+
+    /**
+     * Kandidat "Task Tujuan" modal Switch Teknisi untuk SATU tanggal — diambil
+     * saat modal dibuka.
+     *
+     * Dulu daftar SEMUA task aktif ikut di-embed ke halaman index sebagai
+     * `allTasksData` (audit Lighthouse 2026-11-24, data 50k: ±430 KB dari
+     * 1,36 MB HTML) padahal modal cuma menampilkan task SE-TANGGAL dengan task
+     * asal — switchTechnician()/switchTeam() menolak tujuan beda tanggal.
+     *
+     * Aturannya tetap sama dengan versi embed:
+     *   - SEMUA task aktif (lintas team, lintas filter/halaman tabel), bukan
+     *     cuma yang tampil di tabel;
+     *   - tetap lewat applyUserScope() — tak membocorkan task POP lain;
+     *   - Lapor Nanti dikecualikan (terkunci ke tim teknisinya sendiri).
+     */
+    public function switchTargets(Request $request): JsonResponse
+    {
+        $this->authorizeAccess();
+
+        $validated = $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
+
+        $rows = FopTask::applyUserScope()
+            ->whereNotIn('status', [TaskStatus::SELESAI, TaskStatus::DIBATALKAN, TaskStatus::LAPOR_NANTI])
+            ->whereDate('task_date', $validated['date'])
+            ->orderBy('task_number')
+            ->toBase()
+            ->get(['id', 'task_number', 'tugas', 'task_date']);
+
+        $technicianIds = DB::table('fop_task_user')
+            ->whereIn('fop_task_id', $rows->pluck('id')->all())
+            ->get(['fop_task_id', 'user_id'])
+            ->groupBy('fop_task_id')
+            ->map(fn ($pivots) => $pivots->pluck('user_id')->map(fn ($id) => (int) $id)->all());
+
+        return response()->json([
+            'tasks' => $rows->map(fn ($t) => [
+                'id' => (int) $t->id,
+                'task_number' => $t->task_number,
+                'tugas' => $t->tugas,
+                'task_date' => Carbon::parse($t->task_date)->toDateString(),
+                'technician_ids' => $technicianIds->get($t->id, []),
+            ])->values(),
+        ]);
     }
 
     /**
@@ -389,8 +414,11 @@ class FopTaskController extends Controller
         $validated = $request->validate([
             'category' => ['required', 'string', Rule::in(TaskType::manualValues())],
             'task_date' => ['required', 'date'],
-            'tugas' => ['required', 'string', 'max:255'],
-            'village_id' => ['required', 'exists:villages,id'],
+            // ADHOC-330: INFR boleh tanpa judul — dibuat otomatis dari rencana
+            // + titik/kabel. O-REQ/INFR tanpa Desa: pekerjaan jaringan menempel
+            // ke node, bukan ke desa pelanggan (kolom cuma tampilan/filter).
+            'tugas' => [Rule::requiredIf(! FopTaskInfrastructurePlanService::supportsCategory($request->input('category'))), 'nullable', 'string', 'max:255'],
+            'village_id' => [Rule::requiredIf(! FopTaskInfrastructureScopeService::supportsCategory($request->input('category'))), 'nullable', 'exists:villages,id'],
             'pop_id' => ['required', FopTaskInfrastructureScopeService::supportsCategory($request->input('category'))
                 ? Rule::exists('pops', 'id')->where('type', 'cabang')
                 : Rule::exists('pops', 'id')],
@@ -409,9 +437,11 @@ class FopTaskController extends Controller
             'technicians' => ['nullable', 'array'],
             'technicians.*' => ['exists:users,id'],
             ...$this->infrastructureScopeRules(),
+            ...FopTaskInfrastructurePlanService::rules(),
         ], [
             'pending_reason.required_if' => 'Alasan pending wajib diisi jika status Pending.',
             'client_request_date.required_if' => 'Tanggal request client wajib diisi jika status Pending.',
+            ...self::infrastructurePlanMessages(),
         ]);
 
         $technicians = $validated['technicians'] ?? [];
@@ -430,8 +460,10 @@ class FopTaskController extends Controller
             $fopTask->task_number = $taskNumber;
             $fopTask->task_date = $validated['task_date'];
             $fopTask->category = $validated['category'];
-            $fopTask->tugas = $validated['tugas'];
-            $fopTask->village_id = $validated['village_id'];
+            // Judul kosong (INFR) diisi sementara; judul final dihitung setelah
+            // scope diterapkan — butuh titik/kabel yang baru tersimpan.
+            $fopTask->tugas = $validated['tugas'] ?? '';
+            $fopTask->village_id = $validated['village_id'] ?? null;
             $fopTask->pop_id = $validated['pop_id'];
             $fopTask->customer_id = $validated['customer_id'] ?? null;
             $fopTask->issue = $validated['issue'] ?? null;
@@ -446,9 +478,17 @@ class FopTaskController extends Controller
                 $fopTask->cancelled_at = now();
             }
 
+            app(FopTaskInfrastructurePlanService::class)->apply($fopTask, $validated);
+
             $fopTask->save();
 
             $this->applyInfrastructureScope($fopTask, $validated, isCreate: true);
+
+            // Harus sebelum Task teknisi dibuat — judulnya "FOP: {tugas}".
+            if (($validated['tugas'] ?? null) === null) {
+                $fopTask->tugas = app(FopTaskInfrastructurePlanService::class)->defaultTitle($fopTask);
+                $fopTask->save();
+            }
 
             if (! empty($technicians)) {
                 $fopTask->technicians()->sync($technicians);
@@ -524,8 +564,8 @@ class FopTaskController extends Controller
         $validated = $request->validate([
             'category' => ['sometimes', 'required', 'string', Rule::in($categoryAllowedValues)],
             'task_date' => ['sometimes', 'required', 'date'],
-            'tugas' => ['sometimes', 'required', 'string', 'max:255'],
-            'village_id' => ['sometimes', 'required', 'exists:villages,id'],
+            'tugas' => ['sometimes', Rule::requiredIf(! FopTaskInfrastructurePlanService::supportsCategory($request->input('category', $lockedExistingCategory))), 'nullable', 'string', 'max:255'],
+            'village_id' => ['sometimes', Rule::requiredIf(! FopTaskInfrastructureScopeService::supportsCategory($request->input('category', $lockedExistingCategory))), 'nullable', 'exists:villages,id'],
             'pop_id' => ['sometimes', 'required', FopTaskInfrastructureScopeService::supportsCategory($request->input('category', $lockedExistingCategory))
                 ? Rule::exists('pops', 'id')->where('type', 'cabang')
                 : Rule::exists('pops', 'id')],
@@ -540,10 +580,12 @@ class FopTaskController extends Controller
             'technicians' => ['sometimes', 'required', 'array', 'min:1'],
             'technicians.*' => ['exists:users,id'],
             ...$this->infrastructureScopeRules(),
+            ...FopTaskInfrastructurePlanService::rules(),
         ], [
             'pending_reason.required_if' => 'Alasan pending wajib diisi jika status Pending.',
             'client_request_date.required_if' => 'Tanggal request client wajib diisi jika status Pending.',
             'cancel_reason.required_if' => 'Alasan pembatalan wajib diisi.',
+            ...self::infrastructurePlanMessages(),
         ]);
 
         // Task 14 — record existing Survey/Pemasangan gak boleh diubah sama sekali di
@@ -657,11 +699,19 @@ class FopTaskController extends Controller
                 }
             }
 
+            app(FopTaskInfrastructurePlanService::class)->apply($fopTask, $validated);
+
             $popChanged = array_key_exists('pop_id', $validated) && (string) $validated['pop_id'] !== (string) ($oldValues['pop_id'] ?? '');
             $fopTask->save();
 
-            if ($popChanged || FopTaskInfrastructureScopeService::hasScopeInput($validated) || $request->has('scope_mini_pop_id')) {
+            if ($popChanged || FopTaskInfrastructureScopeService::hasScopeInput($validated) || $request->has('scope_mini_pop_id') || $request->has(FopTaskInfrastructureScopeService::CABLE_INPUT)) {
                 $this->applyInfrastructureScope($fopTask, $validated, isCreate: false);
+            }
+
+            // Judul INFR dikosongkan di Edit = minta dihitung ulang (ADHOC-330).
+            if (array_key_exists('tugas', $validated) && $validated['tugas'] === null) {
+                $fopTask->tugas = app(FopTaskInfrastructurePlanService::class)->defaultTitle($fopTask);
+                $fopTask->save();
             }
 
             // Riwayat status sisi FOP buat cancel manual HARUS ditulis di sini.
@@ -1749,8 +1799,22 @@ class FopTaskController extends Controller
         }
 
         $maintenance = $fopTask->task?->maintenanceReport;
+        // ADHOC-336: jejak yang sama persis dengan Detail Task (satu penyusun).
+        $workTrail = app(TaskWorkTrailService::class)->build($fopTask, $fopTask->task);
 
-        return view('fop_tasks.history_detail', compact('fopTask', 'survey', 'installation', 'technicalDetail', 'maintenance'));
+        return view('fop_tasks.history_detail', compact('fopTask', 'survey', 'installation', 'technicalDetail', 'maintenance', 'workTrail'));
+    }
+
+    /**
+     * PDF Jejak Pekerjaan satu task (ADHOC-336 K7). Penjaga sama dengan
+     * showHistory() — isi file = isi halaman, jadi tanpa permission baru.
+     */
+    public function historyPdf(FopTask $fopTask)
+    {
+        $this->authorizeAccess();
+        $this->authorizeFopTaskScope($fopTask);
+
+        return app(TaskWorkTrailExporter::class)->download($fopTask, $fopTask->task);
     }
 
     /**
@@ -1812,7 +1876,10 @@ class FopTaskController extends Controller
         //
         // Jalur Pending manual untuk kategori NON-Pemasangan tidak tersentuh —
         // di sana client_request_date tetap milik FOP sepenuhnya.
-        $psbTasks = FopTask::with('customer.latestSurvey')
+        // customer cuma jembatan ke latestSurvey — `id` saja cukup. Dulu
+        // `select *` customers untuk tiap task PSB aktif tiap kali halaman
+        // dibuka (audit Lighthouse 2026-11-24, data 50k).
+        $psbTasks = FopTask::with(['customer:id', 'customer.latestSurvey'])
             ->where('category', TaskType::PEMASANGAN->value)
             ->whereNotIn('status', [TaskStatus::SELESAI->value, TaskStatus::DIBATALKAN->value])
             ->whereNotNull('customer_id')
@@ -1831,7 +1898,11 @@ class FopTaskController extends Controller
 
         // --- 3. Dynamic Priority Update ---
         // Menggunakan eager loading (N+1 safe) agar query tidak dilooping
-        $activeTasks = FopTask::with(['task:id,scheduled_at', 'customer.tasks' => function ($q) {
+        // Kolom customer yang dibaca kalkulasi SLA di bawah & FopTask::slaDeadline():
+        // created_at (SURVEY), updated_at (fallback PEMASANGAN), id (relasi tasks).
+        // Dulu `select *` customers untuk ±2k task aktif — query terberat
+        // halaman ini (±200 ms di data 50k, audit Lighthouse 2026-11-24).
+        $activeTasks = FopTask::with(['task:id,scheduled_at', 'customer:id,created_at,updated_at', 'customer.tasks' => function ($q) {
             $q->where('task_type', TaskType::SURVEY->value)
                 ->where('status', TaskStatus::SELESAI->value)
                 ->orderByDesc('completed_at');
@@ -1959,10 +2030,23 @@ class FopTaskController extends Controller
      *
      * @return array<string, list<string>>
      */
+    /**
+     * @return array<string, string>
+     */
+    private static function infrastructurePlanMessages(): array
+    {
+        return [
+            'infra_plan_action_type.required_if' => 'Pilih jenis tindakan, atau ganti rencana ke "Belum pasti".',
+            'tugas.required' => 'Penugasan / Pelanggan wajib diisi.',
+            'village_id.required' => 'Area (Desa) wajib diisi.',
+        ];
+    }
+
     private function infrastructureScopeRules(): array
     {
         return collect(FopTaskInfrastructureScopeService::INPUT_LEVELS)
             ->mapWithKeys(fn (string $key): array => [$key => ['nullable', 'integer']])
+            ->put(FopTaskInfrastructureScopeService::CABLE_INPUT, ['nullable', 'integer', 'exists:infrastructure_cables,id'])
             ->all();
     }
 
@@ -1985,8 +2069,20 @@ class FopTaskController extends Controller
             return;
         }
 
-        $root = $scopes->resolveRequestedRoot($fopTask->pop()->firstOrFail(), $validated);
-        $scopes->applyScope($fopTask, $root, auth()->user());
+        // Kabel (ADHOC-326) MENANG atas dropdown titik: area kerja dihitung
+        // dari kedua ujung kabel, bukan dipilih FOP. Dropdown yang masih
+        // terisi di form diabaikan, bukan ditolak — form menyembunyikannya
+        // saat mode Kabel, tapi nilainya bisa tertinggal di request.
+        $cable = null;
+        $cableId = $validated[FopTaskInfrastructureScopeService::CABLE_INPUT] ?? null;
+        if ($cableId !== null && $cableId !== '') {
+            $cable = InfrastructureCable::query()->findOrFail((int) $cableId);
+            abort_unless(app(InfrastructureCableService::class)->canAccess(auth()->user(), $cable), 403);
+            $root = $scopes->resolveCableRoot($fopTask->pop()->firstOrFail(), $cable);
+        } else {
+            $root = $scopes->resolveRequestedRoot($fopTask->pop()->firstOrFail(), $validated);
+        }
+        $scopes->applyScope($fopTask, $root, auth()->user(), $cable);
 
         if (! $isCreate) {
             $fopTask->refresh();

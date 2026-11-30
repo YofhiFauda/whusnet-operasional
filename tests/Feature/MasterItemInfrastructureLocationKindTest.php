@@ -7,12 +7,14 @@ use App\Enums\SerialStatus;
 use App\Models\InventorySerial;
 use App\Models\Item;
 use App\Models\ItemCategory;
+use App\Models\NetworkNodeType;
 use App\Models\Pop;
 use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\ActionSeeder;
 use Database\Seeders\FeatureSeeder;
 use Database\Seeders\ItemCategorySeeder;
+use Database\Seeders\NetworkNodeTypeSeeder;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -22,8 +24,7 @@ use Tests\TestCase;
 
 /**
  * "Posisi Pemasangan" di Master Barang (§10.4 poin 3): kecocokan SKU ↔
- * posisi akhir. Aset perusahaan (Switch/SFP) baru boleh netap kalau posisinya
- * dinyatakan eksplisit di sini.
+ * posisi akhir. Hanya aset infrastruktur bernomor seri yang boleh punya posisi.
  */
 class MasterItemInfrastructureLocationKindTest extends TestCase
 {
@@ -66,9 +67,9 @@ class MasterItemInfrastructureLocationKindTest extends TestCase
     }
 
     #[Test]
-    public function sfp_aset_perusahaan_boleh_menyatakan_posisi_port(): void
+    public function sfp_aset_infrastruktur_boleh_menyatakan_posisi_port(): void
     {
-        $this->actingAs($this->owner)->post(route('master.items.store'), $this->payload('SFP-A', 'sfp_transceiver', 'company_asset', ['infrastructure_location_kind' => 'port']))
+        $this->actingAs($this->owner)->post(route('master.items.store'), $this->payload('SFP-A', 'sfp_transceiver', 'infrastructure_asset', ['infrastructure_location_kind' => 'port']))
             ->assertSessionHasNoErrors();
 
         $this->assertSame(InfrastructureLocationKind::PORT, Item::where('code', 'SFP-A')->firstOrFail()->infrastructure_location_kind);
@@ -84,7 +85,7 @@ class MasterItemInfrastructureLocationKindTest extends TestCase
 
         $this->actingAs($this->owner)->get(route('master.items.create'))
             ->assertOk()
-            ->assertSee('Langsung di POP/Cabang');
+            ->assertSee('POP Cabang');
     }
 
     #[Test]
@@ -117,6 +118,76 @@ class MasterItemInfrastructureLocationKindTest extends TestCase
         $this->actingAs($this->owner)->get(route('master.items.create'))
             ->assertOk()
             ->assertSee('name="infrastructure_location_kind"', false)
-            ->assertSee('Langsung di Mini POP');
+            ->assertSee('Mini POP');
+    }
+
+    // ADHOC-331 (keputusan user 2026-11-26): "Tipe Node Tujuan" + "Posisi
+    // Pemasangan" = satu fungsi, jadi satu dropdown "Dipasang di". OLT ditulis
+    // "OLT" saja (bukan "Chassis OLT"/"kecuali OLT"); tipe Slot/PON tidak
+    // muncul ganda sebagai tipe karena sudah ada opsi Slot dan PON.
+    #[Test]
+    public function satu_dropdown_dipasang_di_tanpa_label_ambigu(): void
+    {
+        $this->seed(NetworkNodeTypeSeeder::class);
+
+        $html = $this->actingAs($this->owner)->get(route('master.items.create'))->assertOk()
+            ->assertSee('Dipasang di')
+            ->assertSee('Semua node (OLT, ODP, Switch, Slot, PON, …)')
+            ->assertSee('>OLT<', false)
+            ->assertSee('>ODP<', false)
+            ->assertSee('Slot (kartu/modul)')
+            ->assertSee('PON / Port (SFP/transceiver)')
+            ->assertDontSee('Tipe Node Tujuan')
+            ->assertDontSee('Jenis node')
+            ->assertDontSee('kecuali OLT')
+            ->assertDontSee('Chassis OLT')
+            ->assertDontSee('Fleksibel (selain komponen OLT)')
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, 'id="infrastructure_placement"'), 'cukup satu dropdown');
+        foreach (['olt_slot', 'olt_pon', 'switch_slot', 'switch_port'] as $code) {
+            $name = NetworkNodeType::where('code', $code)->value('name');
+            $this->assertStringNotContainsString('>'.$name.'<', $html, "tipe {$code} tidak ditawarkan ganda");
+        }
+    }
+
+    #[Test]
+    public function form_ubah_memberi_tahu_tempat_pemasangan_terkunci_dan_simpan_tanpa_perubahan_tetap_lolos(): void
+    {
+        // Item lama menyimpan posisi 'node' eksplisit (bukan null) + SN terpasang:
+        // dulu opsi "bawaan" bernilai kosong → simpan tanpa mengubah apa pun
+        // bisa dianggap mengganti posisi. Select terkunci tidak terkirim,
+        // controller memakai nilai lama.
+        $item = Item::create(['code' => 'SW-A', 'name' => 'Switch A', 'unit' => 'pcs', 'item_category_id' => ItemCategory::where('code', 'olt_module')->value('id'),
+            'tracking_type' => 'serialized', 'ownership_mode' => 'infrastructure_asset', 'infrastructure_location_kind' => 'node']);
+        InventorySerial::create(['item_id' => $item->id, 'serial_number' => 'SN-SW-A', 'status' => SerialStatus::DEPLOYED->value]);
+
+        $this->actingAs($this->owner)->get(route('master.items.edit', $item))->assertOk()
+            ->assertSee('Terkunci: 1 SN barang ini sedang terpasang');
+
+        $this->actingAs($this->owner)->put(route('master.items.update', $item), $this->payload('SW-A', 'olt_module', 'infrastructure_asset', ['name' => 'Switch A baru']))
+            ->assertSessionHasNoErrors();
+
+        $item->refresh();
+        $this->assertSame('Switch A baru', $item->name);
+        $this->assertSame(InfrastructureLocationKind::NODE, $item->infrastructure_location_kind);
+    }
+
+    #[Test]
+    public function posisi_bukan_node_mengosongkan_jenis_node(): void
+    {
+        $this->seed(NetworkNodeTypeSeeder::class);
+        $odp = NetworkNodeType::where('code', 'odp')->value('id');
+        $item = Item::create(['code' => 'SFP-X', 'name' => 'SFP X', 'unit' => 'pcs', 'item_category_id' => ItemCategory::where('code', 'olt_module')->value('id'),
+            'tracking_type' => 'serialized', 'ownership_mode' => 'infrastructure_asset', 'infrastructure_node_type_id' => $odp]);
+
+        // Yang dikirim browser saat "Dipasang di" = PON / Port: tipe node kosong.
+        $this->actingAs($this->owner)->put(route('master.items.update', $item), $this->payload('SFP-X', 'olt_module', 'infrastructure_asset', [
+            'infrastructure_location_kind' => 'port', 'infrastructure_node_type_id' => '',
+        ]))->assertSessionHasNoErrors();
+
+        $item->refresh();
+        $this->assertSame(InfrastructureLocationKind::PORT, $item->infrastructure_location_kind);
+        $this->assertNull($item->infrastructure_node_type_id);
     }
 }

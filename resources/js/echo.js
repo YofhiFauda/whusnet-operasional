@@ -5,8 +5,30 @@ import { shouldUseCurrentReverbHost } from './reverb-host';
 // di view sudah bisa memanggilnya.
 import './page-echo';
 
+import { createBatchChannelAuthorizer } from './broadcast-auth-batch';
+
 import Pusher from 'pusher-js';
 window.Pusher = Pusher;
+
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+// URL batch auth datang dari route() di layout (bukan dirakit di sini).
+// Halaman tanpa meta ini (login, welcome) tetap pakai authorizer bawaan
+// pusher-js satu-request-per-channel lewat authEndpoint di bawah.
+const batchAuthUrl = document.querySelector('meta[name="broadcast-auth-batch-url"]')?.getAttribute('content');
+const batchAuthOptions = batchAuthUrl
+    ? {
+        channelAuthorization: {
+            customHandler: createBatchChannelAuthorizer({
+                endpoint: batchAuthUrl,
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            }),
+        },
+    }
+    : {};
 
 const isSecure = window.location.protocol === 'https:';
 const currentHost = window.location.hostname;
@@ -30,11 +52,12 @@ window.Echo = new Echo({
     authEndpoint: window.location.origin + '/broadcasting/auth',
     auth: {
         headers: {
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content'),
+            'X-CSRF-TOKEN': csrfToken,
             'X-Requested-With': 'XMLHttpRequest',
         },
     },
     withCredentials: true,
+    ...batchAuthOptions,
 });
 
 // Sinyal untuk kode yang butuh window.Echo tapi bisa jalan lebih dulu

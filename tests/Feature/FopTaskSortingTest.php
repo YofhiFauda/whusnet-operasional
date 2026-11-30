@@ -317,10 +317,15 @@ class FopTaskSortingTest extends TestCase
         UserRoleScopeTarget::create(['user_role_scope_id' => $scope->id, 'pop_id' => $allowedPop->id]);
         app(EffectiveAccessService::class)->clearCache($this->fopUser);
 
-        $targets = $this->actingAs($this->fopUser)
-            ->get(route('fop-tasks.index'))
+        // Kandidat diambil per tanggal lewat endpoint switch-targets (dulu
+        // di-embed ke index sebagai allTasksData) — scope POP tetap berlaku.
+        $date = $allowedTask->task_date->toDateString();
+        $this->assertSame($date, $outsideTask->task_date->toDateString(), 'Prasyarat: dua task se-tanggal.');
+
+        $targets = collect($this->actingAs($this->fopUser)
+            ->getJson(route('fop-tasks.switch-targets', ['date' => $date]))
             ->assertOk()
-            ->viewData('switchTargetTasks');
+            ->json('tasks'));
 
         $this->assertContains($allowedTask->id, $targets->pluck('id')->all());
         $this->assertNotContains($outsideTask->id, $targets->pluck('id')->all());
@@ -341,12 +346,15 @@ class FopTaskSortingTest extends TestCase
             $retrievedTasks++;
         });
 
-        $response = $this->actingAs($this->fopUser)->get(route('fop-tasks.index'))->assertOk();
-        $targets = $response->viewData('switchTargetTasks');
+        $targets = collect($this->actingAs($this->fopUser)
+            ->getJson(route('fop-tasks.switch-targets', ['date' => $tasks->first()->task_date->toDateString()]))
+            ->assertOk()
+            ->json('tasks'));
 
         $this->assertCount(25, $targets);
         $this->assertSame([$technician->id], $targets->firstWhere('id', $tasks->first()->id)['technician_ids']);
-        $this->assertLessThanOrEqual(25, $retrievedTasks);
+        // Endpoint memakai toBase() — tak ada satu pun model FopTask dihidrasi.
+        $this->assertSame(0, $retrievedTasks);
     }
 
     /**

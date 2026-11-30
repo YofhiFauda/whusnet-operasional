@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Pop;
+use App\Services\NetworkNodePathService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -337,6 +338,10 @@ class DummyScaleSeeder extends Seeder
         $this->bulk('network_nodes', $nodes);
         $this->bulk('network_node_ports', $ports);
 
+        // Bulk insert melewati hook `NetworkNode::booted()` — tanpa rebuild,
+        // node dummy tidak punya `root_pop_id` dan tersembunyi dari semua scope.
+        app(NetworkNodePathService::class)->rebuildAll();
+
         $this->ref['odps'] = $odps;
         $this->ref['infra'] = $infra;
         $this->ref['odpCursor'] = array_fill_keys(array_keys($odps), 0);
@@ -430,7 +435,7 @@ class DummyScaleSeeder extends Seeder
 
         // 2) Roll kabel (dropcore & feeder).
         foreach ($gudang as $popId => $key) {
-            foreach (['DC-1C' => [1000, 40], 'DC-2C' => [1000, 20], 'KBL-FEEDER-12C' => [2000, 8]] as $code => [$len, $cnt]) {
+            foreach (['DC-1C' => [1000, 40], 'DC-2C' => [1000, 20], 'DC-12C' => [2000, 8]] as $code => [$len, $cnt]) {
                 $item = $items[$code] ?? null;
                 if (! $item) {
                     continue;
@@ -448,11 +453,11 @@ class DummyScaleSeeder extends Seeder
                     $rid = $rollId++;
                     $rolls[] = [
                         'id' => $rid, 'item_id' => $item->id, 'roll_code' => sprintf('DMY-%s-%d-%03d', $code, $popId, $n), 'vendor' => 'PT Dummy Fiber',
-                        'length_total' => $len, 'length_remaining' => $remaining, 'unit_price_snapshot' => $code === 'KBL-FEEDER-12C' ? 8500 : 1800,
+                        'length_total' => $len, 'length_remaining' => $remaining, 'unit_price_snapshot' => $code === 'DC-12C' ? 8500 : 1800,
                         'status' => $status, 'current_pop_id' => $tech ? null : $popId, 'current_technician_id' => $tech,
                         'issued_from_pop_id' => $tech ? $popId : null, 'received_at' => now()->subDays(60), 'created_at' => now()->subDays(60), 'updated_at' => now(),
                     ];
-                    $tx[] = $newTx(['type' => 'receive', 'reference_number' => sprintf('RCV-%s-%06d', now()->subDays(60)->format('Ymd'), $popId), 'item_id' => $item->id, 'roll_id' => $rid, 'qty' => $len, 'to_pop_id' => $popId, 'unit_price_snapshot' => $code === 'KBL-FEEDER-12C' ? 8500 : 1800]);
+                    $tx[] = $newTx(['type' => 'receive', 'reference_number' => sprintf('RCV-%s-%06d', now()->subDays(60)->format('Ymd'), $popId), 'item_id' => $item->id, 'roll_id' => $rid, 'qty' => $len, 'to_pop_id' => $popId, 'unit_price_snapshot' => $code === 'DC-12C' ? 8500 : 1800]);
                 }
             }
         }
@@ -531,7 +536,7 @@ class DummyScaleSeeder extends Seeder
                     return;
                 }
                 $refId = $txId;
-                $infraBalances[] = ['item_id' => $item->id, 'lot_no' => $lot, 'network_node_id' => $nodeId, 'qty' => $qty, 'created_at' => now()->subDays(mt_rand(30, 300)), 'updated_at' => now()];
+                $infraBalances[] = ['item_id' => $item->id, 'lot_no' => $lot, 'network_node_id' => $nodeId, 'location_key' => 'node:'.$nodeId, 'qty' => $qty, 'created_at' => now()->subDays(mt_rand(30, 300)), 'updated_at' => now()];
                 $tx[] = $newTx(['type' => 'deploy', 'reference_number' => sprintf('DPL-%s-%06d', now()->subDays(90)->format('Ymd'), $refId), 'item_id' => $item->id, 'lot_no' => $lot ?: null, 'qty' => $qty, 'to_network_node_id' => $nodeId, 'unit_price_snapshot' => $price($code), 'resulting_status' => 'deployed']);
             };
 

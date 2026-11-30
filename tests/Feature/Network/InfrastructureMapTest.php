@@ -864,7 +864,7 @@ class InfrastructureMapTest extends TestCase
     }
 
     #[Test]
-    public function master_node_menampilkan_inspector_untuk_semua_node_dan_mengelompokkan_mini_pop(): void
+    public function master_node_merender_inspector_node_terpilih_dan_mengelompokkan_mini_pop(): void
     {
         $cabang = Pop::factory()->create(['name' => 'Cabang Presentasi', 'type' => 'cabang']);
         $mini = Pop::factory()->create(['name' => 'Mini Presentasi', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
@@ -876,7 +876,8 @@ class InfrastructureMapTest extends TestCase
         }
 
         $this->loginAsAdmin();
-        $response = $this->get(route('network.nodes.index'));
+        // Inspector cuma dirender untuk node terpilih (P4 skala 10k); node lain lazy.
+        $response = $this->get(route('network.nodes.index', ['node' => $node->id]));
         $response->assertOk()
             ->assertSee('NODE-PRES-11')
             ->assertSee('inspector-node-'.$node->id, false)
@@ -1150,18 +1151,18 @@ class InfrastructureMapTest extends TestCase
 
         // Service: assertion presisi tanpa noise HTML.
         $this->loginAsAdmin();
-        $data = app(InfrastructureMapService::class)->build(auth()->user(), null, 'topology');
-        $subtreeOdp = app(InfrastructureMapService::class)->subtreeNodeIds($data['childrenByNode'], [$odp->id]);
-        $rowsOdp = app(InfrastructureMapService::class)->assetRowsForNodes($data['assetsByNode'], $data['pathsByNode'], $subtreeOdp);
+        $chain = ['asset_pop_id' => $cabang->id, 'asset_mini_id' => $mini->id, 'asset_olt_id' => $olt->id];
+        $rowsOdp = app(InfrastructureMapService::class)->installedAssetsPage(auth()->user(), null, $chain + [
+            'asset_slot_id' => $slot->id, 'asset_pon_id' => $pon->id, 'asset_odp_id' => $odp->id,
+        ], 100)['assetRows'];
         $this->assertCount(1, $rowsOdp);
         $this->assertSame('Splitter Terpasang', $rowsOdp[0]['name']);
         $this->assertNotEmpty($rowsOdp[0]['path']);
 
-        $subtreeOlt = app(InfrastructureMapService::class)->subtreeNodeIds($data['childrenByNode'], [$olt->id]);
-        $rowsOlt = app(InfrastructureMapService::class)->assetRowsForNodes($data['assetsByNode'], $data['pathsByNode'], $subtreeOlt);
+        $rowsOlt = app(InfrastructureMapService::class)->installedAssetsPage(auth()->user(), null, $chain, 100)['assetRows'];
         $names = array_column($rowsOlt, 'name');
         $this->assertContains('Closure Terpasang', $names);
-        $this->assertContains('Splitter Terpasang', $names); // ODP turunan OLT ikut ter-BFS
+        $this->assertContains('Splitter Terpasang', $names); // ODP turunan OLT ikut (subtree lewat `path`)
     }
 
     /**
@@ -1215,6 +1216,92 @@ class InfrastructureMapTest extends TestCase
         $this->assertStringNotContainsString('truncate font-mono text-[11px]', $html);
     }
 
+    /**
+     * B3 analisa skala 10k (ADHOC-318): baris tab Barang Terpasang dipaginasi
+     * di DB (UNION SN + saldo), bukan `build()` + `array_slice` di PHP.
+     * Urutan stabil (node, SN dulu, lalu saldo) dan halaman di luar batas
+     * dijepit ke halaman terakhir.
+     */
+    #[Test]
+    public function tab_barang_terpasang_dipaginasi_di_database_dengan_urutan_stabil(): void
+    {
+        $cabang = Pop::factory()->create(['name' => 'Cabang Paginasi', 'type' => 'cabang']);
+        $olt = NetworkNode::factory()->create(['anchor_pop_id' => $cabang->id, 'code' => 'OLT-PAGINASI']);
+        $odp = NetworkNode::factory()->create(['parent_id' => $olt->id, 'anchor_pop_id' => null, 'code' => 'ODP-PAGINASI', 'name' => 'ODP Paginasi']);
+        $category = ItemCategory::create([
+            'code' => 'paginasi_cat', 'name' => 'Kategori Paginasi', 'default_unit' => 'pcs',
+            'equipment_class' => 'pasif', 'is_system' => false, 'is_active' => true,
+        ]);
+        $item = fn (string $code, string $tracking) => Item::create([
+            'code' => $code, 'name' => "Barang {$code}", 'unit' => 'pcs',
+            'item_category_id' => $category->id, 'tracking_type' => $tracking, 'ownership_mode' => 'infrastructure_asset',
+        ]);
+        $serialItem = $item('PAG-SN', 'serialized');
+        foreach (['PAG-SN-1', 'PAG-SN-2'] as $number) {
+            InventorySerial::create([
+                'item_id' => $serialItem->id, 'serial_number' => $number,
+                'status' => SerialStatus::DEPLOYED->value, 'current_network_node_id' => $olt->id,
+            ]);
+        }
+        InfrastructureBalance::create(['item_id' => $item('PAG-QTY', 'quantity')->id, 'lot_no' => '', 'network_node_id' => $olt->id, 'qty' => 3]);
+        InfrastructureBalance::create(['item_id' => $item('PAG-ODP', 'quantity')->id, 'lot_no' => '', 'network_node_id' => $odp->id, 'qty' => 1]);
+
+        $this->loginAsAdmin();
+        $map = app(InfrastructureMapService::class);
+
+        $first = $map->installedAssetsPage(auth()->user(), null, [], 3);
+        $this->assertSame(4, $first['assetTotalRows']);
+        $this->assertSame(2, $first['assetLastPage']);
+        $this->assertSame(['PAG-SN-1', 'PAG-SN-2', null], array_column($first['assetRows'], 'reference'));
+        $this->assertSame('Barang PAG-QTY', $first['assetRows'][2]['name']);
+
+        $beyond = $map->installedAssetsPage(auth()->user(), null, ['asset_page' => 99], 3);
+        $this->assertSame(2, $beyond['assetPage']);
+        $this->assertSame(['Barang PAG-ODP'], array_column($beyond['assetRows'], 'name'));
+        // Path disusun dari `path_label` tersimpan, format sama dengan Peta.
+        $this->assertSame('Cabang Paginasi / '.$olt->name.' / ODP Paginasi', $beyond['assetRows'][0]['path']);
+    }
+
+    /**
+     * Regresi review ADHOC-318 (#2): titik yatim (tanpa induk & tanpa POP,
+     * kolom jalur kosong) dulu tetap tampil untuk pemegang akses semua POP
+     * lewat `build()`. Versi DB terpaginasi sempat menyembunyikannya untuk
+     * semua orang. User ber-scope tetap tidak melihatnya (fail-closed).
+     */
+    #[Test]
+    public function tab_barang_terpasang_menampilkan_titik_yatim_hanya_untuk_akses_semua_pop(): void
+    {
+        $orphan = NetworkNode::create([
+            'node_type_id' => NetworkNodeType::where('code', 'odp')->value('id'),
+            'parent_id' => null, 'anchor_pop_id' => null, 'code' => 'ODP-YATIM', 'name' => 'ODP Yatim', 'status' => 'active',
+        ]);
+        $this->assertNull($orphan->refresh()->path);
+        $item = Item::create([
+            'code' => 'YATIM-SN', 'name' => 'Barang Yatim', 'unit' => 'pcs',
+            'item_category_id' => ItemCategory::create([
+                'code' => 'yatim_cat', 'name' => 'Kategori Yatim', 'default_unit' => 'pcs',
+                'equipment_class' => 'pasif', 'is_system' => false, 'is_active' => true,
+            ])->id,
+            'tracking_type' => 'serialized', 'ownership_mode' => 'infrastructure_asset',
+        ]);
+        InventorySerial::create([
+            'item_id' => $item->id, 'serial_number' => 'SN-DI-TITIK-YATIM',
+            'status' => SerialStatus::DEPLOYED->value, 'current_network_node_id' => $orphan->id,
+        ]);
+
+        $this->loginAsAdmin();
+        $rows = app(InfrastructureMapService::class)->installedAssetsPage(auth()->user(), null, [], 100)['assetRows'];
+        $this->assertSame(['SN-DI-TITIK-YATIM'], array_column($rows, 'reference'));
+        $this->assertSame('ODP Yatim', $rows[0]['path']);
+
+        $cabang = Pop::factory()->create(['type' => 'cabang']);
+        $role = Role::where('code', 'fop')->firstOrFail();
+        $scoped = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
+        $scope = UserRoleScope::create(['user_id' => $scoped->id, 'role_id' => $role->id, 'scope_type' => ScopeType::SELECTED_POP]);
+        UserRoleScopeTarget::create(['user_role_scope_id' => $scope->id, 'pop_id' => $cabang->id]);
+        $this->assertSame([], app(InfrastructureMapService::class)->installedAssetsPage($scoped, null, [], 100)['assetRows']);
+    }
+
     #[Test]
     public function tab_barang_terpasang_mengabaikan_pop_di_luar_scope_pengguna(): void
     {
@@ -1263,5 +1350,48 @@ class InfrastructureMapTest extends TestCase
 
         $inventarisHtml = $this->get(route('network.map.index', ['tab' => 'inventaris']))->assertOk()->getContent();
         $this->assertStringContainsString('NODE-PAYLOAD-KANVAS', $inventarisHtml);
+    }
+
+    /**
+     * Tab Inventaris dulu punya salinan filter bertingkat sendiri di controller
+     * yang menelusuri subtree di PHP (`subtreeNodeIds()`, O(N²)). Sekarang satu
+     * sumber dengan tab Barang Terpasang (`subtreeFilter()` lewat `path`):
+     * pilih OLT → OLT + Slot/PON/ODP turunannya saja; pilih Mini POP → node
+     * Mini POP itu saja; ID OLT palsu (bukan anak Mini POP terpilih) diabaikan.
+     */
+    #[Test]
+    public function tab_inventaris_menyaring_subtree_lewat_path_satu_sumber_dengan_tab_terpasang(): void
+    {
+        $cabang = Pop::factory()->create(['name' => 'Cabang Inv', 'type' => 'cabang']);
+        $mini = Pop::factory()->create(['name' => 'Mini Inv', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
+        $miniLain = Pop::factory()->create(['name' => 'Mini Inv Lain', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
+        $type = fn (string $code) => NetworkNodeType::where('code', $code)->firstOrFail();
+
+        $olt = NetworkNode::factory()->create(['node_type_id' => $type('olt_chassis')->id, 'anchor_pop_id' => $mini->id, 'code' => 'OLT-INV-01']);
+        $positions = app(InfrastructurePositionService::class);
+        $slot = $positions->createSlot($olt, 1);
+        $pon = $positions->createPort($slot, 1, ['capacity' => 8]);
+        $odp = NetworkNode::factory()->create(['node_type_id' => $type('odp')->id, 'parent_id' => $pon->id, 'anchor_pop_id' => null, 'code' => 'ODP-INV-01']);
+        $oltLain = NetworkNode::factory()->create(['node_type_id' => $type('olt_chassis')->id, 'anchor_pop_id' => $miniLain->id, 'code' => 'OLT-INV-LAIN']);
+
+        $this->loginAsAdmin();
+        $map = app(InfrastructureMapService::class);
+        $nodes = $map->build(auth()->user(), null, 'topology')['inventoryNodes'];
+        $codesFor = fn (array $filters): array => $map->inventoryPage(auth()->user(), null, $nodes, $filters, 100)['inventoryNodes']
+            ->pluck('id')->sort()->values()->all();
+
+        $this->assertSame(
+            collect([$olt->id, $slot->id, $pon->id, $odp->id])->sort()->values()->all(),
+            $codesFor(['inv_pop_id' => $cabang->id, 'inv_mini_id' => $mini->id, 'inv_olt_id' => $olt->id]),
+        );
+        $this->assertNotContains($oltLain->id, $codesFor(['inv_pop_id' => $cabang->id, 'inv_mini_id' => $mini->id]));
+        $this->assertContains($oltLain->id, $codesFor(['inv_pop_id' => $cabang->id]));
+
+        // OLT milik Mini POP lain dikirim di bawah Mini POP ini → bukan opsi sah, diabaikan.
+        $page = $map->inventoryPage(auth()->user(), null, $nodes, ['inv_pop_id' => $cabang->id, 'inv_mini_id' => $mini->id, 'inv_olt_id' => $oltLain->id], 100);
+        $this->assertNull($page['invSelected']['olt_id']);
+
+        $this->get(route('network.map.index', ['tab' => 'inventaris', 'inv_pop_id' => $cabang->id, 'inv_mini_id' => $mini->id, 'inv_olt_id' => $olt->id]))
+            ->assertOk();
     }
 }

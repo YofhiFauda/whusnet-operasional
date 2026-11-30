@@ -29,6 +29,10 @@ class ManualCategoryInvoiceService
     public function __construct(private readonly InvoiceNumberGenerator $numbers) {}
 
     /**
+     * `$invoiceNumber` — nomor yang sudah dibuat pemanggil lewat
+     * `InvoiceNumberGenerator` (mis. `nextForPackageChange()` untuk selisih
+     * upgrade paket ber-prefix `TAG`). Null = prefix default per kategori.
+     *
      * @throws ValidationException pelanggan belum punya layanan (POP & paket
      *                             tagihan diambil dari layanan).
      */
@@ -39,6 +43,7 @@ class ManualCategoryInvoiceService
         string $description,
         float|int|string $amount,
         ?int $actorId,
+        ?string $invoiceNumber = null,
     ): Invoice {
         $service = $customer->customerService;
 
@@ -48,12 +53,12 @@ class ManualCategoryInvoiceService
             ]);
         }
 
-        return DB::transaction(function () use ($customer, $service, $category, $subtypeName, $description, $amount, $actorId) {
+        return DB::transaction(function () use ($customer, $service, $category, $subtypeName, $description, $amount, $actorId, $invoiceNumber) {
             $billingPeriod = now()->format('Y-m');
             $issueDate = now()->toDateString();
 
             return Invoice::create([
-                'invoice_number' => $this->numbers->nextFor(InvoiceType::MANUAL, $category, $issueDate),
+                'invoice_number' => $invoiceNumber ?? $this->numbers->nextFor(InvoiceType::MANUAL, $category, $issueDate),
                 'invoice_type' => InvoiceType::MANUAL->value,
                 'manual_category' => $category->value,
                 'manual_subtype_name' => $category->requiresSubtypeName() ? $subtypeName : null,

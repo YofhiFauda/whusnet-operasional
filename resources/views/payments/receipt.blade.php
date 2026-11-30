@@ -29,7 +29,7 @@
     2. `@page` CSS di bawah (khusus jalur browser print, lihat poin
        berikutnya) dilewati — ukuran PDF Portal ditentukan `->setPaper()`
        di `receiptPdf()`, BUKAN CSS ini (dompdf sumber ukurannya dari sana).
-       Nilainya sama persis dengan lembar fisik staf ({{ \App\Services\Receipts\ReceiptPaperSize::WIDTH_IN }}×{{ \App\Services\Receipts\ReceiptPaperSize::HEIGHT_IN }}in, `ReceiptPaperSize`,
+       Nilainya sama persis dengan lembar fisik staf (`ReceiptPaperSize`, diedit lewat Pengaturan Kwitansi — ADHOC-335,
        satu sumber angka dipakai dua tempat) — PDF ini cuma dilihat/diunduh
        pelanggan, tak pernah dicetak ke printer NCR kantor, tapi TETAP layak
        berbentuk sama persis dengan yang dipegang staf, bukan A4 penuh spasi
@@ -114,7 +114,7 @@
                 max-width: 100%;
                 {{-- Sama persis dgn jalur cetak fisik staf (kertasnya sama
                      ukuran sejak 2026-09-26) --}}
-                padding: 4mm 4mm;
+                padding: {{ \App\Services\Receipts\ReceiptPaperSize::paddingCss() }};
             @else
                 max-width: 700px;
                 margin: 0 auto;
@@ -130,7 +130,7 @@
         @media print {
             @if(! $isPdf)
                 @page {
-                    size: {{ \App\Services\Receipts\ReceiptPaperSize::WIDTH_IN }}in {{ \App\Services\Receipts\ReceiptPaperSize::HEIGHT_IN }}in;
+                    size: {{ \App\Services\Receipts\ReceiptPaperSize::cssSize() }};
                     margin: 0;
                 }
 
@@ -147,7 +147,7 @@
 
                 .sheet-frame {
                     max-width: 100%;
-                    padding: 4mm 4mm;
+                    padding: {{ \App\Services\Receipts\ReceiptPaperSize::paddingCss() }};
                 }
             @endif
         }

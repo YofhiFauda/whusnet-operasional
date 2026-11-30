@@ -162,7 +162,7 @@
             </div>
             <div>
                 <p class="text-slate-400 dark:text-slate-500 uppercase tracking-wider text-[10px] mb-0.5">Paket</p>
-                <p class="font-medium text-slate-800 dark:text-slate-200">{{ $regCustomer->internetPackage ? $regCustomer->internetPackage->package_code . ' - ' . $regCustomer->internetPackage->name : '—' }}</p>
+                <p class="font-medium text-slate-800 dark:text-slate-200">{{ $regCustomer->internetPackage?->display_label ?? '—' }}</p>
             </div>
             <div class="col-span-2">
                 <p class="text-slate-400 dark:text-slate-500 uppercase tracking-wider text-[10px] mb-0.5">Alamat</p>
@@ -762,31 +762,21 @@
         @endif
     </div>
 
-    {{-- ══ Histori Status ══ --}}
+    {{-- ══ Histori Status & Jejak Pekerjaan (ADHOC-336) ══
+         Dulu cuma transisi status FOP; tindakan infra, koreksi barang, dan
+         penolakan laporan tidak tampil di sini. Sekarang partial yang SAMA
+         dengan Detail Task — rencana vs realisasi, tindakan, barang, timeline
+         gabungan (fop_task_status_history + audit Task + ledger + kabel). --}}
     <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded shadow-sm overflow-hidden">
         <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-            <h2 class="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-ui">Histori Status</h2>
+            <h2 class="text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-ui">Histori Status &amp; Jejak Pekerjaan</h2>
         </div>
-        @if($fopTask->statusHistories->isNotEmpty())
-        <div class="divide-y divide-slate-100 dark:divide-slate-700/50">
-            @foreach($fopTask->statusHistories as $history)
-            <div class="px-4 py-2.5 flex items-center justify-between gap-3 text-[11px] font-ui">
-                <div class="flex items-center gap-2">
-                    <span class="font-medium text-slate-800 dark:text-slate-200">{{ $history->label() }}</span>
-                    @if($history->from_status)
-                    <span class="text-slate-400 dark:text-slate-500">dari {{ $history->from_status }}</span>
-                    @endif
-                </div>
-                <div class="flex items-center gap-3 text-slate-500 dark:text-slate-400 font-data">
-                    <span>{{ $history->changedByUser?->name ?? 'Sistem' }}</span>
-                    <span>{{ $history->changed_at->format('d/m/Y H:i') }}</span>
-                </div>
-            </div>
-            @endforeach
+        <div class="p-4">
+            @include('tasks.partials.work-trail', [
+                'trail' => $workTrail,
+                'exportUrl' => route('fop-tasks.history.pdf', $fopTask),
+            ])
         </div>
-        @else
-        <p class="p-4 text-[11px] text-slate-400 dark:text-slate-500 italic font-ui">Belum ada histori transisi status.</p>
-        @endif
     </div>
 </div>
 @endsection

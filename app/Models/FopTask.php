@@ -27,7 +27,9 @@ use Illuminate\Support\Carbon;
     'scope_network_node_id',
     'scope_infrastructure_slot_id',
     'scope_infrastructure_port_id',
+    'scope_infrastructure_cable_id',
     'scope_snapshot',
+    'infra_plan_action_type',
     'customer_id',
     'issue',
     'notes',
@@ -59,8 +61,19 @@ class FopTask extends Model
             'scope_network_node_id' => 'integer',
             'scope_infrastructure_slot_id' => 'integer',
             'scope_infrastructure_port_id' => 'integer',
+            'scope_infrastructure_cable_id' => 'integer',
             'scope_snapshot' => 'array',
         ];
+    }
+
+    /**
+     * Kabel yang dijadwalkan FOP (ADHOC-326). Akar scope kolom `scope_*`
+     * tetap diisi = leluhur bersama kedua ujung, jadi aturan area kerja lama
+     * tidak berubah; kolom ini cuma memberi tahu teknisi kabel mana.
+     */
+    public function scopeCable(): BelongsTo
+    {
+        return $this->belongsTo(InfrastructureCable::class, 'scope_infrastructure_cable_id');
     }
 
     protected static function booted(): void
@@ -326,6 +339,41 @@ class FopTask extends Model
     {
         return $this->usesClientRequestDeadline()
             && $this->client_request_date->isAfter(Carbon::now()->startOfDay());
+    }
+
+    /**
+     * Isi argumen `openEditModal(...)` di papan /fop-tasks (baris tabel &
+     * kartu mobile) — HANYA kolom yang dibaca modal Edit.
+     *
+     * Dulu `json_encode($task)` menyerialkan model utuh berikut SEMUA relasi
+     * yang di-eager-load index() (statusHistories, technicians, village, task,
+     * customer.tasks …) ⇒ ±6 KB per task, dirender dua kali (tabel + kartu)
+     * — ±240 KB HTML dari 20 baris (audit Lighthouse 2026-11-24). Kolom
+     * diambil lewat attributesToArray() supaya format tanggal/enum persis
+     * sama dengan json_encode() lama yang dibaca JS. Tambah kolom di sini
+     * kalau modal Edit mulai membaca field baru.
+     *
+     * @return array<string, mixed>
+     */
+    public function editModalPayload(): array
+    {
+        $payload = array_intersect_key($this->attributesToArray(), array_flip([
+            'id', 'task_number', 'task_date', 'category', 'tugas', 'customer_id', 'village_id',
+            'pop_id', 'issue', 'notes', 'status', 'priority', 'pending_reason',
+            'client_request_date', 'scope_snapshot',
+            'infra_plan_action_type',
+        ]));
+
+        // Tiket (MTN/C-REQ dari Ticketing) sudah di-select ramping di index().
+        $payload['ticket'] = $this->relationLoaded('ticket') ? $this->ticket?->toArray() : null;
+        // Kabel yang dijadwalkan (ADHOC-326) — cukup id + label, bukan model penuh.
+        $cable = $this->relationLoaded('scopeCable') ? $this->scopeCable : null;
+        $payload['scope_cable'] = $cable === null ? null : [
+            'id' => $cable->id,
+            'label' => "{$cable->code} · {$cable->routeLabel()}",
+        ];
+
+        return $payload;
     }
 
     /**

@@ -100,8 +100,11 @@ class PostTargetRenderedServerSideTest extends TestCase
             // Daftar pelanggan dipecah jadi partial (2026-08-13): tabel, modal, dan
             // skripnya tidak lagi inline di index.blade.php. Yang dipindai partialnya,
             // karena di situlah URL-nya pernah dirakit.
-            'customers list — payment store' => ['resources/views/customers/partials/_list_scripts.blade.php', '/invoices/${'],
-            'customers list — network assignment' => ['resources/views/customers/partials/_list_scripts.blade.php', '/customers/${'],
+            // Badan skrip List Pelanggan pindah ke modul Vite (2026-11-24) —
+            // yang dipindai file JS-nya, plus loader Blade-nya.
+            'customers list — payment store' => ['resources/js/customer-list.js', '/invoices/${'],
+            'customers list — network assignment' => ['resources/js/customer-list.js', '/customers/${'],
+            'customers list — loader skrip' => ['resources/views/customers/partials/_list_scripts.blade.php', '/customers/${'],
             'customers list — tabel baris' => ['resources/views/customers/partials/_list_table.blade.php', '/customers/${'],
             'customers list — modal quick hub' => ['resources/views/customers/partials/_quick_hub_modal.blade.php', '/invoices/${'],
             'quick payment modal — payment store' => ['resources/views/payments/partials/quick-payment-modal.blade.php', '${qpInvoiceId}/payments'],

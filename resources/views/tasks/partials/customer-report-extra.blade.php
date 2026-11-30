@@ -58,7 +58,7 @@
                         <select name="selected_inventory_roll_id" x-model="customerRoll" class="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text-main">
                             <option value="">Tidak memakai roll pelanggan</option>
                             @foreach($eligibleRolls as $roll)
-                                <option value="{{ $roll->id }}" @selected((string) old('selected_inventory_roll_id') === (string) $roll->id)>{{ $roll->item?->name }} · {{ $roll->roll_code }} · sisa {{ $roll->length_remaining }} m</option>
+                                <option value="{{ $roll->id }}" @selected((string) old('selected_inventory_roll_id') === (string) $roll->id)>{{ $roll->item?->name }} · {{ $roll->roll_code }} · sisa {{ \App\Helpers\FormatHelper::angka($roll->length_remaining) }} m</option>
                             @endforeach
                         </select>
                     </label>

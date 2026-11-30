@@ -16,6 +16,9 @@ export default defineConfig({
                 'resources/js/charts.js',
                 'resources/js/qr-scan.js',
                 'resources/js/barcode-scan.js',
+                // Perilaku List Pelanggan (±50 KB) — dulu inline di HTML tiap
+                // load, sekarang modul ter-cache. Lihat header file-nya.
+                'resources/js/customer-list.js',
             ],
             refresh: true,
         }),
