@@ -993,57 +993,64 @@ foreach ($features as $f) {
         updateFeatureToggles();
     }
 
-    // Dependency chaining resolution (parent-child)
+    // Rantai dependensi induk-anak. Logika murninya ada di
+    // resources/js/role-matrix-dependencies.js (dites node --test) — di sini
+    // cuma adapter DOM. PENTING: izin yang sudah dipegang role saat halaman
+    // dibuka (data-held) TIDAK lagi di-uncheck diam-diam walau `.view`
+    // induknya kosong; dulu itu membuat izin hilang cukup dengan membuka
+    // matrix lalu Simpan (sync() di RoleManagementService). Lihat header file.
+    {!! file_get_contents(resource_path('js/role-matrix-dependencies.js')) !!}
+
+    function matrixItemsFromDom(checkboxes) {
+        return checkboxes.map(cb => ({
+            featureId: cb.dataset.featureId || '',
+            parentFeatureId: cb.dataset.parentFeatureId || '',
+            isView: cb.dataset.isView === 'true',
+            independent: cb.dataset.independentChannel === 'true',
+            checked: cb.checked,
+            held: cb.dataset.held === 'true',
+            disabled: cb.disabled,
+        }));
+    }
+
     function resolvePermissionDependencies() {
         const checkboxes = Array.from(document.querySelectorAll('.perm-checkbox'));
-        
-        function isFeatureViewChecked(featureId) {
-            if (!featureId) return true;
-            
-            const viewCheckbox = checkboxes.find(cb => 
-                cb.dataset.featureId === featureId.toString() && 
-                cb.dataset.isView === 'true'
-            );
-            
-            if (!viewCheckbox) return true;
-            
-            if (!viewCheckbox.checked || viewCheckbox.disabled) {
-                return false;
-            }
-            
-            const parentId = viewCheckbox.dataset.parentFeatureId;
-            return isFeatureViewChecked(parentId);
-        }
-        
-        checkboxes.forEach(cb => {
-            // Channel QR/Portal (`*.qr`, mis. `tickets.qr`, `kolektor.qr`) SENGAJA
-            // dilepas dari rantai dependensi "wajib centang .view induk dulu".
-            // Fitur `.qr` itu sub-fitur PENGELOMPOKAN menu (nempel di bawah
-            // `tickets`/`kolektor` biar rapi di UI), BUKAN tab navigasi yang
-            // butuh akses Lihat Data dashboard Operasional induknya — aksesnya
-            // datang dari scan QR/Portal Pelanggan, jalur terpisah total dari
-            // `tickets.view`/`kolektor.view`. Kalau tetap dirantai, role macam
-            // Kolektor jadi TERPAKSA dapat izin dashboard penuh (`tickets.view`)
-            // cuma buat bisa centang `tickets.qr.create` — mencampur channel
-            // Operasional dengan channel Portal/QR yang harus independen.
-            if (cb.dataset.independentChannel === 'true') {
-                cb.disabled = false;
-                cb.classList.remove('opacity-40', 'cursor-not-allowed');
-                return;
-            }
+        const items = window.resolveRoleMatrixDependencies(matrixItemsFromDom(checkboxes));
 
-            const parentId = cb.dataset.parentFeatureId;
+        checkboxes.forEach((cb, i) => {
+            const item = items[i];
+            cb.checked = item.checked;
+            cb.disabled = item.disabled;
+            cb.classList.toggle('opacity-40', item.disabled);
+            cb.classList.toggle('cursor-not-allowed', item.disabled);
 
-            if (parentId) {
-                const parentViewActive = isFeatureViewChecked(parentId);
-                if (!parentViewActive) {
-                    cb.checked = false;
-                    cb.disabled = true;
-                    cb.classList.add('opacity-40', 'cursor-not-allowed');
-                } else {
-                    cb.disabled = false;
-                    cb.classList.remove('opacity-40', 'cursor-not-allowed');
+            const label = cb.closest('.perm-label');
+            if (label) {
+                label.classList.toggle('border-amber-400!', item.orphan);
+                label.classList.toggle('bg-amber-50!', item.orphan);
+                label.classList.toggle('dark:bg-amber-950/30!', item.orphan);
+                label.dataset.orphan = item.orphan ? 'true' : 'false';
+                if (item.orphan) {
+                    label.title = 'Izin ini sudah dipegang role dan tetap disimpan, tetapi akses "Lihat" fitur induknya belum dicentang. Centang Lihat induk, atau hapus centang izin ini bila memang tidak dipakai.';
+                } else if (label.dataset.originalTitle !== undefined) {
+                    label.title = label.dataset.originalTitle;
                 }
+            }
+        });
+    }
+
+    // Admin sendiri meng-uncheck `.view` induk ⇒ turunan yang dipegang ikut
+    // dilepas (perilaku berantai lama, kini hanya atas tindakan admin).
+    function releaseHeldUnder(featureId) {
+        const checkboxes = Array.from(document.querySelectorAll('.perm-checkbox'));
+        const items = window.releaseRoleMatrixHeldUnder(matrixItemsFromDom(checkboxes), featureId);
+        checkboxes.forEach((cb, i) => { cb.dataset.held = items[i].held ? 'true' : 'false'; });
+    }
+
+    function releaseHeldForUncheckedViews(checkboxes) {
+        checkboxes.forEach(cb => {
+            if (cb.dataset.isView === 'true' && !cb.checked) {
+                releaseHeldUnder(cb.dataset.featureId);
             }
         });
     }
@@ -1070,6 +1077,10 @@ foreach ($features as $f) {
             }
         }
 
+        if (!changedCb.checked && changedCb.dataset.isView === 'true') {
+            releaseHeldUnder(changedCb.dataset.featureId);
+        }
+
         resolvePermissionDependencies();
         updatePermCount();
     }
@@ -1086,6 +1097,7 @@ foreach ($features as $f) {
 
     function deselectAll() {
         document.querySelectorAll('.perm-checkbox').forEach(cb => { cb.checked = false; });
+        releaseHeldUnder(null);
         resolvePermissionDependencies();
         updatePermCount();
     }
@@ -1093,11 +1105,13 @@ foreach ($features as $f) {
     function toggleCategoryGroup(catKey, isCheck) {
         const catBlock = document.querySelector(`[data-category-key="${catKey}"]`);
         if (catBlock) {
-            catBlock.querySelectorAll('.perm-checkbox').forEach(cb => {
+            const boxes = Array.from(catBlock.querySelectorAll('.perm-checkbox'));
+            boxes.forEach(cb => {
                 if (!cb.disabled) {
                     cb.checked = isCheck;
                 }
             });
+            releaseHeldForUncheckedViews(boxes);
         }
         resolvePermissionDependencies();
         updatePermCount();
@@ -1107,11 +1121,13 @@ foreach ($features as $f) {
         const featureId = toggleCb.dataset.feature;
         const featureGroup = document.querySelector(`[data-feature-id="${featureId}"]`);
         if (featureGroup) {
-            featureGroup.querySelectorAll('.perm-checkbox').forEach(cb => {
+            const boxes = Array.from(featureGroup.querySelectorAll('.perm-checkbox'));
+            boxes.forEach(cb => {
                 if (!cb.disabled) {
                     cb.checked = toggleCb.checked;
                 }
             });
+            releaseHeldForUncheckedViews(boxes);
         }
         resolvePermissionDependencies();
         updatePermCount();
@@ -1190,6 +1206,15 @@ foreach ($features as $f) {
     }
 
     window.onPageReady(() => {
+        // Snapshot izin yang dipegang role saat halaman dibuka — inilah yang
+        // dilindungi dari uncheck otomatis (lihat role-matrix-dependencies.js).
+        document.querySelectorAll('.perm-checkbox').forEach(cb => {
+            cb.dataset.held = cb.checked ? 'true' : 'false';
+            const label = cb.closest('.perm-label');
+            if (label && label.dataset.originalTitle === undefined) {
+                label.dataset.originalTitle = label.title || '';
+            }
+        });
         resolvePermissionDependencies();
         updatePermCount();
         document.querySelectorAll('.perm-checkbox').forEach(cb => {
