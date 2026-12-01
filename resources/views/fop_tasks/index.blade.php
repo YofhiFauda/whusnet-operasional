@@ -726,10 +726,11 @@
                         </div>
                     </div>
 
-                    {{-- Akar scope O-REQ/INFR-REQ (rancangan hierarki §10.3): pilihan
+                    {{-- Akar scope hanya INFR REQ (rancangan hierarki §10.3): pilihan
                          terdalam yang terisi menjadi batas subtree laporan teknisi.
-                         Opsi dari server per induk; kosong = scope berhenti di tingkat atasnya. --}}
-                    <div x-show="isInfraCategory && !isTicketMode" x-cloak class="border border-border rounded-lg px-3 py-3"
+                         Opsi dari server per induk; kosong = scope berhenti di tingkat atasnya.
+                         O-REQ tidak punya card ini — dikunci ke Cabang saja. --}}
+                    <div x-show="isInfrPlanCategory && !isTicketMode" x-cloak class="border border-border rounded-lg px-3 py-3"
                          data-scope-options-url="{{ route('fop-tasks.infrastructure-scope-options') }}" x-ref="infraScopeBox">
                         {{-- Dulu "Lokasi kerja (akar scope)" + 5 dropdown wajib klik: istilah
                              kode & jaringan yang tidak dipahami FOP, sering salah pilih titik
@@ -740,7 +741,8 @@
                         {{-- ADHOC-326: FOP bisa menjadwalkan ke KABEL (A → B). Area kerja
                              dihitung server dari kedua ujung — FOP tidak memilih area
                              manual, karena area salah pilih (cuma ODP A) itulah yang
-                             membuat laporan kabel ODP A → ODP B buntu. --}}
+                             membuat laporan kabel ODP A → ODP B buntu.
+                             --}}
                         <fieldset class="mb-3">
                             <legend class="block text-xs font-semibold text-text-secondary">Yang dikerjakan</legend>
                             <div class="mt-1 flex flex-wrap gap-4 text-sm text-text-main">
@@ -878,12 +880,12 @@
                         </fieldset>
                         {{-- Kabel dikirim kosong saat mode Titik supaya pilihan kabel lama
                              di modal Edit benar-benar terhapus (server: kabel menang atas titik). --}}
-                        <input type="hidden" name="scope_infrastructure_cable_id" :value="infraWorkMode === 'cable' && infraCable.picked ? infraCable.picked.id : ''" :disabled="!isInfraCategory || isTicketMode || !((infraWorkMode === 'cable' && infraCable.picked) || infraScope.ready)">
+                        <input type="hidden" name="scope_infrastructure_cable_id" :value="infraWorkMode === 'cable' && infraCable.picked ? infraCable.picked.id : ''" :disabled="!isInfrPlanCategory || isTicketMode || !((infraWorkMode === 'cable' && infraCable.picked) || infraScope.ready)">
                         {{-- Hidden scope HANYA dikirim setelah dropdown selesai dimuat
                              (infraScope.ready). Tanpa ini, simpan cepat di modal Edit
                              sebelum fetch async selesai mengirim semua tingkat kosong dan
                              server melebarkan akar scope ke POP Cabang diam-diam. --}}
-                        <template x-if="isInfraCategory && !isTicketMode && infraScope.ready">
+                        <template x-if="isInfrPlanCategory && !isTicketMode && infraScope.ready">
                             <div>
                                 <template x-for="level in infraScopeLevels" :key="'hidden-'+level">
                                     <input type="hidden" :name="'scope_' + level + '_id'" :value="infraScope.values[level]">
@@ -2570,6 +2572,10 @@
                 if (this.isInfraCategory && this.modal.data.pop_id && !this.cabangPopsData.some(pop => String(pop.id) === String(this.modal.data.pop_id))) {
                     this.modal.data.pop_id = '';
                 }
+                // Card scope (titik/kabel) cuma milik INFR REQ — reset state O-REQ.
+                if (!this.isInfrPlanCategory) {
+                    this.infraWorkMode = 'point';
+                }
                 if (this.isTicketMode) {
                     this.modal.data.tugas = '';
                     this.modal.data.issue = '';
@@ -2709,7 +2715,9 @@
                 this.modal.open = true;
                 this.initInfraScope(task.scope_snapshot || null);
                 this.infraCable = { q: '', results: [], open: false, searched: false, picked: task.scope_cable || null };
-                this.infraWorkMode = task.scope_cable ? 'cable' : 'point';
+                // Kabel cuma dipilih lewat UI untuk INFR REQ (lihat onCategoryChange) —
+                // O-REQ lama yang kepaksa punya scope_cable tetap dibuka sebagai titik.
+                this.infraWorkMode = (task.category?.value ?? task.category) === 'INFR REQ' && task.scope_cable ? 'cable' : 'point';
                 if (dateStr) {
                     this.fetchTechAvailability(dateStr.slice(0, 10), task.id);
                 }

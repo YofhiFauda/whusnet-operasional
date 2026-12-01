@@ -11,8 +11,12 @@
     karena panel kanan harus punya area scroll sendiri, bukan ikut scroll
     halaman.
 
-    `-m-4 sm:-m-6 lg:-m-8` sengaja mengimbangi padding <main> di
-    layouts/app.blade.php supaya panel benar-benar nempel ke tepi konten;
+    `-m-4 sm:-m-6 lg:-m-5 xl:-m-8` sengaja mengimbangi padding <main> di
+    layouts/app.blade.php (`p-4 sm:p-6 lg:p-5 xl:p-8`) supaya panel benar-benar
+    nempel ke tepi konten. Nilai HARUS identik per breakpoint: `lg` dulu
+    -m-8 (32px) vs p-5 (20px) → worksheet 12px lebih lebar dari <main> dan
+    <main> (overflow-y-auto → overflow-x ikut auto) munculin scroll horizontal
+    di 1024–1279;
     tingginya dikunci 100dvh dikurangi tinggi header (h-16 = 4rem) supaya
     <main> sendiri gak ikut scroll.
 --}}
@@ -38,7 +42,7 @@
      --}}
      @ticket-drawer-shown.window="drawerOpen = true"
      @ticket-drawer-hidden.window="drawerOpen = false"
-     class="relative -m-4 sm:-m-6 lg:-m-8 h-[calc(100dvh-4rem)] flex overflow-hidden bg-background">
+     class="relative -m-4 sm:-m-6 lg:-m-5 xl:-m-8 h-[calc(100dvh-4rem)] flex overflow-hidden bg-background">
 
     {{-- Toast Notification --}}
     <div x-show="toast.show" x-cloak
@@ -147,9 +151,11 @@
         identik, jadi total lebar dua panel selalu konstan dan panel kanan
         melebar mulus tanpa lompatan.
     --}}
-    <button type="button" @click="setFormOpen(true)" tabindex="-1"
-            :aria-hidden="formOpen ? 'true' : 'false'"
-            :tabindex="formOpen ? '-1' : '0'"
+    {{-- inert, bukan aria-hidden + tabindex: aria-hidden di elemen yang masih
+         pegang fokus bikin warning a11y (fokus tersembunyi dari screen reader).
+         inert mencabut fokus & akses a11y sekaligus, sama pola dengan panel form. --}}
+    <button type="button" @click="setFormOpen(true)"
+            :inert="formOpen"
             title="Buka form tiket baru (N / Alt+N)"
             class="group shrink-0 overflow-hidden flex flex-col items-center justify-between py-6 bg-surface border-r border-border hover:bg-sky-50 dark:hover:bg-slate-800/60 cursor-pointer panel-motion"
             :class="[
@@ -195,7 +201,7 @@
     --}}
     <div x-show="formOpen" x-cloak @click="setFormOpen(false)"
          x-transition.opacity.duration.200ms
-         class="absolute inset-0 z-10 bg-slate-900/40 dark:bg-slate-950/60 xl:hidden"></div>
+         class="absolute inset-0 z-10 bg-slate-900/40 dark:bg-slate-950/60 lg:hidden"></div>
 
     {{-- inert waktu terlipat — field form yang lebarnya 0 gak boleh kejaring Tab. --}}
     <div class="absolute inset-y-0 left-0 z-20 w-full max-w-[440px] sm:max-w-[400px] lg:static lg:z-auto lg:max-w-none shrink-0 overflow-hidden flex panel-motion"
