@@ -15,6 +15,7 @@ use App\Support\LikeSearch;
 use App\Traits\RecordsCollectorBatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -96,6 +97,9 @@ class TechnicianPaymentController extends Controller
 
         return view('technician-payments.index', [
             'search' => $search,
+            'searchUrl' => route('technician-payments.search'),
+            'storeUrl' => route('technician-payments.store'),
+            'idempotencyKey' => (string) Str::uuid(),
             'invoices' => $invoices,
             'customerBalances' => $customerBalances,
             'deposits' => $deposits,

@@ -4,7 +4,12 @@
 @section('page_title', 'Catat Pembayaran')
 
 @section('content')
-<div class="space-y-6 max-w-7xl mx-auto pb-16">toDateString()),
+<div class="space-y-6 max-w-7xl mx-auto pb-16"
+     x-data="technicianPayment({
+        searchUrl: @js($searchUrl),
+        storeUrl: @js($storeUrl),
+        idempotencyKey: @js($idempotencyKey),
+        today: @js(now()->toDateString()),
         bankAccounts: @js($bankAccounts),
      })">
 

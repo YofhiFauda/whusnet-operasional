@@ -69,15 +69,8 @@
                 @php
                     $survey = $customer->latestSurvey;
                     $actor = auth()->user();
-                    $canSurveyReport = $actor->hasPermission('customers.detail.survey.view') || $actor->hasPermission('customers.detail.survey.update');
-                    $canFieldwork = $actor->hasPermission('customers.detail.devices.view') || $actor->hasPermission('customers.detail.installation.view');
-                    $detailUrl = match(true) {
-                        $actor->hasPermission('customers.detail.installation.validate') || $actor->hasFullAccess() => route('customers.verification.admin', $customer),
-                        $canSurveyReport && $customer->status === 'survey_in_progress' => route('customers.survey.report', $customer),
-                        $actor->hasPermission('customers.detail.view') => route('customers.show', $customer),
-                        $canFieldwork => route('customers.fieldwork', $customer),
-                        default => null,
-                    };
+                    $fieldwork = app(\App\Services\FieldworkAccessService::class);
+                    $detailUrl = $fieldwork->detailUrlFor($customer, $actor);
                 @endphp
                 <tr class="hover:bg-surface-muted transition-colors">
                     <td class="px-3.5 py-3 text-center text-text-muted font-mono text-xs">{{ $loop->iteration }}</td>
@@ -135,14 +128,15 @@
                                 </a>
                             @endif
                             
-                            @if($customer->status === 'waiting_survey')
+                            {{-- Tombol Mulai/Lapor hanya untuk anggota tim yang mengerjakan (FieldworkAccessService). --}}
+                            @if($fieldwork->canStartSurvey($customer, $actor))
                                 <form action="{{ route('customers.survey.start', $customer) }}" method="POST" onsubmit="event.preventDefault(); window.confirmAction('Mulai proses survey untuk pelanggan ini?', this);" class="inline-block">
                                     @csrf
                                     <button type="submit" class="text-[11px] font-bold uppercase tracking-wider py-1.5 px-3 rounded shadow-xs transition-colors cursor-pointer text-white" style="background:var(--color-warning)">
                                         Mulai Survey
                                     </button>
                                 </form>
-                            @elseif($customer->status === 'survey_in_progress')
+                            @elseif($fieldwork->canReportSurvey($customer, $actor))
                                 <a href="{{ route('customers.survey.report', $customer) }}" class="text-[11px] font-bold uppercase tracking-wider py-1.5 px-3 rounded shadow-xs transition-colors cursor-pointer inline-block text-white" style="background:var(--color-success)">
                                     Lapor Data
                                 </a>
@@ -180,15 +174,8 @@
             @php
                 $survey = $customer->latestSurvey;
                 $actor = auth()->user();
-                $canSurveyReport = $actor->hasPermission('customers.detail.survey.view') || $actor->hasPermission('customers.detail.survey.update');
-                $canFieldwork = $actor->hasPermission('customers.detail.devices.view') || $actor->hasPermission('customers.detail.installation.view');
-                $detailUrl = match(true) {
-                    $actor->hasPermission('customers.detail.installation.validate') || $actor->hasFullAccess() => route('customers.verification.admin', $customer),
-                    $canSurveyReport && $customer->status === 'survey_in_progress' => route('customers.survey.report', $customer),
-                    $actor->hasPermission('customers.detail.view') => route('customers.show', $customer),
-                    $canFieldwork => route('customers.fieldwork', $customer),
-                    default => null,
-                };
+                $fieldwork = app(\App\Services\FieldworkAccessService::class);
+                $detailUrl = $fieldwork->detailUrlFor($customer, $actor);
             @endphp
             <article class="bg-surface border border-border rounded-lg p-4 flex flex-col justify-between shadow-2xs hover:border-primary/40 transition-colors">
                 <div>
@@ -254,14 +241,15 @@
                     @endif
 
                     <div class="flex items-center gap-1.5 flex-wrap justify-end">
-                        @if($customer->status === 'waiting_survey')
+                        {{-- Tombol Mulai/Lapor hanya untuk anggota tim yang mengerjakan (FieldworkAccessService). --}}
+                        @if($fieldwork->canStartSurvey($customer, $actor))
                             <form action="{{ route('customers.survey.start', $customer) }}" method="POST" onsubmit="event.preventDefault(); window.confirmAction('Mulai proses survey untuk pelanggan ini?', this);">
                                 @csrf
                                 <button type="submit" class="text-xs font-semibold py-1.5 px-3 rounded-md shadow-xs transition-colors cursor-pointer text-white" style="background:var(--color-warning)">
                                     Mulai Survey
                                 </button>
                             </form>
-                        @elseif($customer->status === 'survey_in_progress')
+                        @elseif($fieldwork->canReportSurvey($customer, $actor))
                             <a href="{{ route('customers.survey.report', $customer) }}" class="text-center text-xs font-semibold py-1.5 px-3 rounded-md shadow-xs transition-colors cursor-pointer inline-flex items-center text-white" style="background:var(--color-success)">
                                 Lapor Data
                             </a>
