@@ -37,7 +37,7 @@
             </div>
             <div>
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Pembayaran (Semua)</p>
-                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalAmountSum, 2, ',', '.') }}</h3>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalAmountSum, 0, ',', '.') }}</h3>
             </div>
         </div>
 
@@ -50,7 +50,7 @@
             </div>
             <div>
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pembayaran Valid (Lunas/Diterima)</p>
-                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalValidSum, 2, ',', '.') }}</h3>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalValidSum, 0, ',', '.') }}</h3>
             </div>
         </div>
 
@@ -63,7 +63,7 @@
             </div>
             <div>
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pembayaran Dikembalikan</p>
-                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalDitolakSum, 2, ',', '.') }}</h3>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalDitolakSum, 0, ',', '.') }}</h3>
             </div>
         </div>
     </div>
@@ -299,7 +299,7 @@
                                 @endif
                             </td>
                             <td class="px-6 py-4 text-right font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                                Rp {{ number_format($payment->amount, 2, ',', '.') }}
+                                Rp {{ number_format($payment->amount, 0, ',', '.') }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex flex-wrap gap-1">

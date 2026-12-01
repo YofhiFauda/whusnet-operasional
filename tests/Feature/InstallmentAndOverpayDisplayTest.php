@@ -376,7 +376,9 @@ class InstallmentAndOverpayDisplayTest extends TestCase
         $response->assertSee($withOverpay->payment_number);
         $response->assertDontSee($noOverpay->payment_number);
         $response->assertDontSee($rejectedOverpay->payment_number);
-        $response->assertSee('Rp 20.000,00');
+        // Nominal tampil dibulatkan ke rupiah (permintaan user 2026-12-01).
+        $response->assertSee('Rp 20.000');
+        $response->assertDontSee('Rp 20.000,00');
     }
 
     public function test_overpay_tab_link_is_visible_on_payments_index(): void

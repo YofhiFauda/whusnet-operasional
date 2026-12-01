@@ -108,7 +108,8 @@
                 @if(! $cr->isPending())
                     @if($cr->packageChange)
                     <dl class="text-xs divide-y divide-border">
-                        {!! $row('Periode', $cr->packageChange->billing_period) !!}
+                        {{-- Baris periode di muka (ADHOC-346) = tagihan bulan berjalan belum terbit saat dieksekusi. --}}
+                        {!! $row($cr->packageChange->is_advance_period ? 'Periode (tagihan bulan depan)' : 'Periode', $cr->packageChange->billing_period) !!}
                         {!! $row('Berlaku mulai', $cr->packageChange->effective_date?->format('d/m/Y') ?? '-') !!}
                         {!! $row('Total paket periode ini', $rupiah($cr->packageChange->total_recomputed)) !!}
                     </dl>
@@ -119,6 +120,7 @@
                     <p class="text-xs text-rose-700 dark:text-rose-300">{{ $previewError }}</p>
                 @elseif($preview && ! $preview['has_current_invoice'])
                     <p class="text-xs text-text-muted">Tagihan periode {{ $preview['billing_period'] }} belum terbit — harga baru berlaku penuh mulai tagihan berikutnya.</p>
+                    @include('package-change-requests.partials._advance_periods', ['preview' => $preview, 'row' => $row, 'rupiah' => $rupiah])
                 @elseif($preview)
                     <p class="text-[11px] text-text-muted mb-2">Jika dieksekusi hari ini · {{ $preview['invoice_number'] }} ({{ $preview['days_in_period'] }} hari)</p>
                     <dl class="text-xs divide-y divide-border">
@@ -136,6 +138,7 @@
                         {!! $row('Kelebihan → jadi deposit', $rupiah($preview['deposit_baru'])) !!}
                         @endif
                     </dl>
+                    @include('package-change-requests.partials._advance_periods', ['preview' => $preview, 'row' => $row, 'rupiah' => $rupiah])
                 @endif
             </div>
         </div>

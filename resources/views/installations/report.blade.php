@@ -1013,7 +1013,7 @@
 
                                     <div>
                                         <label for="initial_attenuation" class="block mb-1 font-medium uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Redaman Awal (dBm)</label>
-                                        <input type="text" name="initial_attenuation" id="initial_attenuation" value="{{ old('initial_attenuation', $tech5->initial_attenuation ?? '') }}" class="w-full text-xs font-mono px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 shadow-xs" placeholder="-19.5">
+                                        <input type="text" name="initial_attenuation" id="initial_attenuation" value="{{ old('initial_attenuation', \App\Helpers\FormatHelper::inputAngka($tech5->initial_attenuation ?? '')) }}" class="w-full text-xs font-mono px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-md bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 shadow-xs" placeholder="-19.5">
                                     </div>
                                 </div>
 

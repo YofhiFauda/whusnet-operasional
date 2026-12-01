@@ -1001,12 +1001,38 @@
                                                 </template>
                                             </div>
                                         </template>
+
+                                        {{-- Tagihan bulan depan yang sudah terbit (ADHOC-346): sebulan penuh
+                                             paket baru. Lunas → selisih masuk tagihan Upgrade Paket / deposit;
+                                             belum lunas → dihitung ulang. Dulu tidak pernah disentuh sehingga
+                                             selisih bayar di muka tak tertagih. Sama dengan
+                                             renderAdvancePeriodsPkg() di resources/js/customer-list.js. --}}
+                                        <template x-if="preview && preview.advance_periods && preview.advance_periods.length">
+                                            <div class="space-y-1.5 border-t border-sky-200 dark:border-sky-900/50 pt-1.5">
+                                                <p class="font-bold text-slate-900 dark:text-white">Tagihan bulan depan yang sudah terbit (sebulan penuh paket baru):</p>
+                                                <template x-for="period in preview.advance_periods" :key="period.invoice_number">
+                                                    <div class="flex items-center justify-between gap-2">
+                                                        <span x-text="period.billing_period + ' · ' + period.invoice_number + (period.is_prepaid ? ' (lunas)' : ' (belum lunas)')"></span>
+                                                        <span class="font-mono shrink-0" x-text="period.is_prepaid
+                                                            ? (period.sisa_tagih > 0 ? '+ ' + formatRupiah(period.sisa_tagih) + ' (Upgrade Paket)' : (period.deposit_baru > 0 ? formatRupiah(period.deposit_baru) + ' → deposit' : 'tidak berubah'))
+                                                            : formatRupiah(period.total_tagihan) + ' → ' + formatRupiah(period.total_baru)"></span>
+                                                    </div>
+                                                </template>
+                                                <template x-if="preview.surcharge_total > 0">
+                                                    <div class="flex items-center justify-between gap-2 border-t border-sky-200 dark:border-sky-900/50 pt-1 font-bold text-sky-700 dark:text-sky-300">
+                                                        <span>Total tagihan "Upgrade Paket" (semua periode)</span>
+                                                        <span class="font-mono shrink-0" x-text="formatRupiah(preview.surcharge_total)"></span>
+                                                    </div>
+                                                </template>
+                                                <p class="text-slate-500 dark:text-slate-400">Tagihan yang sudah lunas tidak diubah; yang belum lunas dihitung ulang ke harga paket baru.</p>
+                                            </div>
+                                        </template>
                                     </div>
                                     <p x-show="error" x-text="error" class="mt-2 text-rose-600 dark:text-rose-400"></p>
                                 </div>
                             </div>
                         </template>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2" x-show="open" x-cloak>Hari ini masih dihitung paket lama; paket baru berlaku mulai besok. Tagihan periode ini yang sudah lunas tidak diubah — selisih upgrade terbit sebagai tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit. Yang belum lunas dihitung ulang prorata. Harga penuh paket baru berlaku mulai tagihan bulan depan.</p>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2" x-show="open" x-cloak>Hari ini masih dihitung paket lama; paket baru berlaku mulai besok. Tagihan periode ini yang sudah lunas tidak diubah — selisih upgrade terbit sebagai tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit. Yang belum lunas dihitung ulang prorata. Harga penuh paket baru berlaku mulai tagihan bulan depan — termasuk tagihan bulan depan yang sudah terbit/dibayar di muka.</p>
                     </div>
                     @endif
 
@@ -1206,26 +1232,26 @@
                         <div class="space-y-3 font-mono text-xs">
                             <div class="flex justify-between text-slate-500">
                                 <span>Harga Paket Internet</span>
-                                <span>Rp {{ number_format($monthlyPrice, 2, ',', '.') }}</span>
+                                <span>Rp {{ number_format($monthlyPrice, 0, ',', '.') }}</span>
                             </div>
                             <div class="flex justify-between text-emerald-600 font-semibold">
                                 <span>Potongan Diskon</span>
-                                <span>- Rp {{ number_format($discount, 2, ',', '.') }}</span>
+                                <span>- Rp {{ number_format($discount, 0, ',', '.') }}</span>
                             </div>
                             <div class="flex justify-between text-slate-500">
                                 <span>PPN ({{ number_format($ppnPercent, 0) }}%)</span>
-                                <span>Rp {{ number_format($ppnAmount, 2, ',', '.') }}</span>
+                                <span>Rp {{ number_format($ppnAmount, 0, ',', '.') }}</span>
                             </div>
                             @if($otherFee > 0)
                             <div class="flex justify-between text-slate-500">
                                 <span>Biaya Lain</span>
-                                <span>Rp {{ number_format($otherFee, 2, ',', '.') }}</span>
+                                <span>Rp {{ number_format($otherFee, 0, ',', '.') }}</span>
                             </div>
                             @endif
                             <hr class="border-dashed border-slate-200 dark:border-slate-700">
                             <div class="flex justify-between text-xs font-bold text-slate-900 dark:text-slate-100">
                                 <span>Total Biaya Per Bulan</span>
-                                <span class="text-sky-600">Rp {{ number_format($totalBill, 2, ',', '.') }}</span>
+                                <span class="text-sky-600">Rp {{ number_format($totalBill, 0, ',', '.') }}</span>
                             </div>
                         </div>
                     </div>
@@ -1424,7 +1450,7 @@
                                                 <td class="px-4 py-3 searchable-text">{{ $invoice->billing_period }}</td>
                                                 <td class="px-4 py-3 font-sans searchable-text">{{ \App\Support\IndonesianDate::date($invoice->issue_date) }}</td>
                                                 <td class="px-4 py-3 font-sans searchable-text">{{ \App\Support\IndonesianDate::date($invoice->due_date) }}</td>
-                                                <td class="px-4 py-3 text-right font-semibold searchable-text">Rp {{ number_format($invoice->total_amount, 2, ',', '.') }}</td>
+                                                <td class="px-4 py-3 text-right font-semibold searchable-text">Rp {{ number_format($invoice->total_amount, 0, ',', '.') }}</td>
                                                 <td class="px-4 py-3 text-center font-sans">
                                                     @php
                                                         $statusClass = match($invoice->invoice_status->value) {
@@ -1635,7 +1661,7 @@
                                         @endif
                                     </td>
                                     <td class="px-4 py-3 text-right font-semibold text-slate-900 dark:text-slate-100 searchable-text">
-                                        Rp {{ number_format((float) $payment->amount, 2, ',', '.') }}
+                                        Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}
                                         @if((float) $payment->overpay_amount > 0)
                                             <span class="block text-[10px] font-semibold text-sky-600 dark:text-sky-400" title="Uang lebih yang diserahkan pelanggan — catatan saja, tidak menambah pembayaran tagihan">
                                                 +{{ number_format((float) $payment->overpay_amount, 0, ',', '.') }} lebih

@@ -171,6 +171,7 @@
         "D1X6CRQ001247",
         "D1X6CRQ001407"
     ],
+    "_catatan_manual_terminate_cids": "Sejak 2026-12-01 tanggal putus WAJIB jelas. Bentuk daftar di bawah = semua CID memakai --terminated-at=YYYY-MM-DD saat command dijalankan. Kalau tanggal berhenti tiap pelanggan diketahui, ubah jadi peta {\"CID\": \"YYYY-MM-DD\"} — tanggal per CID menang atas --terminated-at. Lihat docs/RUNBOOK_COMMANDS.md bagian Prosedur Rekonsiliasi.",
     "manual_terminate_cids": [
         "D1X6BRQ000378",
         "D1X6BRQ000627",

@@ -702,15 +702,17 @@ terbaru (bukan sekadar membetulkan harga/paket pelanggan yang masih aktif).
 
 ```bash
 # Dry-run WAJIB dulu — cek tabel "Akan Diputus Langganan" sebelum --apply
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --config=<config>.json --terminate-missing --actor-id=<user_id>
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --config=<config>.json --terminate-missing --rekap-date=<YYYY-MM-DD> --actor-id=<user_id>
 
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --config=<config>.json --terminate-missing --actor-id=<user_id> --apply
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --config=<config>.json --terminate-missing --rekap-date=<YYYY-MM-DD> --actor-id=<user_id> --apply
 ```
 
 - **`--actor-id` wajib** kalau `--terminate-missing` dipakai — console command
   tidak punya `Auth::user()`, user id ini yang tercatat sebagai pelaku di audit
   log. Cek id user yang mau dipakai: `php artisan tinker --execute
   'echo \App\Models\User::where("email","<email>")->first()?->id;'`
+- **Tanggal putus** — lihat [Aturan tanggal putus](#aturan-tanggal-putus-sejak-2026-12-01)
+  di Prosedur Rekonsiliasi di bawah.
 - Lewat jalur resmi `CustomerTerminationService::terminate()` — SAMA dengan
   form "Request Putus Langganan" di UI. Alasan putus auto-dibuat sekali
   (idempotent) bernama **"Rekonsiliasi Data Excel"**, denda selalu `0`.
@@ -736,21 +738,92 @@ jadi target transisi putus langganan).
 > dibetulkan dulu lewat `name_aliases` di config, BUKAN langsung `--apply`.
 
 
-### Cara pakai:
+#### Prosedur Rekonsiliasi Data Pelanggan (berlaku sejak 2026-12-01)
 
-1. Dry-run dulu (wajib, cek diff tanpa tulis DB):
-php artisan app:customer-package-reconcile-excel "docs/database/excel/NamaFile.xlsx" --pop-name=Sambit --config=docs/database/excel/sambit-config.json --terminate-missing --actor-id=1
-Lihat tabel "Akan Diputus Langganan" — cek dulu nama-namanya bener-bener harus putus, bukan korban nama beda tulisan/typo yang harusnya kena alias/skip_names/manual_overrides di config.
+Satu putaran rekonsiliasi = menyamakan data pelanggan SATU cabang dengan rekap
+Excel kolektor bulan itu: harga/paket dikoreksi, pelanggan yang sudah berhenti
+diputus **dengan tanggal berhenti yang benar**.
 
-2. Kalau aman, jalanin beneran + --apply:
-php artisan app:customer-package-reconcile-excel "docs/database/excel/NamaFile.xlsx" --pop-name=Sambit --config=docs/database/excel/sambit-config.json --terminate-missing --actor-id=1 --apply
+##### Aturan tanggal putus (sejak 2026-12-01)
 
-Catatan:
-- --actor-id = user id pelaku (buat audit log). Cek id user yang mau dipakai lewat php artisan tinker → User::where('email','...')->first()->id atau liat tabel users.
-- Gak pake --terminate-missing sama sekali = behavior lama, gak ada yg diputus (aman, backward compatible).
-- Pelanggan yang keliru ketemu di tabel "Akan Diputus" karena nama beda tulisan → betulin lewat name_aliases di config, jangan apply dulu.
-- Alasan putus otomatis ke "Rekonsiliasi Data Excel" (reason baru, auto dibuat sekali, bisa dicek/edit di Master Alasan Putus Langganan).
-- Kalau docker: docker compose exec -u www-data app php artisan ... (ganti php artisan di atas).
+**Kenapa berubah:** dulu `terminated_at` = jam command dijalankan. Impor
+Caruban/Siman 2026-12-01 08:55 membuat 129 pelanggan tercatat "putus 1
+Desember" padahal sudah berhenti sebelum rekap November — churn Dashboard,
+Laporan CS (deaktivasi per bulan), dan masa tenggang hapus buku ikut salah.
+Sekarang command **tidak pernah menebak**: tanggal putus harus jelas.
+
+| Jalur putus | Tanggal yang dicatat di `terminated_at` | Kalau tanggal tidak ada |
+|---|---|---|
+| `--terminate-missing` (tidak ada di Excel) | `--rekap-date` (artinya "per tanggal rekap sudah tidak ada") | Tidak mungkin — `--rekap-date` memang wajib |
+| `manual_terminate_cids` bentuk **peta** `{"CID": "YYYY-MM-DD"}` | Tanggal milik CID itu | — |
+| `manual_terminate_cids` bentuk **daftar** `["CID", …]` | `--terminated-at`, kalau kosong `--rekap-date` | **Command gagal di awal**, tak ada yang diputus |
+| Sheet `DEAKTIVASI` | `--terminated-at`, kalau kosong `--rekap-date` | **Command gagal di awal**, tak ada yang diputus |
+
+Urutan menang: tanggal per CID → `--terminated-at` → `--rekap-date`.
+Berlaku juga untuk dry-run (supaya tabelnya menunjukkan tanggal yang akan
+dicatat). Format wajib `YYYY-MM-DD` (bukan `21/05/2026` — ambigu
+hari/bulan); tanggal masa depan ditolak. Pelanggan yang `activation_date`-nya
+SETELAH tanggal putusnya dilewati & dilaporkan di tabel "Dilewati" (tanggal
+mustahil — cek lagi). Riwayat status & audit log tetap mencatat kapan command
+dijalankan; hanya `terminated_at` yang memakai tanggal berhenti sebenarnya.
+Form "Putus Langganan" di aplikasi tidak berubah (tanggal = saat diklik).
+
+##### Langkah
+
+**0. Siapkan bahan**
+- File Excel rekap cabang → `docs/database/excel/paket-internet/<CABANG>_<bulan>.xlsx`.
+- **Tanggal rekap**: tanggal Excel itu disusun kolektor (tanya kolektor/admin
+  cabang kalau ragu — ini yang jadi tanggal putus `--terminate-missing`).
+- Config cabang `docs/database/excel/paket-internet/<cabang>-<bulan>-config.json`
+  (salin dari bulan sebelumnya). Isi `manual_terminate_cids` hanya dengan CID
+  yang **dipastikan admin** sudah berhenti, idealnya **dengan tanggalnya**:
+  ```json
+  "manual_terminate_cids": {
+      "D1X6ARQ000997": "2026-05-21",
+      "D1X6CRQ001309": "2026-10-03"
+  }
+  ```
+  Kalau tanggal per pelanggan tidak diketahui, bentuk daftar boleh dipakai
+  (`["D1X6ARQ000997", …]`) — semuanya akan memakai `--terminated-at`.
+- `--actor-id`: id user admin yang bertanggung jawab (tercatat di audit log):
+  `php artisan tinker --execute 'echo \App\Models\User::where("email","<email>")->first()?->id;'`
+
+**1. Dry-run** (tanpa `--apply` — tidak menulis apa pun):
+```bash
+docker compose exec -u www-data app php artisan app:customer-package-reconcile-excel \
+  "docs/database/excel/paket-internet/<file>.xlsx" --pop-name="<Cabang>" \
+  --config=docs/database/excel/paket-internet/<config>.json \
+  --terminate-missing --rekap-date=<YYYY-MM-DD> --actor-id=<id>
+# tambahkan --terminated-at=<YYYY-MM-DD> kalau ada manual_terminate_cids bentuk
+# daftar / sheet DEAKTIVASI dan tanggal berhentinya beda dari tanggal rekap
+```
+(`--terminate-missing` + `--rekap-date` opsional — hilangkan kalau putaran ini
+cuma koreksi harga/paket.)
+
+**2. Baca hasil dry-run**, tiga tabel:
+- **Koreksi harga/paket** — cek beberapa sampel ke Excel.
+- **Akan Diputus Langganan** (kolom *Tanggal Putus*) — cek SATU-SATU: nama
+  yang nyasar karena beda tulisan → `name_aliases`; pelanggan yang ditagih di
+  luar rekap kolektor → `keep_cids`; tanggal salah → betulkan di config/opsi.
+- **Dilewati** — nama ambigu, CID tak ketemu, aktif setelah tanggal putus,
+  pelanggan Bisnis. Selesaikan manual atau lewat config, lalu ulangi langkah 1.
+
+**3. Apply** — perintah yang SAMA persis dengan dry-run terakhir + `--apply`.
+
+**4. Cek hasil**
+- List Putus Langganan: pelanggan baru diputus muncul dengan tanggal putus
+  sesuai tabel dry-run & tombol "Ambil Alat".
+- Dashboard Utama → tab Rapor Cabang: churn cabang itu masuk ke bulan tanggal
+  putusnya (bukan bulan command dijalankan).
+- Jalankan ulang dry-run: harus "0 diubah, … 0 diputus" (idempotent).
+
+**Catatan**
+- Pelanggan yang sudah `terminated` dilewati diam-diam — command ini tidak
+  bisa membetulkan tanggal putus yang SUDAH tercatat salah.
+- Alasan putus otomatis "Rekonsiliasi Data Excel" (dibuat sekali, bisa
+  diedit di Master Alasan Putus Langganan), denda selalu 0.
+- Tanpa `--terminate-missing`, tanpa `manual_terminate_cids`, dan tanpa sheet
+  DEAKTIVASI = tidak ada yang diputus; `--actor-id`/tanggal tidak diperlukan.
 
 ### `app:customer-serial-reconcile-excel` — selaraskan Serial Number dari rekap kegiatan Excel cabang
 

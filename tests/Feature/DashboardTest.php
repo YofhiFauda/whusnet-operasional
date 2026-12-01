@@ -165,8 +165,9 @@ class DashboardTest extends TestCase
         $response->assertDontSee("toggleSubmenu('submenu-pelanggan'");
         $response->assertDontSee('Master Data');
 
-        // Quick Actions should show empty state message
-        $response->assertSee('Tidak ada akses cepat yang tersedia untuk peran Anda.');
+        // Card Menu Cepat dihapus atas permintaan user (2026-12-01) — tidak
+        // ada lagi empty state "akses cepat" yang perlu ditampilkan.
+        $response->assertDontSee('Menu Cepat');
     }
 
     public function test_admin_cabang_only_sees_assigned_pop_data(): void

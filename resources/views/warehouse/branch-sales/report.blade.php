@@ -37,8 +37,8 @@
                 @foreach($summary as $label => $total)
                     <div>
                         <p class="text-xs uppercase tracking-wide text-slate-500">{{ $label }}</p>
-                        <p class="text-xl font-bold tabular-nums">Rp{{ number_format($total['sale'], 2, ',', '.') }}</p>
-                        <p class="text-xs text-slate-500">{{ $total['units'] }} unit · HPP penjual Rp{{ number_format($total['cost'], 2, ',', '.') }}</p>
+                        <p class="text-xl font-bold tabular-nums">Rp{{ number_format($total['sale'], 0, ',', '.') }}</p>
+                        <p class="text-xs text-slate-500">{{ $total['units'] }} unit · HPP penjual Rp{{ number_format($total['cost'], 0, ',', '.') }}</p>
                     </div>
                 @endforeach
             </div>
@@ -63,8 +63,8 @@
                         <td class="px-4 py-3"><x-warehouse.condition-badge :condition="$row['condition'] ?? \App\Enums\ItemCondition::NEW" :checked="$row['condition_checked']" /></td>
                         <td class="px-4 py-3">{{ $statusLabels[$row['status']] }}</td>
                         @if($canSeePrice)
-                            <td class="px-4 py-3 text-right tabular-nums">{{ $row['cost_price'] === null ? '—' : 'Rp'.number_format((float) $row['cost_price'], 2, ',', '.') }}</td>
-                            <td class="px-4 py-3 text-right font-semibold tabular-nums">Rp{{ number_format((float) $row['sale_price'], 2, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right tabular-nums">{{ $row['cost_price'] === null ? '—' : 'Rp'.number_format((float) $row['cost_price'], 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 text-right font-semibold tabular-nums">Rp{{ number_format((float) $row['sale_price'], 0, ',', '.') }}</td>
                         @endif
                     </tr>
                 @empty

@@ -91,7 +91,8 @@ class BranchInventorySaleTest extends TestCase
         $this->actingAs($this->owner)->get(route('warehouse.branch-sales.index'))
             ->assertOk()
             ->assertSee('Cross-check pembayaran internal')
-            ->assertSee('230.000,00')
+            ->assertSee('Rp230.000')
+            ->assertDontSee('230.000,00') // nominal dibulatkan ke rupiah (permintaan user 2026-12-01)
             ->assertSee('Sistem Gudang tidak mencatat status atau transaksi pembayaran.');
         $this->actingAs($this->owner)->get(route('warehouse.branch-sales.show', $sale))
             ->assertOk()
@@ -647,7 +648,8 @@ class BranchInventorySaleTest extends TestCase
             ->assertViewHas('summary', fn (array $summary) => $summary['Diterima pembeli']['units'] === 1
                 && $summary['Diterima pembeli']['sale'] === 230000.0
                 && $summary['Diterima pembeli']['cost'] === 200000.0)
-            ->assertSee('200.000,00');
+            ->assertSee('Rp200.000')
+            ->assertDontSee('200.000,00');
 
         $this->actingAs($this->owner)->get($url.'?status=dalam_perjalanan')->assertOk()
             ->assertSee($diJalan->serial_number)->assertDontSee($diterima->serial_number);

@@ -395,7 +395,7 @@
                                                    min="0.01"
                                                    name="installation_fee"
                                                    required
-                                                   value="{{ $record->installation_fee }}"
+                                                   value="{{ \App\Helpers\FormatHelper::inputAngka($record->installation_fee) }}"
                                                    placeholder="0"
                                                    class="w-28 h-7 pl-6 pr-2 py-0.5 text-right font-mono text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
                                         </div>
@@ -549,7 +549,7 @@
                                                min="0.01"
                                                name="installation_fee"
                                                required
-                                               value="{{ $record->installation_fee }}"
+                                               value="{{ \App\Helpers\FormatHelper::inputAngka($record->installation_fee) }}"
                                                placeholder="0"
                                                class="w-full h-8 pl-6 pr-2 text-right font-mono text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500">
                                     </div>

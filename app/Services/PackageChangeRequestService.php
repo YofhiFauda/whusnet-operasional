@@ -173,10 +173,15 @@ class PackageChangeRequestService
 
         $this->packages->change($customer, $newPackage);
 
+        // Satu aksi bisa menulis beberapa baris (bulan berjalan + tiap bulan
+        // depan yang sudah terbit, ADHOC-346). Tautkan ke baris bulan berjalan;
+        // baris periode di muka hanya kalau tagihan bulan berjalan belum terbit.
         $changeId = CustomerPackageChange::query()
             ->where('customer_service_id', $customerServiceId)
             ->where('id', '>', $lastChangeId)
-            ->max('id');
+            ->orderBy('is_advance_period')
+            ->orderBy('id')
+            ->value('id');
 
         return $changeId === null ? null : (int) $changeId;
     }

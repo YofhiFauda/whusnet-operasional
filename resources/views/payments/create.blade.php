@@ -142,7 +142,7 @@
                                class="w-full pl-9 pr-3 py-2 border border-border rounded-lg shadow-2xs focus:ring-2 focus:ring-primary/25 focus:border-primary text-xs font-mono font-bold bg-surface text-text-main transition-colors">
                     </div>
                     <p class="text-[11px] text-text-muted mt-1.5">
-                        Sisa tagihan: <span class="font-mono font-bold text-text-main">Rp {{ number_format((float) $invoice->remaining_amount, 2, ',', '.') }}</span>. Boleh diisi lebih besar — kelebihannya otomatis tercatat sebagai lebih bayar.
+                        Sisa tagihan: <span class="font-mono font-bold text-text-main">Rp {{ number_format((float) $invoice->remaining_amount, 0, ',', '.') }}</span>. Boleh diisi lebih besar — kelebihannya otomatis tercatat sebagai lebih bayar.
                     </p>
 
                     <!-- Dynamic Payment Hints -->
@@ -392,7 +392,7 @@
         let overpayConfirmed = false;
 
         function formatRupiah(value) {
-            return 'Rp ' + value.toLocaleString('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+            return 'Rp ' + value.toLocaleString('id-ID', { maximumFractionDigits: 0 });
         }
 
         /** Nominal saldo yang mau dipakai, dibatasi maks saldo tersedia. */

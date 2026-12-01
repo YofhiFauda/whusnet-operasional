@@ -104,12 +104,12 @@
                 </div>
                 <div>
                     <label for="discount_default" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Diskon Default (%)</label>
-                    <input type="number" min="0" max="100" step="0.01" id="discount_default" name="discount_default" value="{{ old('discount_default', $paket->discount_default) }}"
+                    <input type="number" min="0" max="100" step="0.01" id="discount_default" name="discount_default" value="{{ old('discount_default', \App\Helpers\FormatHelper::inputAngka($paket->discount_default)) }}"
                            class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm">
                 </div>
                 <div>
                     <label for="ppn" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">PPN (%)</label>
-                    <input type="number" min="0" max="100" step="0.01" id="ppn" name="ppn" value="{{ old('ppn', $paket->ppn) }}"
+                    <input type="number" min="0" max="100" step="0.01" id="ppn" name="ppn" value="{{ old('ppn', \App\Helpers\FormatHelper::inputAngka($paket->ppn)) }}"
                            class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm">
                 </div>
             </div>

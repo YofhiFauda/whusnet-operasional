@@ -171,6 +171,35 @@ class FormatHelper
     }
 
     /**
+     * Nilai awal `<input type="number">` dari kolom `decimal` — bentuk mesin
+     * (titik desimal) TANPA nol ekor: `1000.00` → `1000`, `12.50` → `12.5`.
+     *
+     * Kolom decimal di-cast Eloquent jadi string "1000.00"; dikirim mentah,
+     * browser berlocale Indonesia menampilkannya "1000,00" (laporan user
+     * 2026-12-01, Master Barang "Panjang per Roll"). Sengaja string, bukan
+     * number_format(): input number wajib titik desimal tanpa pemisah ribuan,
+     * dan presisi asli (mis. koordinat 7 desimal) tidak boleh terpotong.
+     *
+     * @param  float|int|string|null  $value
+     */
+    public static function inputAngka($value): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        $teks = trim((string) $value);
+        if (! str_contains($teks, '.')) {
+            return $teks;
+        }
+
+        $teks = rtrim(rtrim($teks, '0'), '.');
+
+        // "0.00" → "" dan "-0.00" → "-0" setelah rtrim — nol tetap "0".
+        return in_array($teks, ['', '-', '-0'], true) ? '0' : $teks;
+    }
+
+    /**
      * Format angka Indonesia (koma desimal) lalu buang nol desimal yang
      * tidak berarti (`100.00` → `100`, `7.50` → `7,5`) — pola yang sudah
      * dipakai berulang di view-view Gudang (`rtrim(rtrim(number_format(...),

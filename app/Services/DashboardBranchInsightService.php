@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PaymentStatus;
 use App\Enums\TaskStatus;
 use App\Enums\TaskType;
+use App\Enums\TicketBucket;
 use App\Models\Customer;
 use App\Models\CustomerStatusLog;
 use App\Models\Invoice;
@@ -64,7 +65,11 @@ class DashboardBranchInsightService
     public const METRICS = [
         'collection_rate' => [
             'label' => 'Tertagih',
-            'hint' => 'Uang masuk ÷ tagihan terbit periode ini',
+            // SENGAJA beda dari kartu "Uang Masuk" (uang masuk periode ÷
+            // tagihan periode): di sana pembayaran tunggakan lama ikut
+            // menggelembungkan persentase. Untuk membandingkan cabang, yang
+            // jujur = berapa bagian tagihan periode ITU yang sudah dibayar.
+            'hint' => 'Bagian tagihan periode ini yang sudah dibayar sampai akhir periode. Tidak termasuk bayar tunggakan — beda dari kartu Uang Masuk. Bulan berjalan: tanpa warna, lihat panah vs hari yang sama bulan lalu',
             'direction' => 'higher', 'good' => 90, 'warn' => 75, 'format' => 'pct', 'requires' => null,
         ],
         'piutang_months' => [
@@ -73,9 +78,9 @@ class DashboardBranchInsightService
             'direction' => 'lower', 'good' => 0.5, 'warn' => 1, 'format' => 'months', 'requires' => null,
         ],
         'net_growth' => [
-            'label' => 'Tumbuh Bersih',
-            'hint' => 'Pelanggan baru aktif − pelanggan putus',
-            'direction' => 'higher', 'good' => 1, 'warn' => 0, 'format' => 'signed', 'requires' => null,
+            'label' => 'Tumbuh/bln',
+            'hint' => '(Aktif baru − putus) per bulan ÷ pelanggan aktif. Kosong bila cabang belum punya riwayat status (data impor)',
+            'direction' => 'higher', 'good' => 0.5, 'warn' => 0, 'format' => 'pct', 'requires' => null,
         ],
         'churn_rate' => [
             'label' => 'Churn/bln',
@@ -89,7 +94,7 @@ class DashboardBranchInsightService
         ],
         'tickets_per_100' => [
             'label' => 'Gangguan/100',
-            'hint' => 'Tiket baru per bulan per 100 pelanggan aktif',
+            'hint' => 'Tiket baru (tanpa yang dibatalkan) per bulan per 100 pelanggan aktif. Kosong bila cabang belum pernah pakai Ticketing',
             'direction' => 'lower', 'good' => 5, 'warn' => 10, 'format' => 'num', 'requires' => 'tickets',
         ],
         'sla_rate' => [
@@ -120,6 +125,16 @@ class DashboardBranchInsightService
 
     private bool $withDelivery = false;
 
+    private bool $isRunning = false;
+
+    /**
+     * Metrik yang ambangnya baru bermakna setelah periode TUTUP. Selama
+     * periode berjalan nilainya tetap ditampilkan (+ delta vs hari yang sama
+     * periode lalu) tapi tidak diberi warna & tidak ikut skor — kalau tidak,
+     * tanggal 1 semua cabang "Tertagih 0% merah" karena tagihan baru terbit.
+     */
+    private const CLOSED_PERIOD_ONLY = ['collection_rate'];
+
     /**
      * @param  Collection<int, Pop>  $pops  POP yang boleh dilihat user (Pop::forUser()).
      * @return array{
@@ -136,15 +151,41 @@ class DashboardBranchInsightService
         $this->withTickets = $withTickets;
         $this->withDelivery = $withDelivery;
 
-        $months = $this->monthSpan($periodFrom, $periodTo);
-        $prevTo = Carbon::createFromFormat('Y-m', $periodFrom)->startOfMonth()->subMonth();
-        $prevFrom = $prevTo->copy()->subMonths($months - 1);
+        $monthCount = $this->monthSpan($periodFrom, $periodTo);
+        $start = Carbon::createFromFormat('Y-m', $periodFrom)->startOfMonth();
+        $periodEnd = Carbon::createFromFormat('Y-m', $periodTo)->endOfMonth();
+
+        // Periode yang memuat HARI INI belum selesai. Membandingkannya dengan
+        // periode lalu yang sudah penuh = tiap awal bulan semua cabang dicap
+        // "penagihan anjlok" (tagihan sudah terbit, bayarnya belum sempat).
+        // Jadi: periode berjalan dipotong s/d sekarang, dan periode lalu
+        // dipotong di hari yang SAMA pada bulan terakhirnya (2 Jun ↔ 2 Mei).
+        $isRunning = now()->betweenIncluded($start, $periodEnd);
+        $end = $isRunning ? now() : $periodEnd;
+
+        $prevTo = $start->copy()->subMonthNoOverflow();
+        $prevFrom = $prevTo->copy()->subMonthsNoOverflow($monthCount - 1)->startOfMonth();
+        $prevEnd = $prevTo->copy()->endOfMonth();
+        if ($isRunning) {
+            // Offset dari awal bulan, dikunci ke akhir bulan pembanding
+            // (31 Mar ↔ 28 Feb), supaya gak loncat ke bulan berikutnya.
+            $offset = $end->copy()->startOfMonth()->diff($end);
+            $prevEnd = $prevTo->copy()->startOfMonth()->add($offset)->min($prevEnd);
+        }
+
+        // Rasio "per bulan" dibagi bulan KALENDER, tanpa ekstrapolasi. Pernah
+        // dicoba dibagi pecahan bulan yang sudah lewat: di dev DB 2026-12-01
+        // satu impor pagi hari jadi churn 1.145%/bln. Konsekuensi yang
+        // diterima: awal bulan rasio tampak kecil — tapi pembandingnya
+        // (periode lalu) dipotong di hari yang sama, jadi delta tetap adil.
+        $months = (float) $monthCount;
+        $this->isRunning = $isRunning;
 
         $branchOf = $this->branchMap($pops);
         $names = $pops->pluck('name', 'id');
 
-        $current = $this->rollUp($this->rawMetrics($periodFrom, $periodTo, true), $branchOf);
-        $previous = $this->rollUp($this->rawMetrics($prevFrom->format('Y-m'), $prevTo->format('Y-m'), false), $branchOf);
+        $current = $this->rollUp($this->rawMetrics($start, $end, $periodFrom, $periodTo, true), $branchOf);
+        $previous = $this->rollUp($this->rawMetrics($prevFrom, $prevEnd, $prevFrom->format('Y-m'), $prevTo->format('Y-m'), false), $branchOf);
 
         $metrics = array_filter(self::METRICS, fn ($def) => $this->metricAllowed($def));
 
@@ -183,9 +224,131 @@ class DashboardBranchInsightService
             'network' => $network,
             'anomalies' => $this->anomalies($branches, $network),
             'insights' => $this->insights($branches, $network),
-            'previous_label' => $months === 1
-                ? $prevTo->format('Y-m')
-                : $prevFrom->format('Y-m').' s/d '.$prevTo->format('Y-m'),
+            'previous_label' => ($monthCount === 1 ? $prevTo->format('Y-m') : $prevFrom->format('Y-m').' s/d '.$prevTo->format('Y-m'))
+                .($isRunning ? ' (dipotong s/d '.$prevEnd->format('Y-m-d').', setara hari ini)' : ''),
+            'trend' => $this->trend($branchOf, $branches, $current, $periodTo),
+        ];
+    }
+
+    /** Panjang tren per cabang (bulan tutup). */
+    public const TREND_MONTHS = 6;
+
+    /**
+     * Tren Tertagih & Churn per cabang, {@see TREND_MONTHS} bulan TUTUP
+     * terakhir s/d `$periodTo`. Panah rapor cuma membandingkan satu periode
+     * lalu — tidak membedakan cabang yang turun pelan berbulan-bulan dari
+     * yang sekali jelek lalu pulih. Itu yang dijawab tren ini.
+     *
+     * Bulan berjalan SENGAJA dikeluarkan: tanggal 15 Tertagih baru setengah
+     * jalan & churn baru setengah bulan → ujung garis selalu "anjlok" palsu.
+     *
+     * Hanya 2 metrik: yang bisa direkonstruksi per bulan dari data yang ada.
+     * Terisolir/piutang/antrean adalah posisi saat ini — riwayat bulanannya
+     * tidak tersimpan (butuh snapshot bulanan).
+     *
+     * @param  array<int, int>  $branchOf
+     * @param  list<array<string, mixed>>  $branches  baris rapor (urutan & cabang yang tampil)
+     * @param  array<int, array<string, float|int>>  $current  angka mentah periode berjalan (penyebut aktif)
+     * @return array{months: list<string>, branches: list<array{id: int|null, name: string, collection_rate: list<float|null>, churn_rate: list<float|null>}>}
+     */
+    private function trend(array $branchOf, array $branches, array $current, string $periodTo): array
+    {
+        $last = Carbon::createFromFormat('Y-m', $periodTo)->startOfMonth();
+        $lastClosed = now()->startOfMonth()->subMonthNoOverflow();
+        if ($last->greaterThan($lastClosed)) {
+            $last = $lastClosed;
+        }
+
+        $months = [];
+        for ($i = self::TREND_MONTHS - 1; $i >= 0; $i--) {
+            $months[] = $last->copy()->subMonthsNoOverflow($i)->format('Y-m');
+        }
+        $windowStart = Carbon::createFromFormat('Y-m', $months[0])->startOfMonth();
+
+        $raw = [];
+        $add = function (int $popId, string $month, string $key, float $value) use (&$raw, $branchOf) {
+            $branchId = $branchOf[$popId] ?? $popId;
+            $raw[$branchId][$month][$key] = ($raw[$branchId][$month][$key] ?? 0) + $value;
+        };
+
+        foreach (Invoice::query()->applyUserScope()
+            ->whereBetween('billing_period', [$months[0], end($months)])
+            ->selectRaw('pop_id, billing_period, sum(total_amount) as total')
+            ->groupBy('pop_id', 'billing_period')->toBase()->get() as $row) {
+            $add((int) $row->pop_id, (string) $row->billing_period, 'invoiced', (float) $row->total);
+        }
+
+        // Definisi Tertagih sama dengan rawMetrics(): bayar atas tagihan
+        // bulan itu yang masuk s/d akhir bulan itu. Satu query per bulan —
+        // batas tanggal bayar beda tiap bulan, dan menghitung "akhir bulan
+        // dari billing_period" di SQL berbeda tiap driver DB.
+        foreach ($months as $month) {
+            $monthEnd = Carbon::createFromFormat('Y-m', $month)->endOfMonth()->toDateString();
+            foreach (Payment::query()->applyUserScope()
+                ->where('payment_status', PaymentStatus::VALID->value)
+                ->where('payment_date', '<=', $monthEnd)
+                ->whereIn('invoice_id', Invoice::query()->applyUserScope()->where('billing_period', $month)->select('id'))
+                ->selectRaw('pop_id, sum(amount) as total')
+                ->groupBy('pop_id')->toBase()->get() as $row) {
+                $add((int) $row->pop_id, $month, 'collected', (float) $row->total);
+            }
+        }
+
+        // Penyebut churn bulan M = aktif sekarang + yang putus SEJAK awal M
+        // (mereka masih aktif waktu itu). Pakai "aktif sekarang" polos =
+        // cabang yang menyusut tampak churn bulan lamanya lebih tinggi.
+        // Aktivasi baru sesudah M tidak dikurangkan (riwayat aktivasi data
+        // impor kosong) → penyebut sedikit kebesaran di cabang yang tumbuh.
+        $terminatedSince = [];
+        foreach (Customer::query()->applyUserScope()
+            ->where('terminated_at', '>=', $windowStart)
+            ->toBase()->get(['pop_id', 'terminated_at']) as $row) {
+            $month = Carbon::parse($row->terminated_at)->format('Y-m');
+            $branchId = $branchOf[(int) $row->pop_id] ?? (int) $row->pop_id;
+            $terminatedSince[$branchId][] = $month;
+            if (in_array($month, $months, true)) {
+                $add((int) $row->pop_id, $month, 'terminated', 1);
+            }
+        }
+
+        $series = function (array $byMonth, int $active, array $terminatedMonths) use ($months): array {
+            $collection = [];
+            $churn = [];
+            foreach ($months as $month) {
+                $invoiced = $byMonth[$month]['invoiced'] ?? 0;
+                $collection[] = $invoiced > 0 ? round(($byMonth[$month]['collected'] ?? 0) / $invoiced * 100, 1) : null;
+
+                $base = $active + count(array_filter($terminatedMonths, fn ($m) => $m >= $month));
+                $churn[] = $base > 0 ? round(($byMonth[$month]['terminated'] ?? 0) / $base * 100, 2) : null;
+            }
+
+            return ['collection_rate' => $collection, 'churn_rate' => $churn];
+        };
+
+        $rows = [];
+        foreach ($branches as $branch) {
+            $id = $branch['id'];
+            $rows[] = ['id' => $id, 'name' => $branch['name']]
+                + $series($raw[$id] ?? [], (int) ($current[$id]['active'] ?? 0), $terminatedSince[$id] ?? []);
+        }
+
+        $networkByMonth = [];
+        foreach ($raw as $byMonth) {
+            foreach ($byMonth as $month => $values) {
+                foreach ($values as $key => $value) {
+                    $networkByMonth[$month][$key] = ($networkByMonth[$month][$key] ?? 0) + $value;
+                }
+            }
+        }
+
+        return [
+            'months' => $months,
+            'branches' => $rows,
+            'network' => ['id' => null, 'name' => 'Seluruh Cabang'] + $series(
+                $networkByMonth,
+                (int) array_sum(array_column($current, 'active')),
+                array_merge([], ...array_values($terminatedSince))
+            ),
         ];
     }
 
@@ -197,12 +360,13 @@ class DashboardBranchInsightService
      * `$withSnapshot` = false untuk periode pembanding: angka posisi saat ini
      * (aktif, suspended, piutang, antrean) tidak punya "nilai periode lalu".
      *
+     * `$end` = batas arus (bisa dipotong sebelum akhir bulan, lihat build()).
+     * `$periodFrom/$periodTo` = periode tagihan (billing_period) yang dinilai.
+     *
      * @return array<int, array<string, float|int>>
      */
-    private function rawMetrics(string $periodFrom, string $periodTo, bool $withSnapshot): array
+    private function rawMetrics(Carbon $start, Carbon $end, string $periodFrom, string $periodTo, bool $withSnapshot): array
     {
-        $start = Carbon::createFromFormat('Y-m', $periodFrom)->startOfMonth();
-        $end = Carbon::createFromFormat('Y-m', $periodTo)->endOfMonth();
         $raw = [];
         $put = function (iterable $rows, array $map) use (&$raw) {
             foreach ($rows as $row) {
@@ -231,6 +395,39 @@ class DashboardBranchInsightService
                     ->groupBy('pop_id')->toBase()->get(),
                 ['total' => 'piutang']
             );
+
+            // "Pernah pakai modulnya?" — sepanjang masa, bukan per periode.
+            // Cabang yang memang belum memakai Ticketing/Task/riwayat status
+            // (mis. data impor legacy) harus tampil "-" & tidak ikut skor.
+            // Tanpa ini "0 tiket" & "0 antrean" terbaca prestasi → skor
+            // menggelembung (terbukti di dev DB: skor 90 tanpa data apa pun).
+            $put(
+                CustomerStatusLog::query()
+                    ->join('customers', 'customers.id', '=', 'customer_status_logs.customer_id')
+                    ->whereIn('customer_status_logs.customer_id', Customer::query()->applyUserScope()->select('id'))
+                    ->selectRaw('customers.pop_id as pop_id, count(*) as total')
+                    ->groupBy('customers.pop_id')->toBase()->get(),
+                ['total' => 'ever_logs']
+            );
+
+            if ($this->withTickets) {
+                $put(
+                    Ticket::query()->applyUserScope()
+                        ->selectRaw('pop_id, count(*) as total')
+                        ->groupBy('pop_id')->toBase()->get(),
+                    ['total' => 'ever_tickets']
+                );
+            }
+
+            if ($this->withDelivery) {
+                $put(
+                    Task::query()->applyUserScope()
+                        ->whereIn('task_type', [TaskType::SURVEY->value, TaskType::PEMASANGAN->value])
+                        ->selectRaw('pop_id, count(*) as total')
+                        ->groupBy('pop_id')->toBase()->get(),
+                    ['total' => 'ever_tasks']
+                );
+            }
         }
 
         $put(
@@ -262,10 +459,20 @@ class DashboardBranchInsightService
             ['total' => 'invoiced']
         );
 
+        // Tertagih = pembayaran ATAS tagihan periode ini, yang masuk s/d batas
+        // periode. Bukan "semua uang masuk periode ini" (rumus kartu Uang
+        // Masuk) — itu ikut menghitung bayar tunggakan lama, sehingga cabang
+        // yang tagihan bulan ini belum dibayar bisa tampil 100%. Bayar di muka
+        // (sebelum $start) tetap dihitung: tagihannya memang sudah lunas.
+        // whereIn subquery, bukan join: applyUserScope() memakai `pop_id`
+        // tanpa prefix tabel → ambigu kalau invoices & payments di-join.
         $put(
             Payment::query()->applyUserScope()
                 ->where('payment_status', PaymentStatus::VALID->value)
-                ->whereBetween('payment_date', [$start->toDateString(), $end->toDateString()])
+                ->where('payment_date', '<=', $end->toDateString())
+                ->whereIn('invoice_id', Invoice::query()->applyUserScope()
+                    ->whereBetween('billing_period', [$periodFrom, $periodTo])
+                    ->select('id'))
                 ->selectRaw('pop_id, sum(amount) as total')
                 ->groupBy('pop_id')->toBase()->get(),
             ['total' => 'collected']
@@ -274,10 +481,13 @@ class DashboardBranchInsightService
         if ($this->withTickets) {
             // Breach = definisi Ticket::isSlaBreached() (resolved telat ATAU
             // masih jalan & lewat deadline), tapi atas tiket yang DIBUAT di
-            // periode — supaya bisa dibandingkan antar periode.
+            // periode — supaya bisa dibandingkan antar periode. Tiket batal
+            // (salah input/duplikat) bukan gangguan → dikeluarkan, pakai
+            // definisi bucket yang sama dengan halaman Ticketing.
             $put(
                 Ticket::query()->applyUserScope()
                     ->whereBetween('created_at', [$start, $end])
+                    ->whereNotIn('id', Ticket::query()->inBucket(TicketBucket::DIBATALKAN)->select('id'))
                     ->selectRaw('pop_id, count(*) as total,
                         sum(case when sla_deadline_at is not null and (
                             (resolved_at is not null and resolved_at > sla_deadline_at)
@@ -382,25 +592,38 @@ class DashboardBranchInsightService
      * @param  array<string, float|int>  $raw
      * @return array<string, float|null>
      */
-    private function derive(array $raw, int $months): array
+    /**
+     * `$months` = bulan efektif (pecahan kalau periode masih berjalan).
+     * Tagihan terbit utuh di awal bulan, jadi pembagi piutang memakai bulan
+     * kalender (dibulatkan ke atas), bukan pecahan.
+     */
+    private function derive(array $raw, float $months): array
     {
         $active = (int) ($raw['active'] ?? 0);
         $suspended = (int) ($raw['suspended'] ?? 0);
         $invoiced = (float) ($raw['invoiced'] ?? 0);
         $tickets = (int) ($raw['tickets'] ?? 0);
         $psbDone = (int) ($raw['psb_done'] ?? 0);
+        $usesTicketing = ($raw['ever_tickets'] ?? 0) > 0;
+        $usesTasks = ($raw['ever_tasks'] ?? 0) > 0;
+        $hasStatusLogs = ($raw['ever_logs'] ?? 0) > 0;
 
         return [
             // Tagihan belum terbit ≠ penagihan 0% → null, bukan 0.
             'collection_rate' => $invoiced > 0 ? round(($raw['collected'] ?? 0) / $invoiced * 100, 1) : null,
-            'piutang_months' => $invoiced > 0 ? round(($raw['piutang'] ?? 0) / ($invoiced / $months), 2) : null,
-            'net_growth' => (float) (($raw['new_active'] ?? 0) - ($raw['terminated'] ?? 0)),
+            'piutang_months' => $invoiced > 0 ? round(($raw['piutang'] ?? 0) / ($invoiced / ceil($months)), 2) : null,
+            // Relatif ke pelanggan aktif: +1 di cabang 20 pelanggan ≠ +1 di
+            // cabang 1.500. Tanpa riwayat status (impor legacy) "aktif baru"
+            // selalu 0 → angka negatif palsu, jadi dikosongkan.
+            'net_growth' => $hasStatusLogs && $active > 0
+                ? round((($raw['new_active'] ?? 0) - ($raw['terminated'] ?? 0)) / $months / $active * 100, 2)
+                : null,
             'churn_rate' => $active > 0 ? round(($raw['terminated'] ?? 0) / $months / $active * 100, 2) : null,
             'suspended_rate' => ($active + $suspended) > 0 ? round($suspended / ($active + $suspended) * 100, 1) : null,
-            'tickets_per_100' => $active > 0 ? round($tickets / $months / $active * 100, 1) : null,
-            'sla_rate' => $tickets > 0 ? round(($tickets - ($raw['tickets_breach'] ?? 0)) / $tickets * 100, 1) : null,
+            'tickets_per_100' => $usesTicketing && $active > 0 ? round($tickets / $months / $active * 100, 1) : null,
+            'sla_rate' => $usesTicketing && $tickets > 0 ? round(($tickets - ($raw['tickets_breach'] ?? 0)) / $tickets * 100, 1) : null,
             'psb_lead_days' => $psbDone > 0 ? round($raw['psb_minutes'] / $psbDone / 1440, 1) : null,
-            'overdue_queue' => $this->withDelivery ? (float) ($raw['overdue_queue'] ?? 0) : null,
+            'overdue_queue' => $this->withDelivery && $usesTasks ? (float) ($raw['overdue_queue'] ?? 0) : null,
         ];
     }
 
@@ -410,14 +633,16 @@ class DashboardBranchInsightService
      * @param  array<string, array<string, mixed>>  $metrics
      * @return array<string, mixed>
      */
-    private function buildRow(?int $id, string $name, array $raw, array $prevRaw, int $months, array $metrics): array
+    private function buildRow(?int $id, string $name, array $raw, array $prevRaw, float $months, array $metrics): array
     {
         $values = $this->derive($raw, $months);
-        // Snapshot (aktif/piutang/antrean) dipinjam dari periode berjalan
-        // supaya rasio periode lalu punya penyebut — perkiraan, cukup untuk
-        // arah perubahan, bukan untuk laporan resmi.
+        // Snapshot (aktif/piutang/antrean/"pernah pakai modul") dipinjam dari
+        // periode berjalan supaya rasio periode lalu punya penyebut —
+        // perkiraan, cukup untuk arah perubahan, bukan untuk laporan resmi.
         $prevValues = $this->derive(
-            $prevRaw + array_intersect_key($raw, array_flip(['active', 'suspended', 'piutang', 'overdue_queue'])),
+            $prevRaw + array_intersect_key($raw, array_flip([
+                'active', 'suspended', 'piutang', 'overdue_queue', 'ever_tickets', 'ever_tasks', 'ever_logs',
+            ])),
             $months
         );
 
@@ -425,7 +650,9 @@ class DashboardBranchInsightService
         $scores = [];
         $weaknesses = [];
         foreach ($metrics as $key => $def) {
-            $status = $this->status($values[$key], $def);
+            $status = $this->isRunning && in_array($key, self::CLOSED_PERIOD_ONLY, true)
+                ? null
+                : $this->status($values[$key], $def);
             $cells[$key] = [
                 'value' => $values[$key],
                 'previous' => in_array($key, ['piutang_months', 'suspended_rate', 'overdue_queue'], true) ? null : $prevValues[$key],
@@ -598,12 +825,16 @@ class DashboardBranchInsightService
             ];
         }
 
+        // Cabang tanpa riwayat status (growth null) TIDAK dihitung menyusut —
+        // "0 aktif baru" di sana artinya datanya belum ada, bukan sepi.
         $shrinking = array_values(array_filter($branches, fn ($b) => ($b['cells']['net_growth']['value'] ?? 0) < 0));
+        $growthPct = $cells['net_growth']['value'];
         $out[] = [
-            'tone' => $network['cells']['net_growth']['status'] ?? 'neutral',
+            'tone' => $cells['net_growth']['status'] ?? 'neutral',
             'text' => sprintf(
-                'Tumbuh bersih %s pelanggan (%d aktif baru, %d putus).%s',
-                $this->format($cells['net_growth']['value'], 'signed'),
+                'Tumbuh bersih %s pelanggan%s (%d aktif baru, %d putus).%s',
+                $this->format((float) ($network['new_active'] - $network['terminated']), 'signed'),
+                $growthPct === null ? '' : ' ≈ '.$this->format($growthPct, 'pct').'/bln',
                 $network['new_active'],
                 $network['terminated'],
                 $shrinking === [] ? '' : sprintf(' %d cabang menyusut: %s.', count($shrinking), implode(', ', array_column($shrinking, 'name')))

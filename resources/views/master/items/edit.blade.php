@@ -182,7 +182,7 @@
         <div x-show="trackingType === 'roll'" x-cloak class="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
                 <label for="meter_per_roll" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Panjang per Roll (meter) <span class="text-rose-500">*</span></label>
-                <input type="number" step="0.01" min="0.01" name="meter_per_roll" id="meter_per_roll" value="{{ old('meter_per_roll', $item->meter_per_roll) }}" placeholder="mis. 1000"
+                <input type="number" step="0.01" min="0.01" name="meter_per_roll" id="meter_per_roll" value="{{ old('meter_per_roll', \App\Helpers\FormatHelper::inputAngka($item->meter_per_roll)) }}" placeholder="mis. 1000"
                        :disabled="trackingType !== 'roll'"
                        class="w-full px-3 py-2 border @error('meter_per_roll') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1">
                 <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Konversi Roll→Meter tetap — di-snapshot ke tiap roll saat Receive, ubah nilai ini gak nyeret roll lama.</p>
@@ -192,7 +192,7 @@
             </div>
             <div>
                 <label for="minimum_length" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Ambang "Sisa Kecil" (meter, opsional)</label>
-                <input type="number" step="0.01" min="0.01" name="minimum_length" id="minimum_length" value="{{ old('minimum_length', $item->minimum_length) }}" placeholder="mis. 50"
+                <input type="number" step="0.01" min="0.01" name="minimum_length" id="minimum_length" value="{{ old('minimum_length', \App\Helpers\FormatHelper::inputAngka($item->minimum_length)) }}" placeholder="mis. 50"
                        :disabled="trackingType !== 'roll'"
                        class="w-full px-3 py-2 border @error('minimum_length') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1">
                 <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Roll dengan sisa di bawah ini di-flag "Sisa Kecil" di Custody/Dashboard — tetap tercatat stok, gak otomatis dihapus.</p>
@@ -207,7 +207,7 @@
              di-hide JS seperti Roll. --}}
         <div class="pt-2">
             <label for="pack_size" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Jumlah per Pack (pcs)</label>
-            <input type="number" step="0.01" min="0.01" name="pack_size" id="pack_size" value="{{ old('pack_size', $item->pack_size) }}" placeholder="mis. 50"
+            <input type="number" step="0.01" min="0.01" name="pack_size" id="pack_size" value="{{ old('pack_size', \App\Helpers\FormatHelper::inputAngka($item->pack_size)) }}" placeholder="mis. 50"
                    class="w-full sm:w-1/2 px-3 py-2 border @error('pack_size') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1">
             <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Opsional — cuma berlaku buat barang Kuantitas yang dibeli per-Pack (mis. 1 Pack konektor RJ45 = 50 pcs).</p>
             @error('pack_size')

@@ -145,7 +145,7 @@
                                class="w-full pl-9 pr-3 py-2 border border-border rounded-lg shadow-2xs focus:ring-2 focus:ring-primary/25 focus:border-primary text-xs font-mono font-bold bg-surface text-text-main transition-colors">
                     </div>
                     <p class="text-[11px] text-text-muted mt-1.5">
-                        Sisa tagihan TANPA pembayaran ini: <span class="font-mono font-bold text-text-main">Rp {{ number_format($remainingWithoutThisPayment, 2, ',', '.') }}</span>. Boleh diisi lebih besar — kelebihannya otomatis tercatat sebagai lebih bayar.
+                        Sisa tagihan TANPA pembayaran ini: <span class="font-mono font-bold text-text-main">Rp {{ number_format($remainingWithoutThisPayment, 0, ',', '.') }}</span>. Boleh diisi lebih besar — kelebihannya otomatis tercatat sebagai lebih bayar.
                     </p>
                     @error('amount')<p class="mt-1 text-[11px] text-red-600">{{ $message }}</p>@enderror
                 </div>

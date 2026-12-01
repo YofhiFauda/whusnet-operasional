@@ -10,6 +10,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * invoice periode berjalan. Lihat CustomerPackageService::change() untuk
  * bagaimana baris-baris ini direkonstruksi jadi n-segmen kalau paket diganti
  * berkali-kali dalam satu periode.
+ *
+ * `is_advance_period` = baris untuk tagihan BULAN DEPAN yang sudah terbit
+ * (ADHOC-346) — satu aksi ganti paket bisa menulis beberapa baris; yang
+ * mewakili "satu ganti paket" di dashboard & Laporan CS hanya baris false.
  */
 class CustomerPackageChange extends Model
 {
@@ -21,6 +25,7 @@ class CustomerPackageChange extends Model
         'old_monthly_price',
         'new_monthly_price',
         'billing_period',
+        'is_advance_period',
         'effective_date',
         'days_in_period',
         'days_old_used',
@@ -43,6 +48,7 @@ class CustomerPackageChange extends Model
         return [
             'old_monthly_price' => 'decimal:2',
             'new_monthly_price' => 'decimal:2',
+            'is_advance_period' => 'boolean',
             'effective_date' => 'date',
             'prorate_old_amount' => 'decimal:2',
             'prorate_new_amount' => 'decimal:2',

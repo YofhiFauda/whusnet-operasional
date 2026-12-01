@@ -744,7 +744,7 @@
                                         return this.items.reduce((sum, item) => sum + this.parsedAmount(item.amount), 0);
                                     },
                                     formatTotal() {
-                                        return 'Rp' + this.total.toLocaleString('id-ID');
+                                        return 'Rp' + this.total.toLocaleString('id-ID', { maximumFractionDigits: 0 });
                                     },
                                  }" class="space-y-2.5">
 

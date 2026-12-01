@@ -1971,7 +1971,28 @@
         const dariServer = (nilai) => {
             const teks = String(nilai ?? '').trim();
 
+            // Ekor float JS (`22262903.23 - 1.49` = "22262901.740000002",
+            // potong saldo di modal Bayar Cepat): ≥4 digit setelah titik tak
+            // mungkin ribuan (grup ribuan selalu 3 digit), jadi dibulatkan ke
+            // 2 desimal. Dulu jatuh ke format() → titik dibuang → nominal
+            // membengkak miliaran kali lipat, ditolak 422 (laporan user
+            // 2026-12-01, I1X13ARQ000001).
+            if (/^-?\d+\.\d{4,}$/.test(teks)) {
+                return (Math.round(parseFloat(teks) * 100) / 100).toFixed(2).replace('.', ',');
+            }
+
             return /^-?\d+\.\d{1,2}$/.test(teks) ? teks.replace('.', ',') : teks;
+        };
+
+        // Sisipkan teks di posisi kursor/seleksi lalu biarkan listener `input`
+        // (rapikan) memformat ulang — dipakai numpad "." dan tempel di bawah.
+        const sisipkan = (input, teks) => {
+            const mulai = input.selectionStart ?? input.value.length;
+            const selesai = input.selectionEnd ?? mulai;
+            input.value = input.value.slice(0, mulai) + teks + input.value.slice(selesai);
+            const kursor = mulai + teks.length;
+            input.setSelectionRange(kursor, kursor);
+            input.dispatchEvent(new Event('input', { bubbles: true }));
         };
 
         window.Rupiah = {
@@ -2060,6 +2081,35 @@
             } else if (e.key === 'Delete' && input.value[posisi] === '.') {
                 input.setSelectionRange(posisi + 1, posisi + 1);
             }
+        });
+
+        // Tombol "." di NUMPAD = desimal (laporan user 2026-12-01: kasir
+        // mengetik 22262903[.]23 di numpad → 2.226.290.323 → ditolak 422).
+        // Sengaja HANYA numpad: titik keyboard utama tetap ribuan, karena
+        // kasir yang biasa mengetik "150.000" akan tercatat Rp 150 TANPA
+        // error kalau titik itu dibaca desimal — jauh lebih berbahaya.
+        document.addEventListener('keydown', (e) => {
+            if (! kolomRupiah(e.target) || e.code !== 'NumpadDecimal') return;
+            e.preventDefault();
+            const input = e.target;
+            if (input.value.includes(',')) return;
+            sisipkan(input, ',');
+            // rapikan() menaruh kursor berdasarkan JUMLAH DIGIT, jadi koma yang
+            // baru disisipkan berakhir di kanan kursor — digit sen berikutnya
+            // akan masuk ke bagian rupiah. Kursor dipindah ke balik koma.
+            const sesudahKoma = input.value.indexOf(',') + 1;
+            input.setSelectionRange(sesudahKoma, sesudahKoma);
+        });
+
+        // Tempel: bentuk mesin `22262903.23` (1–2 digit setelah satu titik,
+        // tanpa koma — tak mungkin ribuan) dibaca desimal, aturan SAMA dengan
+        // dariServer() & App\Support\RupiahInput. Bentuk lain ("150.000",
+        // "Rp 1.500.000,50") ditempel apa adanya lalu dirapikan seperti ketikan.
+        document.addEventListener('paste', (e) => {
+            if (! kolomRupiah(e.target)) return;
+            const teks = (e.clipboardData?.getData('text') ?? '').replace(/[\s ]|Rp/gi, '');
+            e.preventDefault();
+            sisipkan(e.target, /^-?\d+\.\d{1,2}$/.test(teks) ? teks.replace('.', ',') : teks);
         });
 
         // Fokus ke kolom bernilai nol ⇒ isinya terseleksi, siap ditimpa.

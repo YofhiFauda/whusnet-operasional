@@ -19,7 +19,7 @@
         @if($canSeePrice)
             <div>
                 <div class="text-xs uppercase text-slate-500">Acuan cross-check pembayaran</div>
-                <strong>{{ $sale->posted_at ? 'Rp'.number_format($sale->posted_total, 2, ',', '.') : 'Belum final' }}</strong>
+                <strong>{{ $sale->posted_at ? 'Rp'.number_format($sale->posted_total, 0, ',', '.') : 'Belum final' }}</strong>
                 <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">Pembayaran internal dicocokkan melalui laporan; Gudang tidak mencatat status pembayaran.</div>
             </div>
         @endif
@@ -35,7 +35,7 @@
                     <td class="p-3">{{ $line->serial->item->name }}</td>
                     <td class="p-3"><x-warehouse.condition-badge :condition="$line->serial->condition ?? \App\Enums\ItemCondition::NEW" :checked="$line->serial->condition_checked_at !== null" /></td>
                     <td class="p-3">{{ $received ? 'Dibeli dan diterima' : 'Dalam perjalanan' }}</td>
-                    @if($canSeePrice)<td class="p-3 text-right">Rp{{ number_format($dispatches->get($line->inventory_serial_id)?->unit_price_snapshot ?? 0, 2, ',', '.') }}</td><td class="p-3 text-right font-semibold">Rp{{ number_format($line->sale_price, 2, ',', '.') }}</td>@endif                </tr>
+                    @if($canSeePrice)<td class="p-3 text-right">Rp{{ number_format($dispatches->get($line->inventory_serial_id)?->unit_price_snapshot ?? 0, 0, ',', '.') }}</td><td class="p-3 text-right font-semibold">Rp{{ number_format($line->sale_price, 0, ',', '.') }}</td>@endif                </tr>
             @endforeach
             </tbody>
         </table>

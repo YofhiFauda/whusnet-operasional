@@ -17,13 +17,13 @@
 1. Harga per hari = harga paket / jumlah hari dalam bulan tersebut (November = 30).
 2. **Hari ganti paket masih dihitung paket lama.** Paket baru dihitung mulai besoknya sampai akhir bulan.
    Contoh ganti paket 27/11 → paket lama 1–27 (27 hari), paket baru 28–30 (3 hari).
-3. Total bulan ini = prorate paket lama + prorate paket baru.
+3. Total bulan ini = prorate paket lama + prorate paket baru. **Tiap prorate dibulatkan ke rupiah** (pembulatan biasa, keputusan user 2026-12-01 — kasus I1X13ARQ000001 upgrade ke Dedicated1G 23.000.000 tgl 01/12: dulu 4.838,71 + 22.258.064,52 = 22.262.903,23, kini 4.839 + 22.258.065 = **22.262.904**). Sama dengan prorata Tagihan Awal. Dibulatkan per segmen, bukan totalnya, supaya rincian tetap menjumlah persis ke total. Catatan: PPN layanan (kalau ada) tetap bisa menghasilkan sen — sama seperti tagihan bulanan biasa.
 4. Kalau tagihan bulan ini (ACT/TAG) **sudah lunas** (prabayar) — tagihan itu **tidak diubah sama sekali**:
    - total > sudah dibayar → selisihnya terbit sebagai **Tagihan "Upgrade Paket" (TAG)** tersendiri (nomor `TAG-YYYYMMDD-NNNNNN` — deret yang sama dengan Tagihan Bulanan, keputusan user 2026-11-28, awalnya `OTH`; pembayarannya `PAY-TAG-…`. Jenis tagihannya tetap Tagihan Manual / sub "Upgrade Paket" supaya tidak bentrok dengan aturan satu Tagihan Bulanan per periode).
    - total < sudah dibayar → kelebihan jadi **deposit** pengurang tagihan bulan depan (tanpa tagihan baru).
 5. Kalau tagihan bulan ini **belum lunas** (belum dibayar / baru sebagian, pascabayar) → dihitung ulang di tagihan itu sendiri; sisa = total baru − yang sudah dibayar.
 6. **Selama masih ada tagihan Upgrade Paket yang belum lunas, upgrade & downgrade diblok** (termasuk pratinjaunya). Tagihan Manual "Lainnya" buatan admin tidak ikut memblok. Tagihan ACT/TAG bulan ini yang belum dibayar **tidak** memblok (itu jalur pascabayar no. 5). Aturan lama tetap: upgrade diblok kalau ada tunggakan bulan sebelumnya.
-7. Tagihan bulan berikutnya = harga penuh paket baru.
+7. Tagihan bulan berikutnya = harga penuh paket baru — **termasuk tagihan bulan depan yang sudah terbit/dibayar di muka**, lihat bagian "Tagihan Bulan Depan yang Sudah Terbit" (ADHOC-346).
 
 ## Keterangan Paket Lama → Baru (permintaan user 2026-11-28)
 
@@ -107,6 +107,42 @@ Tagihan bulan depan = 138.000
 4. Diskon & PPN layanan tidak diprorate — dikenakan sekali atas total periode (perilaku lama, tidak berubah). Pada tagihan Upgrade Paket, selisih sudah termasuk PPN (kalau layanan ber-PPN) dan dicatat sebagai satu nominal (`ppn` = 0), sama seperti Tagihan Manual lainnya.
 5. **Nomor pembayaran** tetap aturan `docs/ID_NUMBERING_RULES.md` §16.2 (dikonfirmasi user 2026-11-28): suffix `-NN` hanya di nomor **pembayaran**, nomor tagihan tidak pernah bersuffix. Karena selisih upgrade kini tagihan sendiri, tagihan ACT/TAG yang sudah lunas tidak lagi mendapat cicilan `-02` akibat upgrade.
 6. **Batasan yang disadari:** kalau pembayaran tagihan ACT/TAG yang sudah lunas kemudian **ditolak** setelah tagihan Upgrade Paket terbit, tagihan itu jadi belum lunas tapi tagihan Upgrade Paket-nya tetap ada — ganti paket berikutnya akan memakai jalur pascabayar dan bisa menghitung selisih dua kali. Kasus langka; tangani manual (batalkan tagihan Upgrade Paket) bila terjadi.
+
+## Tagihan Bulan Depan yang Sudah Terbit (ADHOC-346, keputusan user 2026-12-01)
+
+### Kondisi sebelum perbaikan
+
+Kasus TESTING 5 (01/12/2026, upgrade Net150 150.000 → 700.000): tagihan Desember belum terbit, tagihan **April & Mei 2027 sudah terbit dan lunas 150.000** (bayar di muka). Hasil ganti paket: paket berganti, **tidak ada tagihan apa pun**, tidak ada jejak `customer_package_changes`.
+
+### Akar masalah
+
+`CustomerPackageService::change()` hanya mencari tagihan AWAL/BULANAN dengan `billing_period` = **bulan berjalan**. Aturan 4/5 di atas cuma berlaku untuk tagihan itu; tagihan periode **sesudah** bulan berjalan tidak pernah dilihat:
+
+- upgrade → tagihan bulan depan yang sudah lunas tetap harga lama, selisih **tidak pernah tertagih** (generator juga melewati periode yang tagihannya sudah ada) — kebocoran pendapatan;
+- downgrade → pelanggan sudah bayar harga lama untuk bulan itu, tanpa deposit;
+- tagihan bulan depan yang belum dibayar juga tetap harga lama.
+
+### Aturan baru
+
+Aturan 7 ("tagihan bulan berikutnya = harga penuh paket baru") diberlakukan juga ke tagihan bulan depan yang **sudah terbit**. Bulan depan dipakai **sebulan penuh** paket baru — tidak ada prorata (hari efektif selalu sebelum periode itu mulai). Prinsipnya sama dengan aturan 4/5:
+
+| Status tagihan bulan depan | Upgrade | Downgrade |
+|---|---|---|
+| **Lunas** (termasuk lunas dari saldo/deposit) | tagihan tidak diubah; selisih (total paket baru − total paket lama) masuk **Tagihan "Upgrade Paket" (TAG)** | tagihan tidak diubah; kelebihan jadi **deposit** |
+| **Belum dibayar / sebagian** | dihitung ulang ke harga paket baru | dihitung ulang; kalau yang sudah dibayar > total baru, kelebihannya jadi deposit |
+
+- **Satu Tagihan Upgrade Paket per aksi ganti paket** — selisih bulan berjalan (aturan 4) + selisih tiap bulan depan digabung, satu baris rincian per periode. Aturan 6 (blokir selama Upgrade Paket belum lunas) tetap berlaku.
+- Deposit dicatat **per periode** (satu mutasi saldo per tagihan, keterangannya menyebut periode & nomor tagihan).
+- "Sudah dibayar" untuk tagihan bulan depan yang lunas = uang yang benar-benar masuk untuk periode itu: total hasil ganti paket **terakhir** untuk tagihan itu (tagihan + Upgrade Paket sebelumnya yang sudah lunas, atau dikurangi deposit), kalau belum pernah ada → nominal tagihan itu. **Bukan** harga paket yang sedang berjalan: data sebelum perbaikan ini punya pelanggan yang sudah upgrade tapi tagihan bulan depannya masih harga lama tanpa jejak — memakai harga paket berjalan akan memberi deposit downgrade dari uang yang tidak pernah dibayar (temuan review 2026-12-01). Konsekuensinya, upgrade berikutnya pada data lama seperti itu ikut menagih selisih yang dulu terlewat.
+- Jejak: satu baris `customer_package_changes` per periode bulan depan yang kena, bertanda `is_advance_period = true` (tidak dihitung di dashboard Upgrade/Downgrade maupun Laporan CS — satu aksi ganti paket tetap dihitung sekali).
+- Pratinjau (modal Ganti Paket, Detail Pelanggan, Detail Request NOC) menampilkan daftar bulan depan yang kena.
+
+Contoh upgrade 150.000 → 700.000, tagihan April & Mei lunas 150.000 → Tagihan Upgrade Paket **1.100.000** (2 × 550.000).
+Contoh downgrade 700.000 → 150.000, April lunas 700.000, Mei belum dibayar 700.000 → deposit **550.000**, tagihan Mei dihitung ulang jadi **150.000**.
+
+### Yang TIDAK diubah — tagihan bulan berjalan belum terbit (celah 1, ditolak user 2026-12-01)
+
+Kalau tagihan bulan berjalan belum terbit (mis. ganti paket tanggal 1 sebelum generate tagihan bulanan selesai), perilaku lama **tetap**: bulan berjalan tidak diprorata, tagihan bulan itu nanti terbit flat harga paket baru. Usulan "terbitkan tagihan bulan berjalan otomatis lalu prorata" ditolak — terlalu berisiko bagi CS. Tagihan bulan depan yang sudah terbit tetap diproses aturan di atas walau tagihan bulan berjalan belum ada.
 
 **Data uji lama** (dummy, keputusan user 2026-11-28 dibiarkan): ACT-20261127-000001, ACT-20261128-000001/2/3 diproses sebelum aturan tagihan Upgrade Paket — selisihnya masih menempel di tagihan aktivasi (status sebagian, sisa 800). Tidak dikonversi.
 

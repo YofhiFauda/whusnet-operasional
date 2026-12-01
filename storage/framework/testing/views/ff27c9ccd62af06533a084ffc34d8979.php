@@ -61,19 +61,19 @@
 <div x-data="{ activeTab: 'all' }" class="space-y-6">
 
     
-<header class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-<div class="flex flex-col gap-1">
-<h1 class="text-[22px] font-bold text-text-main leading-tight">Dashboard Operasional</h1>
-<p class="text-[13px] text-text-muted">
+ <header class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+ <div class="flex flex-col gap-1">
+ <h1 class="text-[22px] font-bold text-text-main leading-tight">Dashboard Operasional</h1>
+ <p class="text-[13px] text-text-muted">
                 Ringkasan cepat: bagian mana yang aman dan mana yang perlu segera ditindak
                 &middot; <span class="font-mono"><?php echo e($filters['period_label']); ?></span>
-</p>
-</div>
+ </p>
+ </div>
 
         
-<div class="flex flex-col gap-2 lg:items-end">
-<div class="flex items-center gap-2">
-<span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Kondisi Usaha Saat Ini</span>
+ <div class="flex flex-col gap-2 lg:items-end">
+ <div class="flex items-center gap-2">
+ <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Kondisi Usaha Saat Ini</span>
                 <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.badge','data' => ['variant' => $pulseVariant($pulse['overall']['status'])]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -93,8 +93,8 @@
 <?php $component = $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4; ?>
 <?php unset($__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4); ?>
 <?php endif; ?>
-</div>
-<div class="flex flex-wrap gap-1.5 lg:justify-end">
+ </div>
+ <div class="flex flex-wrap gap-1.5 lg:justify-end">
                 <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.badge','data' => ['variant' => $pulseVariant($pulse['finance']['status'])]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -171,14 +171,14 @@
 <?php $component = $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4; ?>
 <?php unset($__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4); ?>
 <?php endif; ?>
-</div>
-</div>
-</header>
+ </div>
+ </div>
+ </header>
 
     
-<div class="space-y-3">
-<form method="GET" action="<?php echo e(route('dashboard')); ?>" class="flex flex-wrap items-center gap-2.5">
-<label for="pop_id" class="sr-only">Cabang</label>
+ <div class="space-y-3">
+ <form method="GET" action="<?php echo e(route('dashboard')); ?>" class="flex flex-wrap items-center gap-2.5">
+ <label for="pop_id" class="sr-only">Cabang</label>
             <?php if (isset($component)) { $__componentOriginal231e2c645bf8af0c5c05a5dc5a94c862 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal231e2c645bf8af0c5c05a5dc5a94c862 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.select','data' => ['name' => 'pop_id','id' => 'pop_id','class' => 'w-full sm:w-64']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -189,11 +189,11 @@
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['name' => 'pop_id','id' => 'pop_id','class' => 'w-full sm:w-64']); ?>
-<option value="">Semua cabang yang bisa Anda lihat</option>
-<?php $__currentLoopData = $pops; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $pop): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-<option value="<?php echo e($pop->id); ?>" <?php if((string) $filters['pop_id'] === (string) $pop->id): echo 'selected'; endif; ?>><?php echo e($pop->name); ?></option>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-<?php echo $__env->renderComponent(); ?>
+ <option value="">Semua cabang yang bisa Anda lihat</option>
+ <?php $__currentLoopData = $pops; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $pop): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <option value="<?php echo e($pop->id); ?>" <?php if((string) $filters['pop_id'] === (string) $pop->id): echo 'selected'; endif; ?>><?php echo e($pop->name); ?></option>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginal231e2c645bf8af0c5c05a5dc5a94c862)): ?>
 <?php $attributes = $__attributesOriginal231e2c645bf8af0c5c05a5dc5a94c862; ?>
@@ -204,8 +204,8 @@
 <?php unset($__componentOriginal231e2c645bf8af0c5c05a5dc5a94c862); ?>
 <?php endif; ?>
 
-<div class="flex items-center gap-2">
-<label for="period_from" class="sr-only">Dari bulan</label>
+ <div class="flex items-center gap-2">
+ <label for="period_from" class="sr-only">Dari bulan</label>
                 <?php if (isset($component)) { $__componentOriginal65bd7e7dbd93cec773ad6501ce127e46 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal65bd7e7dbd93cec773ad6501ce127e46 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.input','data' => ['type' => 'month','name' => 'period_from','id' => 'period_from','value' => ''.e($filters['period_from']).'','class' => 'w-40']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -226,8 +226,8 @@
 <?php $component = $__componentOriginal65bd7e7dbd93cec773ad6501ce127e46; ?>
 <?php unset($__componentOriginal65bd7e7dbd93cec773ad6501ce127e46); ?>
 <?php endif; ?>
-<span class="text-xs text-text-muted">s/d</span>
-<label for="period_to" class="sr-only">Sampai bulan</label>
+ <span class="text-xs text-text-muted">s/d</span>
+ <label for="period_to" class="sr-only">Sampai bulan</label>
                 <?php if (isset($component)) { $__componentOriginal65bd7e7dbd93cec773ad6501ce127e46 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal65bd7e7dbd93cec773ad6501ce127e46 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.input','data' => ['type' => 'month','name' => 'period_to','id' => 'period_to','value' => ''.e($filters['period_to']).'','class' => 'w-40']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -248,9 +248,9 @@
 <?php $component = $__componentOriginal65bd7e7dbd93cec773ad6501ce127e46; ?>
 <?php unset($__componentOriginal65bd7e7dbd93cec773ad6501ce127e46); ?>
 <?php endif; ?>
-</div>
+ </div>
 
-<div class="flex items-center gap-2">
+ <div class="flex items-center gap-2">
                 <?php if (isset($component)) { $__componentOriginala8bb031a483a05f647cb99ed3a469847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginala8bb031a483a05f647cb99ed3a469847 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.button','data' => ['type' => 'submit','variant' => 'primary']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -289,24 +289,24 @@
 <?php $component = $__componentOriginala8bb031a483a05f647cb99ed3a469847; ?>
 <?php unset($__componentOriginala8bb031a483a05f647cb99ed3a469847); ?>
 <?php endif; ?>
-</div>
-</form>
+ </div>
+ </form>
 
-<nav class="flex gap-1 overflow-x-auto border-b border-border" aria-label="Bagian dashboard">
-<?php $__currentLoopData = $tabs; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-<button type="button" @click="activeTab = '<?php echo e($key); ?>'"
-:class="activeTab === '<?php echo e($key); ?>' ? 'border-primary text-primary font-semibold' : 'border-transparent text-text-secondary hover:text-text-main'"
-:aria-current="activeTab === '<?php echo e($key); ?>' ? 'page' : null"
-class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor-pointer">
-<?php echo e($label); ?>
+ <nav class="flex gap-1 overflow-x-auto border-b border-border" aria-label="Bagian dashboard">
+ <?php $__currentLoopData = $tabs; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $key => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <button type="button" @click="activeTab = '<?php echo e($key); ?>'"
+ :class="activeTab === '<?php echo e($key); ?>' ? 'border-primary text-primary font-semibold' : 'border-transparent text-text-secondary hover:text-text-main'"
+ :aria-current="activeTab === '<?php echo e($key); ?>' ? 'page' : null"
+ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor-pointer">
+ <?php echo e($label); ?>
 
-</button>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-</nav>
-</div>
+ </button>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </nav>
+ </div>
 
     
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+ <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         <?php if (isset($component)) { $__componentOriginalfe7af4a9440ac9a602e7492c1e1a9ffd = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.metric','data' => ['label' => 'Pelanggan Aktif','value' => number_format($stats['active_customers'])]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -317,13 +317,13 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['label' => 'Pelanggan Aktif','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($stats['active_customers']))]); ?>
-<?php $__env->slot('footer', null, []); ?> 
-<span>Terdaftar <span class="font-mono text-text-secondary"><?php echo e(number_format($stats['total_customers'])); ?></span></span>
-<span class="font-mono font-semibold <?php echo e($stats['net_customer_growth'] >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'); ?>">
-<?php echo e($stats['net_customer_growth'] >= 0 ? '+' : ''); ?><?php echo e(number_format($stats['net_customer_growth'])); ?> bersih
-</span>
-<?php $__env->endSlot(); ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php $__env->slot('footer', null, []); ?> 
+ <span>Terdaftar <span class="font-mono text-text-secondary"><?php echo e(number_format($stats['total_customers'])); ?></span></span>
+ <span class="font-mono font-semibold <?php echo e($stats['net_customer_growth'] >= 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'); ?>">
+ <?php echo e($stats['net_customer_growth'] >= 0 ? '+' : ''); ?><?php echo e(number_format($stats['net_customer_growth'])); ?> bersih
+ </span>
+ <?php $__env->endSlot(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd)): ?>
 <?php $attributes = $__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd; ?>
@@ -344,11 +344,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['label' => 'Uang Masuk','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($currency($stats['total_payments_amount'])),'valueTone' => 'good']); ?>
-<?php $__env->slot('footer', null, []); ?> 
-<span>Ditagih <span class="font-mono text-text-secondary"><?php echo e($currency($stats['total_invoices_amount'])); ?></span></span>
-<span class="font-mono font-semibold text-text-main"><?php echo e($stats['collection_rate'] !== null ? $stats['collection_rate'].'% terbayar' : '-'); ?></span>
-<?php $__env->endSlot(); ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php $__env->slot('footer', null, []); ?> 
+ <span>Ditagih <span class="font-mono text-text-secondary"><?php echo e($currency($stats['total_invoices_amount'])); ?></span></span>
+ <span class="font-mono font-semibold text-text-main"><?php echo e($stats['collection_rate'] !== null ? $stats['collection_rate'].'% terbayar' : '-'); ?></span>
+ <?php $__env->endSlot(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd)): ?>
 <?php $attributes = $__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd; ?>
@@ -369,11 +369,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['label' => 'Tagihan Belum Dibayar','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($currency($stats['total_unpaid_amount'])),'accent' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($stats['due_invoices_count'] > 0 ? 'error' : null),'valueTone' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($stats['due_invoices_count'] > 0 ? 'danger' : 'default')]); ?>
-<?php $__env->slot('footer', null, []); ?> 
-<span><span class="font-mono"><?php echo e(number_format($stats['due_invoices_count'])); ?></span> tagihan</span>
-<span>bulan-bulan lalu</span>
-<?php $__env->endSlot(); ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php $__env->slot('footer', null, []); ?> 
+ <span><span class="font-mono"><?php echo e(number_format($stats['due_invoices_count'])); ?></span> tagihan</span>
+ <span>bulan-bulan lalu</span>
+ <?php $__env->endSlot(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd)): ?>
 <?php $attributes = $__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd; ?>
@@ -394,11 +394,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['label' => 'Uang Tunai Belum Disetor','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($currency($cashInField)),'accent' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($cashInField > 0 ? 'warning' : null)]); ?>
-<?php $__env->slot('footer', null, []); ?> 
-<span>Kasir <span class="font-mono text-text-secondary"><?php echo e($currency($stats['cash_at_office_amount'] ?? 0)); ?></span></span>
-<span>Kolektor <span class="font-mono text-text-secondary"><?php echo e($currency($stats['cash_with_collector_amount'] ?? 0)); ?></span></span>
-<?php $__env->endSlot(); ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php $__env->slot('footer', null, []); ?> 
+ <span>Kasir <span class="font-mono text-text-secondary"><?php echo e($currency($stats['cash_at_office_amount'] ?? 0)); ?></span></span>
+ <span>Kolektor <span class="font-mono text-text-secondary"><?php echo e($currency($stats['cash_with_collector_amount'] ?? 0)); ?></span></span>
+ <?php $__env->endSlot(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd)): ?>
 <?php $attributes = $__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd; ?>
@@ -419,11 +419,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['label' => 'Tiket Gangguan Belum Selesai','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($activeTicketsCount)),'accent' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(($stats['ticket_sla_breach_count'] ?? 0) > 0 ? 'error' : null)]); ?>
-<?php $__env->slot('footer', null, []); ?> 
-<span>Tepat waktu <span class="font-mono text-text-secondary"><?php echo e($stats['ticket_sla_compliance_rate'] ?? 100); ?>%</span></span>
-<span class="font-mono <?php echo e(($stats['ticket_sla_breach_count'] ?? 0) > 0 ? 'font-semibold text-rose-700 dark:text-rose-300' : ''); ?>"><?php echo e(number_format($stats['ticket_sla_breach_count'] ?? 0)); ?> terlambat</span>
-<?php $__env->endSlot(); ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php $__env->slot('footer', null, []); ?> 
+ <span>Tepat waktu <span class="font-mono text-text-secondary"><?php echo e($stats['ticket_sla_compliance_rate'] ?? 100); ?>%</span></span>
+ <span class="font-mono <?php echo e(($stats['ticket_sla_breach_count'] ?? 0) > 0 ? 'font-semibold text-rose-700 dark:text-rose-300' : ''); ?>"><?php echo e(number_format($stats['ticket_sla_breach_count'] ?? 0)); ?> terlambat</span>
+ <?php $__env->endSlot(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd)): ?>
 <?php $attributes = $__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd; ?>
@@ -444,11 +444,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['label' => 'Pasang Baru Selesai','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($stats['fop_psb_completed_count'] ?? 0)),'accent' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($overdueFieldCount > 0 ? 'warning' : null)]); ?>
-<?php $__env->slot('footer', null, []); ?> 
-<span>Rata-rata <span class="font-mono text-text-secondary"><?php echo e(is_null($stats['fop_psb_avg_lead_time_days'] ?? null) ? '-' : $stats['fop_psb_avg_lead_time_days'].' hari'); ?></span></span>
-<span class="font-mono <?php echo e($overdueFieldCount > 0 ? 'font-semibold text-amber-700 dark:text-amber-300' : ''); ?>"><?php echo e(number_format($overdueFieldCount)); ?> terlambat</span>
-<?php $__env->endSlot(); ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php $__env->slot('footer', null, []); ?> 
+ <span>Rata-rata <span class="font-mono text-text-secondary"><?php echo e(is_null($stats['fop_psb_avg_lead_time_days'] ?? null) ? '-' : $stats['fop_psb_avg_lead_time_days'].' hari'); ?></span></span>
+ <span class="font-mono <?php echo e($overdueFieldCount > 0 ? 'font-semibold text-amber-700 dark:text-amber-300' : ''); ?>"><?php echo e(number_format($overdueFieldCount)); ?> terlambat</span>
+ <?php $__env->endSlot(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd)): ?>
 <?php $attributes = $__attributesOriginalfe7af4a9440ac9a602e7492c1e1a9ffd; ?>
@@ -458,17 +458,17 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalfe7af4a9440ac9a602e7492c1e1a9ffd; ?>
 <?php unset($__componentOriginalfe7af4a9440ac9a602e7492c1e1a9ffd); ?>
 <?php endif; ?>
-</div>
+ </div>
 
     
-<?php if(isset($stats['branch_insight'])): ?>
-<?php echo $__env->make('dashboard.partials.branch-insight', ['insight' => $stats['branch_insight']], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
-<?php endif; ?>
+ <?php if(isset($stats['branch_insight'])): ?>
+ <?php echo $__env->make('dashboard.partials.branch-insight', ['insight' => $stats['branch_insight']], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+ <?php endif; ?>
 
     
-<div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+ <div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="grid grid-cols-1 xl:grid-cols-3 gap-6">
 
-<div class="xl:col-span-2 space-y-6">
+ <div class="xl:col-span-2 space-y-6">
             <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Tagihan vs Uang Masuk per Bulan','subtitle' => 'Total tagihan yang dikirim ke pelanggan dibanding uang yang benar-benar diterima, 6 bulan terakhir.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -479,14 +479,231 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Tagihan vs Uang Masuk per Bulan','subtitle' => 'Total tagihan yang dikirim ke pelanggan dibanding uang yang benar-benar diterima, 6 bulan terakhir.']); ?>
-<?php $__env->slot('actions', null, []); ?> 
-<span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-primary"></span>Total Tagihan</span>
-<span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-success"></span>Uang Masuk</span>
-<?php $__env->endSlot(); ?>
-<div class="h-68 relative">
-<canvas id="chart-financial-trend"></canvas>
-</div>
-<?php echo $__env->renderComponent(); ?>
+ <?php $__env->slot('actions', null, []); ?> 
+ <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-primary"></span>Total Tagihan</span>
+ <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-success"></span>Uang Masuk</span>
+ <?php $__env->endSlot(); ?>
+ <div class="h-68 relative">
+ <canvas id="chart-financial-trend"></canvas>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
+<?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
+<?php unset($__attributesOriginalf868fe28be572e81ef311c666230e847); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalf868fe28be572e81ef311c666230e847)): ?>
+<?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
+<?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
+<?php endif; ?>
+ </div>
+
+ <div class="space-y-6">
+            
+            <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Perlu Segera Ditindak']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.panel'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['title' => 'Perlu Segera Ditindak']); ?>
+ <div class="divide-y divide-border">
+ <?php if($canViewCash): ?>
+ <div class="py-3 first:pt-0 last:pb-0">
+ <div class="flex items-center justify-between gap-2 mb-2">
+ <span class="text-[13px] font-semibold text-text-main">Setoran Kas Perlu Dicek</span>
+ <span class="font-mono text-xs font-semibold text-primary"><?php echo e($pendingCashDeposits->count()); ?> menunggu</span>
+ </div>
+ <div class="divide-y divide-border">
+ <?php $__empty_1 = true; $__currentLoopData = $pendingCashDeposits; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $deposit): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+ <a href="<?php echo e(route('cash-deposits.index')); ?>" class="flex items-center justify-between gap-3 py-2 text-xs hover:text-primary">
+ <span class="min-w-0">
+ <span class="block font-semibold text-text-main truncate"><?php echo e($deposit->pop?->name ?? 'Cabang'); ?></span>
+ <span class="block text-text-muted"><?php echo e($deposit->depositor?->name ?? '-'); ?> &middot; <span class="font-mono"><?php echo e($deposit->submitted_at?->format('d/m H:i')); ?></span></span>
+ </span>
+ <span class="font-mono font-semibold text-text-main shrink-0"><?php echo e($currency($deposit->declared_amount)); ?></span>
+ </a>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+ <p class="text-xs text-text-muted py-1">Semua setoran kas sudah terverifikasi.</p>
+ <?php endif; ?>
+ </div>
+ </div>
+ <?php endif; ?>
+
+ <?php if($canViewTickets && ($stats['ticket_sla_breach_count'] ?? 0) > 0): ?>
+                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'error','title' => $stats['ticket_sla_breach_count'].' Tiket Gangguan Terlambat Ditangani','href' => auth()->user()->hasPermission('noc_worksheet.view') ? route('noc.worksheet') : null,'linkLabel' => 'Tiket']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.action-item'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['tone' => 'error','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($stats['ticket_sla_breach_count'].' Tiket Gangguan Terlambat Ditangani'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(auth()->user()->hasPermission('noc_worksheet.view') ? route('noc.worksheet') : null),'linkLabel' => 'Tiket']); ?>
+                            Segera tindak lanjuti sebelum pelanggan komplain.
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+ <?php endif; ?>
+
+ <?php if(($modules['isolation']['failed'] ?? 0) > 0): ?>
+                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'error','title' => number_format($modules['isolation']['failed']).' Isolir / Buka Isolir Gagal','href' => route('customers.isolir-queue.index'),'linkLabel' => 'Antrean']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.action-item'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['tone' => 'error','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($modules['isolation']['failed']).' Isolir / Buka Isolir Gagal'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('customers.isolir-queue.index')),'linkLabel' => 'Antrean']); ?>
+                            Pelanggan nunggak masih jalan, atau sudah bayar tapi masih terputus.
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+ <?php endif; ?>
+
+ <?php if(($modules['modem_reconciliation']['anomaly'] ?? 0) > 0): ?>
+                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'error','title' => number_format($modules['modem_reconciliation']['anomaly']).' Modem Terjual Tidak Tertagih','href' => route('reports.modem-sale-reconciliation.index'),'linkLabel' => 'Cek']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.action-item'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['tone' => 'error','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($modules['modem_reconciliation']['anomaly']).' Modem Terjual Tidak Tertagih'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('reports.modem-sale-reconciliation.index')),'linkLabel' => 'Cek']); ?>
+                            Modem sudah keluar gudang tapi tagihannya tidak akan terbit sendiri.
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+ <?php endif; ?>
+
+ <?php if($canViewWarehouse && ($stats['low_stock_count'] ?? 0) > 0): ?>
+                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'warning','title' => $stats['low_stock_count'].' Barang Hampir Habis','href' => route('warehouse.index'),'linkLabel' => 'Gudang']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.action-item'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['tone' => 'warning','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($stats['low_stock_count'].' Barang Hampir Habis'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('warehouse.index')),'linkLabel' => 'Gudang']); ?>
+                            Segera kirim barang, atau minta kiriman dari cabang lain.
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+ <?php endif; ?>
+
+ <?php if(($modules['retrieval_reviews_pending'] ?? 0) > 0): ?>
+                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'warning','title' => number_format($modules['retrieval_reviews_pending']).' Gagal Ambil Alat Perlu Diputuskan','href' => route('device-retrieval-reviews.index'),'linkLabel' => 'Review']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.action-item'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['tone' => 'warning','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($modules['retrieval_reviews_pending']).' Gagal Ambil Alat Perlu Diputuskan'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('device-retrieval-reviews.index')),'linkLabel' => 'Review']); ?>
+                            Ulangi pengambilan atau bebaskan alatnya.
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+ <?php endif; ?>
+
+ <?php if($canViewFopDelivery && $overdueFieldCount > 0): ?>
+                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'warning','title' => 'Pekerjaan Lapangan Terlambat','href' => route('fop.dashboard'),'linkLabel' => 'Jadwal']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.action-item'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['tone' => 'warning','title' => 'Pekerjaan Lapangan Terlambat','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('fop.dashboard')),'linkLabel' => 'Jadwal']); ?>
+ <?php echo e(number_format($stats['fop_overdue_survey_count'] ?? 0)); ?> survei lewat 1 hari &middot; <?php echo e(number_format($stats['fop_overdue_psb_count'] ?? 0)); ?> pasang baru lewat 3 hari
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+ <?php endif; ?>
+
+ <?php if($pendingVerifications > 0): ?>
+                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'neutral','title' => number_format($pendingVerifications).' Menunggu Verifikasi']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.action-item'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['tone' => 'neutral','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($pendingVerifications).' Menunggu Verifikasi')]); ?>
+ <?php echo e(number_format($modules['registration_verification_pending'] ?? 0)); ?> pendaftaran &middot;
+ <?php echo e(number_format($modules['business_verification_pending'] ?? 0)); ?> pelanggan bisnis &middot;
+ <?php echo e(number_format($modules['creq_billing_verification_pending'] ?? 0)); ?> tagihan pekerjaan tambahan
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
+<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
+<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
+<?php endif; ?>
+ <?php endif; ?>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
 <?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
@@ -497,8 +714,56 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
 <?php endif; ?>
 
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+ <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('sales_omset_dashboard.view')): ?>
                 <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Pendapatan per Sumber Pelanggan','href' => route('business-development.sales-omset.index')]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.panel'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['title' => 'Pendapatan per Sumber Pelanggan','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('business-development.sales-omset.index'))]); ?>
+ <?php
+                        $omsetRows = [
+                            ['label' => 'Tim Sales', 'amount' => $stats['omset_sales_amount'] ?? 0, 'sub' => number_format($stats['omset_sales_count'] ?? 0).' pelanggan aktif'],
+                            ['label' => 'Dari Teknisi', 'amount' => $stats['omset_teknisi_amount'] ?? 0, 'sub' => number_format($stats['omset_teknisi_count'] ?? 0).' pelanggan aktif'],
+                            ['label' => 'Pelanggan Bisnis', 'amount' => $stats['omset_bisnis_amount'] ?? 0, 'sub' => number_format($stats['omset_bisnis_count'] ?? 0).' pelanggan perusahaan/usaha'],
+                        ];
+                    ?>
+ <div class="space-y-4">
+ <?php $__currentLoopData = $omsetRows; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <div>
+ <div class="flex justify-between gap-2 text-[13px] mb-1.5">
+ <span class="text-text-secondary"><?php echo e($row['label']); ?></span>
+ <span class="font-mono font-semibold tabular-nums text-text-main"><?php echo e($currency($row['amount'])); ?></span>
+ </div>
+                                
+ <div class="h-1.5 rounded-full bg-surface-muted overflow-hidden">
+ <div class="h-full bg-primary rounded-full" style="width: <?php echo e(min(100, max(2, ($row['amount'] / max(1, $stats['total_invoices_amount'])) * 100))); ?>%"></div>
+ </div>
+ <p class="text-[11px] text-text-muted mt-1"><?php echo e($row['sub']); ?></p>
+ </div>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
+<?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
+<?php unset($__attributesOriginalf868fe28be572e81ef311c666230e847); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalf868fe28be572e81ef311c666230e847)): ?>
+<?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
+<?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
+<?php endif; ?>
+ <?php endif; ?>
+ </div>
+ </div>
+
+    
+ <div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Cara Pelanggan Membayar','subtitle' => 'Uang masuk menurut cara bayar, periode '.e($filters['period_label']).'.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.panel'); ?>
@@ -508,12 +773,12 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Cara Pelanggan Membayar','subtitle' => 'Uang masuk menurut cara bayar, periode '.e($filters['period_label']).'.']); ?>
-<div class="h-52 relative flex items-center justify-center">
-<canvas id="chart-payment-channels"></canvas>
-</div>
-<dl class="mt-4 pt-2 border-t border-border divide-y divide-border text-[13px]">
-<?php $__currentLoopData = $stats['payment_channels'] ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $chan): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                            <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
+ <div class="h-52 relative flex items-center justify-center">
+ <canvas id="chart-payment-channels"></canvas>
+ </div>
+ <dl class="mt-4 pt-2 border-t border-border divide-y divide-border text-[13px]">
+ <?php $__currentLoopData = $stats['payment_channels'] ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $chan): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                    <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => $chan['label'],'value' => $currency($chan['amount'])]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.module-row'); ?>
@@ -533,9 +798,9 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-</dl>
-<?php echo $__env->renderComponent(); ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </dl>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
 <?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
@@ -546,7 +811,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
 <?php endif; ?>
 
-                <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
+        <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Lama Tagihan Belum Dibayar','subtitle' => 'Makin lama telat dibayar, makin sulit ditagih. Kejar yang paling lama dulu.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.panel'); ?>
@@ -556,8 +821,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Lama Tagihan Belum Dibayar','subtitle' => 'Makin lama telat dibayar, makin sulit ditagih. Kejar yang paling lama dulu.']); ?>
-<?php $__env->slot('actions', null, []); ?> 
-                        <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
+ <?php $__env->slot('actions', null, []); ?> 
+                <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.badge','data' => ['variant' => $stats['due_invoices_count'] > 0 ? 'error' : 'neutral']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('ui.badge'); ?>
@@ -576,12 +841,12 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4; ?>
 <?php unset($__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4); ?>
 <?php endif; ?>
-<?php $__env->endSlot(); ?>
-<div class="h-52 relative">
-<canvas id="chart-aging-receivables"></canvas>
-</div>
-<dl class="mt-4 pt-2 border-t border-border divide-y divide-border text-[13px]">
-                        <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
+ <?php $__env->endSlot(); ?>
+ <div class="h-52 relative">
+ <canvas id="chart-aging-receivables"></canvas>
+ </div>
+ <dl class="mt-4 pt-2 border-t border-border divide-y divide-border text-[13px]">
+                <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Belum jatuh tempo','value' => $currency($stats['aging_receivables']['lancar']['amount'] ?? 0),'tone' => 'good']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.module-row'); ?>
@@ -601,7 +866,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-                        <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
+                <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Telat 1–30 hari','value' => $currency($stats['aging_receivables']['days_1_30']['amount'] ?? 0),'tone' => 'warning']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.module-row'); ?>
@@ -621,7 +886,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-                        <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
+                <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Telat 31–60 hari','value' => $currency($stats['aging_receivables']['days_31_60']['amount'] ?? 0),'tone' => 'warning']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.module-row'); ?>
@@ -641,7 +906,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-                        <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
+                <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Telat >60 hari (macet)','value' => $currency($stats['aging_receivables']['days_over_60']['amount'] ?? 0),'tone' => 'danger']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.module-row'); ?>
@@ -661,8 +926,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-</dl>
-<?php echo $__env->renderComponent(); ?>
+ </dl>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
 <?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
@@ -672,22 +937,23 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
 <?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
 <?php endif; ?>
-</div>
+ </div>
 
-<?php if($canViewCash): ?>
-                <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
+    
+ <?php if($canViewCash): ?>
+        <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Posisi Uang Tunai Saat Ini','subtitle' => 'Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['xShow' => 'activeTab === \'all\' || activeTab === \'finance\'','xTransition' => true,'title' => 'Posisi Uang Tunai Saat Ini','subtitle' => 'Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.panel'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['title' => 'Posisi Uang Tunai Saat Ini','subtitle' => 'Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.']); ?>
-<?php $__env->slot('actions', null, []); ?> 
-<?php if(($stats['cash_deposit_open_difference_count'] ?? 0) > 0): ?>
-                            <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
+<?php $component->withAttributes(['x-show' => 'activeTab === \'all\' || activeTab === \'finance\'','x-transition' => true,'title' => 'Posisi Uang Tunai Saat Ini','subtitle' => 'Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.']); ?>
+ <?php $__env->slot('actions', null, []); ?> 
+ <?php if(($stats['cash_deposit_open_difference_count'] ?? 0) > 0): ?>
+                    <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.badge','data' => ['variant' => 'error']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('ui.badge'); ?>
@@ -706,9 +972,9 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4; ?>
 <?php unset($__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php if(($stats['collector_shortfall_count'] ?? 0) > 0): ?>
-                            <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
+ <?php endif; ?>
+ <?php if(($stats['collector_shortfall_count'] ?? 0) > 0): ?>
+                    <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.badge','data' => ['variant' => 'error']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('ui.badge'); ?>
@@ -727,9 +993,9 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4; ?>
 <?php unset($__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php $__env->endSlot(); ?>
-                    <?php if (isset($component)) { $__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8 = $component; } ?>
+ <?php endif; ?>
+ <?php $__env->endSlot(); ?>
+            <?php if (isset($component)) { $__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat-strip','data' => ['class' => '-mb-5 border-b-0']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.stat-strip'); ?>
@@ -739,7 +1005,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['class' => '-mb-5 border-b-0']); ?>
-                        <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
+                <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Di Kasir Cabang','value' => $currency($stats['cash_at_office_amount']),'sub' => 'Belum disetor ke bank/pemilik']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.stat'); ?>
@@ -759,7 +1025,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-                        <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
+                <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Di Tangan Kolektor','value' => $currency($stats['cash_with_collector_amount']),'sub' => 'Hasil penagihan belum disetor']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.stat'); ?>
@@ -779,7 +1045,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-                        <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
+                <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Setoran Belum Dicek','value' => $currency($stats['cash_deposit_pending_amount']),'tone' => 'primary','sub' => number_format($stats['cash_deposit_pending_count']).' setoran menunggu dicek']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.stat'); ?>
@@ -799,7 +1065,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-                        <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
+                <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Kurang Setor Kolektor','value' => $currency($stats['collector_shortfall_amount'] ?? 0),'tone' => ($stats['collector_shortfall_count'] ?? 0) > 0 ? 'danger' : 'default','sub' => number_format($stats['collector_shortfall_count'] ?? 0).' kolektor setorannya kurang']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.stat'); ?>
@@ -819,7 +1085,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8)): ?>
 <?php $attributes = $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
@@ -829,7 +1095,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
 <?php unset($__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
 <?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
@@ -839,315 +1105,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
 <?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
 <?php endif; ?>
-<?php endif; ?>
-</div>
-
-<div class="space-y-6">
-            
-            <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Perlu Segera Ditindak']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.panel'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['title' => 'Perlu Segera Ditindak']); ?>
-<div class="divide-y divide-border">
-<?php if($canViewCash): ?>
-<div class="py-3 first:pt-0 last:pb-0">
-<div class="flex items-center justify-between gap-2 mb-2">
-<span class="text-[13px] font-semibold text-text-main">Setoran Kas Perlu Dicek</span>
-<span class="font-mono text-xs font-semibold text-primary"><?php echo e($pendingCashDeposits->count()); ?> menunggu</span>
-</div>
-<div class="divide-y divide-border">
-<?php $__empty_1 = true; $__currentLoopData = $pendingCashDeposits; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $deposit): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-<a href="<?php echo e(route('cash-deposits.index')); ?>" class="flex items-center justify-between gap-3 py-2 text-xs hover:text-primary">
-<span class="min-w-0">
-<span class="block font-semibold text-text-main truncate"><?php echo e($deposit->pop?->name ?? 'Cabang'); ?></span>
-<span class="block text-text-muted"><?php echo e($deposit->depositor?->name ?? '-'); ?> &middot; <span class="font-mono"><?php echo e($deposit->submitted_at?->format('d/m H:i')); ?></span></span>
-</span>
-<span class="font-mono font-semibold text-text-main shrink-0"><?php echo e($currency($deposit->declared_amount)); ?></span>
-</a>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-<p class="text-xs text-text-muted py-1">Semua setoran kas sudah terverifikasi.</p>
-<?php endif; ?>
-</div>
-</div>
-<?php endif; ?>
-
-<?php if($canViewTickets && ($stats['ticket_sla_breach_count'] ?? 0) > 0): ?>
-                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'error','title' => $stats['ticket_sla_breach_count'].' Tiket Gangguan Terlambat Ditangani','href' => auth()->user()->hasPermission('noc_worksheet.view') ? route('noc.worksheet') : null,'linkLabel' => 'Tiket']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.action-item'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['tone' => 'error','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($stats['ticket_sla_breach_count'].' Tiket Gangguan Terlambat Ditangani'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(auth()->user()->hasPermission('noc_worksheet.view') ? route('noc.worksheet') : null),'linkLabel' => 'Tiket']); ?>
-                            Segera tindak lanjuti sebelum pelanggan komplain.
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php endif; ?>
-
-<?php if(($modules['isolation']['failed'] ?? 0) > 0): ?>
-                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'error','title' => number_format($modules['isolation']['failed']).' Isolir / Buka Isolir Gagal','href' => route('customers.isolir-queue.index'),'linkLabel' => 'Antrean']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.action-item'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['tone' => 'error','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($modules['isolation']['failed']).' Isolir / Buka Isolir Gagal'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('customers.isolir-queue.index')),'linkLabel' => 'Antrean']); ?>
-                            Pelanggan nunggak masih jalan, atau sudah bayar tapi masih terputus.
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php endif; ?>
-
-<?php if(($modules['modem_reconciliation']['anomaly'] ?? 0) > 0): ?>
-                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'error','title' => number_format($modules['modem_reconciliation']['anomaly']).' Modem Terjual Tidak Tertagih','href' => route('reports.modem-sale-reconciliation.index'),'linkLabel' => 'Cek']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.action-item'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['tone' => 'error','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($modules['modem_reconciliation']['anomaly']).' Modem Terjual Tidak Tertagih'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('reports.modem-sale-reconciliation.index')),'linkLabel' => 'Cek']); ?>
-                            Modem sudah keluar gudang tapi tagihannya tidak akan terbit sendiri.
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php endif; ?>
-
-<?php if($canViewWarehouse && ($stats['low_stock_count'] ?? 0) > 0): ?>
-                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'warning','title' => $stats['low_stock_count'].' Barang Hampir Habis','href' => route('warehouse.index'),'linkLabel' => 'Gudang']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.action-item'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['tone' => 'warning','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($stats['low_stock_count'].' Barang Hampir Habis'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('warehouse.index')),'linkLabel' => 'Gudang']); ?>
-                            Segera kirim barang, atau minta kiriman dari cabang lain.
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php endif; ?>
-
-<?php if(($modules['retrieval_reviews_pending'] ?? 0) > 0): ?>
-                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'warning','title' => number_format($modules['retrieval_reviews_pending']).' Gagal Ambil Alat Perlu Diputuskan','href' => route('device-retrieval-reviews.index'),'linkLabel' => 'Review']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.action-item'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['tone' => 'warning','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($modules['retrieval_reviews_pending']).' Gagal Ambil Alat Perlu Diputuskan'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('device-retrieval-reviews.index')),'linkLabel' => 'Review']); ?>
-                            Ulangi pengambilan atau bebaskan alatnya.
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php endif; ?>
-
-<?php if($canViewFopDelivery && $overdueFieldCount > 0): ?>
-                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'warning','title' => 'Pekerjaan Lapangan Terlambat','href' => route('fop.dashboard'),'linkLabel' => 'Jadwal']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.action-item'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['tone' => 'warning','title' => 'Pekerjaan Lapangan Terlambat','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('fop.dashboard')),'linkLabel' => 'Jadwal']); ?>
-<?php echo e(number_format($stats['fop_overdue_survey_count'] ?? 0)); ?> survei lewat 1 hari &middot; <?php echo e(number_format($stats['fop_overdue_psb_count'] ?? 0)); ?> pasang baru lewat 3 hari
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php endif; ?>
-
-<?php if($pendingVerifications > 0): ?>
-                        <?php if (isset($component)) { $__componentOriginala273d7a5b1633d7feca1a1963f9bc944 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.action-item','data' => ['tone' => 'neutral','title' => number_format($pendingVerifications).' Menunggu Verifikasi']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.action-item'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['tone' => 'neutral','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($pendingVerifications).' Menunggu Verifikasi')]); ?>
-<?php echo e(number_format($modules['registration_verification_pending'] ?? 0)); ?> pendaftaran &middot;
-<?php echo e(number_format($modules['business_verification_pending'] ?? 0)); ?> pelanggan bisnis &middot;
-<?php echo e(number_format($modules['creq_billing_verification_pending'] ?? 0)); ?> tagihan pekerjaan tambahan
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $attributes = $__attributesOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
-<?php $component = $__componentOriginala273d7a5b1633d7feca1a1963f9bc944; ?>
-<?php unset($__componentOriginala273d7a5b1633d7feca1a1963f9bc944); ?>
-<?php endif; ?>
-<?php endif; ?>
-</div>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
-<?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
-<?php unset($__attributesOriginalf868fe28be572e81ef311c666230e847); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginalf868fe28be572e81ef311c666230e847)): ?>
-<?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
-<?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
-<?php endif; ?>
-
-<?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('sales_omset_dashboard.view')): ?>
-                <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Pendapatan per Sumber Pelanggan','href' => route('business-development.sales-omset.index')]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.panel'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['title' => 'Pendapatan per Sumber Pelanggan','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('business-development.sales-omset.index'))]); ?>
-<?php
-                        $omsetRows = [
-                            ['label' => 'Tim Sales', 'amount' => $stats['omset_sales_amount'] ?? 0, 'sub' => number_format($stats['omset_sales_count'] ?? 0).' pelanggan aktif'],
-                            ['label' => 'Dari Teknisi', 'amount' => $stats['omset_teknisi_amount'] ?? 0, 'sub' => number_format($stats['omset_teknisi_count'] ?? 0).' pelanggan aktif'],
-                            ['label' => 'Pelanggan Bisnis', 'amount' => $stats['omset_bisnis_amount'] ?? 0, 'sub' => number_format($stats['omset_bisnis_count'] ?? 0).' pelanggan perusahaan/usaha'],
-                        ];
-                    ?>
-<div class="space-y-4">
-<?php $__currentLoopData = $omsetRows; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-<div>
-<div class="flex justify-between gap-2 text-[13px] mb-1.5">
-<span class="text-text-secondary"><?php echo e($row['label']); ?></span>
-<span class="font-mono font-semibold tabular-nums text-text-main"><?php echo e($currency($row['amount'])); ?></span>
-</div>
-                                
-<div class="h-1.5 rounded-full bg-surface-muted overflow-hidden">
-<div class="h-full bg-primary rounded-full" style="width: <?php echo e(min(100, max(2, ($row['amount'] / max(1, $stats['total_invoices_amount'])) * 100))); ?>%"></div>
-</div>
-<p class="text-[11px] text-text-muted mt-1"><?php echo e($row['sub']); ?></p>
-</div>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-</div>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
-<?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
-<?php unset($__attributesOriginalf868fe28be572e81ef311c666230e847); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginalf868fe28be572e81ef311c666230e847)): ?>
-<?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
-<?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
-<?php endif; ?>
-<?php endif; ?>
-
-<?php
-                $quickLinks = array_filter([
-                    auth()->user()->hasPermission('customers.view') ? ['Pelanggan', route('customers.index')] : null,
-                    auth()->user()->hasPermission('invoices.view') ? ['Daftar Tagihan', route('invoices.index')] : null,
-                    auth()->user()->hasPermission('noc_dashboard.view') ? ['Dashboard NOC', route('noc.dashboard')] : null,
-                    auth()->user()->hasPermission('task.view.all') ? ['Dashboard FOP', route('fop.dashboard')] : null,
-                    $canViewWarehouse ? ['Gudang', route('warehouse.index')] : null,
-                    auth()->user()->hasPermission('collector_worksheet.view') ? ['Worksheet Kolektor', route('collector-worksheet.index')] : null,
-                ]);
-            ?>
-            <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Menu Cepat']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
-<?php $component->withName('dashboard.panel'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
-<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['title' => 'Menu Cepat']); ?>
-<nav class="-my-2 divide-y divide-border">
-<?php $__empty_1 = true; $__currentLoopData = $quickLinks; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as [$label, $url]): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-<a href="<?php echo e($url); ?>" class="flex items-center justify-between py-2 text-[13px] text-text-secondary hover:text-primary">
-<span><?php echo e($label); ?></span>
-<svg class="w-3.5 h-3.5 text-text-disabled" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
-</a>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-<p class="py-2 text-xs text-text-muted">Tidak ada akses cepat yang tersedia untuk peran Anda.</p>
-<?php endif; ?>
-</nav>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
-<?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
-<?php unset($__attributesOriginalf868fe28be572e81ef311c666230e847); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginalf868fe28be572e81ef311c666230e847)): ?>
-<?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
-<?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
-<?php endif; ?>
-</div>
-</div>
+ <?php endif; ?>
 
     
-<div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    
+ <div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="columns-1 md:columns-2 xl:columns-3 gap-6 *:mb-6 *:break-inside-avoid">
         <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Pendapatan Bulanan Tetap','subtitle' => 'Dari tagihan bulanan pelanggan aktif saat ini.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1218,7 +1180,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -1299,7 +1261,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -1320,7 +1282,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Pelanggan Baru per Agen','subtitle' => '5 agen teratas, periode '.e($filters['period_label']).'.']); ?>
-<?php $__empty_1 = true; $__currentLoopData = $modules['top_agents'] ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $agent): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+ <?php $__empty_1 = true; $__currentLoopData = $modules['top_agents'] ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $agent): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
                 <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => $agent['name'],'value' => number_format($agent['total'])]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1341,10 +1303,10 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-<p class="py-2 text-text-muted">Belum ada pelanggan baru di periode ini.</p>
-<?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+ <p class="py-2 text-text-muted">Belum ada pelanggan baru di periode ini.</p>
+ <?php endif; ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -1355,8 +1317,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
 
-<?php if(isset($modules['collector_performance'])): ?>
-<?php $collector = $modules['collector_performance']; ?>
+ <?php if(isset($modules['collector_performance'])): ?>
+ <?php $collector = $modules['collector_performance']; ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Hasil Kunjungan Kolektor','subtitle' => 'Periode '.e($filters['period_label']).'.','href' => route('reports.collector-monthly.index'),'linkLabel' => 'Laporan','accent' => $collector['broken_promises'] > 0 ? 'error' : null]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1387,7 +1349,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php $__currentLoopData = \App\Enums\VisitResult::cases(); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $result): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <?php $__currentLoopData = \App\Enums\VisitResult::cases(); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $result): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => $result->label(),'value' => number_format($collector['by_result'][$result->value] ?? 0)]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1408,7 +1370,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                 <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Kunjungan yang berujung bayar','value' => $pct($collector['conversion_rate'])]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1449,7 +1411,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -1459,9 +1421,9 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
+ <?php endif; ?>
 
-<?php if(isset($modules['billing_waivers'])): ?>
+ <?php if(isset($modules['billing_waivers'])): ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Bulan yang Tidak Ditagih','subtitle' => 'Jumlah bulan dibebaskan, periode '.e($filters['period_label']).'.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1472,7 +1434,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Bulan yang Tidak Ditagih','subtitle' => 'Jumlah bulan dibebaskan, periode '.e($filters['period_label']).'.']); ?>
-<?php $__currentLoopData = \App\Enums\BillingWaiverSource::cases(); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $source): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <?php $__currentLoopData = \App\Enums\BillingWaiverSource::cases(); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $source): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => $source->label(),'value' => number_format($modules['billing_waivers'][$source->value] ?? 0) . ' bulan']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1493,8 +1455,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -1504,10 +1466,10 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
+ <?php endif; ?>
 
-<?php if(isset($modules['modem_reconciliation'])): ?>
-<?php $modem = $modules['modem_reconciliation']; ?>
+ <?php if(isset($modules['modem_reconciliation'])): ?>
+ <?php $modem = $modules['modem_reconciliation']; ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Modem Terjual Belum Ditagih','href' => route('reports.modem-sale-reconciliation.index'),'accent' => $modem['anomaly'] > 0 ? 'error' : null]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -1578,7 +1540,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -1588,11 +1550,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
-</div>
+ <?php endif; ?>
+ </div>
 
     
-<div x-show="activeTab === 'all' || activeTab === 'ops'" x-transition class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+ <div x-show="activeTab === 'all' || activeTab === 'ops'" x-transition class="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
         <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
@@ -1694,7 +1656,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8)): ?>
 <?php $attributes = $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
@@ -1774,7 +1736,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8)): ?>
 <?php $attributes = $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
@@ -1784,11 +1746,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
 <?php unset($__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8); ?>
 <?php endif; ?>
-<div class="pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
-<span>Pendaftaran batal/ditolak <span class="font-mono font-semibold text-text-main"><?php echo e(number_format($stats['rejected_customers'] ?? 0)); ?></span></span>
-<span>Diputus sementara (isolir) <span class="font-mono font-semibold text-violet-700 dark:text-violet-300"><?php echo e(number_format($stats['suspended_customers'] ?? 0)); ?></span></span>
-</div>
-<?php echo $__env->renderComponent(); ?>
+ <div class="pt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
+ <span>Pendaftaran batal/ditolak <span class="font-mono font-semibold text-text-main"><?php echo e(number_format($stats['rejected_customers'] ?? 0)); ?></span></span>
+ <span>Diputus sementara (isolir) <span class="font-mono font-semibold text-violet-700 dark:text-violet-300"><?php echo e(number_format($stats['suspended_customers'] ?? 0)); ?></span></span>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
 <?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
@@ -1899,7 +1861,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8)): ?>
 <?php $attributes = $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
@@ -1909,16 +1871,21 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
 <?php unset($__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8); ?>
 <?php endif; ?>
-<div class="pt-4">
-<div class="flex items-center justify-between gap-2 mb-2">
-<span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">5 Gangguan Paling Sering</span>
-<span class="text-[11px] font-mono text-text-muted"><?php echo e($filters['period_label']); ?></span>
-</div>
-<div class="h-44 relative">
-<canvas id="chart-top-issues"></canvas>
-</div>
-</div>
-<?php echo $__env->renderComponent(); ?>
+ <div class="pt-4">
+ <div class="flex items-center justify-between gap-2 mb-2">
+ <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">5 Gangguan Paling Sering</span>
+ <span class="text-[11px] font-mono text-text-muted"><?php echo e($filters['period_label']); ?></span>
+ </div>
+ <?php if($topIssueCategories->isEmpty()): ?>
+                    
+ <p class="py-6 text-center text-xs text-text-muted">Belum ada tiket gangguan di periode ini.</p>
+ <?php else: ?>
+ <div class="h-44 relative">
+ <canvas id="chart-top-issues"></canvas>
+ </div>
+ <?php endif; ?>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
 <?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
@@ -1928,13 +1895,14 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
 <?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
 <?php endif; ?>
-</div>
+ </div>
 
     
-<div x-show="activeTab === 'all' || activeTab === 'ops'" x-transition class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    
+ <div x-show="activeTab === 'all' || activeTab === 'ops'" x-transition class="columns-1 md:columns-2 xl:columns-3 gap-6 *:mb-6 *:break-inside-avoid">
 
-<?php if(isset($modules['isolation'])): ?>
-<?php $isolation = $modules['isolation']; ?>
+ <?php if(isset($modules['isolation'])): ?>
+ <?php $isolation = $modules['isolation']; ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Pelanggan Diisolir','subtitle' => 'Kondisi saat ini.','href' => route('customers.isolir-queue.index'),'linkLabel' => 'Antrean','accent' => $isolation['failed'] > 0 ? 'error' : null]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2045,7 +2013,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -2055,9 +2023,9 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
+ <?php endif; ?>
 
-<?php if(isset($modules['termination_reasons']) || isset($modules['deac_queue']) || isset($modules['retrieval_reviews_pending'])): ?>
+ <?php if(isset($modules['termination_reasons']) || isset($modules['deac_queue']) || isset($modules['retrieval_reviews_pending'])): ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Putus Langganan & Ambil Alat','subtitle' => 'Alasan putus, periode '.e($filters['period_label']).'.','href' => isset($modules['termination_reasons']) ? route('customers.terminated') : null]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2068,8 +2036,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Putus Langganan & Ambil Alat','subtitle' => 'Alasan putus, periode '.e($filters['period_label']).'.','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(isset($modules['termination_reasons']) ? route('customers.terminated') : null)]); ?>
-<?php if(isset($modules['termination_reasons'])): ?>
-<?php $__empty_1 = true; $__currentLoopData = $modules['termination_reasons']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $reason): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+ <?php if(isset($modules['termination_reasons'])): ?>
+ <?php $__empty_1 = true; $__currentLoopData = $modules['termination_reasons']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $reason): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
                         <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => $reason['name'],'value' => number_format($reason['total'])]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2090,11 +2058,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-<p class="py-2 text-text-muted">Tidak ada pelanggan putus di periode ini.</p>
-<?php endif; ?>
-<?php endif; ?>
-<?php if(isset($modules['deac_queue'])): ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+ <p class="py-2 text-text-muted">Tidak ada pelanggan putus di periode ini.</p>
+ <?php endif; ?>
+ <?php endif; ?>
+ <?php if(isset($modules['deac_queue'])): ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Alat belum diambil (task DEAC)','value' => number_format($modules['deac_queue']),'tone' => $modules['deac_queue'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2115,8 +2083,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php if(isset($modules['retrieval_reviews_pending'])): ?>
+ <?php endif; ?>
+ <?php if(isset($modules['retrieval_reviews_pending'])): ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Gagal ambil alat, perlu diputuskan','value' => number_format($modules['retrieval_reviews_pending']),'href' => route('device-retrieval-reviews.index'),'tone' => $modules['retrieval_reviews_pending'] > 0 ? 'danger' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2137,8 +2105,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php endif; ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -2148,9 +2116,9 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
+ <?php endif; ?>
 
-<?php if(isset($modules['registration_verification_pending']) || isset($modules['business_verification_pending']) || isset($modules['creq_billing_verification_pending'])): ?>
+ <?php if(isset($modules['registration_verification_pending']) || isset($modules['business_verification_pending']) || isset($modules['creq_billing_verification_pending'])): ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Menunggu Verifikasi','subtitle' => 'Kondisi saat ini.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2161,7 +2129,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Menunggu Verifikasi','subtitle' => 'Kondisi saat ini.']); ?>
-<?php if(isset($modules['registration_verification_pending'])): ?>
+ <?php if(isset($modules['registration_verification_pending'])): ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Pendaftaran pelanggan baru','value' => number_format($modules['registration_verification_pending']),'href' => route('customer-registration-verifications.index'),'tone' => $modules['registration_verification_pending'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2182,8 +2150,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php if(isset($modules['business_verification_pending'])): ?>
+ <?php endif; ?>
+ <?php if(isset($modules['business_verification_pending'])): ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Pelanggan bisnis (BD)','value' => number_format($modules['business_verification_pending']),'href' => route('business-development-verifications.index'),'tone' => $modules['business_verification_pending'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2204,8 +2172,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php if(isset($modules['creq_billing_verification_pending'])): ?>
+ <?php endif; ?>
+ <?php if(isset($modules['creq_billing_verification_pending'])): ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Tagihan pekerjaan tambahan (C-REQ/MTN)','value' => number_format($modules['creq_billing_verification_pending']),'href' => route('tasks.creq-billing.index'),'tone' => $modules['creq_billing_verification_pending'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2226,8 +2194,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php endif; ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -2237,10 +2205,10 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
+ <?php endif; ?>
 
-<?php if(isset($modules['non_psb_tasks'])): ?>
-<?php $nonPsb = $modules['non_psb_tasks']; ?>
+ <?php if(isset($modules['non_psb_tasks'])): ?>
+ <?php $nonPsb = $modules['non_psb_tasks']; ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Pekerjaan Lapangan Lainnya','subtitle' => 'Selesai periode ini / masih antre.','href' => route('fop.dashboard'),'linkLabel' => 'Jadwal']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2251,7 +2219,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Pekerjaan Lapangan Lainnya','subtitle' => 'Selesai periode ini / masih antre.','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('fop.dashboard')),'linkLabel' => 'Jadwal']); ?>
-<?php $__currentLoopData = $nonPsb['by_type']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $type => $count): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <?php $__currentLoopData = $nonPsb['by_type']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $type => $count): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => \App\Enums\TaskType::from($type)->label(),'value' => number_format($count['completed']) . ' / ' . number_format($count['queued'])]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2272,7 +2240,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
                 <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Tertunda (perlu dijadwal ulang)','value' => number_format($nonPsb['pending']),'tone' => $nonPsb['pending'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2313,7 +2281,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -2323,10 +2291,10 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
+ <?php endif; ?>
 
-<?php if(isset($modules['port_occupancy'])): ?>
-<?php $ports = $modules['port_occupancy']; ?>
+ <?php if(isset($modules['port_occupancy'])): ?>
+ <?php $ports = $modules['port_occupancy']; ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Kapasitas Port Jaringan','subtitle' => 'ODC/ODP yang dipantau kapasitasnya.','href' => route('network.nodes.index'),'accent' => $ports['red_zone_count'] > 0 ? 'warning' : null]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2397,7 +2365,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -2407,9 +2375,9 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
+ <?php endif; ?>
 
-<?php if(isset($modules['cable_crossings']) || isset($modules['material_inspections_pending'])): ?>
+ <?php if(isset($modules['cable_crossings']) || isset($modules['material_inspections_pending'])): ?>
             <?php if (isset($component)) { $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-card','data' => ['title' => 'Kabel & Material Bongkaran','subtitle' => 'Kondisi saat ini.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2420,7 +2388,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Kabel & Material Bongkaran','subtitle' => 'Kondisi saat ini.']); ?>
-<?php if(isset($modules['cable_crossings'])): ?>
+ <?php if(isset($modules['cable_crossings'])): ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Kabel jalan di pelanggan putus, belum ditarik','value' => number_format($modules['cable_crossings']['pending_removal']),'href' => route('customer-cable-crossings.index'),'tone' => $modules['cable_crossings']['pending_removal'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2461,8 +2429,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php if(isset($modules['material_inspections_pending'])): ?>
+ <?php endif; ?>
+ <?php if(isset($modules['material_inspections_pending'])): ?>
                     <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => 'Material bongkaran belum dicek gudang','value' => number_format($modules['material_inspections_pending']),'href' => route('warehouse.infrastructure-recoveries.index'),'tone' => $modules['material_inspections_pending'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2483,8 +2451,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
 <?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php endif; ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f)): ?>
 <?php $attributes = $__attributesOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
@@ -2494,11 +2462,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f; ?>
 <?php unset($__componentOriginalcad749e134b9cd6f150c0ab91ee25c0f); ?>
 <?php endif; ?>
-<?php endif; ?>
-</div>
+ <?php endif; ?>
+ </div>
 
     
-<div x-show="activeTab === 'all' || activeTab === 'crm_warehouse'" x-transition class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+ <div x-show="activeTab === 'all' || activeTab === 'crm_warehouse'" x-transition class="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
         <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
@@ -2510,46 +2478,46 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Pelanggan per Cabang & Kelengkapan Data','subtitle' => 'Jumlah pelanggan di tiap cabang, dan berapa yang datanya sudah lengkap sehingga bisa ditagih.','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(auth()->user()->hasPermission('customers.view') ? route('customers.index') : null),'linkLabel' => 'Kelola Data']); ?>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-<div>
-<p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan per Cabang</p>
-<div class="h-52 relative">
-<canvas id="chart-pop-distribution"></canvas>
-</div>
-</div>
-<div>
-<p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Status Kelengkapan Data</p>
-<div class="h-52 relative flex items-center justify-center">
-<canvas id="chart-customer-completeness"></canvas>
-</div>
-</div>
-</div>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+ <div>
+ <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan per Cabang</p>
+ <div class="h-52 relative">
+ <canvas id="chart-pop-distribution"></canvas>
+ </div>
+ </div>
+ <div>
+ <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Status Kelengkapan Data</p>
+ <div class="h-52 relative flex items-center justify-center">
+ <canvas id="chart-customer-completeness"></canvas>
+ </div>
+ </div>
+ </div>
 
-<div class="-mx-5 -mb-5 mt-5 border-t border-border">
-<div class="flex items-center justify-between px-5 py-3">
-<span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Data Pelanggan yang Belum Lengkap</span>
-<?php if(auth()->user()->hasPermission('customers.view')): ?>
-<a href="<?php echo e(route('customers.index', ['completeness_status' => 'perlu_dilengkapi'])); ?>" class="text-[11px] font-semibold uppercase tracking-[0.04em] text-primary hover:underline">Lihat Semua &rarr;</a>
-<?php endif; ?>
-</div>
-<div class="overflow-x-auto">
-<table class="w-full text-left text-[13px]">
-<thead class="<?php echo e($theadClass); ?>">
-<tr>
-<th class="<?php echo e($thClass); ?>">ID / Nama</th>
-<th class="<?php echo e($thClass); ?>">Cabang</th>
-<th class="<?php echo e($thClass); ?>">Status</th>
-</tr>
-</thead>
-<tbody class="divide-y divide-border">
-<?php $__empty_1 = true; $__currentLoopData = $incompleteCustomers->take(5); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $cust): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-<tr class="hover:bg-surface-muted/50">
-<td class="px-5 py-2.5">
-<span class="font-mono font-semibold text-primary block"><?php echo e($cust->customer_code); ?></span>
-<span class="text-xs text-text-muted"><?php echo e($cust->full_name); ?></span>
-</td>
-<td class="px-5 py-2.5 text-text-secondary"><?php echo e($cust->pop?->name ?? '-'); ?></td>
-<td class="px-5 py-2.5">
+ <div class="-mx-5 -mb-5 mt-5 border-t border-border">
+ <div class="flex items-center justify-between px-5 py-3">
+ <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Data Pelanggan yang Belum Lengkap</span>
+ <?php if(auth()->user()->hasPermission('customers.view')): ?>
+ <a href="<?php echo e(route('customers.index', ['completeness_status' => 'perlu_dilengkapi'])); ?>" class="text-[11px] font-semibold uppercase tracking-[0.04em] text-primary hover:underline">Lihat Semua &rarr;</a>
+ <?php endif; ?>
+ </div>
+ <div class="overflow-x-auto">
+ <table class="w-full text-left text-[13px]">
+ <thead class="<?php echo e($theadClass); ?>">
+ <tr>
+ <th class="<?php echo e($thClass); ?>">ID / Nama</th>
+ <th class="<?php echo e($thClass); ?>">Cabang</th>
+ <th class="<?php echo e($thClass); ?>">Status</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-border">
+ <?php $__empty_1 = true; $__currentLoopData = $incompleteCustomers->take(5); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $cust): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+ <tr class="hover:bg-surface-muted/50">
+ <td class="px-5 py-2.5">
+ <span class="font-mono font-semibold text-primary block"><?php echo e($cust->customer_code); ?></span>
+ <span class="text-xs text-text-muted"><?php echo e($cust->full_name); ?></span>
+ </td>
+ <td class="px-5 py-2.5 text-text-secondary"><?php echo e($cust->pop?->name ?? '-'); ?></td>
+ <td class="px-5 py-2.5">
                                         <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.badge','data' => ['variant' => 'warning']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2569,16 +2537,16 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4; ?>
 <?php unset($__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4); ?>
 <?php endif; ?>
-</td>
-</tr>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-<tr><td colspan="3" class="px-5 py-4 text-center text-text-muted">Semua data pelanggan lengkap.</td></tr>
-<?php endif; ?>
-</tbody>
-</table>
-</div>
-</div>
-<?php echo $__env->renderComponent(); ?>
+ </td>
+ </tr>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+ <tr><td colspan="3" class="px-5 py-4 text-center text-text-muted">Semua data pelanggan lengkap.</td></tr>
+ <?php endif; ?>
+ </tbody>
+ </table>
+ </div>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
 <?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
@@ -2600,7 +2568,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Stok Gudang & Tagihan Paling Lama','subtitle' => 'Barang yang sedang dikirim, dibawa teknisi, atau hampir habis, plus tagihan yang paling lama belum dibayar.','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($canViewWarehouse ? route('warehouse.index') : null),'linkLabel' => 'Gudang']); ?>
 
-<?php if($canViewWarehouse): ?>
+ <?php if($canViewWarehouse): ?>
                 <?php if (isset($component)) { $__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat-strip','data' => ['cols' => '3']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2671,7 +2639,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8)): ?>
 <?php $attributes = $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
@@ -2683,7 +2651,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php endif; ?>
 
                 
-<?php if(isset($modules['stock_requests_open']) || isset($modules['pengajuan_barang_pending'])): ?>
+ <?php if(isset($modules['stock_requests_open']) || isset($modules['pengajuan_barang_pending'])): ?>
                     <?php if (isset($component)) { $__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat-strip','data' => ['cols' => '2','class' => 'border-t-0']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2694,7 +2662,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['cols' => '2','class' => 'border-t-0']); ?>
-<?php if(isset($modules['stock_requests_open'])): ?>
+ <?php if(isset($modules['stock_requests_open'])): ?>
                             <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Permintaan Stok Cabang','value' => number_format($modules['stock_requests_open']),'href' => route('warehouse.stock-requests.index'),'sub' => 'Belum terpenuhi','tone' => $modules['stock_requests_open'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2715,8 +2683,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php if(isset($modules['pengajuan_barang_pending'])): ?>
+ <?php endif; ?>
+ <?php if(isset($modules['pengajuan_barang_pending'])): ?>
                             <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Pengajuan Barang','value' => number_format($modules['pengajuan_barang_pending']),'href' => route('warehouse.pengajuan-barang.index'),'sub' => 'Menunggu keputusan FOP','tone' => $modules['pengajuan_barang_pending'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2737,8 +2705,8 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginal2b4fba06062a9e0039c4996627208e1c; ?>
 <?php unset($__componentOriginal2b4fba06062a9e0039c4996627208e1c); ?>
 <?php endif; ?>
-<?php endif; ?>
-<?php echo $__env->renderComponent(); ?>
+ <?php endif; ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8)): ?>
 <?php $attributes = $__attributesOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
@@ -2748,11 +2716,11 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8; ?>
 <?php unset($__componentOriginalc87dbb5a3ef6a4b220d110a598acbfb8); ?>
 <?php endif; ?>
-<?php endif; ?>
+ <?php endif; ?>
 
-<div class="-mx-5">
-<div class="flex items-center justify-between px-5 py-3">
-<span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Barang Hampir Habis di Cabang</span>
+ <div class="-mx-5">
+ <div class="flex items-center justify-between px-5 py-3">
+ <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Barang Hampir Habis di Cabang</span>
                         <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.badge','data' => ['variant' => $lowStockItems->count() > 0 ? 'error' : 'neutral']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2772,68 +2740,68 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4; ?>
 <?php unset($__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4); ?>
 <?php endif; ?>
-</div>
-<div class="overflow-x-auto">
-<table class="w-full text-left text-[13px]">
-<thead class="<?php echo e($theadClass); ?>">
-<tr>
-<th class="<?php echo e($thClass); ?>">Cabang</th>
-<th class="<?php echo e($thClass); ?>">Nama Barang</th>
-<th class="<?php echo e($thClass); ?> text-right">Sisa Stok</th>
-<th class="<?php echo e($thClass); ?> text-right">Batas Minimum</th>
-</tr>
-</thead>
-<tbody class="divide-y divide-border">
-<?php $__empty_1 = true; $__currentLoopData = $lowStockItems->take(5); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $bal): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-<tr class="hover:bg-surface-muted/50">
-<td class="px-5 py-2.5 text-text-muted"><?php echo e($bal->pop?->name ?? '-'); ?></td>
-<td class="px-5 py-2.5 text-text-main"><?php echo e($bal->item?->name ?? '-'); ?></td>
-<td class="px-5 py-2.5 text-right font-mono font-semibold text-rose-700 dark:text-rose-300"><?php echo e(number_format($bal->qty, 0)); ?> <?php echo e($bal->item?->unit); ?></td>
-<td class="px-5 py-2.5 text-right font-mono text-text-muted"><?php echo e(number_format($bal->minimum_stock, 0)); ?> <?php echo e($bal->item?->unit); ?></td>
-</tr>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-<tr><td colspan="4" class="px-5 py-4 text-center text-text-muted">Semua stok di atas batas minimum.</td></tr>
-<?php endif; ?>
-</tbody>
-</table>
-</div>
-</div>
-<?php endif; ?>
+ </div>
+ <div class="overflow-x-auto">
+ <table class="w-full text-left text-[13px]">
+ <thead class="<?php echo e($theadClass); ?>">
+ <tr>
+ <th class="<?php echo e($thClass); ?>">Cabang</th>
+ <th class="<?php echo e($thClass); ?>">Nama Barang</th>
+ <th class="<?php echo e($thClass); ?> text-right">Sisa Stok</th>
+ <th class="<?php echo e($thClass); ?> text-right">Batas Minimum</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-border">
+ <?php $__empty_1 = true; $__currentLoopData = $lowStockItems->take(5); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $bal): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+ <tr class="hover:bg-surface-muted/50">
+ <td class="px-5 py-2.5 text-text-muted"><?php echo e($bal->pop?->name ?? '-'); ?></td>
+ <td class="px-5 py-2.5 text-text-main"><?php echo e($bal->item?->name ?? '-'); ?></td>
+ <td class="px-5 py-2.5 text-right font-mono font-semibold text-rose-700 dark:text-rose-300"><?php echo e(number_format($bal->qty, 0)); ?> <?php echo e($bal->item?->unit); ?></td>
+ <td class="px-5 py-2.5 text-right font-mono text-text-muted"><?php echo e(number_format($bal->minimum_stock, 0)); ?> <?php echo e($bal->item?->unit); ?></td>
+ </tr>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+ <tr><td colspan="4" class="px-5 py-4 text-center text-text-muted">Semua stok di atas batas minimum.</td></tr>
+ <?php endif; ?>
+ </tbody>
+ </table>
+ </div>
+ </div>
+ <?php endif; ?>
 
-<div class="-mx-5 -mb-5 <?php echo e($canViewWarehouse ? 'border-t border-border' : ''); ?>">
-<div class="flex items-center justify-between px-5 py-3">
-<span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Tagihan Paling Lama Belum Lunas</span>
-<?php if(auth()->user()->hasPermission('invoices.view')): ?>
-<a href="<?php echo e(route('invoices.index')); ?>" class="text-[11px] font-semibold uppercase tracking-[0.04em] text-primary hover:underline">Buka Tagihan &rarr;</a>
-<?php endif; ?>
-</div>
-<div class="overflow-x-auto">
-<table class="w-full text-left text-[13px]">
-<thead class="<?php echo e($theadClass); ?>">
-<tr>
-<th class="<?php echo e($thClass); ?>">No. Tagihan / Pelanggan</th>
-<th class="<?php echo e($thClass); ?>">Periode</th>
-<th class="<?php echo e($thClass); ?> text-right">Sisa Tagihan</th>
-</tr>
-</thead>
-<tbody class="divide-y divide-border">
-<?php $__empty_1 = true; $__currentLoopData = $dueInvoices->take(5); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $inv): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-<tr class="hover:bg-surface-muted/50">
-<td class="px-5 py-2.5">
-<span class="font-mono font-semibold text-primary block"><?php echo e($inv->invoice_number); ?></span>
-<span class="text-xs text-text-muted"><?php echo e($inv->customer?->full_name ?? '-'); ?> (<?php echo e($inv->pop?->name ?? '-'); ?>)</span>
-</td>
-<td class="px-5 py-2.5 font-mono font-semibold text-rose-700 dark:text-rose-300"><?php echo e($inv->billing_period); ?></td>
-<td class="px-5 py-2.5 text-right font-mono font-semibold text-text-main"><?php echo e($currency($inv->remaining_amount)); ?></td>
-</tr>
-<?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
-<tr><td colspan="3" class="px-5 py-4 text-center text-text-muted">Tidak ada tagihan yang terlambat.</td></tr>
-<?php endif; ?>
-</tbody>
-</table>
-</div>
-</div>
-<?php echo $__env->renderComponent(); ?>
+ <div class="-mx-5 -mb-5 <?php echo e($canViewWarehouse ? 'border-t border-border' : ''); ?>">
+ <div class="flex items-center justify-between px-5 py-3">
+ <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Tagihan Paling Lama Belum Lunas</span>
+ <?php if(auth()->user()->hasPermission('invoices.view')): ?>
+ <a href="<?php echo e(route('invoices.index')); ?>" class="text-[11px] font-semibold uppercase tracking-[0.04em] text-primary hover:underline">Buka Tagihan &rarr;</a>
+ <?php endif; ?>
+ </div>
+ <div class="overflow-x-auto">
+ <table class="w-full text-left text-[13px]">
+ <thead class="<?php echo e($theadClass); ?>">
+ <tr>
+ <th class="<?php echo e($thClass); ?>">No. Tagihan / Pelanggan</th>
+ <th class="<?php echo e($thClass); ?>">Periode</th>
+ <th class="<?php echo e($thClass); ?> text-right">Sisa Tagihan</th>
+ </tr>
+ </thead>
+ <tbody class="divide-y divide-border">
+ <?php $__empty_1 = true; $__currentLoopData = $dueInvoices->take(5); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $inv): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+ <tr class="hover:bg-surface-muted/50">
+ <td class="px-5 py-2.5">
+ <span class="font-mono font-semibold text-primary block"><?php echo e($inv->invoice_number); ?></span>
+ <span class="text-xs text-text-muted"><?php echo e($inv->customer?->full_name ?? '-'); ?> (<?php echo e($inv->pop?->name ?? '-'); ?>)</span>
+ </td>
+ <td class="px-5 py-2.5 font-mono font-semibold text-rose-700 dark:text-rose-300"><?php echo e($inv->billing_period); ?></td>
+ <td class="px-5 py-2.5 text-right font-mono font-semibold text-text-main"><?php echo e($currency($inv->remaining_amount)); ?></td>
+ </tr>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+ <tr><td colspan="3" class="px-5 py-4 text-center text-text-muted">Tidak ada tagihan yang terlambat.</td></tr>
+ <?php endif; ?>
+ </tbody>
+ </table>
+ </div>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
 <?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
@@ -2843,7 +2811,7 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
 <?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
 <?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
 <?php endif; ?>
-</div>
+ </div>
 
 </div>
 
@@ -3045,6 +3013,103 @@ class="shrink-0 -mb-px border-b-2 px-3 py-2 text-[13px] transition-colors cursor
                     }],
                 },
                 options: doughnutOptions(false),
+            });
+        }
+
+        // 7. Tren 6 bulan per cabang (small multiples, Rapor Cabang).
+        // Satu seri berwarna (cabang ini) + pembanding abu putus-putus
+        // (seluruh cabang) + garis target bertitik. Skala Y sama di semua
+        // kartu — kalau tiap kartu auto-scale, garis 85% di satu cabang bisa
+        // tampak setinggi 98% di cabang lain.
+        const trendData = readJson('data-branch-trend');
+        if (trendData && trendData.branches.length > 0) {
+            // Abu netral khusus garis pembanding/target: token text-disabled
+            // kontrasnya < 3:1 (gelap 1,9:1), text-muted terlalu mirip biru
+            // primary. Nilai ini lolos dataviz validate_palette (kontras ≥ 3:1,
+            // ΔE ≥ 15 vs primary) di dua tema.
+            const reference = isDarkMode ? '#8A8A8A' : '#929292';
+            const pct = (v, d) => v === null || v === undefined ? '-' : v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+            const allValues = (key) => trendData.branches.flatMap((b) => b[key]).concat(trendData.network[key]).filter((v) => v !== null);
+            // Tertagih: sumbu TIDAK dari 0 — semua cabang biasanya di 80–100%,
+            // di sumbu 0–100 turun 95→86 tampak datar. Garis (bukan batang)
+            // sah dipotong; batas bawah tetap SAMA di semua kartu.
+            const collectionMin = Math.max(0, Math.floor((Math.min(trendData.target.collection_rate, ...allValues('collection_rate')) - 5) / 10) * 10);
+            const scale = {
+                collection_rate: { min: collectionMin, max: 100, decimals: 1 },
+                churn_rate: {
+                    min: 0,
+                    max: Math.max(trendData.target.churn_rate * 2, Math.ceil(Math.max(0, ...allValues('churn_rate')) + 0.5)),
+                    decimals: 2,
+                },
+            };
+
+            document.querySelectorAll('canvas[data-branch-trend]').forEach((canvas) => {
+                if (canvas._chartInstance) return;
+                const branch = trendData.branches[Number(canvas.dataset.branchTrend)];
+                const key = canvas.dataset.metric;
+                if (!branch || !scale[key]) return;
+
+                canvas._chartInstance = new window.Chart(canvas, {
+                    type: 'line',
+                    data: {
+                        labels: trendData.labels,
+                        datasets: [
+                            {
+                                label: branch.name,
+                                data: branch[key],
+                                borderColor: color.primary,
+                                backgroundColor: color.primary,
+                                borderWidth: 2,
+                                pointRadius: 3,
+                                pointHoverRadius: 5,
+                                pointBorderColor: color.surface,
+                                pointBorderWidth: 2,
+                                tension: 0,
+                                spanGaps: false,
+                            },
+                            {
+                                label: 'Seluruh Cabang',
+                                data: trendData.network[key],
+                                borderColor: reference,
+                                borderWidth: 1.5,
+                                borderDash: [5, 4],
+                                pointRadius: 0,
+                                pointHoverRadius: 3,
+                                tension: 0,
+                            },
+                            {
+                                label: 'Target',
+                                data: trendData.labels.map(() => trendData.target[key]),
+                                borderColor: reference,
+                                borderWidth: 1,
+                                borderDash: [1, 3],
+                                pointRadius: 0,
+                                pointHoverRadius: 0,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                filter: (item) => item.dataset.label !== 'Target',
+                                callbacks: { label: (ctx) => ctx.dataset.label + ': ' + pct(ctx.raw, scale[key].decimals) },
+                            },
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: color.textMuted, font: fontData, maxRotation: 0, autoSkip: true } },
+                            y: {
+                                min: scale[key].min,
+                                max: scale[key].max,
+                                grid: { color: gridColor },
+                                ticks: { color: color.textMuted, font: fontData, maxTicksLimit: 3, callback: (v) => v + '%' },
+                            },
+                        },
+                    },
+                });
             });
         }
     }

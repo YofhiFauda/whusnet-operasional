@@ -1000,9 +1000,48 @@ function escapeHtmlPkg(value) {
     return div.innerHTML;
 }
 
+/* Tagihan bulan depan yang sudah terbit (ADHOC-346) — sebulan penuh paket
+   baru. Lunas → selisih masuk tagihan Upgrade Paket / deposit; belum lunas →
+   dihitung ulang. Sama dengan blok Alpine di customers/show.blade.php. */
+function renderAdvancePeriodsPkg(data) {
+    const periods = (data && data.advance_periods) || [];
+    if (!periods.length) return '';
+
+    const muted = 'text-slate-500 dark:text-slate-400';
+    let html = '<div class="border-t border-sky-200 dark:border-sky-900/50 pt-1.5 mt-1.5 space-y-1.5">' +
+        '<p class="font-bold text-slate-900 dark:text-white">Tagihan bulan depan yang sudah terbit (sebulan penuh paket baru):</p>';
+
+    periods.forEach((period) => {
+        let effect;
+        if (period.is_prepaid) {
+            if (period.sisa_tagih > 0) effect = '+ ' + formatRupiahPkg(period.sisa_tagih) + ' (Upgrade Paket)';
+            else if (period.deposit_baru > 0) effect = formatRupiahPkg(period.deposit_baru) + ' → deposit';
+            else effect = 'tidak berubah';
+        } else {
+            effect = formatRupiahPkg(period.total_tagihan) + ' → ' + formatRupiahPkg(period.total_baru);
+        }
+
+        html += '<div class="flex items-center justify-between gap-2">' +
+            '<span>' + escapeHtmlPkg(period.billing_period) + ' · <span class="font-mono">' + escapeHtmlPkg(period.invoice_number) + '</span>' +
+            (period.is_prepaid ? ' (lunas)' : ' (belum lunas)') + '</span>' +
+            '<span class="font-mono shrink-0">' + effect + '</span>' +
+            '</div>';
+    });
+
+    if (data.surcharge_total > 0) {
+        html += '<div class="flex items-center justify-between gap-2 border-t border-sky-200 dark:border-sky-900/50 pt-1 mt-1 font-bold text-sky-700 dark:text-sky-300">' +
+            '<span>Total tagihan "Upgrade Paket" (semua periode)</span>' +
+            '<span class="font-mono shrink-0">' + formatRupiahPkg(data.surcharge_total) + '</span>' +
+            '</div>';
+    }
+
+    return html + '<p class="' + muted + '">Tagihan yang sudah lunas tidak diubah; yang belum lunas dihitung ulang ke harga paket baru.</p></div>';
+}
+
 function renderPackagePreview(data) {
     if (!data || !data.has_current_invoice) {
-        return '<p>Belum ada tagihan periode ini — harga baru langsung berlaku penuh mulai tagihan periode berikutnya, tanpa prorate.</p>';
+        return '<p>Belum ada tagihan periode ini — harga baru langsung berlaku penuh mulai tagihan periode berikutnya, tanpa prorate.</p>' +
+            renderAdvancePeriodsPkg(data);
     }
 
     let rows = (data.segments || []).map((segment) => (
@@ -1064,7 +1103,8 @@ function renderPackagePreview(data) {
     return (
         '<p class="font-bold text-slate-900 dark:text-white">Tagihan periode ' + escapeHtmlPkg(data.billing_period) + ' (prorate ganti paket):</p>' +
         rows +
-        body
+        body +
+        renderAdvancePeriodsPkg(data)
     );
 }
 

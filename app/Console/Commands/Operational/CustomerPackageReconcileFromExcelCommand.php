@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\CustomerTerminationService;
 use App\Services\InvoiceItemBuilder;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Throwable;
@@ -153,6 +154,9 @@ class CustomerPackageReconcileFromExcelCommand extends Command
      */
     private const TERMINATION_REASON_NAME = 'Rekonsiliasi Data Excel';
 
+    /** Tanggal putus yang dicatat di `terminated_at` — lihat validasi di handle(). */
+    private ?Carbon $terminatedAt = null;
+
     protected $signature = 'app:customer-package-reconcile-excel
                         {file : Path Excel sumber (relatif ke base_path, atau absolut)}
                         {--pop-id= : ID Pop tujuan. Wajib kalau nama Pop ambigu/tidak diisi --pop-name}
@@ -161,6 +165,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                         {--terminate-missing : Putus langganan pelanggan di Pop ini yang TIDAK ada baris Excel-nya (opt-in, default OFF)}
                         {--rekap-date= : Tanggal rekap Excel disusun (Y-m-d), wajib kalau --terminate-missing. Pelanggan yang aktif SETELAH tanggal ini tidak diputus}
                         {--actor-id= : User id pelaku, wajib kalau --terminate-missing (dicatat di audit log)}
+                        {--terminated-at= : Tanggal putus (Y-m-d) yang dicatat di terminated_at. Default = --rekap-date; wajib diisi salah satunya kalau ada pelanggan yang akan diputus}
                         {--apply : Tulis perubahan ke database. Tanpa flag ini cuma dry-run (tampilkan diff)}';
 
     // php artisan app:customer-package-reconcile-excel "docs/database/excel/OKT_sambit_Tagihan Sambit Oktober 2026.xlsx" --pop-name=Sambit --config=docs/database/excel/sambit-okt2026-config.json --apply
@@ -211,6 +216,54 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                 $this->error('--terminate-missing / manual_terminate_cids / sheet DEAKTIVASI butuh --actor-id yang valid (user id pelaku, dicatat di audit log).');
 
                 return self::FAILURE;
+            }
+
+            // Tanggal putus WAJIB eksplisit (2026-12-01). Dulu terminated_at =
+            // jam command dijalankan: impor Caruban/Siman pagi hari bikin 129
+            // pelanggan "putus Desember" padahal sudah berhenti sebelum rekap
+            // November — churn, Laporan CS, & masa tenggang write-off ikut
+            // salah. `--rekap-date` jadi default karena maknanya memang
+            // "per tanggal ini sudah tidak ada di rekap". Manual/DEAKTIVASI
+            // tidak punya tanggal rekap → isi --terminated-at, jangan ditebak.
+            // `manual_terminate_cids` boleh membawa tanggal per CID (peta
+            // CID → Y-m-d) — tiap pelanggan berhenti di hari berbeda, dan
+            // tanggal per CID MENANG atas --terminated-at.
+            foreach ($manualTerminateCids as $cid => $date) {
+                if ($date !== null && ($error = $this->invalidDateReason($date)) !== null) {
+                    $this->error("manual_terminate_cids {$cid}: tanggal \"{$date}\" {$error}.");
+
+                    return self::FAILURE;
+                }
+            }
+
+            $rawTerminatedAt = (string) ($this->option('terminated-at') ?? '');
+            if ($rawTerminatedAt !== '') {
+                if (($error = $this->invalidDateReason($rawTerminatedAt)) !== null) {
+                    $this->error("--terminated-at \"{$rawTerminatedAt}\" {$error}.");
+
+                    return self::FAILURE;
+                }
+                $terminatedAtDate = $rawTerminatedAt;
+            } else {
+                $terminatedAtDate = $rekapDate;
+            }
+
+            // Tanggal global cuma wajib kalau ada pelanggan yang TIDAK punya
+            // tanggal sendiri: --terminate-missing (sudah dijamin --rekap-date),
+            // manual_terminate_cids bentuk daftar, atau sheet DEAKTIVASI.
+            $needsGlobalDate = $terminateMissing
+                || $deactivationRows !== []
+                || in_array(null, $manualTerminateCids, true);
+
+            if ($needsGlobalDate && $terminatedAtDate === null) {
+                $this->error('Ada pelanggan yang akan diputus (manual_terminate_cids tanpa tanggal / sheet DEAKTIVASI) tapi tanggal putusnya tidak diketahui — isi --terminated-at=YYYY-MM-DD (tanggal pelanggan benar-benar berhenti, bukan tanggal command dijalankan), atau tulis tanggal per CID di config: "manual_terminate_cids": {"CID": "YYYY-MM-DD"}.');
+
+                return self::FAILURE;
+            }
+
+            if ($terminatedAtDate !== null) {
+                $this->terminatedAt = Carbon::parse($terminatedAtDate)->startOfDay();
+                $this->info("Tanggal putus default: {$terminatedAtDate}");
             }
         }
 
@@ -602,7 +655,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         // (gak butuh flag itu aktif) karena ini daftar eksplisit, bukan hasil
         // deteksi otomatis "gak ada di Excel".
         if ($manualTerminateCids !== []) {
-            foreach ($manualTerminateCids as $cid) {
+            foreach ($manualTerminateCids as $cid => $ownDate) {
                 $customer = Customer::query()
                     ->with(['customerService.customer', 'portalAccount'])
                     ->where('pop_id', $pop->id)
@@ -623,7 +676,10 @@ class CustomerPackageReconcileFromExcelCommand extends Command
 
                 $note = 'Reconcile Excel '.basename($fullPath)." ({$pop->name}, ".now()->toDateString().'): ditandai putus manual oleh admin';
 
-                $this->terminateCandidate($customer, $note, $actor, $apply, $skipped, $terminated);
+                $this->terminateCandidate(
+                    $customer, $note, $actor, $apply, $skipped, $terminated,
+                    $ownDate !== null ? Carbon::parse($ownDate)->startOfDay() : null,
+                );
             }
         }
 
@@ -660,8 +716,8 @@ class CustomerPackageReconcileFromExcelCommand extends Command
 
         if ($terminated !== []) {
             $this->newLine();
-            $this->warn('Akan Diputus Langganan (Pelanggan Luar Excel):');
-            $this->table(['Customer ID', 'Nama'], $terminated);
+            $this->warn('Akan Diputus Langganan:');
+            $this->table(['Customer ID', 'Nama', 'Tanggal Putus'], $terminated);
         }
 
         if ($skipped !== []) {
@@ -801,9 +857,28 @@ class CustomerPackageReconcileFromExcelCommand extends Command
      * supaya dua jalur itu selalu mencatat reason/note dengan cara yang sama.
      * `firstOrCreate` reason baru dijalankan saat `$apply` true — dry-run TIDAK
      * boleh meninggalkan baris master alasan baru di DB.
+     *
+     * `$ownDate` = tanggal putus khusus pelanggan ini (peta
+     * `manual_terminate_cids`), menang atas tanggal default command.
      */
-    private function terminateCandidate(Customer $customer, string $note, ?User $actor, bool $apply, array &$skipped, array &$terminated): void
+    private function terminateCandidate(Customer $customer, string $note, ?User $actor, bool $apply, array &$skipped, array &$terminated, ?Carbon $ownDate = null): void
     {
+        $terminatedAt = $ownDate ?? $this->terminatedAt;
+
+        // Aktif SETELAH tanggal putus = tanggal mustahil. Dilaporkan, bukan
+        // diputus dengan terminated_at sebelum activation_date (dibaca
+        // laporan sebagai "putus sebelum pasang"). --terminate-missing sudah
+        // menyaring ini lewat --rekap-date; jalur manual/DEAKTIVASI belum.
+        $activationDate = $customer->customerService?->activation_date;
+        if ($activationDate !== null && $terminatedAt !== null && Carbon::parse($activationDate)->gt($terminatedAt)) {
+            $skipped[] = [
+                $customer->full_name." ({$customer->cid})",
+                'aktif '.Carbon::parse($activationDate)->toDateString().', setelah tanggal putus '.$terminatedAt->toDateString().' — cek tanggal putusnya, tidak diputus',
+            ];
+
+            return;
+        }
+
         if ($apply) {
             $reason = CustomerTerminationReason::firstOrCreate(
                 ['name' => self::TERMINATION_REASON_NAME],
@@ -815,7 +890,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                     'termination_reason_id' => $reason->id,
                     'termination_note' => $note,
                     'penalty_amount' => 0,
-                ], $actor->id);
+                ], $actor->id, $terminatedAt);
             } catch (Throwable $e) {
                 $skipped[] = [$customer->full_name." ({$customer->id})", 'gagal diputus otomatis: '.$e->getMessage()];
 
@@ -823,7 +898,39 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             }
         }
 
-        $terminated[] = [$customer->id, $customer->full_name];
+        $terminated[] = [$customer->id, $customer->full_name, $terminatedAt?->toDateString() ?? '-'];
+    }
+
+    /**
+     * @param  array<int|string, string>  $raw  daftar CID atau peta CID => tanggal
+     * @return array<string, string|null>
+     */
+    private function normalizeManualTerminateCids(array $raw): array
+    {
+        if (array_is_list($raw)) {
+            return array_fill_keys(array_map('strval', $raw), null);
+        }
+
+        return array_map(fn ($date) => $date === null || $date === '' ? null : (string) $date, $raw);
+    }
+
+    /**
+     * Alasan tanggal putus ditolak, atau null kalau sah. Satu aturan untuk
+     * --terminated-at dan tanggal per CID: format persis Y-m-d (bukan
+     * 21/05/2026 — ambigu hari/bulan) dan tidak di masa depan.
+     */
+    private function invalidDateReason(string $date): ?string
+    {
+        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+        if (! $parsed || $parsed->format('Y-m-d') !== $date) {
+            return 'harus berformat YYYY-MM-DD';
+        }
+
+        if ($date > now()->toDateString()) {
+            return 'ada di masa depan — tanggal putus tidak boleh melewati hari ini';
+        }
+
+        return null;
     }
 
     /**
@@ -911,7 +1018,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
     }
 
     /**
-     * @return array{0: array<string, string>|null, 1: list<string>, 2: array<string, string>, 3: array<string, string>, 4: list<string>, 5: list<string>}
+     * @return array{0: array<string, string>|null, 1: list<string>, 2: array<string, string>, 3: array<string, string>, 4: array<string, string|null>, 5: list<string>}
      */
     private function loadConfig(): array
     {
@@ -942,11 +1049,14 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             // otomatis dari Excel, lewat jalur applyCorrection() yang SAMA
             // (non-prorate). Lihat docblock kelas ini.
             $data['manual_overrides'] ?? [],
-            // list CID — putus langganan manual yang gak bisa dideteksi
+            // CID putus langganan manual yang gak bisa dideteksi
             // `--terminate-missing` (pelanggan ADA di baris Excel, tapi admin
             // tahu dari lapangan dia sudah putus). Lihat docblock blok
-            // `manual_terminate_cids` di handle().
-            $data['manual_terminate_cids'] ?? [],
+            // `manual_terminate_cids` di handle(). Dinormalisasi jadi
+            // CID => tanggal|null: bentuk daftar ["CID", …] = tanpa tanggal
+            // sendiri (pakai --terminated-at), bentuk peta {"CID": "Y-m-d"}
+            // = tanggal putus per pelanggan.
+            $this->normalizeManualTerminateCids($data['manual_terminate_cids'] ?? []),
             // list CID — dilindungi dari `--terminate-missing` walau tidak
             // ada di Excel (ditagih di luar rekap kolektor). Lihat docblock
             // kelas, blok `--rekap-date` + `keep_cids`.
