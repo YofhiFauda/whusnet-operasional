@@ -1235,7 +1235,11 @@ html {
   container-name: queue;
 }
 
-@container queue (max-width: 520px) {
+/* Ambang 680px, bukan 520px: di 1024–1280 form (380–400px) + sidebar makan
+   sebagian besar layar, sisa panel antrean ±560–620px. Di 520–680px toolbar
+   satu baris (tab + cari + prioritas + toggle + refresh ≈ 615px) kepotong
+   dan tombol refresh kepental keluar — jadi harus tumpuk dua baris. */
+@container queue (max-width: 680px) {
   .queue-toolbar {
     flex-direction: column;
     align-items: stretch;

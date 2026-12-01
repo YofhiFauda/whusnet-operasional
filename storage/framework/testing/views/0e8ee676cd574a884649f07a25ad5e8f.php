@@ -5,451 +5,451 @@
 
 
 <div x-data="ticketPage()" @keydown.window="handleShortcut($event)"
-     @ticket-drawer-action.window="handleDrawerAction($event.detail)"
+ @ticket-drawer-action.window="handleDrawerAction($event.detail)"
      
-     @ticket-drawer-shown.window="drawerOpen = true"
-     @ticket-drawer-hidden.window="drawerOpen = false"
-     class="relative -m-4 sm:-m-6 lg:-m-8 h-[calc(100dvh-4rem)] flex overflow-hidden bg-background">
+ @ticket-drawer-shown.window="drawerOpen = true"
+ @ticket-drawer-hidden.window="drawerOpen = false"
+ class="relative -m-4 sm:-m-6 lg:-m-5 xl:-m-8 h-[calc(100dvh-4rem)] flex overflow-hidden bg-background">
 
     
-    <div x-show="toast.show" x-cloak
-         x-transition:enter="transition ease-out duration-300"
-         x-transition:enter-start="opacity-0 -translate-y-4 translate-x-2 scale-95"
-         x-transition:enter-end="opacity-100 translate-y-0 translate-x-0 scale-100"
-         x-transition:leave="transition ease-in duration-200"
-         x-transition:leave-start="opacity-100 translate-y-0 translate-x-0 scale-100"
-         x-transition:leave-end="opacity-0 -translate-y-2 translate-x-2 scale-95"
-         class="fixed top-4 right-4 sm:top-5 sm:right-6 z-[9999] max-w-sm sm:max-w-md w-auto rounded-lg shadow-md border px-4 py-3 flex items-start justify-between gap-3 backdrop-blur-md pointer-events-auto"
-         :class="toast.type === 'error'
+ <div x-show="toast.show" x-cloak
+ x-transition:enter="transition ease-out duration-300"
+ x-transition:enter-start="opacity-0 -translate-y-4 translate-x-2 scale-95"
+ x-transition:enter-end="opacity-100 translate-y-0 translate-x-0 scale-100"
+ x-transition:leave="transition ease-in duration-200"
+ x-transition:leave-start="opacity-100 translate-y-0 translate-x-0 scale-100"
+ x-transition:leave-end="opacity-0 -translate-y-2 translate-x-2 scale-95"
+ class="fixed top-4 right-4 sm:top-5 sm:right-6 z-[9999] max-w-sm sm:max-w-md w-auto rounded-lg shadow-md border px-4 py-3 flex items-start justify-between gap-3 backdrop-blur-md pointer-events-auto"
+ :class="toast.type === 'error'
              ? 'bg-rose-50/95 dark:bg-rose-900/90 border-rose-200 dark:border-rose-700 text-rose-800 dark:text-rose-100'
              : 'bg-emerald-50/95 dark:bg-emerald-900/90 border-emerald-200 dark:border-emerald-700 text-emerald-800 dark:text-emerald-100'">
-        <div class="flex items-start gap-2.5 min-w-0">
-            <svg class="h-5 w-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path x-show="toast.type !== 'error'" stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                <path x-show="toast.type === 'error'" stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <span class="text-xs font-semibold leading-relaxed" x-text="toast.message"></span>
-        </div>
-        <button type="button" @click="toast.show = false" class="p-1 -mr-1 -mt-0.5 rounded-lg opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-all shrink-0 cursor-pointer" title="Tutup">
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-        </button>
-    </div>
+ <div class="flex items-start gap-2.5 min-w-0">
+ <svg class="h-5 w-5 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path x-show="toast.type !== 'error'" stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+ <path x-show="toast.type === 'error'" stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ <span class="text-xs font-semibold leading-relaxed" x-text="toast.message"></span>
+ </div>
+ <button type="button" @click="toast.show = false" class="p-1 -mr-1 -mt-0.5 rounded-lg opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 transition-all shrink-0 cursor-pointer" title="Tutup">
+ <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
 
     
-    <div x-show="batchModal.open" x-cloak
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/70"
-         @keydown.escape.window="closeBatchModal()">
-        <div @click.outside="closeBatchModal()" class="w-full max-w-md rounded-lg bg-surface border border-border shadow-md overflow-hidden">
-            <div class="px-4 py-3 border-b border-border flex items-center justify-between">
-                <h3 class="text-sm font-bold text-text-main">Tambah Pelanggan Terdampak</h3>
-                <button type="button" @click="closeBatchModal()" class="text-text-muted hover:text-text-main cursor-pointer">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            <div class="p-4 space-y-3">
-                <div class="space-y-1.5 relative">
-                    <label class="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">Cari CID / Nama Pelanggan</label>
-                    <input type="text" x-model="batchModal.cidQuery" @input.debounce.300ms="searchBatchCustomer()"
-                           :disabled="batchModal.selected !== null"
-                           placeholder="Ketik CID atau nama..."
-                           class="w-full text-sm rounded-lg border border-border bg-background px-3 py-2.5 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 disabled:bg-surface-muted transition-all">
-                    <button type="button" x-show="batchModal.selected" x-cloak
-                            @click="batchModal.selected = null; batchModal.cidQuery = ''"
-                            class="absolute right-3 top-8 text-xs font-bold text-sky-600 hover:text-sky-700 underline cursor-pointer">
-                        Ganti
-                    </button>
-                    <div x-show="batchModal.results.length > 0 && !batchModal.selected" x-cloak
-                         class="absolute z-10 mt-1 w-full bg-surface border border-border rounded-lg shadow-md max-h-48 overflow-y-auto divide-y divide-border">
-                        <template x-for="r in batchModal.results" :key="r.id">
-                            <button type="button" @click="pickBatchCustomer(r)" class="w-full text-left px-3 py-2 text-sm hover:bg-sky-50 dark:hover:bg-slate-800 cursor-pointer">
-                                <div class="font-bold text-text-main" x-text="r.nama"></div>
-                                <div class="text-xs text-text-muted font-mono" x-text="r.cid"></div>
-                            </button>
-                        </template>
-                    </div>
-                </div>
+ <div x-show="batchModal.open" x-cloak
+ class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 dark:bg-slate-950/70"
+ @keydown.escape.window="closeBatchModal()">
+ <div @click.outside="closeBatchModal()" class="w-full max-w-md rounded-lg bg-surface border border-border shadow-md overflow-hidden">
+ <div class="px-4 py-3 border-b border-border flex items-center justify-between">
+ <h3 class="text-sm font-bold text-text-main">Tambah Pelanggan Terdampak</h3>
+ <button type="button" @click="closeBatchModal()" class="text-text-muted hover:text-text-main cursor-pointer">
+ <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+ <div class="p-4 space-y-3">
+ <div class="space-y-1.5 relative">
+ <label class="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">Cari CID / Nama Pelanggan</label>
+ <input type="text" x-model="batchModal.cidQuery" @input.debounce.300ms="searchBatchCustomer()"
+ :disabled="batchModal.selected !== null"
+ placeholder="Ketik CID atau nama..."
+ class="w-full text-sm rounded-lg border border-border bg-background px-3 py-2.5 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 disabled:bg-surface-muted transition-all">
+ <button type="button" x-show="batchModal.selected" x-cloak
+ @click="batchModal.selected = null; batchModal.cidQuery = ''"
+ class="absolute right-3 top-8 text-xs font-bold text-sky-600 hover:text-sky-700 underline cursor-pointer">
+ Ganti
+ </button>
+ <div x-show="batchModal.results.length > 0 && !batchModal.selected" x-cloak
+ class="absolute z-10 mt-1 w-full bg-surface border border-border rounded-lg shadow-md max-h-48 overflow-y-auto divide-y divide-border">
+ <template x-for="r in batchModal.results" :key="r.id">
+ <button type="button" @click="pickBatchCustomer(r)" class="w-full text-left px-3 py-2 text-sm hover:bg-sky-50 dark:hover:bg-slate-800 cursor-pointer">
+ <div class="font-bold text-text-main" x-text="r.nama"></div>
+ <div class="text-xs text-text-muted font-mono" x-text="r.cid"></div>
+ </button>
+ </template>
+ </div>
+ </div>
 
-                <p class="text-[11px] text-text-muted">Pilih dari pencarian buat auto-isi Nama/No. HP di bawah (tetap bisa diedit), atau isi manual kalau gak ketemu.</p>
+ <p class="text-[11px] text-text-muted">Pilih dari pencarian buat auto-isi Nama/No. HP di bawah (tetap bisa diedit), atau isi manual kalau gak ketemu.</p>
 
-                <div class="space-y-1.5">
-                    <label class="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">Nama Pelanggan</label>
-                    <input type="text" x-model="batchModal.customerName"
-                           class="w-full text-sm rounded-lg border border-border bg-background px-3 py-2.5 text-text-main transition-all">
-                </div>
-                <div class="space-y-1.5">
-                    <label class="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">No. HP</label>
-                    <input type="text" x-model="batchModal.phone"
-                           class="w-full text-sm rounded-lg border border-border bg-background px-3 py-2.5 text-text-main transition-all">
-                </div>
+ <div class="space-y-1.5">
+ <label class="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">Nama Pelanggan</label>
+ <input type="text" x-model="batchModal.customerName"
+ class="w-full text-sm rounded-lg border border-border bg-background px-3 py-2.5 text-text-main transition-all">
+ </div>
+ <div class="space-y-1.5">
+ <label class="block text-[11px] font-bold text-text-secondary uppercase tracking-wider">No. HP</label>
+ <input type="text" x-model="batchModal.phone"
+ class="w-full text-sm rounded-lg border border-border bg-background px-3 py-2.5 text-text-main transition-all">
+ </div>
 
-                <p x-show="batchModal.error" x-cloak class="text-[11px] font-semibold text-rose-600 dark:text-rose-400" x-text="batchModal.error"></p>
-            </div>
-            <div class="px-4 py-3 border-t border-border flex items-center justify-end gap-2 bg-surface-muted/60 dark:bg-slate-900/40">
-                <button type="button" @click="closeBatchModal()" class="px-3 py-2 rounded-lg text-xs font-bold text-text-muted hover:bg-surface border border-transparent hover:border-border cursor-pointer">
-                    Batal
-                </button>
-                <button type="button" @click="submitBatchMember()" :disabled="batchModal.submitting"
-                        class="px-3 py-2 rounded-lg bg-violet-600 text-white text-xs font-bold hover:bg-violet-700 disabled:opacity-50 cursor-pointer">
-                    <span x-show="!batchModal.submitting">Tambah</span>
-                    <span x-show="batchModal.submitting" x-cloak>Menyimpan...</span>
-                </button>
-            </div>
-        </div>
-    </div>
+ <p x-show="batchModal.error" x-cloak class="text-[11px] font-semibold text-rose-600 dark:text-rose-400" x-text="batchModal.error"></p>
+ </div>
+ <div class="px-4 py-3 border-t border-border flex items-center justify-end gap-2 bg-surface-muted/60 dark:bg-slate-900/40">
+ <button type="button" @click="closeBatchModal()" class="px-3 py-2 rounded-lg text-xs font-bold text-text-muted hover:bg-surface border border-transparent hover:border-border cursor-pointer">
+ Batal
+ </button>
+ <button type="button" @click="submitBatchMember()" :disabled="batchModal.submitting"
+ class="px-3 py-2 rounded-lg bg-violet-600 text-white text-xs font-bold hover:bg-violet-700 disabled:opacity-50 cursor-pointer">
+ <span x-show="!batchModal.submitting">Tambah</span>
+ <span x-show="batchModal.submitting" x-cloak>Menyimpan...</span>
+ </button>
+ </div>
+ </div>
+ </div>
 
     
-    <button type="button" @click="setFormOpen(true)" tabindex="-1"
-            :aria-hidden="formOpen ? 'true' : 'false'"
-            :tabindex="formOpen ? '-1' : '0'"
-            title="Buka form tiket baru (N / Alt+N)"
-            class="group shrink-0 overflow-hidden flex flex-col items-center justify-between py-6 bg-surface border-r border-border hover:bg-sky-50 dark:hover:bg-slate-800/60 cursor-pointer panel-motion"
-            :class="[
+    
+ <button type="button" @click="setFormOpen(true)"
+ :inert="formOpen"
+ title="Buka form tiket baru (N / Alt+N)"
+ class="group shrink-0 overflow-hidden flex flex-col items-center justify-between py-6 bg-surface border-r border-border hover:bg-sky-50 dark:hover:bg-slate-800/60 cursor-pointer panel-motion"
+ :class="[
                 formOpen ? 'w-0 border-r-0 opacity-0 pointer-events-none' : 'w-11 opacity-100',
                 animReady ? '' : 'panel-motion-off',
             ]">
-        <div class="flex flex-col items-center gap-4">
-            <span class="w-7 h-7 rounded-lg bg-sky-100 dark:bg-sky-900/40 border border-sky-300 dark:border-sky-700 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:bg-sky-600 group-hover:text-white">
-                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                </svg>
-            </span>
-            <span class="[writing-mode:vertical-rl] text-[11px] font-bold uppercase tracking-[0.35em] text-text-muted group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
-                Ticketing
-            </span>
-        </div>
-        <svg class="h-3.5 w-3.5 text-text-muted group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-all duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="m13 5 7 7-7 7M5 5l7 7-7 7" />
-        </svg>
-    </button>
+ <div class="flex flex-col items-center gap-4">
+ <span class="w-7 h-7 rounded-lg bg-sky-100 dark:bg-sky-900/40 border border-sky-300 dark:border-sky-700 text-sky-600 dark:text-sky-400 flex items-center justify-center transition-transform duration-200 group-hover:scale-110 group-hover:bg-sky-600 group-hover:text-white">
+ <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+ </svg>
+ </span>
+ <span class="[writing-mode:vertical-rl] text-[11px] font-bold uppercase tracking-[0.35em] text-text-muted group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+ Ticketing
+ </span>
+ </div>
+ <svg class="h-3.5 w-3.5 text-text-muted group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-all duration-200 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="m13 5 7 7-7 7M5 5l7 7-7 7" />
+ </svg>
+ </button>
 
     
     
-    <div x-show="formOpen" x-cloak @click="setFormOpen(false)"
+ <div x-show="formOpen" x-cloak @click="setFormOpen(false)"
          x-transition.opacity.duration.200ms
-         class="absolute inset-0 z-10 bg-slate-900/40 dark:bg-slate-950/60 xl:hidden"></div>
+ class="absolute inset-0 z-10 bg-slate-900/40 dark:bg-slate-950/60 xl:hidden"></div>
 
     
-    <div class="absolute inset-y-0 left-0 z-20 w-full max-w-[440px] sm:max-w-[400px] lg:static lg:z-auto lg:max-w-none shrink-0 overflow-hidden flex panel-motion"
-         :inert="!formOpen"
-         :class="[
-             formOpen
+ <div class="absolute inset-y-0 left-0 z-20 w-full max-w-[440px] sm:max-w-[400px] lg:static lg:z-auto lg:max-w-none shrink-0 overflow-hidden flex panel-motion"
+ :inert="!formOpen"
+ :class="[
+ formOpen
                  ? 'translate-x-0 opacity-100 lg:w-[380px] xl:w-[400px] 2xl:w-[440px]'
                  : '-translate-x-full opacity-0 lg:translate-x-0 lg:w-0',
              animReady ? '' : 'panel-motion-off',
          ]">
-    <div class="w-full lg:w-[380px] xl:w-[400px] 2xl:w-[440px] shrink-0 flex flex-col min-w-0 bg-surface border-r border-border shadow-md z-10">
+ <div class="w-full lg:w-[380px] xl:w-[400px] 2xl:w-[440px] shrink-0 flex flex-col min-w-0 bg-surface border-r border-border shadow-md z-10">
 
         
-        <div class="shrink-0 px-4 sm:px-5 py-3 border-b border-border bg-surface flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <h1 class="text-xs font-bold text-text-main uppercase tracking-wider truncate">Buat Tiket Baru</h1>
-                    <p class="text-[10px] text-text-muted truncate">Worksheet input cepat (Ctrl+Enter)</p>
-                </div>
-            </div>
+ <div class="shrink-0 px-4 sm:px-5 py-3 border-b border-border bg-surface flex items-center justify-between gap-3">
+ <div class="flex items-center gap-2.5 min-w-0">
+ <div class="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+ <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+ </svg>
+ </div>
+ <div class="min-w-0">
+ <h1 class="text-xs font-bold text-text-main uppercase tracking-wider truncate">Buat Tiket Baru</h1>
+ <p class="text-[10px] text-text-muted truncate">Worksheet input cepat (Ctrl+Enter)</p>
+ </div>
+ </div>
 
             
-            <button type="button" @click="setFormOpen(false)" title="Tutup form (Esc / Alt+N)"
-                    class="shrink-0 p-1.5 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main active:scale-95 transition-all duration-200 cursor-pointer">
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        </div>
+ <button type="button" @click="setFormOpen(false)" title="Tutup form (Esc / Alt+N)"
+ class="shrink-0 p-1.5 rounded-lg text-text-muted hover:bg-surface-muted hover:text-text-main active:scale-95 transition-all duration-200 cursor-pointer">
+ <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
 
         
-        <form action="<?php echo e(route('tickets.store')); ?>" method="POST" @submit.prevent="submitForm()" enctype="multipart/form-data" class="flex-1 flex flex-col min-h-0">
-            <?php echo csrf_field(); ?>
+ <form action="<?php echo e(route('tickets.store')); ?>" method="POST" @submit.prevent="submitForm()" enctype="multipart/form-data" class="flex-1 flex flex-col min-h-0">
+ <?php echo csrf_field(); ?>
 
-            <div x-ref="formBody" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3.5">
+ <div x-ref="formBody" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3.5">
 
                 
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div class="space-y-1">
-                        <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div class="grid grid-cols-2 gap-2.5">
+ <div class="space-y-1">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                             Tipe Tiket <span class="text-rose-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <select x-model="ticketType" @change="delete errors.type" required
-                                    class="w-full text-xs font-medium rounded-lg border bg-surface px-2.5 py-2 text-text-main appearance-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-mono"
-                                    :class="errors.type ? 'border-rose-400 bg-rose-50/20' : 'border-border'">
-                                <option value="" disabled>-- Pilih Tipe --</option>
-                                <?php $__currentLoopData = $typeOptions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $opt): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                    <option value="<?php echo e($opt['value']); ?>"><?php echo e($opt['value']); ?> — <?php echo e($opt['label']); ?></option>
-                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                            </select>
-                            <svg class="h-3.5 w-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
-                        <p x-show="errors.type" x-cloak x-text="errors.type" class="text-[10px] text-rose-500 font-semibold"></p>
-                    </div>
+ </label>
+ <div class="relative">
+ <select x-model="ticketType" @change="delete errors.type" required
+ class="w-full text-xs font-medium rounded-lg border bg-surface px-2.5 py-2 text-text-main appearance-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-mono"
+ :class="errors.type ? 'border-rose-400 bg-rose-50/20' : 'border-border'">
+ <option value="" disabled>-- Pilih Tipe --</option>
+ <?php $__currentLoopData = $typeOptions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $opt): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <option value="<?php echo e($opt['value']); ?>"><?php echo e($opt['value']); ?> — <?php echo e($opt['label']); ?></option>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </select>
+ <svg class="h-3.5 w-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+ </svg>
+ </div>
+ <p x-show="errors.type" x-cloak x-text="errors.type" class="text-[10px] text-rose-500 font-semibold"></p>
+ </div>
 
-                    <div class="space-y-1">
-                        <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div class="space-y-1">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                             Prioritas <span class="text-rose-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <select x-model="priority" required class="w-full text-xs font-medium rounded-lg border border-border bg-surface px-2.5 py-2 text-text-main appearance-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
-                                <?php $__currentLoopData = $priorityOptions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $p): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                    <option value="<?php echo e($p->value); ?>"><?php echo e($p->value); ?></option>
-                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                            </select>
-                            <svg class="h-3.5 w-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
-                    </div>
-                </div>
+ </label>
+ <div class="relative">
+ <select x-model="priority" required class="w-full text-xs font-medium rounded-lg border border-border bg-surface px-2.5 py-2 text-text-main appearance-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
+ <?php $__currentLoopData = $priorityOptions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $p): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <option value="<?php echo e($p->value); ?>"><?php echo e($p->value); ?></option>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </select>
+ <svg class="h-3.5 w-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+ </svg>
+ </div>
+ </div>
+ </div>
 
                 
-                <div class="space-y-1.5 pt-1">
-                    <div class="flex items-center justify-between">
-                        <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div class="space-y-1.5 pt-1">
+ <div class="flex items-center justify-between">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                             Data Pelanggan <span class="text-rose-500">*</span>
-                        </label>
-                        <span x-show="selected" x-cloak class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                            Terpilih
-                        </span>
-                    </div>
+ </label>
+ <span x-show="selected" x-cloak class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+ <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+ Terpilih
+ </span>
+ </div>
 
                     
-                    <div class="relative" x-show="!selected">
-                        <div class="relative flex items-center">
-                            <svg class="h-3.5 w-3.5 absolute left-3 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
+ <div class="relative" x-show="!selected">
+ <div class="relative flex items-center">
+ <svg class="h-3.5 w-3.5 absolute left-3 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+ </svg>
 
-                            <input type="text" x-ref="searchInput" x-model="cidQuery"
-                                   @input.debounce.300ms="searchCustomer()"
-                                   @keydown.enter.prevent="if (results.length > 0) pick(results[0])"
-                                   placeholder="Ketik CID, nama, atau label batch..."
-                                   class="w-full text-xs rounded-lg border bg-surface pl-8 pr-8 py-2 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium"
-                                   :class="errors.cid_query || errors.customer_id ? 'border-rose-400 bg-rose-50/20' : 'border-border'">
+ <input type="text" x-ref="searchInput" x-model="cidQuery"
+ @input.debounce.300ms="searchCustomer()"
+ @keydown.enter.prevent="if (results.length > 0) pick(results[0])"
+ placeholder="Ketik CID, nama, atau label batch..."
+ class="w-full text-xs rounded-lg border bg-surface pl-8 pr-8 py-2 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium"
+ :class="errors.cid_query || errors.customer_id ? 'border-rose-400 bg-rose-50/20' : 'border-border'">
 
-                            <button type="button" x-show="cidQuery" x-cloak @click="cidQuery = ''; results = []" class="absolute right-2.5 text-text-muted hover:text-text-main transition-colors cursor-pointer">
-                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                </svg>
-                            </button>
-                        </div>
+ <button type="button" x-show="cidQuery" x-cloak @click="cidQuery = ''; results = []" class="absolute right-2.5 text-text-muted hover:text-text-main transition-colors cursor-pointer">
+ <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
 
                         
-                        <div x-show="results.length > 0 && !selected" x-cloak
-                             x-transition:enter="transition ease-out duration-150"
-                             x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
-                             x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                             class="absolute z-30 mt-1 w-full bg-surface border border-border rounded-lg shadow-md max-h-56 overflow-y-auto custom-scrollbar divide-y divide-border/30">
-                            <div class="px-2.5 py-1 text-[9px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50/70 dark:bg-sky-950/40 uppercase tracking-wider flex items-center justify-between">
-                                <span>Hasil Pencarian:</span>
-                                <span class="font-normal font-mono text-[9px]">Tekan Enter atau Klik</span>
-                            </div>
-                            <template x-for="r in results" :key="r.id">
-                                <button type="button" @click="pick(r)" class="w-full text-left px-3 py-2 text-xs hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between gap-2 cursor-pointer group">
-                                    <div class="min-w-0 flex-1">
-                                        <div class="font-bold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate" x-text="r.nama"></div>
-                                        <div class="text-[10px] text-text-muted font-mono" x-text="r.cid"></div>
-                                    </div>
-                                    <span class="inline-block px-1.5 py-0.5 rounded bg-surface-muted text-text-secondary border border-border font-bold text-[9px] shrink-0" x-text="r.pop || 'NO POP'"></span>
-                                </button>
-                            </template>
-                        </div>
+ <div x-show="results.length > 0 && !selected" x-cloak
+ x-transition:enter="transition ease-out duration-150"
+ x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
+ x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+ class="absolute z-30 mt-1 w-full bg-surface border border-border rounded-lg shadow-md max-h-56 overflow-y-auto custom-scrollbar divide-y divide-border/30">
+ <div class="px-2.5 py-1 text-[9px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50/70 dark:bg-sky-950/40 uppercase tracking-wider flex items-center justify-between">
+ <span>Hasil Pencarian:</span>
+ <span class="font-normal font-mono text-[9px]">Tekan Enter atau Klik</span>
+ </div>
+ <template x-for="r in results" :key="r.id">
+ <button type="button" @click="pick(r)" class="w-full text-left px-3 py-2 text-xs hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between gap-2 cursor-pointer group">
+ <div class="min-w-0 flex-1">
+ <div class="font-bold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate" x-text="r.nama"></div>
+ <div class="text-[10px] text-text-muted font-mono" x-text="r.cid"></div>
+ </div>
+ <span class="inline-block px-1.5 py-0.5 rounded bg-surface-muted text-text-secondary border border-border font-bold text-[9px] shrink-0" x-text="r.pop || 'NO POP'"></span>
+ </button>
+ </template>
+ </div>
 
-                        <p x-show="searching" x-cloak class="text-[10px] text-sky-600 dark:text-sky-400 mt-1 flex items-center gap-1 font-medium">
-                            <svg class="h-3 w-3 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
+ <p x-show="searching" x-cloak class="text-[10px] text-sky-600 dark:text-sky-400 mt-1 flex items-center gap-1 font-medium">
+ <svg class="h-3 w-3 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+ </svg>
                             Mencari pelanggan...
-                        </p>
+ </p>
 
-                        <p x-show="!searching && searched && results.length === 0 && !selected" x-cloak class="text-[10px] text-sky-600 dark:text-sky-400 mt-1 font-medium">
+ <p x-show="!searching && searched && results.length === 0 && !selected" x-cloak class="text-[10px] text-sky-600 dark:text-sky-400 mt-1 font-medium">
                             Pelanggan tidak ditemukan. Teks di atas digunakan sebagai label tiket. Tentukan POP di bawah:
-                        </p>
+ </p>
 
-                        <p x-show="errors.cid_query || errors.customer_id" x-cloak x-text="errors.cid_query || errors.customer_id" class="text-[10px] text-rose-500 font-semibold mt-1"></p>
-                    </div>
-
-                    
-                    <div x-show="selected" x-cloak
-                         class="rounded-lg border border-sky-200/80 dark:border-sky-800/60 bg-sky-50/20 dark:bg-sky-950/15 p-2.5 space-y-2 text-xs transition-all shadow-2xs">
-                        
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0 flex-1">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                                <span class="font-bold text-text-main truncate text-xs" x-text="selected?.nama || '—'"></span>
-                                <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-sky-400 bg-surface px-1.5 py-0.2 rounded border border-sky-200 dark:border-sky-800 shrink-0" x-text="selected?.cid || '—'"></span>
-                            </div>
-                            <button type="button" @click="clearSelection()" class="text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:text-rose-600 hover:underline cursor-pointer shrink-0">
-                                Ganti
-                            </button>
-                        </div>
-
-                        
-                        <div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-border/40 text-[10px]">
-                            <template x-if="selected?.no_hp">
-                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono font-bold"
-                                      title="Nomor WhatsApp">
-                                    <svg class="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
-                                    </svg>
-                                    <span x-text="selected.no_hp"></span>
-                                </span>
-                            </template>
-                            <span class="px-1.5 py-0.5 rounded bg-surface text-text-secondary border border-border font-medium truncate" x-text="selected?.paket || 'Tanpa Paket'"></span>
-                            <span class="px-1.5 py-0.5 rounded bg-surface text-text-secondary border border-border font-medium truncate" x-text="(selected?.pop || '—') + ' / ' + (selected?.odp || '—')"></span>
-                        </div>
-
-                        
-                        <div class="flex items-center justify-between gap-2 text-[10px] text-text-muted pt-0.5">
-                            <div class="flex items-center gap-1 min-w-0 truncate" :title="selected?.alamat">
-                                <svg class="h-3 w-3 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                </svg>
-                                <span class="truncate" x-text="selected?.alamat || '—'"></span>
-                            </div>
-                            <template x-if="selected?.maps_url">
-                                <a :href="selected.maps_url" target="_blank" rel="noopener" class="text-sky-600 dark:text-sky-400 font-bold hover:underline shrink-0 flex items-center gap-0.5">
-                                    <span>Maps</span>
-                                    <svg class="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                                </a>
-                            </template>
-                        </div>
-                    </div>
+ <p x-show="errors.cid_query || errors.customer_id" x-cloak x-text="errors.cid_query || errors.customer_id" class="text-[10px] text-rose-500 font-semibold mt-1"></p>
+ </div>
 
                     
-                    <div class="space-y-1 relative" x-show="!selected && searched && results.length === 0" x-cloak>
-                        <div class="flex items-center justify-between">
-                            <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div x-show="selected" x-cloak
+ class="rounded-lg border border-sky-200/80 dark:border-sky-800/60 bg-sky-50/20 dark:bg-sky-950/15 p-2.5 space-y-2 text-xs transition-all shadow-2xs">
+                        
+ <div class="flex items-center justify-between gap-2">
+ <div class="flex items-center gap-2 min-w-0 flex-1">
+ <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+ <span class="font-bold text-text-main truncate text-xs" x-text="selected?.nama || '—'"></span>
+ <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-sky-400 bg-surface px-1.5 py-0.2 rounded border border-sky-200 dark:border-sky-800 shrink-0" x-text="selected?.cid || '—'"></span>
+ </div>
+ <button type="button" @click="clearSelection()" class="text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:text-rose-600 hover:underline cursor-pointer shrink-0">
+ Ganti
+ </button>
+ </div>
+
+                        
+ <div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-border/40 text-[10px]">
+ <template x-if="selected?.no_hp">
+ <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono font-bold"
+ title="Nomor WhatsApp">
+ <svg class="h-2.5 w-2.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+ <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
+ </svg>
+ <span x-text="selected.no_hp"></span>
+ </span>
+ </template>
+ <span class="px-1.5 py-0.5 rounded bg-surface text-text-secondary border border-border font-medium truncate" x-text="selected?.paket || 'Tanpa Paket'"></span>
+ <span class="px-1.5 py-0.5 rounded bg-surface text-text-secondary border border-border font-medium truncate" x-text="(selected?.pop || '—') + ' / ' + (selected?.odp || '—')"></span>
+ </div>
+
+                        
+ <div class="flex items-center justify-between gap-2 text-[10px] text-text-muted pt-0.5">
+ <div class="flex items-center gap-1 min-w-0 truncate" :title="selected?.alamat">
+ <svg class="h-3 w-3 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ <span class="truncate" x-text="selected?.alamat || '—'"></span>
+ </div>
+ <template x-if="selected?.maps_url">
+ <a :href="selected.maps_url" target="_blank" rel="noopener" class="text-sky-600 dark:text-sky-400 font-bold hover:underline shrink-0 flex items-center gap-0.5">
+ <span>Maps</span>
+ <svg class="h-2.5 w-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+ </a>
+ </template>
+ </div>
+ </div>
+
+                    
+ <div class="space-y-1 relative" x-show="!selected && searched && results.length === 0" x-cloak>
+ <div class="flex items-center justify-between">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                                 Wilayah Jaringan / POP <span class="text-rose-500">*</span>
-                            </label>
-                            <span class="text-[9px] font-mono text-text-muted" x-text="allowedPops.length + ' POP'"></span>
-                        </div>
+ </label>
+ <span class="text-[9px] font-mono text-text-muted" x-text="allowedPops.length + ' POP'"></span>
+ </div>
 
                         
-                        <div class="relative">
-                            <button type="button" x-show="!selectedPop" @click="openPopPicker()"
-                                    class="w-full text-left px-2.5 py-2 text-xs rounded-lg border bg-surface flex items-center justify-between gap-2 cursor-pointer transition-all font-medium"
-                                    :class="errors.pop_id ? 'border-rose-400 bg-rose-50/20 text-rose-600' : 'border-border text-text-muted hover:border-sky-500 hover:text-text-main'">
-                                <span class="flex items-center gap-1.5 truncate">
-                                    <svg class="h-3.5 w-3.5 text-sky-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-                                    </svg>
-                                    <span>-- Pilih POP / Cabang / Mini POP --</span>
-                                </span>
-                                <svg class="h-3.5 w-3.5 text-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                                </svg>
-                            </button>
+ <div class="relative">
+ <button type="button" x-show="!selectedPop" @click="openPopPicker()"
+ class="w-full text-left px-2.5 py-2 text-xs rounded-lg border bg-surface flex items-center justify-between gap-2 cursor-pointer transition-all font-medium"
+ :class="errors.pop_id ? 'border-rose-400 bg-rose-50/20 text-rose-600' : 'border-border text-text-muted hover:border-sky-500 hover:text-text-main'">
+ <span class="flex items-center gap-1.5 truncate">
+ <svg class="h-3.5 w-3.5 text-sky-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+ </svg>
+ <span>-- Pilih POP / Cabang / Mini POP --</span>
+ </span>
+ <svg class="h-3.5 w-3.5 text-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+ </svg>
+ </button>
 
-                            <div x-show="selectedPop" x-cloak
-                                 class="w-full px-2.5 py-1.5 text-xs rounded-lg border bg-surface flex items-center justify-between gap-2 shadow-2xs"
-                                 :class="{
+ <div x-show="selectedPop" x-cloak
+ class="w-full px-2.5 py-1.5 text-xs rounded-lg border bg-surface flex items-center justify-between gap-2 shadow-2xs"
+ :class="{
                                      'border-purple-300 dark:border-purple-800 bg-purple-50/30 dark:bg-purple-950/20': selectedPop?.type === 'pusat',
                                      'border-sky-300 dark:border-sky-800 bg-sky-50/30 dark:bg-sky-950/20': selectedPop?.type === 'cabang',
                                      'border-emerald-300 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/20': selectedPop?.type === 'mini_pop'
                                  }">
-                                <div class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer" @click="openPopPicker()" title="Klik untuk mengganti POP">
-                                    <span class="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase font-mono tracking-wide shrink-0"
-                                          :class="{
+ <div class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer" @click="openPopPicker()" title="Klik untuk mengganti POP">
+ <span class="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase font-mono tracking-wide shrink-0"
+ :class="{
                                               'bg-purple-600 text-white': selectedPop?.type === 'pusat',
                                               'bg-sky-600 text-white': selectedPop?.type === 'cabang',
                                               'bg-emerald-600 text-white': selectedPop?.type === 'mini_pop'
                                           }"
-                                          x-text="selectedPop?.type === 'pusat' ? 'PUSAT' : (selectedPop?.type === 'cabang' ? 'CABANG' : 'MINI POP')">
-                                    </span>
-                                    <span class="font-bold text-text-main truncate text-xs" x-text="selectedPop?.name"></span>
-                                    <span x-show="selectedPop?.code" class="text-[9px] font-mono text-text-muted shrink-0" x-text="'[' + selectedPop?.code + ']'"></span>
-                                </div>
-                                <div class="flex items-center gap-1 shrink-0">
-                                    <button type="button" @click="openPopPicker()" class="px-1.5 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer">
-                                        Ganti
-                                    </button>
-                                    <button type="button" @click="clearPop()" class="p-1 rounded text-text-muted hover:text-rose-500 cursor-pointer" title="Hapus pilihan">
-                                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                        </svg>
-                                    </button>
-                                </div>
-                            </div>
+ x-text="selectedPop?.type === 'pusat' ? 'PUSAT' : (selectedPop?.type === 'cabang' ? 'CABANG' : 'MINI POP')">
+ </span>
+ <span class="font-bold text-text-main truncate text-xs" x-text="selectedPop?.name"></span>
+ <span x-show="selectedPop?.code" class="text-[9px] font-mono text-text-muted shrink-0" x-text="'[' + selectedPop?.code + ']'"></span>
+ </div>
+ <div class="flex items-center gap-1 shrink-0">
+ <button type="button" @click="openPopPicker()" class="px-1.5 py-0.5 text-[10px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer">
+ Ganti
+ </button>
+ <button type="button" @click="clearPop()" class="p-1 rounded text-text-muted hover:text-rose-500 cursor-pointer" title="Hapus pilihan">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
+ </div>
 
                             
-                            <div x-show="popPickerOpen" x-cloak
-                                 @click.outside="closePopPicker()"
-                                 @keydown="onPopKeydown($event)"
-                                 x-transition:enter="transition ease-out duration-150"
-                                 x-transition:enter-start="opacity-0 translate-y-1 scale-98"
-                                 x-transition:enter-end="opacity-100 translate-y-0 scale-100"
-                                 class="absolute z-40 top-full left-0 right-0 mt-1 rounded-lg border border-border bg-surface p-2 space-y-1.5 shadow-md ring-1 ring-black/5 dark:ring-white/10">
+ <div x-show="popPickerOpen" x-cloak
+ @click.outside="closePopPicker()"
+ @keydown="onPopKeydown($event)"
+ x-transition:enter="transition ease-out duration-150"
+ x-transition:enter-start="opacity-0 translate-y-1 scale-98"
+ x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+ class="absolute z-40 top-full left-0 right-0 mt-1 rounded-lg border border-border bg-surface p-2 space-y-1.5 shadow-md ring-1 ring-black/5 dark:ring-white/10">
                                 
-                                <div class="space-y-1.5">
-                                    <div class="relative">
-                                        <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-text-muted">
-                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                            </svg>
-                                        </div>
-                                        <input type="text" x-ref="popSearchInput" x-model="popSearchQuery"
-                                               @input="popHighlightedIndex = 0"
-                                               placeholder="Ketik nama POP, kode, cabang, atau mini pop..."
-                                               class="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-border bg-background text-text-main placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-sky-500 font-medium">
-                                        <button type="button" x-show="popSearchQuery" @click="popSearchQuery = ''; popHighlightedIndex = 0"
-                                                class="absolute inset-y-0 right-0 pr-2 flex items-center text-text-muted hover:text-text-main cursor-pointer">
-                                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                                            </svg>
-                                        </button>
-                                    </div>
+ <div class="space-y-1.5">
+ <div class="relative">
+ <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-text-muted">
+ <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+ </svg>
+ </div>
+ <input type="text" x-ref="popSearchInput" x-model="popSearchQuery"
+ @input="popHighlightedIndex = 0"
+ placeholder="Ketik nama POP, kode, cabang, atau mini pop..."
+ class="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-border bg-background text-text-main placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-sky-500 font-medium">
+ <button type="button" x-show="popSearchQuery" @click="popSearchQuery = ''; popHighlightedIndex = 0"
+ class="absolute inset-y-0 right-0 pr-2 flex items-center text-text-muted hover:text-text-main cursor-pointer">
+ <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
 
-                                    <div class="flex items-center gap-1 bg-surface-muted/60 dark:bg-slate-900/60 p-0.5 rounded-lg text-[10px] font-bold">
-                                        <button type="button" @click="popTypeFilter = 'all'; popHighlightedIndex = 0"
-                                                :class="popTypeFilter === 'all' ? 'bg-surface text-text-main shadow-2xs' : 'text-text-muted hover:text-text-main'"
-                                                class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
-                                            Semua
-                                        </button>
-                                        <button type="button" @click="popTypeFilter = 'cabang'; popHighlightedIndex = 0"
-                                                :class="popTypeFilter === 'cabang' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
-                                                class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
-                                            Cabang
-                                        </button>
-                                        <button type="button" @click="popTypeFilter = 'mini_pop'; popHighlightedIndex = 0"
-                                                :class="popTypeFilter === 'mini_pop' ? 'bg-surface text-emerald-600 dark:text-emerald-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
-                                                class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
+ <div class="flex items-center gap-1 bg-surface-muted/60 dark:bg-slate-900/60 p-0.5 rounded-lg text-[10px] font-bold">
+ <button type="button" @click="popTypeFilter = 'all'; popHighlightedIndex = 0"
+ :class="popTypeFilter === 'all' ? 'bg-surface text-text-main shadow-2xs' : 'text-text-muted hover:text-text-main'"
+ class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
+ Semua
+ </button>
+ <button type="button" @click="popTypeFilter = 'cabang'; popHighlightedIndex = 0"
+ :class="popTypeFilter === 'cabang' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
+ class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
+ Cabang
+ </button>
+ <button type="button" @click="popTypeFilter = 'mini_pop'; popHighlightedIndex = 0"
+ :class="popTypeFilter === 'mini_pop' ? 'bg-surface text-emerald-600 dark:text-emerald-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
+ class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
                                             Mini POP
-                                        </button>
-                                        <button type="button" @click="popTypeFilter = 'pusat'; popHighlightedIndex = 0"
-                                                :class="popTypeFilter === 'pusat' ? 'bg-surface text-purple-600 dark:text-purple-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
-                                                class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
-                                            Pusat
-                                        </button>
-                                    </div>
-                                </div>
+ </button>
+ <button type="button" @click="popTypeFilter = 'pusat'; popHighlightedIndex = 0"
+ :class="popTypeFilter === 'pusat' ? 'bg-surface text-purple-600 dark:text-purple-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
+ class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
+ Pusat
+ </button>
+ </div>
+ </div>
 
-                                <div class="max-h-52 overflow-y-auto custom-scrollbar divide-y divide-border/20 pr-0.5">
-                                    <template x-for="(item, idx) in displayPopList" :key="item.id">
-                                        <div>
-                                            <template x-if="item.is_header">
-                                                <div class="text-[9px] font-extrabold uppercase tracking-wider text-text-muted px-2 pt-2 pb-1 bg-surface-muted/30 flex items-center gap-1.5 select-none"
-                                                     x-text="item.header_title"></div>
-                                            </template>
+ <div class="max-h-52 overflow-y-auto custom-scrollbar divide-y divide-border/20 pr-0.5">
+ <template x-for="(item, idx) in displayPopList" :key="item.id">
+ <div>
+ <template x-if="item.is_header">
+ <div class="text-[9px] font-extrabold uppercase tracking-wider text-text-muted px-2 pt-2 pb-1 bg-surface-muted/30 flex items-center gap-1.5 select-none"
+ x-text="item.header_title"></div>
+ </template>
 
-                                            <template x-if="!item.is_header">
-                                                <button type="button"
-                                                        :id="'pop-opt-' + selectablePops.findIndex(p => p.id === item.id)"
-                                                        @click="selectPop(item)"
-                                                        @mouseenter="popHighlightedIndex = selectablePops.findIndex(p => p.id === item.id)"
-                                                        class="w-full text-left px-2 py-1.5 rounded-md transition-all flex items-center justify-between gap-2 cursor-pointer group"
-                                                        :class="{
+ <template x-if="!item.is_header">
+ <button type="button"
+ :id="'pop-opt-' + selectablePops.findIndex(p => p.id === item.id)"
+ @click="selectPop(item)"
+ @mouseenter="popHighlightedIndex = selectablePops.findIndex(p => p.id === item.id)"
+ class="w-full text-left px-2 py-1.5 rounded-md transition-all flex items-center justify-between gap-2 cursor-pointer group"
+ :class="{
                                                             'pl-5': item.indent,
                                                             'bg-sky-50 dark:bg-sky-950/60 ring-1 ring-sky-400/50 dark:ring-sky-600/50': selectablePops[popHighlightedIndex]?.id === item.id,
                                                             'hover:bg-surface-muted dark:hover:bg-slate-800/60': selectablePops[popHighlightedIndex]?.id !== item.id,
@@ -457,738 +457,738 @@
                                                             'border-l-2 border-sky-500': item.type === 'cabang' && !item.indent,
                                                             'border-l-2 border-emerald-500': item.type === 'mini_pop' && !item.indent
                                                         }">
-                                                    <div class="flex items-center gap-1.5 min-w-0">
-                                                        <span x-show="item.indent" class="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono select-none">↳</span>
-                                                        <span class="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase font-mono tracking-wider shrink-0"
-                                                              :class="{
+ <div class="flex items-center gap-1.5 min-w-0">
+ <span x-show="item.indent" class="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono select-none">↳</span>
+ <span class="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase font-mono tracking-wider shrink-0"
+ :class="{
                                                                   'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300': item.type === 'pusat',
                                                                   'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300': item.type === 'cabang',
                                                                   'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300': item.type === 'mini_pop'
                                                               }"
-                                                              x-text="item.type_label || (item.type === 'pusat' ? 'PUSAT' : (item.type === 'cabang' ? 'CABANG' : 'MINI POP'))">
-                                                        </span>
-                                                        <span class="text-xs font-semibold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 truncate"
-                                                              :class="{'font-bold': item.type === 'pusat' || item.type === 'cabang'}"
-                                                              x-text="item.name"></span>
-                                                        <span x-show="item.code" class="text-[9px] font-mono text-text-muted shrink-0" x-text="'[' + item.code + ']'"></span>
-                                                    </div>
+ x-text="item.type_label || (item.type === 'pusat' ? 'PUSAT' : (item.type === 'cabang' ? 'CABANG' : 'MINI POP'))">
+ </span>
+ <span class="text-xs font-semibold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 truncate"
+ :class="{'font-bold': item.type === 'pusat' || item.type === 'cabang'}"
+ x-text="item.name"></span>
+ <span x-show="item.code" class="text-[9px] font-mono text-text-muted shrink-0" x-text="'[' + item.code + ']'"></span>
+ </div>
 
-                                                    <div class="flex items-center gap-1 shrink-0">
-                                                        <span x-show="String(item.id) === String(popId)" class="text-emerald-600 text-[10px] font-bold">✓ Aktif</span>
-                                                        <span x-show="String(item.id) !== String(popId)" class="text-[10px] text-sky-600 dark:text-sky-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">Pilih ❯</span>
-                                                    </div>
-                                                </button>
-                                            </template>
-                                        </div>
-                                    </template>
-                                </div>
+ <div class="flex items-center gap-1 shrink-0">
+ <span x-show="String(item.id) === String(popId)" class="text-emerald-600 text-[10px] font-bold">✓ Aktif</span>
+ <span x-show="String(item.id) !== String(popId)" class="text-[10px] text-sky-600 dark:text-sky-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">Pilih ❯</span>
+ </div>
+ </button>
+ </template>
+ </div>
+ </template>
+ </div>
 
-                                <div class="pt-1 border-t border-border/40 flex items-center justify-between text-[9px] text-text-muted px-1">
-                                    <span>Gunakan <kbd class="px-1 py-0.2 bg-surface-muted rounded border border-border font-mono">↑</kbd><kbd class="px-1 py-0.2 bg-surface-muted rounded border border-border font-mono">↓</kbd> &amp; <kbd class="px-1 py-0.2 bg-surface-muted rounded border border-border font-mono">Enter</kbd></span>
-                                    <span class="font-mono" x-text="selectablePops.length + ' pilihan'"></span>
-                                </div>
-                            </div>
-                        </div>
+ <div class="pt-1 border-t border-border/40 flex items-center justify-between text-[9px] text-text-muted px-1">
+ <span>Gunakan <kbd class="px-1 py-0.2 bg-surface-muted rounded border border-border font-mono">↑</kbd><kbd class="px-1 py-0.2 bg-surface-muted rounded border border-border font-mono">↓</kbd> &amp; <kbd class="px-1 py-0.2 bg-surface-muted rounded border border-border font-mono">Enter</kbd></span>
+ <span class="font-mono" x-text="selectablePops.length + ' pilihan'"></span>
+ </div>
+ </div>
+ </div>
 
-                        <p x-show="errors.pop_id" x-text="errors.pop_id" class="text-[10px] text-rose-500 font-medium"></p>
-                    </div>
+ <p x-show="errors.pop_id" x-text="errors.pop_id" class="text-[10px] text-rose-500 font-medium"></p>
+ </div>
 
                     
-                    <div class="space-y-1 pt-0.5">
-                        <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div class="space-y-1 pt-0.5">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                             No. HP Pelapor <span class="normal-case font-normal text-text-muted">(opsional jika beda kontak)</span>
-                        </label>
-                        <input type="text" x-model="reporterPhone"
-                               placeholder="Kosongkan = pakai No. HP pelanggan"
-                               class="w-full text-xs rounded-lg border border-border bg-surface px-2.5 py-1.5 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium">
-                    </div>
+ </label>
+ <input type="text" x-model="reporterPhone"
+ placeholder="Kosongkan = pakai No. HP pelanggan"
+ class="w-full text-xs rounded-lg border border-border bg-surface px-2.5 py-1.5 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium">
+ </div>
 
                     
-                    <div x-show="selected && duplicateTickets.length > 0" x-cloak
-                         class="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
-                        <svg class="h-4 w-4 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                        </svg>
-                        <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-tight">
+ <div x-show="selected && duplicateTickets.length > 0" x-cloak
+ class="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+ <svg class="h-4 w-4 text-amber-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+ </svg>
+ <p class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 leading-tight">
                             Pelanggan punya <span x-text="duplicateTickets.length"></span> tiket aktif:
-                            <template x-for="d in duplicateTickets" :key="d.id">
-                                <span class="font-mono font-bold" x-text="d.code + ' '"></span>
-                            </template>
-                        </p>
-                    </div>
-                </div>
+ <template x-for="d in duplicateTickets" :key="d.id">
+ <span class="font-mono font-bold" x-text="d.code + ' '"></span>
+ </template>
+ </p>
+ </div>
+ </div>
 
                 
-                <div class="space-y-3 pt-1 border-t border-border/60">
-                    <div class="space-y-1">
-                        <div class="flex items-center justify-between">
-                            <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div class="space-y-3 pt-1 border-t border-border/60">
+ <div class="space-y-1">
+ <div class="flex items-center justify-between">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                                 Kategori Issue <span class="text-rose-500">*</span>
-                            </label>
-                            <span x-show="selectedCategorySlaSource" x-cloak class="text-[9px] font-semibold text-sky-600 dark:text-sky-400">
+ </label>
+ <span x-show="selectedCategorySlaSource" x-cloak class="text-[9px] font-semibold text-sky-600 dark:text-sky-400">
                                 SLA: <span x-text="selectedCategorySlaSource === 'paket' ? 'Paket Internet' : 'Prioritas'"></span>
-                            </span>
-                        </div>
-                        <div class="relative">
-                            <select x-model="issueCategoryId" @change="onIssueCategoryChange()" required class="w-full text-xs font-medium rounded-lg border border-border bg-surface px-2.5 py-2 text-text-main appearance-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
-                                <option value="" disabled>-- Pilih Kategori Issue --</option>
-                                <template x-for="c in issueCategories" :key="c.id">
-                                    <option :value="c.id" x-text="c.name"></option>
-                                </template>
-                                <option value="lainnya">Lainnya (isi manual)</option>
-                            </select>
-                            <svg class="h-3.5 w-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
-                    </div>
+ </span>
+ </div>
+ <div class="relative">
+ <select x-model="issueCategoryId" @change="onIssueCategoryChange()" required class="w-full text-xs font-medium rounded-lg border border-border bg-surface px-2.5 py-2 text-text-main appearance-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
+ <option value="" disabled>-- Pilih Kategori Issue --</option>
+ <template x-for="c in issueCategories" :key="c.id">
+ <option :value="c.id" x-text="c.name"></option>
+ </template>
+ <option value="lainnya">Lainnya (isi manual)</option>
+ </select>
+ <svg class="h-3.5 w-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+ </svg>
+ </div>
+ </div>
 
-                    <div class="space-y-1">
-                        <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div class="space-y-1">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                             Detail Keluhan <span class="text-rose-500">*</span>
-                        </label>
-                        <textarea x-model="detailKeluhan" @input="delete errors.detail_keluhan" rows="3" required maxlength="2000"
+ </label>
+ <textarea x-model="detailKeluhan" @input="delete errors.detail_keluhan" rows="3" required maxlength="2000"
                                   placeholder="Jelaskan kendala yang dilaporkan (mis. LOS merah, internet lambat, dsb)..."
                                   :class="errors.detail_keluhan ? 'border-rose-400 bg-rose-50/20' : 'border-border'"
                                   class="w-full text-xs rounded-lg border bg-surface p-2.5 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all resize-none"></textarea>
-                        <p x-show="errors.detail_keluhan" x-cloak class="text-[10px] font-semibold text-rose-500" x-text="errors.detail_keluhan"></p>
-                    </div>
+ <p x-show="errors.detail_keluhan" x-cloak class="text-[10px] font-semibold text-rose-500" x-text="errors.detail_keluhan"></p>
+ </div>
 
                     
-                    <div class="pt-0.5">
-                        <button type="button" @click="showExtra = !showExtra" class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer">
-                            <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="showExtra ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
-                            </svg>
-                            <span x-text="showExtra ? 'Sembunyikan Detail Tambahan' : '+ Catatan Teknis & Lampiran (Opsional)'"></span>
-                        </button>
+ <div class="pt-0.5">
+ <button type="button" @click="showExtra = !showExtra" class="inline-flex items-center gap-1 text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer">
+ <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="showExtra ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
+ </svg>
+ <span x-text="showExtra ? 'Sembunyikan Detail Tambahan' : '+ Catatan Teknis & Lampiran (Opsional)'"></span>
+ </button>
 
-                        <div x-show="showExtra" x-cloak
-                             x-transition:enter="transition ease-out duration-150"
-                             x-transition:enter-start="opacity-0 -translate-y-1"
-                             x-transition:enter-end="opacity-100 translate-y-0"
-                             class="space-y-3 pt-2">
-                            <div class="space-y-1">
-                                <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div x-show="showExtra" x-cloak
+ x-transition:enter="transition ease-out duration-150"
+ x-transition:enter-start="opacity-0 -translate-y-1"
+ x-transition:enter-end="opacity-100 translate-y-0"
+ class="space-y-3 pt-2">
+ <div class="space-y-1">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                                     Catatan Teknis (NOC / FOP)
-                                </label>
-                                <textarea x-model="catatanTeknis" rows="2" maxlength="2000"
+ </label>
+ <textarea x-model="catatanTeknis" rows="2" maxlength="2000"
                                           placeholder="Hasil ping, redaman OPM (-dBm), atau catatan untuk teknisi..."
                                           class="w-full font-mono text-xs rounded-lg border border-border bg-surface-muted/30 p-2 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all resize-none"></textarea>
-                            </div>
+ </div>
 
-                            <div class="space-y-1">
-                                <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
+ <div class="space-y-1">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                                     Lampiran Foto / File
-                                </label>
-                                <label class="flex flex-col items-center justify-center w-full h-16 border-2 border-border border-dashed rounded-lg cursor-pointer bg-surface hover:bg-sky-50/50 dark:hover:bg-slate-800/40 hover:border-sky-400 transition-colors">
-                                    <div class="flex items-center gap-2 text-text-muted">
-                                        <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                                        </svg>
-                                        <span class="text-[11px] font-medium text-text-secondary"><span class="font-bold text-sky-600">Pilih file</span> (Maks. 5 file, maks. <?php echo e(\App\Support\UploadLimit::label()); ?>/file)</span>
-                                    </div>
-                                    <input type="file" x-ref="fileInput" @change="attachments = Array.from($event.target.files)" multiple accept="image/*,application/pdf" class="hidden">
-                                </label>
-                                <p x-show="attachments.length > 0" x-cloak class="text-[10px] text-text-muted font-mono" x-text="attachments.length + ' file dipilih'"></p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+ </label>
+ <label class="flex flex-col items-center justify-center w-full h-16 border-2 border-border border-dashed rounded-lg cursor-pointer bg-surface hover:bg-sky-50/50 dark:hover:bg-slate-800/40 hover:border-sky-400 transition-colors">
+ <div class="flex items-center gap-2 text-text-muted">
+ <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+ </svg>
+ <span class="text-[11px] font-medium text-text-secondary"><span class="font-bold text-sky-600">Pilih file</span> (Maks. 5 file, maks. <?php echo e(\App\Support\UploadLimit::label()); ?>/file)</span>
+ </div>
+ <input type="file" x-ref="fileInput" @change="attachments = Array.from($event.target.files)" multiple accept="image/*,application/pdf" class="hidden">
+ </label>
+ <p x-show="attachments.length > 0" x-cloak class="text-[10px] text-text-muted font-mono" x-text="attachments.length + ' file dipilih'"></p>
+ </div>
+ </div>
+ </div>
+ </div>
+ </div>
 
             
-            <div class="shrink-0 px-4 py-2.5 border-t border-border bg-surface flex items-center justify-between gap-2">
-                <button type="button" @click="resetForm()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-text-muted hover:text-text-main hover:bg-surface-muted active:scale-95 transition-all cursor-pointer">
-                    <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                    <span>Batal</span> <span class="hidden sm:inline opacity-60 font-normal font-mono text-[10px]">(Esc)</span>
-                </button>
+ <div class="shrink-0 px-4 py-2.5 border-t border-border bg-surface flex items-center justify-between gap-2">
+ <button type="button" @click="resetForm()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-text-muted hover:text-text-main hover:bg-surface-muted active:scale-95 transition-all cursor-pointer">
+ <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ <span>Batal</span> <span class="hidden sm:inline opacity-60 font-normal font-mono text-[10px]">(Esc)</span>
+ </button>
 
-                <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 shadow-sm hover:shadow active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-                    <span x-show="!submitting">Buat Tiket <span class="hidden sm:inline opacity-80 font-normal font-mono text-[10px]">(Ctrl+Enter)</span></span>
-                    <span x-show="submitting" x-cloak>Menyimpan...</span>
-                    <svg x-show="!submitting" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                    <svg x-show="submitting" x-cloak class="h-3.5 w-3.5 animate-spin shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                </button>
-            </div>
-        </form>
-    </div>
-    </div>
+ <button type="submit" :disabled="submitting" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 shadow-sm hover:shadow active:scale-95 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+ <span x-show="!submitting">Buat Tiket <span class="hidden sm:inline opacity-80 font-normal font-mono text-[10px]">(Ctrl+Enter)</span></span>
+ <span x-show="submitting" x-cloak>Menyimpan...</span>
+ <svg x-show="!submitting" class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+ </svg>
+ <svg x-show="submitting" x-cloak class="h-3.5 w-3.5 animate-spin shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+ </svg>
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
 
     
-    <div class="flex-1 flex min-w-0 overflow-hidden bg-background ticket-queue-container">
-    <div class="flex-1 flex flex-col min-w-[280px] overflow-hidden">
+ <div class="flex-1 flex min-w-0 overflow-hidden bg-background ticket-queue-container">
+ <div class="flex-1 flex flex-col min-w-[280px] overflow-hidden">
 
         
-        <div class="shrink-0 p-3 border-b border-border bg-surface flex flex-col lg:flex-row lg:items-center gap-2 queue-toolbar">
+ <div class="shrink-0 p-3 border-b border-border bg-surface flex flex-col lg:flex-row lg:items-center gap-2 queue-toolbar">
             
-            <div class="w-full lg:w-auto lg:flex-1 lg:min-w-[180px] flex items-center gap-1 bg-surface-muted dark:bg-slate-900 p-1 rounded-lg text-xs font-medium text-text-muted queue-toolbar-tabs">
-                <template x-for="tab in tabs" :key="tab.value">
-                    <button type="button" @click="setTab(tab.value)"
-                            :class="taskFilter === tab.value ? 'bg-surface text-text-main font-bold shadow-sm' : 'hover:text-text-main'"
-                            class="flex-1 min-w-0 py-1.5 px-1.5 sm:px-2 rounded-md transition-all duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer">
+ <div class="w-full lg:w-auto lg:flex-1 lg:min-w-[180px] flex items-center gap-1 bg-surface-muted dark:bg-slate-900 p-1 rounded-lg text-xs font-medium text-text-muted queue-toolbar-tabs">
+ <template x-for="tab in tabs" :key="tab.value">
+ <button type="button" @click="setTab(tab.value)"
+ :class="taskFilter === tab.value ? 'bg-surface text-text-main font-bold shadow-sm' : 'hover:text-text-main'"
+ class="flex-1 min-w-0 py-1.5 px-1.5 sm:px-2 rounded-md transition-all duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer">
                         
-                        <span class="truncate sm:hidden" x-text="tab.shortLabel"></span>
-                        <span class="truncate hidden sm:inline" x-text="tab.label"></span>
-                        <span class="shrink-0 px-1.5 py-px rounded-full text-[10px] font-bold font-mono text-white" :class="tab.badgeClass" x-text="tabCounts[tab.value]"></span>
-                    </button>
-                </template>
-            </div>
+ <span class="truncate sm:hidden" x-text="tab.shortLabel"></span>
+ <span class="truncate hidden sm:inline" x-text="tab.label"></span>
+ <span class="shrink-0 px-1.5 py-px rounded-full text-[10px] font-bold font-mono text-white" :class="tab.badgeClass" x-text="tabCounts[tab.value]"></span>
+ </button>
+ </template>
+ </div>
 
-            <div class="w-full lg:w-auto shrink-0 flex items-center gap-2 lg:ml-auto queue-toolbar-controls">
+ <div class="w-full lg:w-auto shrink-0 flex items-center gap-2 lg:ml-auto queue-toolbar-controls">
                 
-                <div class="relative flex-1 min-w-0 lg:flex-none lg:min-w-[130px] lg:max-w-[180px]">
-                    <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-text-muted">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                        </svg>
-                    </div>
-                    <input type="text" x-model="searchQuery"
-                           placeholder="Cari tiket..."
-                           class="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-border bg-surface-muted dark:bg-slate-900 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition-all font-medium">
-                    <button type="button" x-show="searchQuery" @click="searchQuery = ''"
-                            class="absolute inset-y-0 right-0 pr-2 flex items-center text-text-muted hover:text-text-main cursor-pointer"
-                            title="Hapus pencarian">
-                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                        </svg>
-                    </button>
-                </div>
-
-                
-                <select x-model="filterPriority" title="Filter prioritas"
-                        class="shrink-0 w-24 sm:w-auto sm:max-w-[9.5rem] truncate bg-surface-muted dark:bg-slate-900 border border-border text-xs font-medium rounded-lg px-2 py-1.5 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/30">
-                    <option value="ALL">Semua Prioritas</option>
-                    <option value="Urgent">🔴 Urgent</option>
-                    <option value="High">🟠 High</option>
-                    <option value="Medium">🟡 Medium</option>
-                    <option value="low">🔵 Low</option>
-                </select>
+ <div class="relative flex-1 min-w-0 lg:flex-none lg:min-w-[130px] lg:max-w-[180px]">
+ <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-text-muted">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+ </svg>
+ </div>
+ <input type="text" x-model="searchQuery"
+ placeholder="Cari tiket..."
+ class="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-border bg-surface-muted dark:bg-slate-900 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition-all font-medium">
+ <button type="button" x-show="searchQuery" @click="searchQuery = ''"
+ class="absolute inset-y-0 right-0 pr-2 flex items-center text-text-muted hover:text-text-main cursor-pointer"
+ title="Hapus pencarian">
+ <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
 
                 
-                <div class="hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg bg-surface-muted dark:bg-slate-900 border border-border">
-                    <button type="button" @click="setViewMode('table')" title="Tampilan tabel padat"
-                            :class="viewMode === 'table' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-sm' : 'text-text-muted hover:text-text-main'"
-                            class="p-1.5 rounded-md transition-all duration-200 cursor-pointer">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M3 10h18M3 15h18M3 20h18" />
-                        </svg>
-                    </button>
-                    <button type="button" @click="setViewMode('cards')" title="Tampilan kartu"
-                            :class="viewMode === 'cards' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-sm' : 'text-text-muted hover:text-text-main'"
-                            class="p-1.5 rounded-md transition-all duration-200 cursor-pointer">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
-                        </svg>
-                    </button>
-                </div>
+ <select x-model="filterPriority" title="Filter prioritas"
+ class="shrink-0 w-24 sm:w-auto sm:max-w-[9.5rem] truncate bg-surface-muted dark:bg-slate-900 border border-border text-xs font-medium rounded-lg px-2 py-1.5 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+ <option value="ALL">Semua Prioritas</option>
+ <option value="Urgent">🔴 Urgent</option>
+ <option value="High">🟠 High</option>
+ <option value="Medium">🟡 Medium</option>
+ <option value="low">🔵 Low</option>
+ </select>
 
                 
-                <button type="button" @click="refreshWorksheet()" :disabled="refreshing" title="Refresh antrean tiket"
-                        class="p-1.5 rounded-lg text-text-muted hover:text-sky-600 dark:hover:text-sky-400 hover:bg-surface-muted dark:hover:bg-slate-900 disabled:opacity-50 transition-colors cursor-pointer">
-                    <svg class="h-4 w-4" :class="refreshing ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                </button>
+ <div class="hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg bg-surface-muted dark:bg-slate-900 border border-border">
+ <button type="button" @click="setViewMode('table')" title="Tampilan tabel padat"
+ :class="viewMode === 'table' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-sm' : 'text-text-muted hover:text-text-main'"
+ class="p-1.5 rounded-md transition-all duration-200 cursor-pointer">
+ <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M3 10h18M3 15h18M3 20h18" />
+ </svg>
+ </button>
+ <button type="button" @click="setViewMode('cards')" title="Tampilan kartu"
+ :class="viewMode === 'cards' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-sm' : 'text-text-muted hover:text-text-main'"
+ class="p-1.5 rounded-md transition-all duration-200 cursor-pointer">
+ <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+ </svg>
+ </button>
+ </div>
+
+                
+ <button type="button" @click="refreshWorksheet()" :disabled="refreshing" title="Refresh antrean tiket"
+ class="p-1.5 rounded-lg text-text-muted hover:text-sky-600 dark:hover:text-sky-400 hover:bg-surface-muted dark:hover:bg-slate-900 disabled:opacity-50 transition-colors cursor-pointer">
+ <svg class="h-4 w-4" :class="refreshing ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+ </svg>
+ </button>
                     
-            </div>
-        </div>
+ </div>
+ </div>
 
-        <div class="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar">
-            <template x-if="filteredTasks.length === 0">
-                <div class="flex flex-col items-center justify-center py-16 px-4 text-center">
-                    <div class="w-14 h-14 rounded-lg bg-surface-muted dark:bg-slate-800/80 border border-border flex items-center justify-center text-text-muted mb-3 shadow-2xs">
-                        <svg class="h-7 w-7 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
-                        </svg>
-                    </div>
-                    <h3 class="text-sm font-bold text-text-main">Belum ada tiket di tab ini.</h3>
-                    <p class="text-xs text-text-muted mt-1 max-w-sm" x-text="searchQuery || filterPriority !== 'ALL' ? 'Tidak ada tiket yang cocok dengan kata kunci pencarian atau filter yang dipilih.' : 'Antrean tiket pada tab ini sedang kosong atau semua tiket sudah diproses.'"></p>
-                </div>
-            </template>
+ <div class="flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar">
+ <template x-if="filteredTasks.length === 0">
+ <div class="flex flex-col items-center justify-center py-16 px-4 text-center">
+ <div class="w-14 h-14 rounded-lg bg-surface-muted dark:bg-slate-800/80 border border-border flex items-center justify-center text-text-muted mb-3 shadow-2xs">
+ <svg class="h-7 w-7 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 010 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 010-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375z" />
+ </svg>
+ </div>
+ <h3 class="text-sm font-bold text-text-main">Belum ada tiket di tab ini.</h3>
+ <p class="text-xs text-text-muted mt-1 max-w-sm" x-text="searchQuery || filterPriority !== 'ALL' ? 'Tidak ada tiket yang cocok dengan kata kunci pencarian atau filter yang dipilih.' : 'Antrean tiket pada tab ini sedang kosong atau semua tiket sudah diproses.'"></p>
+ </div>
+ </template>
 
             
-            <div x-show="activeViewMode === 'table' && filteredTasks.length > 0" class="border border-border bg-surface overflow-hidden shadow-xs">
+ <div x-show="activeViewMode === 'table' && filteredTasks.length > 0" class="border border-border bg-surface overflow-hidden shadow-xs">
                 
                 
-                <div class="overflow-x-auto 2xl:overflow-x-hidden custom-scrollbar">
-                    <table class="w-full min-w-[660px] 2xl:min-w-0 table-fixed text-left text-xs border-collapse">
-                        <thead>
-                            <tr class="bg-surface-muted/60 dark:bg-slate-900/40 text-text-muted border-b border-border uppercase tracking-wider text-[10px] font-bold">
+ <div class="overflow-x-auto 2xl:overflow-x-hidden custom-scrollbar">
+ <table class="w-full min-w-[660px] 2xl:min-w-0 table-fixed text-left text-xs border-collapse">
+ <thead>
+ <tr class="bg-surface-muted/60 dark:bg-slate-900/40 text-text-muted border-b border-border uppercase tracking-wider text-[10px] font-bold">
                                 
-                                <th class="py-2.5 px-3 w-[16%] 2xl:w-[14%] whitespace-nowrap">
-                                    <button type="button" @click="sortBy('code')" class="inline-flex items-center gap-1 cursor-pointer hover:text-text-main">
+ <th class="py-2.5 px-3 w-[16%] 2xl:w-[14%] whitespace-nowrap">
+ <button type="button" @click="sortBy('code')" class="inline-flex items-center gap-1 cursor-pointer hover:text-text-main">
                                         Ticket ID &amp; Time
-                                        <svg class="h-3 w-3 shrink-0 transition-transform" :class="sortField === 'code' && sortDir === 'desc' ? 'rotate-180' : ''" :style="sortField === 'code' ? '' : 'opacity:.35'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-                                        </svg>
-                                    </button>
-                                </th>
-                                <th class="py-2.5 px-3 w-[14%] 2xl:w-[12%] whitespace-nowrap">
-                                    <button type="button" @click="sortBy('issue_category')" class="inline-flex items-center gap-1 cursor-pointer hover:text-text-main">
+ <svg class="h-3 w-3 shrink-0 transition-transform" :class="sortField === 'code' && sortDir === 'desc' ? 'rotate-180' : ''" :style="sortField === 'code' ? '' : 'opacity:.35'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+ </svg>
+ </button>
+ </th>
+ <th class="py-2.5 px-3 w-[14%] 2xl:w-[12%] whitespace-nowrap">
+ <button type="button" @click="sortBy('issue_category')" class="inline-flex items-center gap-1 cursor-pointer hover:text-text-main">
                                         Status / Issue
-                                        <svg class="h-3 w-3 shrink-0 transition-transform" :class="sortField === 'issue_category' && sortDir === 'desc' ? 'rotate-180' : ''" :style="sortField === 'issue_category' ? '' : 'opacity:.35'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-                                        </svg>
-                                    </button>
-                                </th>
-                                <th class="py-2.5 px-3 w-[20%] 2xl:w-[18%]">Pelanggan (CID &amp; Contact)</th>
-                                <th class="py-2.5 px-3 hidden 2xl:table-cell 2xl:w-[15%]">
-                                    <button type="button" @click="sortBy('odp')" class="inline-flex items-center gap-1 cursor-pointer hover:text-text-main">
+ <svg class="h-3 w-3 shrink-0 transition-transform" :class="sortField === 'issue_category' && sortDir === 'desc' ? 'rotate-180' : ''" :style="sortField === 'issue_category' ? '' : 'opacity:.35'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+ </svg>
+ </button>
+ </th>
+ <th class="py-2.5 px-3 w-[20%] 2xl:w-[18%]">Pelanggan (CID &amp; Contact)</th>
+ <th class="py-2.5 px-3 hidden 2xl:table-cell 2xl:w-[15%]">
+ <button type="button" @click="sortBy('odp')" class="inline-flex items-center gap-1 cursor-pointer hover:text-text-main">
                                         Lokasi / POP / ODP
-                                        <svg class="h-3 w-3 shrink-0 transition-transform" :class="sortField === 'odp' && sortDir === 'desc' ? 'rotate-180' : ''" :style="sortField === 'odp' ? '' : 'opacity:.35'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-                                        </svg>
-                                    </button>
-                                </th>
-                                <th class="py-2.5 px-3 w-[24%] 2xl:w-[22%]">Keluhan (Detail)</th>
-                                <th class="py-2.5 px-3 text-right w-[26%] 2xl:w-[19%] whitespace-nowrap">Quick Dispatch Actions</th>
-                            </tr>
-                        </thead>
+ <svg class="h-3 w-3 shrink-0 transition-transform" :class="sortField === 'odp' && sortDir === 'desc' ? 'rotate-180' : ''" :style="sortField === 'odp' ? '' : 'opacity:.35'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+ </svg>
+ </button>
+ </th>
+ <th class="py-2.5 px-3 w-[24%] 2xl:w-[22%]">Keluhan (Detail)</th>
+ <th class="py-2.5 px-3 text-right w-[26%] 2xl:w-[19%] whitespace-nowrap">Quick Dispatch Actions</th>
+ </tr>
+ </thead>
                         
-                        <template x-for="task in sortedTasks" :key="task.id">
-                        <tbody class="divide-y divide-border">
-                            <tr class="hover:bg-surface-muted/60 dark:hover:bg-slate-800/40 transition-colors align-top group"
-                                :data-ticket-row="task.id"
-                                :class="task.id === focusedTicketId ? 'bg-sky-50/60 dark:bg-sky-950/30 ring-1 ring-inset ring-sky-400/60' : ''">
+ <template x-for="task in sortedTasks" :key="task.id">
+ <tbody class="divide-y divide-border">
+ <tr class="hover:bg-surface-muted/60 dark:hover:bg-slate-800/40 transition-colors align-top group"
+ :data-ticket-row="task.id"
+ :class="task.id === focusedTicketId ? 'bg-sky-50/60 dark:bg-sky-950/30 ring-1 ring-inset ring-sky-400/60' : ''">
 
                                     
-                                    <td class="py-2.5 px-3">
-                                        <div class="flex items-center gap-1.5 min-w-0">
+ <td class="py-2.5 px-3">
+ <div class="flex items-center gap-1.5 min-w-0">
                                             
-                                            <button type="button" @click="openTicketDetail(task.id)"
-                                                    class="font-mono font-extrabold text-sky-600 dark:text-sky-400 hover:underline truncate cursor-pointer text-left" x-text="task.code"></button>
-                                            <span class="shrink-0 px-1.5 py-px rounded text-[9px] font-extrabold uppercase" :class="priorityBadgeClass(task.priority)" x-text="task.priority"></span>
-                                        </div>
+ <button type="button" @click="openTicketDetail(task.id)"
+ class="font-mono font-extrabold text-sky-600 dark:text-sky-400 hover:underline truncate cursor-pointer text-left" x-text="task.code"></button>
+ <span class="shrink-0 px-1.5 py-px rounded text-[9px] font-extrabold uppercase" :class="priorityBadgeClass(task.priority)" x-text="task.priority"></span>
+ </div>
                                         
-                                        <div class="mt-0.5" x-show="task.sla_label">
-                                            <span class="inline-block px-1.5 py-px rounded text-[9px] font-bold border" :class="task.sla_badge_class" x-text="task.sla_label"></span>
-                                        </div>
-                                        <div class="mt-0.5 flex items-center gap-1 text-[10px] text-text-muted font-mono min-w-0">
-                                            <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
-                                            </svg>
-                                            <span class="truncate" x-text="task.time + ' (' + task.time_at + ')'"></span>
-                                        </div>
-                                    </td>
+ <div class="mt-0.5" x-show="task.sla_label">
+ <span class="inline-block px-1.5 py-px rounded text-[9px] font-bold border" :class="task.sla_badge_class" x-text="task.sla_label"></span>
+ </div>
+ <div class="mt-0.5 flex items-center gap-1 text-[10px] text-text-muted font-mono min-w-0">
+ <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+ </svg>
+ <span class="truncate" x-text="task.time + ' (' + task.time_at + ')'"></span>
+ </div>
+ </td>
 
                                     
-                                    <td class="py-2.5 px-3">
-                                        <span class="block truncate px-2 py-0.5 rounded text-[10px] font-bold"
-                                              :class="task.issue_category_color ? '' : issueBadgeClass(task.issue_category)"
-                                              :style="task.issue_category_color ? `background-color: ${task.issue_category_color}; color: ${task.issue_category_text_color}` : ''"
-                                              :title="task.issue_category" x-text="task.issue_category || 'Tanpa Kategori'"></span>
-                                        <div class="mt-1 flex items-center gap-1 text-[10px] text-text-muted min-w-0">
-                                            <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="bucketDotClass(task.bucket)"></span>
-                                            <span class="truncate" x-text="task.status_label"></span>
-                                        </div>
-                                    </td>
+ <td class="py-2.5 px-3">
+ <span class="block truncate px-2 py-0.5 rounded text-[10px] font-bold"
+ :class="task.issue_category_color ? '' : issueBadgeClass(task.issue_category)"
+ :style="task.issue_category_color ? `background-color: ${task.issue_category_color}; color: ${task.issue_category_text_color}` : ''"
+ :title="task.issue_category" x-text="task.issue_category || 'Tanpa Kategori'"></span>
+ <div class="mt-1 flex items-center gap-1 text-[10px] text-text-muted min-w-0">
+ <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="bucketDotClass(task.bucket)"></span>
+ <span class="truncate" x-text="task.status_label"></span>
+ </div>
+ </td>
 
                                     
-                                    <td class="py-2.5 px-3">
-                                        <div class="font-bold text-text-main truncate" :title="task.customer_name" x-text="task.customer_name"></div>
-                                        <template x-if="!task.is_batch">
-                                            <div class="mt-0.5 flex items-center gap-1.5 text-[11px] font-mono text-text-muted min-w-0">
-                                                <span class="font-bold text-text-secondary truncate" x-text="task.cid"></span>
-                                                <span class="shrink-0">•</span>
-                                                <span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold truncate"
-                                                      title="Nomor WhatsApp">
-                                                    <svg class="w-3 h-3 fill-current shrink-0" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
-                                                    <span x-text="task.customer_phone"></span>
-                                                </span>
-                                            </div>
-                                        </template>
-                                        <template x-if="task.is_batch">
-                                            <div class="mt-0.5 flex items-center gap-1.5 text-[10px] min-w-0">
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded font-bold font-mono bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-800">
-                                                    BATCH
-                                                </span>
-                                                <span class="text-violet-600 dark:text-violet-400 font-bold font-mono" x-text="(task.batch_members ? task.batch_members.length : 0) + ' Pelanggan'"></span>
-                                            </div>
-                                        </template>
+ <td class="py-2.5 px-3">
+ <div class="font-bold text-text-main truncate" :title="task.customer_name" x-text="task.customer_name"></div>
+ <template x-if="!task.is_batch">
+ <div class="mt-0.5 flex items-center gap-1.5 text-[11px] font-mono text-text-muted min-w-0">
+ <span class="font-bold text-text-secondary truncate" x-text="task.cid"></span>
+ <span class="shrink-0">•</span>
+ <span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold truncate"
+ title="Nomor WhatsApp">
+ <svg class="w-3 h-3 fill-current shrink-0" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+ <span x-text="task.customer_phone"></span>
+ </span>
+ </div>
+ </template>
+ <template x-if="task.is_batch">
+ <div class="mt-0.5 flex items-center gap-1.5 text-[10px] min-w-0">
+ <span class="inline-flex items-center gap-1 px-1.5 py-0.2 rounded font-bold font-mono bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-800">
+ BATCH
+ </span>
+ <span class="text-violet-600 dark:text-violet-400 font-bold font-mono" x-text="(task.batch_members ? task.batch_members.length : 0) + ' Pelanggan'"></span>
+ </div>
+ </template>
                                         
-                                        <div class="2xl:hidden mt-0.5 text-[10px] text-text-muted truncate" :title="task.pop + ' / ' + task.odp + ' — ' + task.address"
-                                             x-text="task.pop + ' / ' + task.odp"></div>
-                                    </td>
+ <div class="2xl:hidden mt-0.5 text-[10px] text-text-muted truncate" :title="task.pop + ' / ' + task.odp + ' — ' + task.address"
+ x-text="task.pop + ' / ' + task.odp"></div>
+ </td>
 
                                     
-                                    <td class="py-2.5 px-3 text-[11px] hidden 2xl:table-cell">
-                                        <div class="font-semibold text-text-secondary truncate" :title="task.pop + ' / ' + task.odp">
-                                            <span x-text="task.pop"></span>
-                                            <span class="text-text-muted font-normal" x-text="' / ' + task.odp"></span>
-                                        </div>
-                                        <div class="text-[10px] text-text-muted truncate" :title="task.address" x-text="task.address"></div>
-                                    </td>
+ <td class="py-2.5 px-3 text-[11px] hidden 2xl:table-cell">
+ <div class="font-semibold text-text-secondary truncate" :title="task.pop + ' / ' + task.odp">
+ <span x-text="task.pop"></span>
+ <span class="text-text-muted font-normal" x-text="' / ' + task.odp"></span>
+ </div>
+ <div class="text-[10px] text-text-muted truncate" :title="task.address" x-text="task.address"></div>
+ </td>
 
                                     
-                                    <td class="py-2.5 px-3">
-                                        <p class="text-[11px] text-text-secondary line-clamp-2 leading-snug" :title="task.desc" x-text="task.desc"></p>
-                                        <div class="flex items-center gap-2 flex-wrap text-[10px] text-text-muted mt-0.5"
-                                             x-show="task.escalated_noc_by || task.escalated_fop_by || task.returned_to_helpdesk_by || task.closed_by">
-                                            <span x-show="task.escalated_noc_by">→ NOC: <span class="font-semibold text-text-secondary" x-text="task.escalated_noc_by"></span></span>
-                                            <span x-show="task.escalated_fop_by">→ FOP: <span class="font-semibold text-text-secondary" x-text="task.escalated_fop_by"></span></span>
-                                            <span x-show="task.returned_to_helpdesk_by">↩ Helpdesk: <span class="font-semibold text-text-secondary" x-text="task.returned_to_helpdesk_by"></span></span>
-                                        </div>
-                                    </td>
+ <td class="py-2.5 px-3">
+ <p class="text-[11px] text-text-secondary line-clamp-2 leading-snug" :title="task.desc" x-text="task.desc"></p>
+ <div class="flex items-center gap-2 flex-wrap text-[10px] text-text-muted mt-0.5"
+ x-show="task.escalated_noc_by || task.escalated_fop_by || task.returned_to_helpdesk_by || task.closed_by">
+ <span x-show="task.escalated_noc_by">→ NOC: <span class="font-semibold text-text-secondary" x-text="task.escalated_noc_by"></span></span>
+ <span x-show="task.escalated_fop_by">→ FOP: <span class="font-semibold text-text-secondary" x-text="task.escalated_fop_by"></span></span>
+ <span x-show="task.returned_to_helpdesk_by">↩ Helpdesk: <span class="font-semibold text-text-secondary" x-text="task.returned_to_helpdesk_by"></span></span>
+ </div>
+ </td>
 
                                     
-                                    <td class="py-2.5 px-3">
-                                        <div class="flex items-center justify-end gap-1 sm:gap-1.5 flex-nowrap">
-                                            <button type="button" x-show="task.actions?.can_close" :disabled="actionLoadingId === task.id"
-                                                    @click="closeTicket(task)"
-                                                    class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer shrink-0 shadow-2xs">
-                                                Selesai
-                                            </button>
-                                            <button type="button" x-show="task.actions?.can_escalate_noc" :disabled="actionLoadingId === task.id"
-                                                    @click="escalateTicket(task, 'noc')"
-                                                    class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-600 text-white hover:bg-amber-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer shrink-0 shadow-2xs">
+ <td class="py-2.5 px-3">
+ <div class="flex items-center justify-end gap-1 sm:gap-1.5 flex-nowrap">
+ <button type="button" x-show="task.actions?.can_close" :disabled="actionLoadingId === task.id"
+ @click="closeTicket(task)"
+ class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer shrink-0 shadow-2xs">
+ Selesai
+ </button>
+ <button type="button" x-show="task.actions?.can_escalate_noc" :disabled="actionLoadingId === task.id"
+ @click="escalateTicket(task, 'noc')"
+ class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-600 text-white hover:bg-amber-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer shrink-0 shadow-2xs">
                                                 Ke NOC
-                                            </button>
-                                            <button type="button" x-show="task.actions?.can_escalate_fop" :disabled="actionLoadingId === task.id"
-                                                    @click="escalateTicket(task, 'fop')"
-                                                    class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-sky-600 text-white hover:bg-sky-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer shrink-0 shadow-2xs">
+ </button>
+ <button type="button" x-show="task.actions?.can_escalate_fop" :disabled="actionLoadingId === task.id"
+ @click="escalateTicket(task, 'fop')"
+ class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-sky-600 text-white hover:bg-sky-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer shrink-0 shadow-2xs">
                                                 Ke FOP
-                                            </button>
-                                            <button type="button" x-show="task.actions?.can_return_to_helpdesk" :disabled="actionLoadingId === task.id"
-                                                    @click="returnTicketToHelpdesk(task)"
-                                                    class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-slate-600 text-white hover:bg-slate-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer shrink-0 shadow-2xs">
-                                                Kembalikan
-                                            </button>
+ </button>
+ <button type="button" x-show="task.actions?.can_return_to_helpdesk" :disabled="actionLoadingId === task.id"
+ @click="returnTicketToHelpdesk(task)"
+ class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-slate-600 text-white hover:bg-slate-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 cursor-pointer shrink-0 shadow-2xs">
+ Kembalikan
+ </button>
                                             
-                                            <button type="button" x-show="task.is_batch"
-                                                    @click="toggleBatchExpand(task)"
-                                                    class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all duration-200 cursor-pointer shrink-0 shadow-2xs inline-flex items-center gap-1">
-                                                <svg class="h-3 w-3 shrink-0 transition-transform" :class="expandedBatchTicketId === task.id ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
-                                                </svg>
-                                                Tambah
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
+ <button type="button" x-show="task.is_batch"
+ @click="toggleBatchExpand(task)"
+ class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all duration-200 cursor-pointer shrink-0 shadow-2xs inline-flex items-center gap-1">
+ <svg class="h-3 w-3 shrink-0 transition-transform" :class="expandedBatchTicketId === task.id ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+ <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
+ </svg>
+ Tambah
+ </button>
+ </div>
+ </td>
+ </tr>
 
                                 
-                                <template x-if="task.is_batch && expandedBatchTicketId === task.id">
-                                    <tr class="bg-violet-50/50 dark:bg-violet-950/20 border-b border-violet-200/60 dark:border-violet-900/40">
-                                        <td colspan="6" class="px-4 py-3">
-                                            <div class="pl-3 border-l-2 border-violet-500 dark:border-violet-400 space-y-2.5">
-                                                <div class="flex items-center justify-between gap-2 flex-wrap">
-                                                    <div class="flex items-center gap-2">
-                                                        <span class="text-[11px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
-                                                            <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
+ <template x-if="task.is_batch && expandedBatchTicketId === task.id">
+ <tr class="bg-violet-50/50 dark:bg-violet-950/20 border-b border-violet-200/60 dark:border-violet-900/40">
+ <td colspan="6" class="px-4 py-3">
+ <div class="pl-3 border-l-2 border-violet-500 dark:border-violet-400 space-y-2.5">
+ <div class="flex items-center justify-between gap-2 flex-wrap">
+ <div class="flex items-center gap-2">
+ <span class="text-[11px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
+ <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
                                                             Pelanggan Terdampak
-                                                        </span>
-                                                        <span class="px-2 py-0.2 rounded-full text-[10px] font-bold font-mono bg-violet-100 dark:bg-violet-900/70 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-700"
-                                                              x-text="(task.batch_members ? task.batch_members.length : 0) + ' Pelanggan'"></span>
-                                                    </div>
-                                                    <button type="button" @click="openBatchModal(task)"
-                                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all cursor-pointer shadow-2xs">
-                                                        <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+ </span>
+ <span class="px-2 py-0.2 rounded-full text-[10px] font-bold font-mono bg-violet-100 dark:bg-violet-900/70 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-700"
+ x-text="(task.batch_members ? task.batch_members.length : 0) + ' Pelanggan'"></span>
+ </div>
+ <button type="button" @click="openBatchModal(task)"
+ class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all cursor-pointer shadow-2xs">
+ <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                                                         + Tambah Pelanggan
-                                                    </button>
-                                                </div>
+ </button>
+ </div>
 
                                                 
-                                                <div class="space-y-1.5 pt-0.5" x-show="task.batch_members && task.batch_members.length > 0">
-                                                    <template x-for="(m, idx) in task.batch_members" :key="m.id">
-                                                        <div class="p-2 px-3 rounded-lg border border-border bg-surface hover:bg-violet-50/40 dark:hover:bg-violet-950/30 transition-colors flex items-center justify-between gap-3 shadow-2xs">
-                                                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                                                                <span class="text-[10px] font-mono font-bold text-text-muted w-4 text-center shrink-0" x-text="idx + 1"></span>
+ <div class="space-y-1.5 pt-0.5" x-show="task.batch_members && task.batch_members.length > 0">
+ <template x-for="(m, idx) in task.batch_members" :key="m.id">
+ <div class="p-2 px-3 rounded-lg border border-border bg-surface hover:bg-violet-50/40 dark:hover:bg-violet-950/30 transition-colors flex items-center justify-between gap-3 shadow-2xs">
+ <div class="flex items-center gap-2.5 min-w-0 flex-1">
+ <span class="text-[10px] font-mono font-bold text-text-muted w-4 text-center shrink-0" x-text="idx + 1"></span>
                                                                 
                                                                 
-                                                                <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-900 shrink-0 select-all"
-                                                                      x-text="m.cid || '—'"></span>
+ <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-900 shrink-0 select-all"
+ x-text="m.cid || '—'"></span>
 
                                                                 
-                                                                <span class="font-bold text-text-main text-xs truncate" :title="m.customer_name" x-text="m.customer_name"></span>
+ <span class="font-bold text-text-main text-xs truncate" :title="m.customer_name" x-text="m.customer_name"></span>
 
                                                                 
-                                                                <span x-show="m.package && m.package !== '—'" class="text-[10px] text-text-muted hidden md:inline truncate" x-text="'• ' + m.package"></span>
-                                                                <span x-show="m.address && m.address !== '—'" class="text-[10px] text-text-muted hidden lg:inline truncate max-w-xs" :title="m.address" x-text="'• ' + m.address"></span>
-                                                            </div>
+ <span x-show="m.package && m.package !== '—'" class="text-[10px] text-text-muted hidden md:inline truncate" x-text="'• ' + m.package"></span>
+ <span x-show="m.address && m.address !== '—'" class="text-[10px] text-text-muted hidden lg:inline truncate max-w-xs" :title="m.address" x-text="'• ' + m.address"></span>
+ </div>
 
                                                             
-                                                            <div class="shrink-0 flex items-center gap-2">
-                                                                <template x-if="m.phone && m.phone !== '—'">
-                                                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 text-xs font-mono font-bold shadow-2xs"
-                                                                          title="Nomor WhatsApp">
-                                                                        <svg class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                                                                            <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
-                                                                        </svg>
-                                                                        <span x-text="m.phone"></span>
-                                                                    </span>
-                                                                </template>
-                                                                <template x-if="!m.phone || m.phone === '—'">
-                                                                    <span class="text-text-muted italic text-[11px]">—</span>
-                                                                </template>
-                                                            </div>
-                                                        </div>
-                                                    </template>
-                                                </div>
-                                                <p x-show="!task.batch_members || task.batch_members.length === 0" class="text-[11px] text-text-muted italic py-1">
+ <div class="shrink-0 flex items-center gap-2">
+ <template x-if="m.phone && m.phone !== '—'">
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 text-xs font-mono font-bold shadow-2xs"
+ title="Nomor WhatsApp">
+ <svg class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+ <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
+ </svg>
+ <span x-text="m.phone"></span>
+ </span>
+ </template>
+ <template x-if="!m.phone || m.phone === '—'">
+ <span class="text-text-muted italic text-[11px]">—</span>
+ </template>
+ </div>
+ </div>
+ </template>
+ </div>
+ <p x-show="!task.batch_members || task.batch_members.length === 0" class="text-[11px] text-text-muted italic py-1">
                                                     Belum ada pelanggan terdampak yang dicatat untuk tiket batch ini.
-                                                </p>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </template>
-                        </tbody>
-                        </template>
-                    </table>
-                </div>
-            </div>
+ </p>
+ </div>
+ </td>
+ </tr>
+ </template>
+ </tbody>
+ </template>
+ </table>
+ </div>
+ </div>
 
             
-            <div x-show="activeViewMode === 'cards' && filteredTasks.length > 0" class="border border-border bg-surface shadow-xs divide-y divide-border overflow-hidden">
-                <template x-for="(task, index) in sortedTasks" :key="task.id">
+ <div x-show="activeViewMode === 'cards' && filteredTasks.length > 0" class="border border-border bg-surface shadow-xs divide-y divide-border overflow-hidden">
+ <template x-for="(task, index) in sortedTasks" :key="task.id">
                     
-                    <div class="ticket-card flex flex-col 2xl:flex-row items-stretch 2xl:items-center justify-between gap-2.5 p-3 2xl:py-2.5 border-l-4 bg-surface hover:bg-surface-muted/60 dark:hover:bg-slate-800/40 transition-colors duration-150 group relative z-0"
-                         :data-ticket-row="task.id"
-                         :class="{
+ <div class="ticket-card flex flex-col 2xl:flex-row items-stretch 2xl:items-center justify-between gap-2.5 p-3 2xl:py-2.5 border-l-4 bg-surface hover:bg-surface-muted/60 dark:hover:bg-slate-800/40 transition-colors duration-150 group relative z-0"
+ :data-ticket-row="task.id"
+ :class="{
                              'border-l-rose-500': task.priority === 'Urgent',
                              'border-l-amber-500': task.priority === 'High',
                              'border-l-slate-300 dark:border-l-slate-700': task.priority !== 'Urgent' && task.priority !== 'High',
                              'ring-1 ring-inset ring-sky-400/60 bg-sky-50/70 dark:bg-sky-950/30 z-10': task.id === focusedTicketId,
                          }"
-                         :style="`animation-delay:${Math.min(index, 8) * 30}ms`">
+ :style="`animation-delay:${Math.min(index, 8) * 30}ms`">
                         
                         
                         
                         
-                        <div @click="openTicketDetail(task.id)" role="button" tabindex="0"
-                             @keydown.enter="openTicketDetail(task.id)"
-                             class="flex-1 min-w-0 cursor-pointer ticket-card-inner grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 2xl:flex 2xl:flex-row 2xl:items-center 2xl:gap-2.5">
+ <div @click="openTicketDetail(task.id)" role="button" tabindex="0"
+ @keydown.enter="openTicketDetail(task.id)"
+ class="flex-1 min-w-0 cursor-pointer ticket-card-inner grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 2xl:flex 2xl:flex-row 2xl:items-center 2xl:gap-2.5">
 
                             
                             
-                            <div class="ticket-card-col1 flex items-center gap-1.5 flex-wrap min-w-0 md:col-span-2 md:pb-2 md:border-b md:border-border/70 2xl:col-span-1 2xl:pb-0 2xl:border-b-0 2xl:shrink-0 2xl:min-w-[210px]">
-                                <span class="text-xs font-bold font-mono text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 px-2 py-0.5 rounded shadow-2xs" x-text="task.code"></span>
+ <div class="ticket-card-col1 flex items-center gap-1.5 flex-wrap min-w-0 md:col-span-2 md:pb-2 md:border-b md:border-border/70 2xl:col-span-1 2xl:pb-0 2xl:border-b-0 2xl:shrink-0 2xl:min-w-[210px]">
+ <span class="text-xs font-bold font-mono text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 px-2 py-0.5 rounded shadow-2xs" x-text="task.code"></span>
                                 
-                                <span class="px-1.5 py-0.5 text-[9px] font-bold rounded uppercase shrink-0"
-                                    :class="{
+ <span class="px-1.5 py-0.5 text-[9px] font-bold rounded uppercase shrink-0"
+ :class="{
                                         'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800': task.priority === 'Urgent',
                                         'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800': task.priority === 'High',
                                         'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700': task.priority === 'Medium' || task.priority === 'low'
                                     }"
-                                    x-text="task.priority">
-                                </span>
+ x-text="task.priority">
+ </span>
 
                                 
-                                <span class="px-1.5 py-0.5 text-[9px] font-bold rounded border shrink-0" x-show="task.sla_label" :class="task.sla_badge_class" x-text="task.sla_label"></span>
+ <span class="px-1.5 py-0.5 text-[9px] font-bold rounded border shrink-0" x-show="task.sla_label" :class="task.sla_badge_class" x-text="task.sla_label"></span>
 
-                                <span class="font-semibold text-[10px] flex items-center gap-1 shrink-0 px-2 py-0.5 rounded border"
-                                    :class="{
+ <span class="font-semibold text-[10px] flex items-center gap-1 shrink-0 px-2 py-0.5 rounded border"
+ :class="{
                                         'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800': task.bucket === 'diproses',
                                         'text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800': task.bucket === 'masuk',
                                         'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800': task.bucket === 'selesai',
                                         'text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700': task.bucket === 'dibatalkan'
                                     }">
-                                    <span class="w-1.5 h-1.5 rounded-full animate-pulse"
-                                        :class="{
+ <span class="w-1.5 h-1.5 rounded-full animate-pulse"
+ :class="{
                                             'bg-amber-500': task.bucket === 'diproses',
                                             'bg-sky-500': task.bucket === 'masuk',
                                             'bg-emerald-500': task.bucket === 'selesai',
                                             'bg-slate-400': task.bucket === 'dibatalkan'
                                         }">
-                                    </span>
-                                    <span x-text="bucketLabel(task.bucket)"></span>
-                                </span>
+ </span>
+ <span x-text="bucketLabel(task.bucket)"></span>
+ </span>
 
                                 
-                                <span class="2xl:hidden ml-auto shrink-0 flex items-center gap-1 text-[10px] text-text-muted font-mono">
-                                    <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
-                                    </svg>
-                                    <span x-text="task.time"></span>
-                                </span>
-                            </div>
+ <span class="2xl:hidden ml-auto shrink-0 flex items-center gap-1 text-[10px] text-text-muted font-mono">
+ <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+ </svg>
+ <span x-text="task.time"></span>
+ </span>
+ </div>
 
                             
-                            <div class="min-w-0 2xl:w-auto 2xl:min-w-[190px] 2xl:max-w-[240px] 2xl:shrink-0">
-                                <div class="text-xs font-bold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate" x-text="task.customer_name"></div>
-                                <template x-if="!task.is_batch">
-                                    <div class="flex items-center gap-2 text-[11px] text-text-muted mt-0.5 flex-wrap">
-                                        <span class="font-mono text-sky-600 dark:text-sky-400 font-semibold" x-text="'CID: ' + task.cid"></span>
-                                        <span class="text-text-muted">•</span>
-                                        <span class="flex items-center gap-1 font-mono text-[10px]">
-                                            <svg class="h-3 w-3 shrink-0 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                                            </svg>
-                                            <span x-text="task.customer_phone"></span>
-                                        </span>
-                                    </div>
-                                </template>
-                                <template x-if="task.is_batch">
-                                    <div class="flex items-center gap-1.5 text-[10px] text-violet-600 dark:text-violet-400 font-bold font-mono mt-0.5">
-                                        <span x-text="(task.batch_members ? task.batch_members.length : 0) + ' Pelanggan Terdampak'"></span>
-                                    </div>
-                                </template>
+ <div class="min-w-0 2xl:w-auto 2xl:min-w-[190px] 2xl:max-w-[240px] 2xl:shrink-0">
+ <div class="text-xs font-bold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate" x-text="task.customer_name"></div>
+ <template x-if="!task.is_batch">
+ <div class="flex items-center gap-2 text-[11px] text-text-muted mt-0.5 flex-wrap">
+ <span class="font-mono text-sky-600 dark:text-sky-400 font-semibold" x-text="'CID: ' + task.cid"></span>
+ <span class="text-text-muted">•</span>
+ <span class="flex items-center gap-1 font-mono text-[10px]">
+ <svg class="h-3 w-3 shrink-0 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+ </svg>
+ <span x-text="task.customer_phone"></span>
+ </span>
+ </div>
+ </template>
+ <template x-if="task.is_batch">
+ <div class="flex items-center gap-1.5 text-[10px] text-violet-600 dark:text-violet-400 font-bold font-mono mt-0.5">
+ <span x-text="(task.batch_members ? task.batch_members.length : 0) + ' Pelanggan Terdampak'"></span>
+ </div>
+ </template>
                                 
-                                <div class="2xl:hidden mt-0.5 flex items-center gap-1 text-[10px] text-text-muted min-w-0">
-                                    <svg class="h-3 w-3 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    </svg>
-                                    <span class="truncate" :title="task.address" x-text="task.pop + ' / ' + task.odp + ' — ' + task.address"></span>
-                                </div>
-                            </div>
+ <div class="2xl:hidden mt-0.5 flex items-center gap-1 text-[10px] text-text-muted min-w-0">
+ <svg class="h-3 w-3 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+ <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+ </svg>
+ <span class="truncate" :title="task.address" x-text="task.pop + ' / ' + task.odp + ' — ' + task.address"></span>
+ </div>
+ </div>
 
                             
                             
-                            <div class="ticket-card-col3 min-w-0 pr-1 md:border-l md:border-border/70 md:pl-4 2xl:w-auto 2xl:flex-1 2xl:border-l-0 2xl:pl-0">
+ <div class="ticket-card-col3 min-w-0 pr-1 md:border-l md:border-border/70 md:pl-4 2xl:w-auto 2xl:flex-1 2xl:border-l-0 2xl:pl-0">
                                 
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <template x-if="task.issue_category">
-                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-muted dark:bg-slate-800 text-text-secondary border border-border shrink-0 truncate max-w-[60%]" x-text="task.issue_category"></span>
-                                    </template>
-                                    <template x-if="task.is_batch">
-                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-800 shrink-0 inline-flex items-center gap-1">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
-                                            <span x-text="'BATCH (' + (task.batch_members ? task.batch_members.length : 0) + ')'"></span>
-                                        </span>
-                                    </template>
-                                    <h4 x-show="task.title && task.title !== task.issue_category"
-                                        class="text-xs font-bold text-text-main truncate" x-text="task.title"></h4>
-                                </div>
+ <div class="flex items-center gap-2 min-w-0">
+ <template x-if="task.issue_category">
+ <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-muted dark:bg-slate-800 text-text-secondary border border-border shrink-0 truncate max-w-[60%]" x-text="task.issue_category"></span>
+ </template>
+ <template x-if="task.is_batch">
+ <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-800 shrink-0 inline-flex items-center gap-1">
+ <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
+ <span x-text="'BATCH (' + (task.batch_members ? task.batch_members.length : 0) + ')'"></span>
+ </span>
+ </template>
+ <h4 x-show="task.title && task.title !== task.issue_category"
+ class="text-xs font-bold text-text-main truncate" x-text="task.title"></h4>
+ </div>
                                 
-                                <p class="text-[11px] text-text-muted mt-0.5 italic leading-snug line-clamp-2 2xl:line-clamp-1" x-text="task.desc" :title="task.desc"></p>
+ <p class="text-[11px] text-text-muted mt-0.5 italic leading-snug line-clamp-2 2xl:line-clamp-1" x-text="task.desc" :title="task.desc"></p>
                                 
                                 
-                                <div class="flex items-center gap-2 flex-wrap text-[10px] text-text-muted font-medium mt-0.5" x-show="task.escalated_noc_by || task.escalated_fop_by || task.returned_to_helpdesk_by || task.closed_by">
-                                    <span x-show="task.escalated_noc_by">→ NOC: <span class="font-semibold text-text-secondary" x-text="task.escalated_noc_by"></span></span>
-                                    <span x-show="task.escalated_fop_by">→ FOP: <span class="font-semibold text-text-secondary" x-text="task.escalated_fop_by"></span></span>
-                                    <span x-show="task.returned_to_helpdesk_by">↩ Ret Helpdesk: <span class="font-semibold text-text-secondary" x-text="task.returned_to_helpdesk_by"></span></span>
-                                    <span x-show="task.closed_by">✓ Selesai: <span class="font-semibold text-emerald-600 dark:text-emerald-400" x-text="task.closed_by"></span></span>
-                                </div>
-                            </div>
+ <div class="flex items-center gap-2 flex-wrap text-[10px] text-text-muted font-medium mt-0.5" x-show="task.escalated_noc_by || task.escalated_fop_by || task.returned_to_helpdesk_by || task.closed_by">
+ <span x-show="task.escalated_noc_by">→ NOC: <span class="font-semibold text-text-secondary" x-text="task.escalated_noc_by"></span></span>
+ <span x-show="task.escalated_fop_by">→ FOP: <span class="font-semibold text-text-secondary" x-text="task.escalated_fop_by"></span></span>
+ <span x-show="task.returned_to_helpdesk_by">↩ Ret Helpdesk: <span class="font-semibold text-text-secondary" x-text="task.returned_to_helpdesk_by"></span></span>
+ <span x-show="task.closed_by">✓ Selesai: <span class="font-semibold text-emerald-600 dark:text-emerald-400" x-text="task.closed_by"></span></span>
+ </div>
+ </div>
 
                             
-                            <div class="hidden 2xl:block shrink-0 text-right min-w-[85px]">
-                                <span class="text-[10px] text-text-muted font-mono flex items-center justify-end gap-1">
-                                    <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
-                                    </svg>
-                                    <span x-text="task.time"></span>
-                                </span>
-                            </div>
-                        </div>
+ <div class="hidden 2xl:block shrink-0 text-right min-w-[85px]">
+ <span class="text-[10px] text-text-muted font-mono flex items-center justify-end gap-1">
+ <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+ </svg>
+ <span x-text="task.time"></span>
+ </span>
+ </div>
+ </div>
 
                         
-                        <div x-show="(task.actions && (task.actions.can_close || task.actions.can_escalate_noc || task.actions.can_escalate_fop || task.actions.can_return_to_helpdesk)) || task.is_batch"
-                             class="pt-2 2xl:pt-0 border-t 2xl:border-t-0 border-border/60 flex items-center justify-end gap-2 w-full 2xl:w-auto">
+ <div x-show="(task.actions && (task.actions.can_close || task.actions.can_escalate_noc || task.actions.can_escalate_fop || task.actions.can_return_to_helpdesk)) || task.is_batch"
+ class="pt-2 2xl:pt-0 border-t 2xl:border-t-0 border-border/60 flex items-center justify-end gap-2 w-full 2xl:w-auto">
                             
                             
-                            <div class="flex items-center gap-1.5 w-full sm:w-auto justify-stretch sm:justify-end flex-wrap">
-                                <button type="button" x-show="task.is_batch"
-                                        @click="toggleBatchExpand(task)"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
-                                    <svg class="h-3 w-3 shrink-0 transition-transform" :class="expandedBatchTicketId === task.id ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
-                                    </svg>
-                                    <span x-text="expandedBatchTicketId === task.id ? 'Tutup' : 'Pelanggan (' + (task.batch_members ? task.batch_members.length : 0) + ')'"></span>
-                                </button>
-                                <button type="button" x-show="task.actions?.can_close" :disabled="actionLoadingId === task.id"
-                                        @click="closeTicket(task)"
-                                        class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
-                                    Selesai
-                                </button>
-                                <button type="button" x-show="task.actions?.can_escalate_noc" :disabled="actionLoadingId === task.id"
-                                        @click="escalateTicket(task, 'noc')"
-                                        class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-600 text-white hover:bg-amber-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
+ <div class="flex items-center gap-1.5 w-full sm:w-auto justify-stretch sm:justify-end flex-wrap">
+ <button type="button" x-show="task.is_batch"
+ @click="toggleBatchExpand(task)"
+ class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
+ <svg class="h-3 w-3 shrink-0 transition-transform" :class="expandedBatchTicketId === task.id ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+ <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
+ </svg>
+ <span x-text="expandedBatchTicketId === task.id ? 'Tutup' : 'Pelanggan (' + (task.batch_members ? task.batch_members.length : 0) + ')'"></span>
+ </button>
+ <button type="button" x-show="task.actions?.can_close" :disabled="actionLoadingId === task.id"
+ @click="closeTicket(task)"
+ class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
+ Selesai
+ </button>
+ <button type="button" x-show="task.actions?.can_escalate_noc" :disabled="actionLoadingId === task.id"
+ @click="escalateTicket(task, 'noc')"
+ class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-amber-600 text-white hover:bg-amber-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
                                     Ke NOC
-                                </button>
-                                <button type="button" x-show="task.actions?.can_escalate_fop" :disabled="actionLoadingId === task.id"
-                                        @click="escalateTicket(task, 'fop')"
-                                        class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-sky-600 text-white hover:bg-sky-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
+ </button>
+ <button type="button" x-show="task.actions?.can_escalate_fop" :disabled="actionLoadingId === task.id"
+ @click="escalateTicket(task, 'fop')"
+ class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-sky-600 text-white hover:bg-sky-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
                                     Ke FOP
-                                </button>
-                                <button type="button" x-show="task.actions?.can_return_to_helpdesk" :disabled="actionLoadingId === task.id"
-                                        @click="returnTicketToHelpdesk(task)"
-                                        class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-slate-600 text-white hover:bg-slate-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
-                                    Kembalikan
-                                </button>
-                            </div>
-                        </div>
+ </button>
+ <button type="button" x-show="task.actions?.can_return_to_helpdesk" :disabled="actionLoadingId === task.id"
+ @click="returnTicketToHelpdesk(task)"
+ class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-slate-600 text-white hover:bg-slate-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
+ Kembalikan
+ </button>
+ </div>
+ </div>
 
                         
-                        <div x-show="task.is_batch && expandedBatchTicketId === task.id" x-cloak
-                             class="w-full pt-3 mt-2 border-t border-violet-200/80 dark:border-violet-900/50 bg-violet-50/40 dark:bg-violet-950/20 -mx-3 -mb-3 p-3 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <span class="text-[11px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
+ <div x-show="task.is_batch && expandedBatchTicketId === task.id" x-cloak
+ class="w-full pt-3 mt-2 border-t border-violet-200/80 dark:border-violet-900/50 bg-violet-50/40 dark:bg-violet-950/20 -mx-3 -mb-3 p-3 space-y-2.5">
+ <div class="flex items-center justify-between gap-2 flex-wrap">
+ <span class="text-[11px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
+ <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
                                     Daftar Pelanggan Terdampak (<span x-text="task.batch_members ? task.batch_members.length : 0"></span>)
-                                </span>
-                                <button type="button" @click="openBatchModal(task)"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all cursor-pointer shadow-2xs">
-                                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+ </span>
+ <button type="button" @click="openBatchModal(task)"
+ class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all cursor-pointer shadow-2xs">
+ <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                                     + Tambah Pelanggan
-                                </button>
-                            </div>
-                            <div class="space-y-1.5 pt-0.5" x-show="task.batch_members && task.batch_members.length > 0">
-                                <template x-for="(m, idx) in task.batch_members" :key="m.id">
-                                    <div class="p-2 px-3 rounded-lg border border-border bg-surface hover:bg-violet-50/40 dark:hover:bg-violet-950/30 transition-colors flex items-center justify-between gap-3 shadow-2xs">
-                                        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                                            <span class="text-[10px] font-mono font-bold text-text-muted w-4 text-center shrink-0" x-text="idx + 1"></span>
+ </button>
+ </div>
+ <div class="space-y-1.5 pt-0.5" x-show="task.batch_members && task.batch_members.length > 0">
+ <template x-for="(m, idx) in task.batch_members" :key="m.id">
+ <div class="p-2 px-3 rounded-lg border border-border bg-surface hover:bg-violet-50/40 dark:hover:bg-violet-950/30 transition-colors flex items-center justify-between gap-3 shadow-2xs">
+ <div class="flex items-center gap-2.5 min-w-0 flex-1">
+ <span class="text-[10px] font-mono font-bold text-text-muted w-4 text-center shrink-0" x-text="idx + 1"></span>
                                             
                                             
-                                            <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-900 shrink-0 select-all"
-                                                  x-text="m.cid || '—'"></span>
+ <span class="font-mono text-[10px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-md border border-sky-200 dark:border-sky-900 shrink-0 select-all"
+ x-text="m.cid || '—'"></span>
 
                                             
-                                            <span class="font-bold text-text-main text-xs truncate" :title="m.customer_name" x-text="m.customer_name"></span>
+ <span class="font-bold text-text-main text-xs truncate" :title="m.customer_name" x-text="m.customer_name"></span>
 
                                             
-                                            <span x-show="m.package && m.package !== '—'" class="text-[10px] text-text-muted hidden md:inline truncate" x-text="'• ' + m.package"></span>
-                                            <span x-show="m.address && m.address !== '—'" class="text-[10px] text-text-muted hidden lg:inline truncate max-w-xs" :title="m.address" x-text="'• ' + m.address"></span>
-                                        </div>
+ <span x-show="m.package && m.package !== '—'" class="text-[10px] text-text-muted hidden md:inline truncate" x-text="'• ' + m.package"></span>
+ <span x-show="m.address && m.address !== '—'" class="text-[10px] text-text-muted hidden lg:inline truncate max-w-xs" :title="m.address" x-text="'• ' + m.address"></span>
+ </div>
 
                                         
-                                        <div class="shrink-0 flex items-center gap-2">
-                                            <template x-if="m.phone && m.phone !== '—'">
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 text-xs font-mono font-bold shadow-2xs"
-                                                      title="Nomor WhatsApp">
-                                                    <svg class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                                                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
-                                                    </svg>
-                                                    <span x-text="m.phone"></span>
-                                                </span>
-                                            </template>
-                                            <template x-if="!m.phone || m.phone === '—'">
-                                                <span class="text-text-muted italic text-[11px]">—</span>
-                                            </template>
-                                        </div>
-                                    </div>
-                                </template>
-                            </div>
-                            <p x-show="!task.batch_members || task.batch_members.length === 0" class="text-[11px] text-text-muted italic py-1">
+ <div class="shrink-0 flex items-center gap-2">
+ <template x-if="m.phone && m.phone !== '—'">
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 text-xs font-mono font-bold shadow-2xs"
+ title="Nomor WhatsApp">
+ <svg class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+ <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/>
+ </svg>
+ <span x-text="m.phone"></span>
+ </span>
+ </template>
+ <template x-if="!m.phone || m.phone === '—'">
+ <span class="text-text-muted italic text-[11px]">—</span>
+ </template>
+ </div>
+ </div>
+ </template>
+ </div>
+ <p x-show="!task.batch_members || task.batch_members.length === 0" class="text-[11px] text-text-muted italic py-1">
                                 Belum ada pelanggan terdampak yang dicatat untuk tiket batch ini.
-                            </p>
-                        </div>
-                    </div>
-                </template>
-            </div>
+ </p>
+ </div>
+ </div>
+ </template>
+ </div>
 
             
-            <template x-if="worksheetTotalCount > tasks.length">
-                <p class="block text-center text-xs font-semibold text-text-muted py-3 border-t border-border/60 mt-3">
-                    <span x-text="'+ ' + (worksheetTotalCount - tasks.length) + ' tiket aktif lainnya (di luar 30 terbaru)'"></span>
-                </p>
-            </template>
+ <template x-if="worksheetTotalCount > tasks.length">
+ <p class="block text-center text-xs font-semibold text-text-muted py-3 border-t border-border/60 mt-3">
+ <span x-text="'+ ' + (worksheetTotalCount - tasks.length) + ' tiket aktif lainnya (di luar 30 terbaru)'"></span>
+ </p>
+ </template>
 
             
-            <p class="mt-3 text-[10px] text-text-muted italic">
+ <p class="mt-3 text-[10px] text-text-muted italic">
                 Menampilkan <span x-text="filteredTasks.length"></span> tiket.
                 Selesai &amp; Dibatalkan gak masuk antrean kerja — ada di halaman sendiri.
-            </p>
-        </div>
-    </div>
-    </div>
+ </p>
+ </div>
+ </div>
+ </div>
 </div>
 <?php echo $__env->make('tickets.partials.action-dialog', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
