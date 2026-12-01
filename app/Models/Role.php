@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsAuditLogs;
+use App\Services\EffectiveAccessService;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -65,43 +66,30 @@ class Role extends Model
     }
 
     /**
-     * Apakah user tertentu berhak mengelola (edit/delete/set permission) role ini.
+     * Apakah user tertentu berhak mengelola (edit/hapus/atur permission) role ini.
      *
-     * Aturan:
-     * 1. Owner selalu bisa mengelola semua role.
-     * 2. Role Owner hanya bisa dikelola oleh user Owner.
-     * 3. Role lain: cek rbac.role_management_scope.
+     * Aturan (berbasis izin, bukan daftar role per jabatan):
+     * 1. Role Owner hanya bisa dikelola oleh Owner — ini satu-satunya guard keras.
+     * 2. Role lain: user boleh kalau punya izin `roles.update` (diberikan lewat matrix).
+     *
+     * Izin `roles.create`/`roles.delete` dicek di route & canBeCreatedBy().
      */
     public function canBeManagedBy(User $user): bool
     {
-        $userRoleCode = $user->role?->code;
-
-        // Owner dapat mengelola semua role
-        if ($userRoleCode === 'owner') {
-            return true;
-        }
-
-        // Role Owner hanya bisa dikelola oleh Owner
+        // Role Owner hanya bisa dikelola oleh Owner (wildcard '*').
         if ($this->code === 'owner') {
-            return false;
+            return app(EffectiveAccessService::class)->userCan($user, '*');
         }
 
-        // Cek scope dari config
-        $scope = config('rbac.role_management_scope', []);
-        $allowedTargets = $scope[$userRoleCode] ?? [];
-
-        return in_array($this->code, $allowedTargets, true);
+        return app(EffectiveAccessService::class)->userCan($user, 'roles.update');
     }
 
     /**
-     * Apakah user tertentu berhak membuat role baru.
-     *
-     * Owner dapat membuat role apa saja.
-     * Role lain tidak dapat membuat role baru (create = Owner only).
+     * Apakah user tertentu boleh membuat role baru: izin `roles.create` (atau `*`).
      */
     public static function canBeCreatedBy(User $user): bool
     {
-        return $user->role?->code === 'owner';
+        return app(EffectiveAccessService::class)->userCan($user, 'roles.create');
     }
 
     /**

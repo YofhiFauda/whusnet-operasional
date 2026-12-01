@@ -461,509 +461,514 @@ foreach ($features as $f) {
     
     
     
-    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-            <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
-                <a href="<?php echo e(route('roles.index')); ?>"
-                   class="text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1 transition-colors">
-                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
-                    </svg>
+ <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+ <div>
+ <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+ <a href="<?php echo e(route('roles.index')); ?>"
+ class="text-sky-600 dark:text-sky-400 hover:underline flex items-center gap-1 transition-colors">
+ <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+ </svg>
                     Daftar Peran Jabatan (Role)
-                </a>
-                <span class="text-slate-400 dark:text-slate-400">/</span>
-                <span class="text-slate-700 dark:text-slate-200 font-semibold">Permission Matrix</span>
-            </div>
+ </a>
+ <span class="text-slate-400 dark:text-slate-400">/</span>
+ <span class="text-slate-700 dark:text-slate-200 font-semibold">Permission Matrix</span>
+ </div>
 
-            <div class="flex items-center gap-3 flex-wrap">
-                <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+ <div class="flex items-center gap-3 flex-wrap">
+ <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
                     Matrix Hak Akses: <?php echo e($role->name); ?>
 
-                </h1>
-                <?php if($role->isProtected()): ?>
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/60">
-                        <svg class="h-3 w-3 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
-                        </svg>
+ </h1>
+ <?php if($role->isProtected()): ?>
+ <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/60">
+ <svg class="h-3 w-3 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+ </svg>
                         Dilindungi Sistem
-                    </span>
-                <?php elseif($role->is_system): ?>
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200/60 dark:border-sky-800/60">
+ </span>
+ <?php elseif($role->is_system): ?>
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200/60 dark:border-sky-800/60">
                         Role Standar
-                    </span>
-                <?php else: ?>
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+ </span>
+ <?php else: ?>
+ <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                         Role Kustom
-                    </span>
-                <?php endif; ?>
-            </div>
-            <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+ </span>
+ <?php endif; ?>
+ </div>
+ <p class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                 Atur kewenangan aksi operasional untuk jabatan <strong class="text-slate-700 dark:text-slate-200"><?php echo e($role->name); ?></strong> berdasarkan urutan fungsi kerja.
-            </p>
-        </div>
+ </p>
+ </div>
 
         
-        <div class="flex-shrink-0">
-            <a href="<?php echo e(route('roles.index')); ?>"
-               class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-all shadow-2xs">
-                <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
-                </svg>
+ <div class="flex-shrink-0">
+ <a href="<?php echo e(route('roles.index')); ?>"
+ class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/60 transition-all shadow-2xs">
+ <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+ </svg>
                 Kembali ke Daftar
-            </a>
-        </div>
-    </div>
+ </a>
+ </div>
+ </div>
 
     
     
     
-    <div class="space-y-3">
+ <div class="space-y-3">
         
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg p-3 sm:p-4 shadow-xs">
+ <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg p-3 sm:p-4 shadow-xs">
             
             
-            <div class="flex items-center gap-3">
-                <div class="flex items-baseline gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    <span class="font-mono text-lg font-bold text-sky-600 dark:text-sky-400 tabular-nums" id="permCount">
-                        <?php echo e(count($rolePermissions)); ?>
+ <div class="flex items-center gap-3">
+ <div class="flex items-baseline gap-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+ <span class="font-mono text-lg font-bold text-sky-600 dark:text-sky-400 tabular-nums" id="permCount">
+ <?php echo e(count($rolePermissions)); ?>
 
-                    </span>
-                    <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">permission aktif</span>
-                </div>
+ </span>
+ <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">permission aktif</span>
+ </div>
 
                 
-                <div class="relative flex-1 min-w-[240px] max-w-md">
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                        </svg>
-                    </div>
-                    <input
-                        type="text"
-                        x-model="permSearch"
-                        @input="filterPermissions($event.target.value)"
-                        placeholder="Cari fitur, hak akses, atau kode..."
-                        class="w-full pl-9 pr-8 py-1.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-all"
-                    >
-                    <button
-                        x-show="permSearch.length > 0"
-                        @click="permSearch = ''; filterPermissions('')"
-                        type="button"
-                        class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
-                    >
-                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                    </button>
-                </div>
-            </div>
+ <div class="relative flex-1 min-w-[240px] max-w-md">
+ <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+ <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+ </svg>
+ </div>
+ <input
+ type="text"
+ x-model="permSearch"
+ @input="filterPermissions($event.target.value)"
+ placeholder="Cari fitur, hak akses, atau kode..."
+ class="w-full pl-9 pr-8 py-1.5 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-all"
+ >
+ <button
+ x-show="permSearch.length > 0"
+ @click="permSearch = ''; filterPermissions('')"
+ type="button"
+ class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+ >
+ <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+ </svg>
+ </button>
+ </div>
+ </div>
 
             
-            <div class="flex items-center gap-2 flex-wrap text-xs">
-                <button type="button" onclick="selectAll()"
-                        class="px-2.5 py-1.5 font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded-lg border border-sky-100 dark:border-sky-900/50 transition-colors">
+ <div class="flex items-center gap-2 flex-wrap text-xs">
+ <button type="button" onclick="selectAll()"
+ class="px-2.5 py-1.5 font-semibold text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/50 rounded-lg border border-sky-100 dark:border-sky-900/50 transition-colors">
                     ✓ Pilih Semua Hak Akses
-                </button>
-                <span class="text-slate-300 dark:text-slate-700">|</span>
-                <button type="button" onclick="deselectAll()"
-                        class="px-2.5 py-1.5 font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors">
+ </button>
+ <span class="text-slate-300 dark:text-slate-700">|</span>
+ <button type="button" onclick="deselectAll()"
+ class="px-2.5 py-1.5 font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors">
                     ✕ Hapus Semua
-                </button>
-                <span class="text-slate-300 dark:text-slate-700">|</span>
-                <button type="button" onclick="expandAllGroups()"
-                        class="px-2.5 py-1.5 font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
+ </button>
+ <span class="text-slate-300 dark:text-slate-700">|</span>
+ <button type="button" onclick="expandAllGroups()"
+ class="px-2.5 py-1.5 font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
                     Buka Semua Group
-                </button>
-                <span class="text-slate-300 dark:text-slate-700">|</span>
-                <button type="button" onclick="collapseAllGroups()"
-                        class="px-2.5 py-1.5 font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
+ </button>
+ <span class="text-slate-300 dark:text-slate-700">|</span>
+ <button type="button" onclick="collapseAllGroups()"
+ class="px-2.5 py-1.5 font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
                     Tutup Semua Group
-                </button>
-            </div>
+ </button>
+ </div>
 
-        </div>
+ </div>
 
         
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
-            <button type="button"
-                    @click="activeCategory = 'all'"
-                    :class="activeCategory === 'all' ? 'bg-sky-600 text-white font-semibold shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700/80'"
-                    class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all">
+ <div class="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
+ <button type="button"
+ @click="activeCategory = 'all'"
+ :class="activeCategory === 'all' ? 'bg-sky-600 text-white font-semibold shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700/80'"
+ class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all">
                 🌐 Semua Fitur
-            </button>
-            <?php $__currentLoopData = $functionalCategories; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $catKey => $catMeta): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-            <button type="button"
-                    @click="activeCategory = '<?php echo e($catKey); ?>'"
-                    :class="activeCategory === '<?php echo e($catKey); ?>' ? 'bg-sky-600 text-white font-semibold shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700/80'"
-                    class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all">
-                <?php echo e($catMeta['title']); ?>
+ </button>
+ <?php $__currentLoopData = $functionalCategories; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $catKey => $catMeta): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <button type="button"
+ @click="activeCategory = '<?php echo e($catKey); ?>'"
+ :class="activeCategory === '<?php echo e($catKey); ?>' ? 'bg-sky-600 text-white font-semibold shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700/80'"
+ class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all">
+ <?php echo e($catMeta['title']); ?>
 
-            </button>
-            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-        </div>
-    </div>
+ </button>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ </div>
 
     
     
     
-    <form action="<?php echo e(route('roles.update', $role)); ?>" method="POST" id="matrixForm" onsubmit="return handleFormSubmit(this);">
-        <?php echo csrf_field(); ?>
-        <?php echo method_field('PUT'); ?>
+ <form action="<?php echo e(route('roles.update', $role)); ?>" method="POST" id="matrixForm" onsubmit="return handleFormSubmit(this);">
+ <?php echo csrf_field(); ?>
+ <?php echo method_field('PUT'); ?>
 
-        <div class="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg shadow-xs overflow-hidden">
+        
+ <?php $__currentLoopData = $hiddenRolePermissionIds; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $hiddenPermissionId): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <input type="hidden" name="permissions[]" value="<?php echo e($hiddenPermissionId); ?>">
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+
+ <div class="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg shadow-xs overflow-hidden">
 
             
-            <div class="px-4 sm:px-6 py-3.5 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
-                <div>
-                    <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+ <div class="px-4 sm:px-6 py-3.5 bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
+ <div>
+ <h2 class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                         Feature Tree Permission Matrix — Konfigurasi Hak Akses Berdasarkan Fungsi
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+ </h2>
+ <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                         Centang hak akses yang dibutuhkan oleh role ini. Perubahan langsung berlaku secara realtime.
-                    </p>
-                </div>
-                <div class="hidden sm:block">
-                    <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-400 uppercase tracking-wider">
+ </p>
+ </div>
+ <div class="hidden sm:block">
+ <span class="text-[11px] font-semibold text-slate-400 dark:text-slate-400 uppercase tracking-wider">
                         STATUS PERMISSION
-                    </span>
-                </div>
-            </div>
+ </span>
+ </div>
+ </div>
 
             
-            <div id="featureTree" class="divide-y divide-slate-200 dark:divide-slate-700/80">
+ <div id="featureTree" class="divide-y divide-slate-200 dark:divide-slate-700/80">
 
-                <?php $__currentLoopData = $groupedFeatures; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $catKey => $catData): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                <?php if(count($catData['items']) > 0): ?>
-                <div class="category-block border-b border-slate-200 dark:border-slate-700/80 last:border-b-0"
-                     x-show="activeCategory === 'all' || activeCategory === '<?php echo e($catKey); ?>'"
-                     data-category-key="<?php echo e($catKey); ?>">
+ <?php $__currentLoopData = $groupedFeatures; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $catKey => $catData): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <?php if(count($catData['items']) > 0): ?>
+ <div class="category-block border-b border-slate-200 dark:border-slate-700/80 last:border-b-0"
+ x-show="activeCategory === 'all' || activeCategory === '<?php echo e($catKey); ?>'"
+ data-category-key="<?php echo e($catKey); ?>">
 
                     
-                    <div class="px-4 sm:px-6 py-3 bg-slate-100/70 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div class="flex items-center gap-2.5">
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border <?php echo e($catData['meta']['badge']); ?>">
-                                <?php echo e($catData['meta']['title']); ?>
+ <div class="px-4 sm:px-6 py-3 bg-slate-100/70 dark:bg-slate-900/60 border-b border-slate-200/80 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+ <div class="flex items-center gap-2.5">
+ <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border <?php echo e($catData['meta']['badge']); ?>">
+ <?php echo e($catData['meta']['title']); ?>
 
-                            </span>
-                            <span class="text-xs text-slate-500 dark:text-slate-400 hidden md:inline">
+ </span>
+ <span class="text-xs text-slate-500 dark:text-slate-400 hidden md:inline">
                                 — <?php echo e($catData['meta']['subtitle']); ?>
 
-                            </span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button"
-                                    onclick="toggleCategoryGroup('<?php echo e($catKey); ?>', true)"
-                                    class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+ </span>
+ </div>
+ <div class="flex items-center gap-2">
+ <button type="button"
+ onclick="toggleCategoryGroup('<?php echo e($catKey); ?>', true)"
+ class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">
                                 Pilih Semua Kategori Ini
-                            </button>
-                            <span class="text-slate-300 dark:text-slate-700">|</span>
-                            <button type="button"
-                                    onclick="toggleCategoryGroup('<?php echo e($catKey); ?>', false)"
-                                    class="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:underline">
-                                Hapus
-                            </button>
-                        </div>
-                    </div>
+ </button>
+ <span class="text-slate-300 dark:text-slate-700">|</span>
+ <button type="button"
+ onclick="toggleCategoryGroup('<?php echo e($catKey); ?>', false)"
+ class="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:underline">
+ Hapus
+ </button>
+ </div>
+ </div>
 
                     
-                    <div class="divide-y divide-slate-100 dark:divide-slate-700/50">
-                        <?php $__currentLoopData = $catData['items']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $feature): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <div class="divide-y divide-slate-100 dark:divide-slate-700/50">
+ <?php $__currentLoopData = $catData['items']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $feature): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
 
                         
-                        <div class="feature-group-node"
-                             data-feature-code="<?php echo e($feature->code); ?>"
-                             data-feature-name="<?php echo e(strtolower($featureMeta[$feature->code]['name'] ?? $feature->name)); ?>"
-                             x-data="{ expanded: true }">
+ <div class="feature-group-node"
+ data-feature-code="<?php echo e($feature->code); ?>"
+ data-feature-name="<?php echo e(strtolower($featureMeta[$feature->code]['name'] ?? $feature->name)); ?>"
+ x-data="{ expanded: true }">
 
                             
-                            <div class="flex items-center justify-between px-4 sm:px-6 py-3 bg-slate-50/40 dark:bg-slate-800/40 hover:bg-slate-100/60 dark:hover:bg-slate-700/40 transition-colors select-none cursor-pointer"
-                                 @click="expanded = !expanded">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200 focus:outline-none"
-                                            :class="expanded ? 'rotate-90' : ''">
-                                        <svg class="h-4 w-4 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                        </svg>
-                                    </button>
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-2 flex-wrap">
-                                            <span class="text-sm font-bold text-slate-900 dark:text-slate-100">
-                                                <?php echo e($featureMeta[$feature->code]['name'] ?? $feature->name); ?>
+ <div class="flex items-center justify-between px-4 sm:px-6 py-3 bg-slate-50/40 dark:bg-slate-800/40 hover:bg-slate-100/60 dark:hover:bg-slate-700/40 transition-colors select-none cursor-pointer"
+ @click="expanded = !expanded">
+ <div class="flex items-center gap-3 min-w-0">
+ <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200 focus:outline-none"
+ :class="expanded ? 'rotate-90' : ''">
+ <svg class="h-4 w-4 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+ </svg>
+ </button>
+ <div class="min-w-0">
+ <div class="flex items-center gap-2 flex-wrap">
+ <span class="text-sm font-bold text-slate-900 dark:text-slate-100">
+ <?php echo e($featureMeta[$feature->code]['name'] ?? $feature->name); ?>
 
-                                            </span>
+ </span>
 
-                                        </div>
-                                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                            <?php echo e($featureMeta[$feature->code]['desc'] ?? $descriptions[$feature->code] ?? 'Pengaturan hak akses modul ' . $feature->name); ?>
+ </div>
+ <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+ <?php echo e($featureMeta[$feature->code]['desc'] ?? $descriptions[$feature->code] ?? 'Pengaturan hak akses modul ' . $feature->name); ?>
 
-                                        </p>
-                                    </div>
-                                </div>
+ </p>
+ </div>
+ </div>
 
                                 
-                                <div @click.stop class="flex items-center gap-2 ml-4 flex-shrink-0">
-                                    <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
-                                        <input type="checkbox"
-                                               class="feature-toggle rounded border-slate-300 dark:border-slate-600 text-sky-600 focus:ring-2 focus:ring-sky-500/20"
-                                               data-feature="<?php echo e($feature->id); ?>"
-                                               onchange="toggleFeatureGroup(this)"
-                                               aria-label="Pilih semua permission <?php echo e($feature->name); ?>">
-                                        <span class="hidden sm:inline">Pilih Fitur Ini</span>
-                                    </label>
-                                </div>
-                            </div>
+ <div @click.stop class="flex items-center gap-2 ml-4 flex-shrink-0">
+ <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+ <input type="checkbox"
+ class="feature-toggle rounded border-slate-300 dark:border-slate-600 text-sky-600 focus:ring-2 focus:ring-sky-500/20"
+ data-feature="<?php echo e($feature->id); ?>"
+ onchange="toggleFeatureGroup(this)"
+ aria-label="Pilih semua permission <?php echo e($feature->name); ?>">
+ <span class="hidden sm:inline">Pilih Fitur Ini</span>
+ </label>
+ </div>
+ </div>
 
                             
-                            <div x-show="expanded" x-collapse class="bg-white dark:bg-slate-800/80">
+ <div x-show="expanded" x-collapse class="bg-white dark:bg-slate-800/80">
 
                                 
-                                <?php if(isset($permissions[$feature->id]) && $permissions[$feature->id]->count()): ?>
-                                <div class="px-6 sm:px-10 py-3 flex flex-wrap gap-2 border-b border-slate-100 dark:border-slate-700/50"
-                                     data-feature-id="<?php echo e($feature->id); ?>">
-                                    <?php $__currentLoopData = $permissions[$feature->id]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $perm): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                    <?php
+ <?php if(isset($permissions[$feature->id]) && $permissions[$feature->id]->count()): ?>
+ <div class="px-6 sm:px-10 py-3 flex flex-wrap gap-2 border-b border-slate-100 dark:border-slate-700/50"
+ data-feature-id="<?php echo e($feature->id); ?>">
+ <?php $__currentLoopData = $permissions[$feature->id]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $perm): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <?php
                                         $info = $getPermissionInfo($perm);
                                         $isSensitive = str_contains($perm->code, 'sensitive');
                                     ?>
-                                    <label class="perm-label flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-700/60 transition-all group select-none flex-1 min-w-[210px] max-w-xs"
-                                           data-perm-code="<?php echo e($perm->code); ?>"
-                                           data-perm-name="<?php echo e(strtolower($info['label'] . ' ' . $info['desc'])); ?>"
-                                           title="<?php echo e($info['desc']); ?>">
-                                        <input type="checkbox"
-                                               name="permissions[]"
-                                               value="<?php echo e($perm->id); ?>"
-                                               <?php if(in_array($perm->id, $rolePermissions)): echo 'checked'; endif; ?>
-                                               data-feature-id="<?php echo e($feature->id); ?>"
-                                               data-parent-feature-id="<?php echo e($feature->parent_id ?? ''); ?>"
-                                               data-permission-code="<?php echo e($perm->code); ?>"
-                                               data-is-view="<?php echo e(str_ends_with($perm->code, '.view') || $perm->code === 'task.view.all' || $perm->code === 'task.view.own' ? 'true' : 'false'); ?>"
-                                               data-independent-channel="<?php echo e(in_array($feature->code, $independentFeatureCodes, true) ? 'true' : 'false'); ?>"
-                                               onchange="handleCheckboxChange(this)"
-                                               class="perm-checkbox mt-0.5 rounded border-slate-300 dark:border-slate-600 transition-all focus:ring-2
-                                                      <?php echo e($isSensitive
+ <label class="perm-label flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-700/60 transition-all group select-none flex-1 min-w-[210px] max-w-xs"
+ data-perm-code="<?php echo e($perm->code); ?>"
+ data-perm-name="<?php echo e(strtolower($info['label'] . ' ' . $info['desc'])); ?>"
+ title="<?php echo e($info['desc']); ?>">
+ <input type="checkbox"
+ name="permissions[]"
+ value="<?php echo e($perm->id); ?>"
+ <?php if(in_array($perm->id, $rolePermissions)): echo 'checked'; endif; ?>
+ data-feature-id="<?php echo e($feature->id); ?>"
+ data-parent-feature-id="<?php echo e($feature->parent_id ?? ''); ?>"
+ data-permission-code="<?php echo e($perm->code); ?>"
+ data-is-view="<?php echo e(str_ends_with($perm->code, '.view') || $perm->code === 'task.view.all' || $perm->code === 'task.view.own' ? 'true' : 'false'); ?>"
+ data-independent-channel="<?php echo e(in_array($feature->code, $independentFeatureCodes, true) ? 'true' : 'false'); ?>"
+ onchange="handleCheckboxChange(this)"
+ class="perm-checkbox mt-0.5 rounded border-slate-300 dark:border-slate-600 transition-all focus:ring-2
+ <?php echo e($isSensitive
                                                           ? 'text-rose-600 focus:ring-rose-500/20 border-rose-300 dark:border-rose-700'
                                                           : 'text-sky-600 focus:ring-sky-500/20'); ?>">
-                                        <div class="flex flex-col gap-1 min-w-0">
-                                            <div class="flex items-center gap-1.5 flex-wrap">
-                                                <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border <?php echo e($info['badge']); ?>">
-                                                    <?php echo e($info['label']); ?>
+ <div class="flex flex-col gap-1 min-w-0">
+ <div class="flex items-center gap-1.5 flex-wrap">
+ <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border <?php echo e($info['badge']); ?>">
+ <?php echo e($info['label']); ?>
 
-                                                    <?php if($isSensitive): ?>
-                                                        <span class="ml-0.5 text-rose-600 font-bold" title="Aksi sensitif — berikan dengan ekstra hati-hati">⚠</span>
-                                                    <?php endif; ?>
-                                                </span>
-                                            </div>
-                                            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                                                <?php echo e($info['desc']); ?>
+ <?php if($isSensitive): ?>
+ <span class="ml-0.5 text-rose-600 font-bold" title="Aksi sensitif — berikan dengan ekstra hati-hati">⚠</span>
+ <?php endif; ?>
+ </span>
+ </div>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+ <?php echo e($info['desc']); ?>
 
-                                            </p>
-                                        </div>
-                                    </label>
-                                    <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                                </div>
-                                <?php elseif($feature->children->count() === 0): ?>
-                                <p class="px-6 sm:px-10 py-2.5 text-xs text-slate-400 dark:text-slate-400 italic">
+ </p>
+ </div>
+ </label>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ <?php elseif($feature->children->count() === 0): ?>
+ <p class="px-6 sm:px-10 py-2.5 text-xs text-slate-400 dark:text-slate-400 italic">
                                     Tidak ada permission spesifik untuk fitur ini.
-                                </p>
-                                <?php endif; ?>
+ </p>
+ <?php endif; ?>
 
                                 
-                                <?php if($feature->children->count() > 0): ?>
-                                <div class="divide-y divide-slate-100 dark:divide-slate-700/50">
-                                    <?php $__currentLoopData = $feature->children; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $child): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                    <div class="pl-4 sm:pl-8"
-                                         data-feature-code="<?php echo e($child->code); ?>"
-                                         data-feature-name="<?php echo e(strtolower($featureMeta[$child->code]['name'] ?? $child->name)); ?>"
-                                         x-data="{ childExpanded: true }">
+ <?php if($feature->children->count() > 0): ?>
+ <div class="divide-y divide-slate-100 dark:divide-slate-700/50">
+ <?php $__currentLoopData = $feature->children; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $child): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <div class="pl-4 sm:pl-8"
+ data-feature-code="<?php echo e($child->code); ?>"
+ data-feature-name="<?php echo e(strtolower($featureMeta[$child->code]['name'] ?? $child->name)); ?>"
+ x-data="{ childExpanded: true }">
 
                                         
-                                        <div class="flex items-center justify-between px-4 sm:px-6 py-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition-colors select-none cursor-pointer"
-                                             @click="childExpanded = !childExpanded">
-                                            <div class="flex items-center gap-2.5 min-w-0">
-                                                <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200 focus:outline-none"
-                                                        :class="childExpanded ? 'rotate-90' : ''">
-                                                    <svg class="h-3.5 w-3.5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                                                    </svg>
-                                                </button>
-                                                <div class="min-w-0">
-                                                    <div class="flex items-center gap-2 flex-wrap">
-                                                        <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-                                                            <?php echo e($featureMeta[$child->code]['name'] ?? $child->name); ?>
+ <div class="flex items-center justify-between px-4 sm:px-6 py-2.5 hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition-colors select-none cursor-pointer"
+ @click="childExpanded = !childExpanded">
+ <div class="flex items-center gap-2.5 min-w-0">
+ <button type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-transform duration-200 focus:outline-none"
+ :class="childExpanded ? 'rotate-90' : ''">
+ <svg class="h-3.5 w-3.5 stroke-[2.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+ </svg>
+ </button>
+ <div class="min-w-0">
+ <div class="flex items-center gap-2 flex-wrap">
+ <span class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
+ <?php echo e($featureMeta[$child->code]['name'] ?? $child->name); ?>
 
-                                                        </span>
-                                                    </div>
-                                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                                        <?php echo e($featureMeta[$child->code]['desc'] ?? $descriptions[$child->code] ?? 'Akses sub-fitur ' . $child->name); ?>
+ </span>
+ </div>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+ <?php echo e($featureMeta[$child->code]['desc'] ?? $descriptions[$child->code] ?? 'Akses sub-fitur ' . $child->name); ?>
 
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </div>
+ </p>
+ </div>
+ </div>
+ </div>
 
                                         
-                                        <div x-show="childExpanded" x-collapse class="pb-2">
-                                            <?php if(isset($permissions[$child->id]) && $permissions[$child->id]->count()): ?>
-                                            <div class="px-6 sm:px-8 py-2.5 flex flex-wrap gap-2"
-                                                 data-feature-id="<?php echo e($child->id); ?>">
-                                                <?php $__currentLoopData = $permissions[$child->id]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $perm): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                                <?php
+ <div x-show="childExpanded" x-collapse class="pb-2">
+ <?php if(isset($permissions[$child->id]) && $permissions[$child->id]->count()): ?>
+ <div class="px-6 sm:px-8 py-2.5 flex flex-wrap gap-2"
+ data-feature-id="<?php echo e($child->id); ?>">
+ <?php $__currentLoopData = $permissions[$child->id]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $perm): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <?php
                                                     $info = $getPermissionInfo($perm);
                                                     $isSensitive = str_contains($perm->code, 'sensitive');
                                                 ?>
-                                                <label class="perm-label flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-700/60 transition-all group select-none flex-1 min-w-[210px] max-w-xs"
-                                                       data-perm-code="<?php echo e($perm->code); ?>"
-                                                       data-perm-name="<?php echo e(strtolower($info['label'] . ' ' . $info['desc'])); ?>"
-                                                       title="<?php echo e($info['desc']); ?>">
-                                                    <input type="checkbox"
-                                                           name="permissions[]"
-                                                           value="<?php echo e($perm->id); ?>"
-                                                           <?php if(in_array($perm->id, $rolePermissions)): echo 'checked'; endif; ?>
-                                                           data-feature-id="<?php echo e($child->id); ?>"
-                                                           data-parent-feature-id="<?php echo e($child->parent_id ?? ''); ?>"
-                                                           data-permission-code="<?php echo e($perm->code); ?>"
-                                                           data-is-view="<?php echo e(str_ends_with($perm->code, '.view') || $perm->code === 'task.view.all' || $perm->code === 'task.view.own' ? 'true' : 'false'); ?>"
-                                                           data-independent-channel="<?php echo e(in_array($child->code, $independentFeatureCodes, true) ? 'true' : 'false'); ?>"
-                                                           onchange="handleCheckboxChange(this)"
-                                                           class="perm-checkbox mt-0.5 rounded border-slate-300 dark:border-slate-600 transition-all focus:ring-2
-                                                                  <?php echo e($isSensitive
+ <label class="perm-label flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-700/60 transition-all group select-none flex-1 min-w-[210px] max-w-xs"
+ data-perm-code="<?php echo e($perm->code); ?>"
+ data-perm-name="<?php echo e(strtolower($info['label'] . ' ' . $info['desc'])); ?>"
+ title="<?php echo e($info['desc']); ?>">
+ <input type="checkbox"
+ name="permissions[]"
+ value="<?php echo e($perm->id); ?>"
+ <?php if(in_array($perm->id, $rolePermissions)): echo 'checked'; endif; ?>
+ data-feature-id="<?php echo e($child->id); ?>"
+ data-parent-feature-id="<?php echo e($child->parent_id ?? ''); ?>"
+ data-permission-code="<?php echo e($perm->code); ?>"
+ data-is-view="<?php echo e(str_ends_with($perm->code, '.view') || $perm->code === 'task.view.all' || $perm->code === 'task.view.own' ? 'true' : 'false'); ?>"
+ data-independent-channel="<?php echo e(in_array($child->code, $independentFeatureCodes, true) ? 'true' : 'false'); ?>"
+ onchange="handleCheckboxChange(this)"
+ class="perm-checkbox mt-0.5 rounded border-slate-300 dark:border-slate-600 transition-all focus:ring-2
+ <?php echo e($isSensitive
                                                                       ? 'text-rose-600 focus:ring-rose-500/20 border-rose-300 dark:border-rose-700'
                                                                       : 'text-sky-600 focus:ring-sky-500/20'); ?>">
-                                                    <div class="flex flex-col gap-1 min-w-0">
-                                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                                            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border <?php echo e($info['badge']); ?>">
-                                                                <?php echo e($info['label']); ?>
+ <div class="flex flex-col gap-1 min-w-0">
+ <div class="flex items-center gap-1.5 flex-wrap">
+ <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border <?php echo e($info['badge']); ?>">
+ <?php echo e($info['label']); ?>
 
-                                                                <?php if($isSensitive): ?>
-                                                                    <span class="ml-0.5 text-rose-600 font-bold" title="Aksi sensitif">⚠</span>
-                                                                <?php endif; ?>
-                                                            </span>
-                                                        </div>
-                                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                                                            <?php echo e($info['desc']); ?>
+ <?php if($isSensitive): ?>
+ <span class="ml-0.5 text-rose-600 font-bold" title="Aksi sensitif">⚠</span>
+ <?php endif; ?>
+ </span>
+ </div>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+ <?php echo e($info['desc']); ?>
 
-                                                        </p>
-                                                    </div>
-                                                </label>
-                                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                                            </div>
-                                            <?php endif; ?>
+ </p>
+ </div>
+ </label>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ <?php endif; ?>
 
                                             
-                                            <?php if($child->children->count() > 0): ?>
-                                            <div class="mx-4 sm:mx-6 mt-1 border-l-2 border-slate-200 dark:border-slate-700/80 pl-4 space-y-2.5">
-                                                <?php $__currentLoopData = $child->children; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $grandchild): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                                <div class="py-2"
-                                                     data-feature-code="<?php echo e($grandchild->code); ?>"
-                                                     data-feature-name="<?php echo e(strtolower($featureMeta[$grandchild->code]['name'] ?? $grandchild->name)); ?>">
+ <?php if($child->children->count() > 0): ?>
+ <div class="mx-4 sm:mx-6 mt-1 border-l-2 border-slate-200 dark:border-slate-700/80 pl-4 space-y-2.5">
+ <?php $__currentLoopData = $child->children; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $grandchild): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <div class="py-2"
+ data-feature-code="<?php echo e($grandchild->code); ?>"
+ data-feature-name="<?php echo e(strtolower($featureMeta[$grandchild->code]['name'] ?? $grandchild->name)); ?>">
                                                     
                                                     
-                                                    <div class="flex flex-col gap-0.5 mb-2">
-                                                        <div class="flex items-center gap-2">
-                                                            <span class="h-1.5 w-1.5 rounded-full bg-sky-500"></span>
-                                                            <span class="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                                <?php echo e($featureMeta[$grandchild->code]['name'] ?? $grandchild->name); ?>
+ <div class="flex flex-col gap-0.5 mb-2">
+ <div class="flex items-center gap-2">
+ <span class="h-1.5 w-1.5 rounded-full bg-sky-500"></span>
+ <span class="text-xs font-bold text-slate-800 dark:text-slate-200">
+ <?php echo e($featureMeta[$grandchild->code]['name'] ?? $grandchild->name); ?>
 
-                                                            </span>
-                                                            <span class="font-mono text-[10px] text-slate-400 dark:text-slate-400">
+ </span>
+ <span class="font-mono text-[10px] text-slate-400 dark:text-slate-400">
                                                                 (<?php echo e($grandchild->code); ?>)
-                                                            </span>
-                                                        </div>
-                                                        <p class="text-[11px] text-slate-500 dark:text-slate-400 pl-3.5">
-                                                            <?php echo e($featureMeta[$grandchild->code]['desc'] ?? $descriptions[$grandchild->code] ?? ''); ?>
+ </span>
+ </div>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 pl-3.5">
+ <?php echo e($featureMeta[$grandchild->code]['desc'] ?? $descriptions[$grandchild->code] ?? ''); ?>
 
-                                                        </p>
-                                                    </div>
+ </p>
+ </div>
 
-                                                    <?php if(isset($permissions[$grandchild->id]) && $permissions[$grandchild->id]->count()): ?>
-                                                    <div class="flex flex-wrap gap-2 pl-3.5"
-                                                         data-feature-id="<?php echo e($grandchild->id); ?>">
-                                                        <?php $__currentLoopData = $permissions[$grandchild->id]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $perm): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
-                                                        <?php
+ <?php if(isset($permissions[$grandchild->id]) && $permissions[$grandchild->id]->count()): ?>
+ <div class="flex flex-wrap gap-2 pl-3.5"
+ data-feature-id="<?php echo e($grandchild->id); ?>">
+ <?php $__currentLoopData = $permissions[$grandchild->id]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $perm): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <?php
                                                             $info = $getPermissionInfo($perm);
                                                             $isSensitive = str_contains($perm->code, 'sensitive');
                                                         ?>
-                                                        <label class="perm-label flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-700/60 transition-all group select-none flex-1 min-w-[210px] max-w-xs"
-                                                               data-perm-code="<?php echo e($perm->code); ?>"
-                                                               data-perm-name="<?php echo e(strtolower($info['label'] . ' ' . $info['desc'])); ?>"
-                                                               title="<?php echo e($info['desc']); ?>">
-                                                            <input type="checkbox"
-                                                                   name="permissions[]"
-                                                                   value="<?php echo e($perm->id); ?>"
-                                                                   <?php if(in_array($perm->id, $rolePermissions)): echo 'checked'; endif; ?>
-                                                                   data-feature-id="<?php echo e($grandchild->id); ?>"
-                                                                   data-parent-feature-id="<?php echo e($grandchild->parent_id ?? ''); ?>"
-                                                                   data-permission-code="<?php echo e($perm->code); ?>"
-                                                                   data-is-view="<?php echo e(str_ends_with($perm->code, '.view') || $perm->code === 'task.view.all' || $perm->code === 'task.view.own' ? 'true' : 'false'); ?>"
-                                                                   data-independent-channel="<?php echo e(in_array($grandchild->code, $independentFeatureCodes, true) ? 'true' : 'false'); ?>"
-                                                                   onchange="handleCheckboxChange(this)"
-                                                                   class="perm-checkbox mt-0.5 rounded border-slate-300 dark:border-slate-600 transition-all focus:ring-2
-                                                                          <?php echo e($isSensitive
+ <label class="perm-label flex items-start gap-2.5 cursor-pointer p-2.5 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100/80 dark:hover:bg-slate-700/60 transition-all group select-none flex-1 min-w-[210px] max-w-xs"
+ data-perm-code="<?php echo e($perm->code); ?>"
+ data-perm-name="<?php echo e(strtolower($info['label'] . ' ' . $info['desc'])); ?>"
+ title="<?php echo e($info['desc']); ?>">
+ <input type="checkbox"
+ name="permissions[]"
+ value="<?php echo e($perm->id); ?>"
+ <?php if(in_array($perm->id, $rolePermissions)): echo 'checked'; endif; ?>
+ data-feature-id="<?php echo e($grandchild->id); ?>"
+ data-parent-feature-id="<?php echo e($grandchild->parent_id ?? ''); ?>"
+ data-permission-code="<?php echo e($perm->code); ?>"
+ data-is-view="<?php echo e(str_ends_with($perm->code, '.view') || $perm->code === 'task.view.all' || $perm->code === 'task.view.own' ? 'true' : 'false'); ?>"
+ data-independent-channel="<?php echo e(in_array($grandchild->code, $independentFeatureCodes, true) ? 'true' : 'false'); ?>"
+ onchange="handleCheckboxChange(this)"
+ class="perm-checkbox mt-0.5 rounded border-slate-300 dark:border-slate-600 transition-all focus:ring-2
+ <?php echo e($isSensitive
                                                                               ? 'text-rose-600 focus:ring-rose-500/20 border-rose-300 dark:border-rose-700'
                                                                               : 'text-sky-600 focus:ring-sky-500/20'); ?>">
-                                                            <div class="flex flex-col gap-1 min-w-0">
-                                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border <?php echo e($info['badge']); ?>">
-                                                                        <?php echo e($info['label']); ?>
+ <div class="flex flex-col gap-1 min-w-0">
+ <div class="flex items-center gap-1.5 flex-wrap">
+ <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold border <?php echo e($info['badge']); ?>">
+ <?php echo e($info['label']); ?>
 
-                                                                        <?php if($isSensitive): ?>
-                                                                            <span class="ml-0.5 text-rose-600 font-bold" title="Aksi sensitif">⚠</span>
-                                                                        <?php endif; ?>
-                                                                    </span>
-                                                                </div>
-                                                                <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                                                                    <?php echo e($info['desc']); ?>
+ <?php if($isSensitive): ?>
+ <span class="ml-0.5 text-rose-600 font-bold" title="Aksi sensitif">⚠</span>
+ <?php endif; ?>
+ </span>
+ </div>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+ <?php echo e($info['desc']); ?>
 
-                                                                </p>
-                                                            </div>
-                                                        </label>
-                                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                                                    </div>
-                                                    <?php endif; ?>
-                                                </div>
-                                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                                            </div>
-                                            <?php endif; ?>
+ </p>
+ </div>
+ </label>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ <?php endif; ?>
+ </div>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ <?php endif; ?>
 
-                                        </div>
-                                    </div>
-                                    <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                                </div>
-                                <?php endif; ?>
+ </div>
+ </div>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ <?php endif; ?>
 
-                            </div>
-                        </div>
-                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
-                    </div>
-                </div>
-                <?php endif; ?>
-                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ </div>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+ </div>
+ </div>
+ <?php endif; ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
 
-            </div>
+ </div>
 
             
-            <div class="sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
-                <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <svg class="h-4 w-4 text-sky-600 dark:text-sky-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                    <span>Perubahan permission akan dicatat ke <strong class="text-slate-700 dark:text-slate-300">Audit Log</strong> dan berlaku instan untuk staf terkait.</span>
-                </div>
-                <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-                    <a href="<?php echo e(route('roles.index')); ?>"
-                       class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">
-                        Batal
-                    </a>
-                    <button type="submit"
-                            form="matrixForm"
-                            class="px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-600 rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-sky-500">
+ <div class="sticky bottom-0 z-10 px-4 sm:px-6 py-3.5 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-xs border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-lg">
+ <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+ <svg class="h-4 w-4 text-sky-600 dark:text-sky-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+ <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+ </svg>
+ <span>Perubahan permission akan dicatat ke <strong class="text-slate-700 dark:text-slate-300">Audit Log</strong> dan berlaku instan untuk staf terkait.</span>
+ </div>
+ <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+ <a href="<?php echo e(route('roles.index')); ?>"
+ class="px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-all">
+ Batal
+ </a>
+ <button type="submit"
+ form="matrixForm"
+ class="px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-600 rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-sky-500">
                         Simpan Permission
-                    </button>
-                </div>
-            </div>
+ </button>
+ </div>
+ </div>
 
-        </div>
-    </form>
+ </div>
+ </form>
 
 </div>
 
@@ -1008,57 +1013,65 @@ foreach ($features as $f) {
         updateFeatureToggles();
     }
 
-    // Dependency chaining resolution (parent-child)
+    // Rantai dependensi induk-anak. Logika murninya ada di
+    // resources/js/role-matrix-dependencies.js (dites node --test) — di sini
+    // cuma adapter DOM. PENTING: izin yang sudah dipegang role saat halaman
+    // dibuka (data-held) TIDAK lagi di-uncheck diam-diam walau `.view`
+    // induknya kosong; dulu itu membuat izin hilang cukup dengan membuka
+    // matrix lalu Simpan (sync() di RoleManagementService). Lihat header file.
+    <?php echo file_get_contents(resource_path('js/role-matrix-dependencies.js')); ?>
+
+
+    function matrixItemsFromDom(checkboxes) {
+        return checkboxes.map(cb => ({
+            featureId: cb.dataset.featureId || '',
+            parentFeatureId: cb.dataset.parentFeatureId || '',
+            isView: cb.dataset.isView === 'true',
+            independent: cb.dataset.independentChannel === 'true',
+            checked: cb.checked,
+            held: cb.dataset.held === 'true',
+            disabled: cb.disabled,
+        }));
+    }
+
     function resolvePermissionDependencies() {
         const checkboxes = Array.from(document.querySelectorAll('.perm-checkbox'));
-        
-        function isFeatureViewChecked(featureId) {
-            if (!featureId) return true;
-            
-            const viewCheckbox = checkboxes.find(cb => 
-                cb.dataset.featureId === featureId.toString() && 
-                cb.dataset.isView === 'true'
-            );
-            
-            if (!viewCheckbox) return true;
-            
-            if (!viewCheckbox.checked || viewCheckbox.disabled) {
-                return false;
-            }
-            
-            const parentId = viewCheckbox.dataset.parentFeatureId;
-            return isFeatureViewChecked(parentId);
-        }
-        
-        checkboxes.forEach(cb => {
-            // Channel QR/Portal (`*.qr`, mis. `tickets.qr`, `kolektor.qr`) SENGAJA
-            // dilepas dari rantai dependensi "wajib centang .view induk dulu".
-            // Fitur `.qr` itu sub-fitur PENGELOMPOKAN menu (nempel di bawah
-            // `tickets`/`kolektor` biar rapi di UI), BUKAN tab navigasi yang
-            // butuh akses Lihat Data dashboard Operasional induknya — aksesnya
-            // datang dari scan QR/Portal Pelanggan, jalur terpisah total dari
-            // `tickets.view`/`kolektor.view`. Kalau tetap dirantai, role macam
-            // Kolektor jadi TERPAKSA dapat izin dashboard penuh (`tickets.view`)
-            // cuma buat bisa centang `tickets.qr.create` — mencampur channel
-            // Operasional dengan channel Portal/QR yang harus independen.
-            if (cb.dataset.independentChannel === 'true') {
-                cb.disabled = false;
-                cb.classList.remove('opacity-40', 'cursor-not-allowed');
-                return;
-            }
+        const items = window.resolveRoleMatrixDependencies(matrixItemsFromDom(checkboxes));
 
-            const parentId = cb.dataset.parentFeatureId;
+        checkboxes.forEach((cb, i) => {
+            const item = items[i];
+            cb.checked = item.checked;
+            cb.disabled = item.disabled;
+            cb.classList.toggle('opacity-40', item.disabled);
+            cb.classList.toggle('cursor-not-allowed', item.disabled);
 
-            if (parentId) {
-                const parentViewActive = isFeatureViewChecked(parentId);
-                if (!parentViewActive) {
-                    cb.checked = false;
-                    cb.disabled = true;
-                    cb.classList.add('opacity-40', 'cursor-not-allowed');
-                } else {
-                    cb.disabled = false;
-                    cb.classList.remove('opacity-40', 'cursor-not-allowed');
+            const label = cb.closest('.perm-label');
+            if (label) {
+                label.classList.toggle('border-amber-400!', item.orphan);
+                label.classList.toggle('bg-amber-50!', item.orphan);
+                label.classList.toggle('dark:bg-amber-950/30!', item.orphan);
+                label.dataset.orphan = item.orphan ? 'true' : 'false';
+                if (item.orphan) {
+                    label.title = 'Izin ini sudah dipegang role dan tetap disimpan, tetapi akses "Lihat" fitur induknya belum dicentang. Centang Lihat induk, atau hapus centang izin ini bila memang tidak dipakai.';
+                } else if (label.dataset.originalTitle !== undefined) {
+                    label.title = label.dataset.originalTitle;
                 }
+            }
+        });
+    }
+
+    // Admin sendiri meng-uncheck `.view` induk ⇒ turunan yang dipegang ikut
+    // dilepas (perilaku berantai lama, kini hanya atas tindakan admin).
+    function releaseHeldUnder(featureId) {
+        const checkboxes = Array.from(document.querySelectorAll('.perm-checkbox'));
+        const items = window.releaseRoleMatrixHeldUnder(matrixItemsFromDom(checkboxes), featureId);
+        checkboxes.forEach((cb, i) => { cb.dataset.held = items[i].held ? 'true' : 'false'; });
+    }
+
+    function releaseHeldForUncheckedViews(checkboxes) {
+        checkboxes.forEach(cb => {
+            if (cb.dataset.isView === 'true' && !cb.checked) {
+                releaseHeldUnder(cb.dataset.featureId);
             }
         });
     }
@@ -1085,6 +1098,10 @@ foreach ($features as $f) {
             }
         }
 
+        if (!changedCb.checked && changedCb.dataset.isView === 'true') {
+            releaseHeldUnder(changedCb.dataset.featureId);
+        }
+
         resolvePermissionDependencies();
         updatePermCount();
     }
@@ -1101,6 +1118,7 @@ foreach ($features as $f) {
 
     function deselectAll() {
         document.querySelectorAll('.perm-checkbox').forEach(cb => { cb.checked = false; });
+        releaseHeldUnder(null);
         resolvePermissionDependencies();
         updatePermCount();
     }
@@ -1108,11 +1126,13 @@ foreach ($features as $f) {
     function toggleCategoryGroup(catKey, isCheck) {
         const catBlock = document.querySelector(`[data-category-key="${catKey}"]`);
         if (catBlock) {
-            catBlock.querySelectorAll('.perm-checkbox').forEach(cb => {
+            const boxes = Array.from(catBlock.querySelectorAll('.perm-checkbox'));
+            boxes.forEach(cb => {
                 if (!cb.disabled) {
                     cb.checked = isCheck;
                 }
             });
+            releaseHeldForUncheckedViews(boxes);
         }
         resolvePermissionDependencies();
         updatePermCount();
@@ -1122,11 +1142,13 @@ foreach ($features as $f) {
         const featureId = toggleCb.dataset.feature;
         const featureGroup = document.querySelector(`[data-feature-id="${featureId}"]`);
         if (featureGroup) {
-            featureGroup.querySelectorAll('.perm-checkbox').forEach(cb => {
+            const boxes = Array.from(featureGroup.querySelectorAll('.perm-checkbox'));
+            boxes.forEach(cb => {
                 if (!cb.disabled) {
                     cb.checked = toggleCb.checked;
                 }
             });
+            releaseHeldForUncheckedViews(boxes);
         }
         resolvePermissionDependencies();
         updatePermCount();
@@ -1205,6 +1227,15 @@ foreach ($features as $f) {
     }
 
     window.onPageReady(() => {
+        // Snapshot izin yang dipegang role saat halaman dibuka — inilah yang
+        // dilindungi dari uncheck otomatis (lihat role-matrix-dependencies.js).
+        document.querySelectorAll('.perm-checkbox').forEach(cb => {
+            cb.dataset.held = cb.checked ? 'true' : 'false';
+            const label = cb.closest('.perm-label');
+            if (label && label.dataset.originalTitle === undefined) {
+                label.dataset.originalTitle = label.title || '';
+            }
+        });
         resolvePermissionDependencies();
         updatePermCount();
         document.querySelectorAll('.perm-checkbox').forEach(cb => {

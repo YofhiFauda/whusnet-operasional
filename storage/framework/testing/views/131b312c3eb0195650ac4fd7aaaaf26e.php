@@ -667,7 +667,7 @@
                     </a>
                     <?php endif; ?>
 
-                    <?php if(auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view')): ?>
+                    <?php if(auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('tickets.selesai.view') || auth()->user()->hasPermission('tickets.dibatalkan.view') || auth()->user()->hasPermission('tickets.history.view') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view')): ?>
                     <?php
                         $isTicketingActive = Request::is('tickets*') || Request::is('noc/*');
                     ?>
@@ -690,7 +690,8 @@
                         <div id="submenu-ticketing"
                              class="submenu-container <?php echo e($isTicketingActive ? 'is-open' : ''); ?>">
                             <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
-                                <?php if(auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.update')): ?>
+                                
+                                <?php if(auth()->user()->hasPermission('tickets.create')): ?>
                                 <a href="<?php echo e(route('tickets.create')); ?>"
                                    class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('tickets.create') ? 'sidebar-subitem-active' : ''); ?>">
                                     <span>Worksheet Helpdesk</span>

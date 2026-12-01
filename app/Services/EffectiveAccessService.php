@@ -60,6 +60,13 @@ class EffectiveAccessService
             return false;
         }
 
+        // Izin "Tetapkan Role" (lihat RoleAssignmentFeatureService) memberi hak menetapkan
+        // role target SAJA, tanpa harus memegang seluruh izinnya. Sengaja di sini, bukan
+        // di canGrantPermissionCodes(): mengubah isi matrix role tetap memakai guard penuh.
+        if (in_array(RoleAssignmentFeatureService::permissionCodeFor($role), $this->getPermissions($actor), true)) {
+            return true;
+        }
+
         return $this->canGrantPermissionCodes($actor, $role->permissions()->pluck('code')->filter()->all());
     }
 

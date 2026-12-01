@@ -16,27 +16,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Role Management Scope (RBAC Privilege Rules)
-    |--------------------------------------------------------------------------
-    |
-    | Menentukan role mana yang berhak mengelola role lain.
-    |
-    | Format:
-    |   'role_code' => ['dapat_kelola_role_code_1', 'dapat_kelola_role_code_2']
-    |
-    | Catatan penting:
-    |   - Role 'owner' SELALU dapat mengelola semua role (tidak perlu didaftarkan).
-    |   - Role 'owner' hanya dapat diedit/dihapus oleh user ber-role 'owner'.
-    |   - Role yang tidak terdaftar di sini tidak memiliki wewenang mengelola role lain.
-    |   - Aturan ini berlaku untuk: tambah, edit, hapus, dan atur permission (matrix).
-    |
-    */
-    'role_management_scope' => [
-        'admin' => ['teknisi', 'helpdesk'],
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Protected Roles (Tidak Dapat Dihapus Siapapun)
     |--------------------------------------------------------------------------
     |
@@ -1005,6 +984,12 @@ return [
         'customers.terminated',
         'customers.failed',
         'customers.registration',
+        // Arsip Ticketing (bug 2026-12-01): cuma numpang tree `tickets` supaya rapi di matrix.
+        // Punya route + permission sendiri (tickets.*.view). Tanpa ini, role yang cuma boleh
+        // History/Selesai/Dibatalkan dipaksa ikut mencentang `tickets.view` (Pusat Gangguan).
+        'tickets.selesai',
+        'tickets.dibatalkan',
+        'tickets.history',
     ],
 
     /*
