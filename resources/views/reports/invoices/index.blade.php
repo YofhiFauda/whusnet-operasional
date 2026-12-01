@@ -33,7 +33,7 @@
             </div>
             <div>
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Tagihan</p>
-                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalAmountSum, 2, ',', '.') }}</h3>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalAmountSum, 0, ',', '.') }}</h3>
             </div>
         </div>
 
@@ -46,7 +46,7 @@
             </div>
             <div>
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Terbayar</p>
-                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalPaidSum, 2, ',', '.') }}</h3>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalPaidSum, 0, ',', '.') }}</h3>
             </div>
         </div>
 
@@ -59,7 +59,7 @@
             </div>
             <div>
                 <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Tunggakan</p>
-                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalTunggakanSum, 2, ',', '.') }}</h3>
+                <h3 class="text-xl font-bold text-slate-900 dark:text-slate-100 mt-0.5">Rp {{ number_format($totalTunggakanSum, 0, ',', '.') }}</h3>
             </div>
         </div>
     </div>
@@ -201,13 +201,13 @@
                                 <div class="text-slate-400 dark:text-slate-500 mt-0.5">Tempo: {{ $invoice->due_date ? $invoice->due_date->format('d/m/Y') : '-' }}</div>
                             </td>
                             <td class="px-6 py-4 text-right font-medium text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                                Rp {{ number_format($invoice->total_amount, 2, ',', '.') }}
+                                Rp {{ number_format($invoice->total_amount, 0, ',', '.') }}
                             </td>
                             <td class="px-6 py-4 text-right font-medium text-green-600 dark:text-green-400 whitespace-nowrap">
-                                Rp {{ number_format($invoice->paid_amount, 2, ',', '.') }}
+                                Rp {{ number_format($invoice->paid_amount, 0, ',', '.') }}
                             </td>
                             <td class="px-6 py-4 text-right font-bold {{ $invoice->remaining_amount > 0 && $invoice->invoice_status->value !== 'batal' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400' }} whitespace-nowrap">
-                                Rp {{ number_format($invoice->remaining_amount, 2, ',', '.') }}
+                                Rp {{ number_format($invoice->remaining_amount, 0, ',', '.') }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-center">
                                 <div class="flex flex-col items-center gap-1">

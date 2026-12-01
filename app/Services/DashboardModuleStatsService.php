@@ -259,6 +259,9 @@ class DashboardModuleStatsService
     {
         $row = CustomerPackageChange::query()
             ->whereBetween('billing_period', [$periodFrom, $periodTo])
+            // Baris tagihan bulan depan (ADHOC-346) bagian dari ganti paket
+            // yang sama — tanpa filter ini satu upgrade terhitung berkali-kali.
+            ->where('is_advance_period', false)
             ->whereHas('customer', fn (Builder $q) => $q->applyUserScope()
                 ->when($this->hasPop($popId), fn (Builder $c) => $c->where('pop_id', $popId)))
             ->selectRaw('

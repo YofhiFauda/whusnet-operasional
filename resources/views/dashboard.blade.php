@@ -200,58 +200,6 @@
                     <canvas id="chart-financial-trend"></canvas>
                 </div>
             </x-dashboard.panel>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <x-dashboard.panel title="Cara Pelanggan Membayar" subtitle="Uang masuk menurut cara bayar, periode {{ $filters['period_label'] }}.">
-                    <div class="h-52 relative flex items-center justify-center">
-                        <canvas id="chart-payment-channels"></canvas>
-                    </div>
-                    <dl class="mt-4 pt-2 border-t border-border divide-y divide-border text-[13px]">
-                        @foreach($stats['payment_channels'] ?? [] as $chan)
-                            <x-dashboard.module-row :label="$chan['label']" :value="$currency($chan['amount'])" />
-                        @endforeach
-                    </dl>
-                </x-dashboard.panel>
-
-                <x-dashboard.panel title="Lama Tagihan Belum Dibayar"
-                    subtitle="Makin lama telat dibayar, makin sulit ditagih. Kejar yang paling lama dulu.">
-                    <x-slot:actions>
-                        <x-ui.badge :variant="$stats['due_invoices_count'] > 0 ? 'error' : 'neutral'">{{ number_format($stats['due_invoices_count']) }} belum lunas</x-ui.badge>
-                    </x-slot:actions>
-                    <div class="h-52 relative">
-                        <canvas id="chart-aging-receivables"></canvas>
-                    </div>
-                    <dl class="mt-4 pt-2 border-t border-border divide-y divide-border text-[13px]">
-                        <x-dashboard.module-row label="Belum jatuh tempo" :value="$currency($stats['aging_receivables']['lancar']['amount'] ?? 0)" tone="good" />
-                        <x-dashboard.module-row label="Telat 1–30 hari" :value="$currency($stats['aging_receivables']['days_1_30']['amount'] ?? 0)" tone="warning" />
-                        <x-dashboard.module-row label="Telat 31–60 hari" :value="$currency($stats['aging_receivables']['days_31_60']['amount'] ?? 0)" tone="warning" />
-                        <x-dashboard.module-row label="Telat >60 hari (macet)" :value="$currency($stats['aging_receivables']['days_over_60']['amount'] ?? 0)" tone="danger" />
-                    </dl>
-                </x-dashboard.panel>
-            </div>
-
-            @if($canViewCash)
-                <x-dashboard.panel title="Posisi Uang Tunai Saat Ini"
-                    subtitle="Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.">
-                    <x-slot:actions>
-                        @if(($stats['cash_deposit_open_difference_count'] ?? 0) > 0)
-                            <x-ui.badge variant="error">{{ $stats['cash_deposit_open_difference_count'] }} setoran kasir tidak cocok</x-ui.badge>
-                        @endif
-                        @if(($stats['collector_shortfall_count'] ?? 0) > 0)
-                            <x-ui.badge variant="error">{{ $stats['collector_shortfall_count'] }} kurang setor kolektor</x-ui.badge>
-                        @endif
-                    </x-slot:actions>
-                    <x-dashboard.stat-strip class="-mb-5 border-b-0">
-                        <x-dashboard.stat label="Di Kasir Cabang" :value="$currency($stats['cash_at_office_amount'])" sub="Belum disetor ke bank/pemilik" />
-                        <x-dashboard.stat label="Di Tangan Kolektor" :value="$currency($stats['cash_with_collector_amount'])" sub="Hasil penagihan belum disetor" />
-                        <x-dashboard.stat label="Setoran Belum Dicek" :value="$currency($stats['cash_deposit_pending_amount'])" tone="primary"
-                            :sub="number_format($stats['cash_deposit_pending_count']).' setoran menunggu dicek'" />
-                        <x-dashboard.stat label="Kurang Setor Kolektor" :value="$currency($stats['collector_shortfall_amount'] ?? 0)"
-                            :tone="($stats['collector_shortfall_count'] ?? 0) > 0 ? 'danger' : 'default'"
-                            :sub="number_format($stats['collector_shortfall_count'] ?? 0).' kolektor setorannya kurang'" />
-                    </x-dashboard.stat-strip>
-                </x-dashboard.panel>
-            @endif
         </div>
 
         <div class="space-y-6">
@@ -357,34 +305,66 @@
                     </div>
                 </x-dashboard.panel>
             @endcan
-
-            @php
-                $quickLinks = array_filter([
-                    auth()->user()->hasPermission('customers.view') ? ['Pelanggan', route('customers.index')] : null,
-                    auth()->user()->hasPermission('invoices.view') ? ['Daftar Tagihan', route('invoices.index')] : null,
-                    auth()->user()->hasPermission('noc_dashboard.view') ? ['Dashboard NOC', route('noc.dashboard')] : null,
-                    auth()->user()->hasPermission('task.view.all') ? ['Dashboard FOP', route('fop.dashboard')] : null,
-                    $canViewWarehouse ? ['Gudang', route('warehouse.index')] : null,
-                    auth()->user()->hasPermission('collector_worksheet.view') ? ['Worksheet Kolektor', route('collector-worksheet.index')] : null,
-                ]);
-            @endphp
-            <x-dashboard.panel title="Menu Cepat">
-                <nav class="-my-2 divide-y divide-border">
-                    @forelse($quickLinks as [$label, $url])
-                        <a href="{{ $url }}" class="flex items-center justify-between py-2 text-[13px] text-text-secondary hover:text-primary">
-                            <span>{{ $label }}</span>
-                            <svg class="w-3.5 h-3.5 text-text-disabled" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
-                        </a>
-                    @empty
-                        <p class="py-2 text-xs text-text-muted">Tidak ada akses cepat yang tersedia untuk peran Anda.</p>
-                    @endforelse
-                </nav>
-            </x-dashboard.panel>
         </div>
     </div>
 
+    {{-- ── ROW 2A: CARA BAYAR & UMUR PIUTANG ──────────────────────────── --}}
+    <div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <x-dashboard.panel title="Cara Pelanggan Membayar" subtitle="Uang masuk menurut cara bayar, periode {{ $filters['period_label'] }}.">
+            <div class="h-52 relative flex items-center justify-center">
+                <canvas id="chart-payment-channels"></canvas>
+            </div>
+            <dl class="mt-4 pt-2 border-t border-border divide-y divide-border text-[13px]">
+                @foreach($stats['payment_channels'] ?? [] as $chan)
+                    <x-dashboard.module-row :label="$chan['label']" :value="$currency($chan['amount'])" />
+                @endforeach
+            </dl>
+        </x-dashboard.panel>
+
+        <x-dashboard.panel title="Lama Tagihan Belum Dibayar"
+            subtitle="Makin lama telat dibayar, makin sulit ditagih. Kejar yang paling lama dulu.">
+            <x-slot:actions>
+                <x-ui.badge :variant="$stats['due_invoices_count'] > 0 ? 'error' : 'neutral'">{{ number_format($stats['due_invoices_count']) }} belum lunas</x-ui.badge>
+            </x-slot:actions>
+            <div class="h-52 relative">
+                <canvas id="chart-aging-receivables"></canvas>
+            </div>
+            <dl class="mt-4 pt-2 border-t border-border divide-y divide-border text-[13px]">
+                <x-dashboard.module-row label="Belum jatuh tempo" :value="$currency($stats['aging_receivables']['lancar']['amount'] ?? 0)" tone="good" />
+                <x-dashboard.module-row label="Telat 1–30 hari" :value="$currency($stats['aging_receivables']['days_1_30']['amount'] ?? 0)" tone="warning" />
+                <x-dashboard.module-row label="Telat 31–60 hari" :value="$currency($stats['aging_receivables']['days_31_60']['amount'] ?? 0)" tone="warning" />
+                <x-dashboard.module-row label="Telat >60 hari (macet)" :value="$currency($stats['aging_receivables']['days_over_60']['amount'] ?? 0)" tone="danger" />
+            </dl>
+        </x-dashboard.panel>
+    </div>
+
+    {{-- ── ROW 2A': POSISI UANG TUNAI (lebar penuh — 4 angka sejajar) ─── --}}
+    @if($canViewCash)
+        <x-dashboard.panel x-show="activeTab === 'all' || activeTab === 'finance'" x-transition title="Posisi Uang Tunai Saat Ini"
+            subtitle="Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.">
+            <x-slot:actions>
+                @if(($stats['cash_deposit_open_difference_count'] ?? 0) > 0)
+                    <x-ui.badge variant="error">{{ $stats['cash_deposit_open_difference_count'] }} setoran kasir tidak cocok</x-ui.badge>
+                @endif
+                @if(($stats['collector_shortfall_count'] ?? 0) > 0)
+                    <x-ui.badge variant="error">{{ $stats['collector_shortfall_count'] }} kurang setor kolektor</x-ui.badge>
+                @endif
+            </x-slot:actions>
+            <x-dashboard.stat-strip class="-mb-5 border-b-0">
+                <x-dashboard.stat label="Di Kasir Cabang" :value="$currency($stats['cash_at_office_amount'])" sub="Belum disetor ke bank/pemilik" />
+                <x-dashboard.stat label="Di Tangan Kolektor" :value="$currency($stats['cash_with_collector_amount'])" sub="Hasil penagihan belum disetor" />
+                <x-dashboard.stat label="Setoran Belum Dicek" :value="$currency($stats['cash_deposit_pending_amount'])" tone="primary"
+                    :sub="number_format($stats['cash_deposit_pending_count']).' setoran menunggu dicek'" />
+                <x-dashboard.stat label="Kurang Setor Kolektor" :value="$currency($stats['collector_shortfall_amount'] ?? 0)"
+                    :tone="($stats['collector_shortfall_count'] ?? 0) > 0 ? 'danger' : 'default'"
+                    :sub="number_format($stats['collector_shortfall_count'] ?? 0).' kolektor setorannya kurang'" />
+            </x-dashboard.stat-strip>
+        </x-dashboard.panel>
+    @endif
+
     {{-- ── ROW 2B: KUALITAS PENDAPATAN (Fase 2, ADHOC-313) ─────────────── --}}
-    <div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    {{-- Kolom bertumpuk (CSS columns), bukan grid: tinggi kartu modul beda jauh (3 vs 9 baris) — di grid, kartu pendek ikut diregang setinggi tetangganya dan menyisakan ruang kosong. JANGAN tambah -mb-6 untuk menetralkan mb-6: browser membuang margin di ujung kolom, jadi margin negatif menarik baris berikut menimpa kartu terpanjang (terjadi 2026-12-01). --}}
+    <div x-show="activeTab === 'all' || activeTab === 'finance'" x-transition class="columns-1 md:columns-2 xl:columns-3 gap-6 *:mb-6 *:break-inside-avoid">
         <x-dashboard.module-card title="Pendapatan Bulanan Tetap" subtitle="Dari tagihan bulanan pelanggan aktif saat ini.">
             <x-dashboard.module-row label="Pendapatan bulanan (MRR)" :value="$currency($revenue['mrr'])" />
             <x-dashboard.module-row label="Rata-rata per pelanggan (ARPU)" :value="$revenue['arpu'] === null ? '-' : $currency($revenue['arpu'])" />
@@ -483,15 +463,21 @@
                     <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">5 Gangguan Paling Sering</span>
                     <span class="text-[11px] font-mono text-text-muted">{{ $filters['period_label'] }}</span>
                 </div>
-                <div class="h-44 relative">
-                    <canvas id="chart-top-issues"></canvas>
-                </div>
+                @if($topIssueCategories->isEmpty())
+                    {{-- Tanpa tiket chart tidak dirender → dulu kotak kosong setinggi h-44. --}}
+                    <p class="py-6 text-center text-xs text-text-muted">Belum ada tiket gangguan di periode ini.</p>
+                @else
+                    <div class="h-44 relative">
+                        <canvas id="chart-top-issues"></canvas>
+                    </div>
+                @endif
             </div>
         </x-dashboard.panel>
     </div>
 
     {{-- ── ROW 3B: LAYANAN, VERIFIKASI & LAPANGAN (Fase 2, ADHOC-313) ─── --}}
-    <div x-show="activeTab === 'all' || activeTab === 'ops'" x-transition class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    {{-- Kolom bertumpuk (CSS columns), bukan grid: tinggi kartu modul beda jauh (3 vs 9 baris) — di grid, kartu pendek ikut diregang setinggi tetangganya dan menyisakan ruang kosong. JANGAN tambah -mb-6 untuk menetralkan mb-6: browser membuang margin di ujung kolom, jadi margin negatif menarik baris berikut menimpa kartu terpanjang (terjadi 2026-12-01). --}}
+    <div x-show="activeTab === 'all' || activeTab === 'ops'" x-transition class="columns-1 md:columns-2 xl:columns-3 gap-6 *:mb-6 *:break-inside-avoid">
 
         @isset($modules['isolation'])
             @php $isolation = $modules['isolation']; @endphp
@@ -947,6 +933,103 @@
                     }],
                 },
                 options: doughnutOptions(false),
+            });
+        }
+
+        // 7. Tren 6 bulan per cabang (small multiples, Rapor Cabang).
+        // Satu seri berwarna (cabang ini) + pembanding abu putus-putus
+        // (seluruh cabang) + garis target bertitik. Skala Y sama di semua
+        // kartu — kalau tiap kartu auto-scale, garis 85% di satu cabang bisa
+        // tampak setinggi 98% di cabang lain.
+        const trendData = readJson('data-branch-trend');
+        if (trendData && trendData.branches.length > 0) {
+            // Abu netral khusus garis pembanding/target: token text-disabled
+            // kontrasnya < 3:1 (gelap 1,9:1), text-muted terlalu mirip biru
+            // primary. Nilai ini lolos dataviz validate_palette (kontras ≥ 3:1,
+            // ΔE ≥ 15 vs primary) di dua tema.
+            const reference = isDarkMode ? '#8A8A8A' : '#929292';
+            const pct = (v, d) => v === null || v === undefined ? '-' : v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+            const allValues = (key) => trendData.branches.flatMap((b) => b[key]).concat(trendData.network[key]).filter((v) => v !== null);
+            // Tertagih: sumbu TIDAK dari 0 — semua cabang biasanya di 80–100%,
+            // di sumbu 0–100 turun 95→86 tampak datar. Garis (bukan batang)
+            // sah dipotong; batas bawah tetap SAMA di semua kartu.
+            const collectionMin = Math.max(0, Math.floor((Math.min(trendData.target.collection_rate, ...allValues('collection_rate')) - 5) / 10) * 10);
+            const scale = {
+                collection_rate: { min: collectionMin, max: 100, decimals: 1 },
+                churn_rate: {
+                    min: 0,
+                    max: Math.max(trendData.target.churn_rate * 2, Math.ceil(Math.max(0, ...allValues('churn_rate')) + 0.5)),
+                    decimals: 2,
+                },
+            };
+
+            document.querySelectorAll('canvas[data-branch-trend]').forEach((canvas) => {
+                if (canvas._chartInstance) return;
+                const branch = trendData.branches[Number(canvas.dataset.branchTrend)];
+                const key = canvas.dataset.metric;
+                if (!branch || !scale[key]) return;
+
+                canvas._chartInstance = new window.Chart(canvas, {
+                    type: 'line',
+                    data: {
+                        labels: trendData.labels,
+                        datasets: [
+                            {
+                                label: branch.name,
+                                data: branch[key],
+                                borderColor: color.primary,
+                                backgroundColor: color.primary,
+                                borderWidth: 2,
+                                pointRadius: 3,
+                                pointHoverRadius: 5,
+                                pointBorderColor: color.surface,
+                                pointBorderWidth: 2,
+                                tension: 0,
+                                spanGaps: false,
+                            },
+                            {
+                                label: 'Seluruh Cabang',
+                                data: trendData.network[key],
+                                borderColor: reference,
+                                borderWidth: 1.5,
+                                borderDash: [5, 4],
+                                pointRadius: 0,
+                                pointHoverRadius: 3,
+                                tension: 0,
+                            },
+                            {
+                                label: 'Target',
+                                data: trendData.labels.map(() => trendData.target[key]),
+                                borderColor: reference,
+                                borderWidth: 1,
+                                borderDash: [1, 3],
+                                pointRadius: 0,
+                                pointHoverRadius: 0,
+                            },
+                        ],
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                filter: (item) => item.dataset.label !== 'Target',
+                                callbacks: { label: (ctx) => ctx.dataset.label + ': ' + pct(ctx.raw, scale[key].decimals) },
+                            },
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: color.textMuted, font: fontData, maxRotation: 0, autoSkip: true } },
+                            y: {
+                                min: scale[key].min,
+                                max: scale[key].max,
+                                grid: { color: gridColor },
+                                ticks: { color: color.textMuted, font: fontData, maxTicksLimit: 3, callback: (v) => v + '%' },
+                            },
+                        },
+                    },
+                });
             });
         }
     }

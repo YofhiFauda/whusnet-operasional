@@ -135,11 +135,11 @@
                             </td>
 
                             <td class="px-4 py-3.5 text-right font-mono font-semibold text-text-main">
-                                Rp {{ number_format((float) $payment->amount, 2, ',', '.') }}
+                                Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}
                             </td>
 
                             <td class="px-4 py-3.5 text-right font-mono font-bold text-amber-600 dark:text-amber-400">
-                                Rp {{ number_format((float) $payment->overpay_amount, 2, ',', '.') }}
+                                Rp {{ number_format((float) $payment->overpay_amount, 0, ',', '.') }}
                             </td>
 
                             <td class="px-4 py-3.5 text-right whitespace-nowrap">

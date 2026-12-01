@@ -84,7 +84,7 @@
             <div id="pkg-preview-detail" class="hidden text-[11px] text-slate-700 dark:text-slate-300 bg-sky-50/60 dark:bg-sky-950/20 p-2.5 rounded-xl border border-sky-100 dark:border-sky-900/40 space-y-1"></div>
 
             <p class="text-[11px] text-slate-600 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                Hari ini masih dihitung paket lama; paket baru berlaku mulai besok. Tagihan periode ini yang <b>sudah lunas</b> tidak diubah — selisih upgrade terbit sebagai tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit. Yang <b>belum lunas</b> dihitung ulang prorata. Harga penuh paket baru berlaku mulai tagihan bulan depan.
+                Hari ini masih dihitung paket lama; paket baru berlaku mulai besok. Tagihan periode ini yang <b>sudah lunas</b> tidak diubah — selisih upgrade terbit sebagai tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit. Yang <b>belum lunas</b> dihitung ulang prorata. Harga penuh paket baru berlaku mulai tagihan bulan depan — termasuk tagihan bulan depan yang sudah terbit/dibayar di muka.
             </p>
 
             <!-- Footer Buttons -->

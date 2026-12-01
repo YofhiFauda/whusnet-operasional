@@ -49,12 +49,12 @@ Partial `resources/views/dashboard/partials/branch-insight.blade.php`, tab baru
 
 | Metrik | Definisi | Hijau | Kuning |
 |---|---|---|---|
-| Tertagih | uang masuk valid ÷ tagihan terbit periode | ≥90% | ≥75% |
+| Tertagih | pembayaran valid ATAS tagihan periode itu, masuk s/d akhir periode ÷ tagihan periode (bukan rumus kartu Uang Masuk) | ≥90% | ≥75% |
 | Piutang | piutang (Invoice::scopePiutang) ÷ tagihan per bulan | ≤0,5× | ≤1× |
-| Tumbuh Bersih | aktif baru (status log) − putus | ≥+1 | ≥0 |
+| Tumbuh/bln | (aktif baru − putus) ÷ bulan ÷ aktif | ≥0,5% | ≥0% |
 | Churn/bln | putus ÷ bulan ÷ aktif | ≤1,5% | ≤3% |
 | Terisolir | suspended ÷ (aktif+suspended) | ≤5% | ≤10% |
-| Gangguan/100 | tiket baru ÷ bulan ÷ aktif × 100 | ≤5 | ≤10 |
+| Gangguan/100 | tiket baru tanpa yang dibatalkan ÷ bulan ÷ aktif × 100 | ≤5 | ≤10 |
 | SLA Tiket | tiket periode yang tidak breach | ≥90% | ≥75% |
 | Lama Pasang | rata-rata hari task PSB dibuat → selesai | ≤3 | ≤7 |
 | Antrean Telat | survey >1 hari + PSB >3 hari belum selesai | 0 | ≤3 |
@@ -67,6 +67,56 @@ Partial `resources/views/dashboard/partials/branch-insight.blade.php`, tab baru
   `task.view.all` — sama dengan blok Fase 1. Tanpa permission baru.
 - Rasio dihitung dari jumlah mentah setelah digulung (bukan rata-rata rasio).
 - Cabang tanpa pelanggan aktif & tanpa tagihan disembunyikan (belum beroperasi).
+
+## 2b. Revisi setelah audit (2026-12-01)
+
+Audit atas permintaan user ("benar-benar sesuai atau kosmetik?") dengan
+menjalankan service ke dev DB. Cacat yang ditemukan & perbaikannya (masing-masing
+punya test yang gagal di kode lama, `DashboardRaporCabangInsightTest`):
+
+1. **Anomali palsu tiap awal bulan** — bulan berjalan dibanding bulan lalu penuh.
+   → Periode yang memuat hari ini dipotong s/d sekarang; pembanding dipotong di
+   hari yang sama (dikunci ke akhir bulan pendek).
+2. **"Tidak ada data" dinilai hijau** (dev DB: skor 90 tanpa data apa pun).
+   → Gangguan/SLA kosong bila cabang belum pernah punya tiket; Antrean Telat
+   kosong bila belum pernah punya task Survey/PSB; Tumbuh kosong bila cabang
+   belum punya riwayat status (impor legacy). Metrik kosong tidak ikut skor.
+3. **Tertagih tergelembung bayar tunggakan** → rumus diganti (lihat tabel).
+   Kartu "Uang Masuk" sengaja tidak diubah; keterangan metrik menyebut bedanya.
+4. **Tumbuh mutlak** → persen dari pelanggan aktif per bulan.
+5. **Tiket batal ikut dihitung** → dikeluarkan (bucket DIBATALKAN).
+6. **Ekstrapolasi bulan berjalan** (dev DB: churn 1.145%/bln dari impor pagi hari)
+   → rasio per bulan dibagi bulan kalender, tanpa proyeksi.
+7. **Tertagih 0% merah tiap tanggal 1** → selama periode berjalan Tertagih
+   ditampilkan tanpa warna & tidak ikut skor; dinilai lewat delta/anomali.
+
+Temuan data (di luar scope, tidak diubah): impor Caruban & Siman 2026-12-01
+mengisi `terminated_at` = **waktu impor** (129 pelanggan, 7 menit setelah dibuat),
+bukan tanggal putus asli. Rapor jadi menampilkan "lonjakan putus" Desember yang
+sebenarnya artefak impor. Jalurnya diperbaiki di ADHOC-347
+(`--terminated-at`/`--rekap-date` di `app:customer-package-reconcile-excel`);
+129 baris dev DB yang sudah terlanjur belum dikoreksi.
+
+## 2c. Tren 6 bulan per cabang (2026-12-01)
+
+Permintaan user: "kenapa tidak ada chart untuk mendukung data?". Akar: rapor
+cuma membandingkan SATU periode lalu (satu panah) — tidak membedakan cabang
+yang turun pelan berbulan-bulan dari yang sekali jelek lalu pulih.
+
+- `DashboardBranchInsightService::trend()` → key `trend` di output `build()`:
+  `TREND_MONTHS` (6) bulan **tutup** terakhir s/d `period_to`; bulan berjalan
+  dikeluarkan (angkanya belum final → ujung garis selalu anjlok palsu).
+- Hanya **Tertagih** (definisi sama dengan rapor) dan **Churn/bln**. Metrik
+  posisi (terisolir, piutang, antrean) tidak punya riwayat bulanan.
+- Penyebut churn bulan M = aktif sekarang + yang putus sejak awal M (mereka
+  masih aktif waktu itu). Aktivasi sesudah M tidak dikurangkan (riwayat
+  aktivasi impor kosong) → sedikit kebesaran di cabang yang tumbuh.
+- View: small multiples (satu kartu per cabang, 2 chart: Tertagih & Churn —
+  bukan dua sumbu Y), skala Y sama di semua kartu, garis cabang (primary) +
+  seluruh cabang (abu putus-putus) + target (abu bertitik), tooltip, tabel
+  "Lihat angka tren". Abu `#929292`/`#8A8A8A` dipilih lewat validator dataviz
+  (token text-disabled kontras < 3:1, text-muted terlalu mirip primary).
+- Biaya di dev DB: build total 131 ms, +8 query (1 per bulan untuk Tertagih).
 
 ## 3. Batasan / Lanjutan
 

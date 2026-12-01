@@ -35,7 +35,7 @@
             <p class="mt-1">Cocokkan nomor dokumen, Cabang, periode, dan nominal di laporan ini dengan pembayaran internal. Sistem Gudang tidak mencatat status atau transaksi pembayaran.</p>
             @foreach($crossCheck as $label => $total)
                 <p class="mt-3 text-xs uppercase tracking-wide text-slate-500">{{ $label }}</p>
-                <p class="text-xl font-bold tabular-nums">Rp{{ number_format($total, 2, ',', '.') }}</p>
+                <p class="text-xl font-bold tabular-nums">Rp{{ number_format($total, 0, ',', '.') }}</p>
             @endforeach
         </div>
     @endif
@@ -51,7 +51,7 @@
                         <td class="px-4 py-3">{{ $sale->fromPop->name }} → {{ $sale->toPop->name }}</td>
                         <td class="px-4 py-3">{{ $sale->lines_count }}</td>
                         <td class="px-4 py-3">{{ $sale->transfer->status->label() }}</td>
-                        @if($canSeePrice)<td class="px-4 py-3 text-right font-semibold">{{ $sale->posted_at ? 'Rp'.number_format($sale->posted_total, 2, ',', '.') : 'Belum final' }}</td>@endif
+                        @if($canSeePrice)<td class="px-4 py-3 text-right font-semibold">{{ $sale->posted_at ? 'Rp'.number_format($sale->posted_total, 0, ',', '.') : 'Belum final' }}</td>@endif
                     </tr>
                 @empty
                     <tr><td colspan="{{ $canSeePrice ? 5 : 4 }}" class="px-4 py-10 text-center text-slate-500">Belum ada jual beli pada filter ini.</td></tr>

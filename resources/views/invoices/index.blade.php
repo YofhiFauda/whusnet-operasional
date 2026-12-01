@@ -266,8 +266,11 @@
                         </td>
                         <td class="px-6 py-3.5 whitespace-nowrap font-medium text-slate-800 dark:text-slate-200">{{ $invoice->pop->name ?? '-' }}</td>
                         <td class="px-6 py-3.5 whitespace-nowrap font-mono">{{ $invoice->billing_period }}</td>
-                        <td class="px-6 py-3.5 text-right font-mono font-semibold">Rp {{ number_format((float) $invoice->total_amount, 2, ',', '.') }}</td>
-                        <td class="px-6 py-3.5 text-right font-mono" id="invoice-remaining-{{ $invoice->id }}">Rp {{ number_format((float) $invoice->remaining_amount, 2, ',', '.') }}</td>
+                        {{-- Tampilan dibulatkan ke rupiah (permintaan user 2026-12-01), sama
+                             dengan kartu ringkasan di atas. HANYA tampilan — nominal yang
+                             dikirim ke modal Bayar Cepat tetap `data-remaining` asli. --}}
+                        <td class="px-6 py-3.5 text-right font-mono font-semibold">Rp {{ number_format((float) $invoice->total_amount, 0, ',', '.') }}</td>
+                        <td class="px-6 py-3.5 text-right font-mono" id="invoice-remaining-{{ $invoice->id }}">Rp {{ number_format((float) $invoice->remaining_amount, 0, ',', '.') }}</td>
                         {{-- ADHOC-95 §3: di halaman Tagihan Belum Lunas badge — dan kini
                              kolomnya — TIDAK dirender sama sekali. Lihat $showStatusColumn. --}}
                         @if($showStatusColumn)
@@ -323,14 +326,14 @@
                                         <span class="px-1.5 py-0.5 text-[9px] font-bold rounded border bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-100 dark:border-violet-500/20">
                                             {{ $installment->collector?->name ?? 'Langsung' }}
                                         </span>
-                                        <span class="font-mono font-semibold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) $installment->amount, 2, ',', '.') }}</span>
+                                        <span class="font-mono font-semibold text-slate-900 dark:text-slate-100">Rp {{ number_format((float) $installment->amount, 0, ',', '.') }}</span>
                                         @if((float) $installment->overpay_amount > 0)
                                             <span class="text-[10px] font-semibold text-amber-600 dark:text-amber-400" title="Uang lebih dari pelanggan — catatan saja, tidak menambah pembayaran tagihan">
                                                 +{{ number_format((float) $installment->overpay_amount, 0, ',', '.') }} lebih
                                             </span>
                                         @endif
                                         <span class="text-slate-500 dark:text-slate-400">
-                                            Sisa setelah ini: <span class="font-mono">Rp {{ number_format(max(0, round($invoiceTotal - $runningPaid, 2)), 2, ',', '.') }}</span>
+                                            Sisa setelah ini: <span class="font-mono">Rp {{ number_format(max(0, round($invoiceTotal - $runningPaid, 2)), 0, ',', '.') }}</span>
                                         </span>
                                     </div>
                                 </td>
@@ -416,7 +419,7 @@
 
             const remainingCell = document.getElementById('invoice-remaining-' + data.invoice_id);
             if (remainingCell) {
-                remainingCell.textContent = 'Rp ' + Number(data.remaining_amount).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                remainingCell.textContent = 'Rp ' + Number(data.remaining_amount).toLocaleString('id-ID', { maximumFractionDigits: 0 });
             }
 
             // Mode Tagihan Belum Lunas: badge sengaja tak dirender (lihat

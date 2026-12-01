@@ -50,6 +50,30 @@ class MasterItemShortSpecificationTest extends TestCase
         ];
     }
 
+    /**
+     * Laporan user 2026-12-01: "Panjang per Roll (Meter)" tampil "1000,00" di
+     * form Edit — nilai decimal DB "1000.00" dikirim mentah ke input number.
+     */
+    #[Test]
+    public function form_edit_master_barang_tidak_menampilkan_nol_desimal(): void
+    {
+        $item = Item::create(array_merge($this->itemFields(), [
+            'code' => 'KBL-ROLL-1',
+            'name' => 'Kabel Drop Roll',
+            'tracking_type' => 'roll',
+            'unit' => 'meter',
+            'meter_per_roll' => 1000,
+            'minimum_length' => 12.5,
+        ]));
+        $this->assertSame('1000.00', (string) $item->fresh()->meter_per_roll, 'Prasyarat: kolom decimal memang di-cast "1000.00".');
+
+        $this->actingAs($this->owner)->get(route('master.items.edit', $item))
+            ->assertOk()
+            ->assertSee('name="meter_per_roll" id="meter_per_roll" value="1000"', false)
+            ->assertSee('name="minimum_length" id="minimum_length" value="12.5"', false)
+            ->assertDontSee('value="1000.00"', false);
+    }
+
     #[Test]
     public function spesifikasi_singkat_dapat_disimpan_dan_diedit_pada_master_barang(): void
     {

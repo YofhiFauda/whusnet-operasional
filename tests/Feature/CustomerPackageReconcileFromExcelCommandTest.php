@@ -9,6 +9,7 @@ use App\Models\InternetPackage;
 use App\Models\Invoice;
 use App\Models\Pop;
 use App\Models\User;
+use App\Services\CustomerTerminationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Tests\TestCase;
@@ -1068,7 +1069,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         $writer->close();
 
         $this->artisan('app:customer-package-reconcile-excel', [
-            'file' => $path, '--pop-id' => $pop->id, '--actor-id' => $actor->id, '--apply' => true,
+            'file' => $path, '--pop-id' => $pop->id, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
         ])
             ->expectsOutputToContain('[DEAKTIVASI] D1X6CRQ001204')
             ->assertSuccessful();
@@ -1130,7 +1131,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         ]);
 
         $this->artisan('app:customer-package-reconcile-excel', [
-            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id, '--apply' => true,
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
         ])->expectsOutputToContain('1 diputus langganan')
             ->assertSuccessful();
 
@@ -1155,7 +1156,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         ]);
 
         $this->artisan('app:customer-package-reconcile-excel', [
-            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id,
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id,
         ])->expectsOutputToContain('1 diputus langganan')
             ->assertSuccessful();
 
@@ -1178,7 +1179,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         ]);
 
         $this->artisan('app:customer-package-reconcile-excel', [
-            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id, '--apply' => true,
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
         ])->expectsOutputToContain('0 diputus langganan')
             ->assertSuccessful();
 
@@ -1196,7 +1197,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         ]);
 
         $this->artisan('app:customer-package-reconcile-excel', [
-            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id, '--apply' => true,
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
         ])->expectsOutputToContain('1 dilewati')
             ->assertSuccessful();
     }
@@ -1243,5 +1244,208 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         $this->assertSame('terminated', $customer1->refresh()->status);
         $this->assertSame('terminated', $customer2->refresh()->status);
         $this->assertSame(1, CustomerTerminationReason::where('name', 'Rekonsiliasi Data Excel')->count());
+    }
+
+    /**
+     * Regresi 2026-12-01 (dev DB Caruban/Siman): 129 pelanggan diputus
+     * command ini mendapat `terminated_at` = JAM COMMAND DIJALANKAN — churn
+     * Desember melonjak di Rapor Cabang padahal mereka putus sebelum rekap
+     * November disusun. `--terminate-missing` = "tidak ada di rekap per
+     * tanggal rekap", jadi tanggal putusnya = `--rekap-date`.
+     */
+    public function test_terminate_missing_mengisi_terminated_at_dengan_tanggal_rekap_bukan_waktu_command_jalan(): void
+    {
+        $this->travelTo('2026-12-01 08:55:00');
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $tidakDiExcel = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Pelanggan Lama', 'status' => 'active']);
+        $this->makeService($tidakDiExcel, null, 100000);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Nama Lain', 'Paket' => 50000, 'paket ' => 'TidakAda'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--terminate-missing' => true, '--rekap-date' => '2026-11-20', '--actor-id' => $actor->id, '--apply' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame('terminated', $tidakDiExcel->refresh()->status);
+        $this->assertSame('2026-11-20', $tidakDiExcel->terminated_at?->toDateString());
+    }
+
+    public function test_terminated_at_eksplisit_menang_atas_rekap_date(): void
+    {
+        $this->travelTo('2026-12-01 08:55:00');
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $tidakDiExcel = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Pelanggan Lama', 'status' => 'active']);
+        $this->makeService($tidakDiExcel, null, 100000);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Nama Lain', 'Paket' => 50000, 'paket ' => 'TidakAda'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--terminate-missing' => true, '--rekap-date' => '2026-11-20',
+            '--terminated-at' => '2026-11-05', '--actor-id' => $actor->id, '--apply' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame('2026-11-05', $tidakDiExcel->refresh()->terminated_at?->toDateString());
+    }
+
+    /**
+     * manual_terminate_cids / sheet DEAKTIVASI tidak punya tanggal rekap.
+     * Dulu diam-diam pakai "sekarang" — sekarang wajib eksplisit, gagal di
+     * awal (sebelum ada yang diputus) kalau tidak diisi.
+     */
+    public function test_manual_terminate_tanpa_tanggal_putus_gagal_dan_tidak_memutus_siapa_pun(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Yoyok Priyo Handoko', 'cid' => 'D1X6ARQ000997', 'status' => 'active']);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000997', 'Nama' => 'Yoyok Priyo Handoko', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+        $config = $this->writeConfigFixture(['manual_terminate_cids' => ['D1X6ARQ000997']]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id, '--apply' => true,
+        ])->expectsOutputToContain('--terminated-at')
+            ->assertFailed();
+
+        $this->assertSame('active', $customer->refresh()->status);
+    }
+
+    public function test_manual_terminate_memakai_terminated_at_dan_melewati_pelanggan_yang_aktif_setelahnya(): void
+    {
+        $this->travelTo('2026-12-01 08:55:00');
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $package = $this->makePackage('NetP110', 'NetP110', 110000);
+        $lama = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Yoyok Priyo Handoko', 'cid' => 'D1X6ARQ000997', 'status' => 'active']);
+        $this->makeService($lama, $package, 110000)->update(['activation_date' => '2025-01-10']);
+        $baru = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Pasang Baru', 'cid' => 'D1X6ARQ000998', 'status' => 'active']);
+        $this->makeService($baru, $package, 110000)->update(['activation_date' => '2026-11-25']);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000997', 'Nama' => 'Yoyok Priyo Handoko', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+        $config = $this->writeConfigFixture(['manual_terminate_cids' => ['D1X6ARQ000997', 'D1X6ARQ000998']]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-10', '--actor-id' => $actor->id, '--apply' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame('2026-11-10', $lama->refresh()->terminated_at?->toDateString());
+        $this->assertSame('active', $baru->refresh()->status, 'Aktif 25 Nov tidak mungkin putus 10 Nov — dilewati, bukan diputus dengan tanggal mustahil.');
+    }
+
+    public function test_terminated_at_di_masa_depan_ditolak(): void
+    {
+        $this->travelTo('2026-12-01 08:55:00');
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Yoyok Priyo Handoko', 'cid' => 'D1X6ARQ000997', 'status' => 'active']);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000997', 'Nama' => 'Yoyok Priyo Handoko', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+        $config = $this->writeConfigFixture(['manual_terminate_cids' => ['D1X6ARQ000997']]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-12-15', '--actor-id' => $actor->id, '--apply' => true,
+        ])->assertFailed();
+
+        $this->assertSame('active', $customer->refresh()->status);
+    }
+
+    /**
+     * Tiap pelanggan manual berhenti di tanggal berbeda — satu
+     * `--terminated-at` untuk semua memaksa admin memukul rata. Config boleh
+     * berbentuk peta CID → tanggal; tanpa --terminated-at pun jalan.
+     */
+    public function test_manual_terminate_cids_bentuk_peta_memakai_tanggal_per_cid(): void
+    {
+        $this->travelTo('2026-12-01 08:55:00');
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $a = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Yoyok Priyo Handoko', 'cid' => 'D1X6ARQ000997', 'status' => 'active']);
+        $b = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Sulastri Doplang', 'cid' => 'D1X6CRQ001203', 'status' => 'active']);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000997', 'Nama' => 'Yoyok Priyo Handoko', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+        $config = $this->writeConfigFixture(['manual_terminate_cids' => [
+            'D1X6ARQ000997' => '2026-05-21',
+            'D1X6CRQ001203' => '2026-10-03',
+        ]]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id, '--apply' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame('2026-05-21', $a->refresh()->terminated_at?->toDateString());
+        $this->assertSame('2026-10-03', $b->refresh()->terminated_at?->toDateString());
+    }
+
+    public function test_tanggal_per_cid_menang_atas_terminated_at_global(): void
+    {
+        $this->travelTo('2026-12-01 08:55:00');
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $a = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Yoyok Priyo Handoko', 'cid' => 'D1X6ARQ000997', 'status' => 'active']);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000997', 'Nama' => 'Yoyok Priyo Handoko', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+        $config = $this->writeConfigFixture(['manual_terminate_cids' => ['D1X6ARQ000997' => '2026-05-21']]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame('2026-05-21', $a->refresh()->terminated_at?->toDateString());
+    }
+
+    public function test_tanggal_per_cid_tidak_valid_atau_masa_depan_menggagalkan_command_sebelum_ada_yang_diputus(): void
+    {
+        $this->travelTo('2026-12-01 08:55:00');
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $a = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Yoyok Priyo Handoko', 'cid' => 'D1X6ARQ000997', 'status' => 'active']);
+        $actor = User::factory()->create();
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000997', 'Nama' => 'Yoyok Priyo Handoko', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+
+        foreach (['21/05/2026', '2026-12-31'] as $tanggalSalah) {
+            $config = $this->writeConfigFixture(['manual_terminate_cids' => ['D1X6ARQ000997' => $tanggalSalah]]);
+
+            $this->artisan('app:customer-package-reconcile-excel', [
+                'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id, '--apply' => true,
+            ])->expectsOutputToContain('D1X6ARQ000997')
+                ->assertFailed();
+
+            $this->assertSame('active', $a->refresh()->status, "Tanggal {$tanggalSalah} harus ditolak.");
+        }
+    }
+
+    /**
+     * Jalur form Putus Langganan (CustomerTerminationController) tidak
+     * berubah: tanpa tanggal efektif = sekarang.
+     */
+    public function test_service_terminate_tanpa_tanggal_efektif_tetap_sekarang(): void
+    {
+        $this->travelTo('2026-12-01 08:55:00');
+        $customer = Customer::factory()->create(['status' => 'active']);
+        $reason = CustomerTerminationReason::create(['name' => 'Pindah Rumah', 'default_penalty_amount' => 0, 'is_active' => true]);
+        $actor = User::factory()->create();
+
+        app(CustomerTerminationService::class)->terminate($customer, [
+            'termination_reason_id' => $reason->id,
+            'penalty_amount' => 0,
+        ], $actor->id);
+
+        $this->assertSame('2026-12-01 08:55:00', $customer->refresh()->terminated_at?->format('Y-m-d H:i:s'));
     }
 }

@@ -84,7 +84,7 @@
     </div>
     <div>
         <label for="design_length_m" class="{{ $label }}">Panjang rencana (m)</label>
-        <input type="number" step="0.01" min="0" name="design_length_m" id="design_length_m" value="{{ old('design_length_m', $cable?->design_length_m) }}" class="{{ $field }}">
+        <input type="number" step="0.01" min="0" name="design_length_m" id="design_length_m" value="{{ old('design_length_m', \App\Helpers\FormatHelper::inputAngka($cable?->design_length_m)) }}" class="{{ $field }}">
         <p class="text-[11px] text-slate-400 mt-1">Panjang terpasang dihitung dari laporan teknisi.</p>
         @error('design_length_m') <p class="text-[11px] text-rose-500 mt-1 font-semibold">{{ $message }}</p> @enderror
     </div>

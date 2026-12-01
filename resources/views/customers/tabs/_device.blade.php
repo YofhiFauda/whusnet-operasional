@@ -545,11 +545,11 @@
                 </div>
                 <div>
                     <label for="initial_attenuation_dev" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Redaman Awal (dBm)</label>
-                    <input type="text" name="initial_attenuation" id="initial_attenuation_dev" value="{{ old('initial_attenuation', $tech?->initial_attenuation) }}" placeholder="-19.50" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
+                    <input type="text" name="initial_attenuation" id="initial_attenuation_dev" value="{{ old('initial_attenuation', \App\Helpers\FormatHelper::inputAngka($tech?->initial_attenuation)) }}" placeholder="-19.50" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
                     <label for="actual_attenuation_dev" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Redaman Aktual (dBm)</label>
-                    <input type="text" name="actual_attenuation" id="actual_attenuation_dev" value="{{ old('actual_attenuation', $tech?->actual_attenuation) }}" placeholder="-21.20" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
+                    <input type="text" name="actual_attenuation" id="actual_attenuation_dev" value="{{ old('actual_attenuation', \App\Helpers\FormatHelper::inputAngka($tech?->actual_attenuation)) }}" placeholder="-21.20" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 {{-- === END SECTION: Detail Teknis Tambahan === --}}
 

@@ -576,6 +576,9 @@ class CsReportService
         // barisnya sudah terhitung di atas — jangan dobel).
         $legacy = CustomerPackageChange::query()
             ->whereBetween('effective_date', [$start->toDateString(), $end->toDateString()])
+            // Baris tagihan bulan depan (ADHOC-346) bagian dari ganti paket
+            // yang sama — jangan muncul sebagai ganti paket tambahan.
+            ->where('is_advance_period', false)
             ->whereNotIn('id', PackageChangeRequest::query()->whereNotNull('customer_package_change_id')->select('customer_package_change_id'))
             ->whereHas('customer', fn (Builder $q) => $this->scope($q, $user, $popId))
             ->with(['customer:id,cid,full_name,pop_id', 'oldInternetPackage:id,name', 'newInternetPackage:id,name'])

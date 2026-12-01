@@ -438,7 +438,10 @@
                 // Sisa tagihan diisi APA ADANYA, tanpa dibulatkan: membulatkan
                 // sisa ber-sen berarti admin menyetujui nominal yang bukan sisa
                 // sebenarnya, dan bagian pecahannya diam-diam jadi lebih bayar.
-                const teks = String(nilai ?? '');
+                // ...tapi ekor float hasil `sisa − saldo` (22262901.740000002)
+                // bukan "sisa sebenarnya" — dibulatkan ke sen dulu, kalau tidak
+                // masking membacanya sebagai angka miliaran (laporan 2026-12-01).
+                const teks = typeof nilai === 'number' ? String(Math.round(nilai * 100) / 100) : String(nilai ?? '');
                 document.getElementById('qp-amount').value = window.Rupiah ? window.Rupiah.formatDariServer(teks) : teks;
             }
 

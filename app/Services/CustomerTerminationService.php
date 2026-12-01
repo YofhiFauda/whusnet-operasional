@@ -57,9 +57,18 @@ class CustomerTerminationService
     ) {}
 
     /**
+     * `$effectiveAt` = tanggal putus SEBENARNYA kalau berbeda dari saat
+     * dicatat — dipakai rekonsiliasi Excel (pelanggan sudah berhenti sebelum
+     * rekap disusun). Tanpa ini `terminated_at` = jam command dijalankan, dan
+     * churn/laporan CS/masa tenggang write-off membaca tanggal yang salah
+     * (kasus dev DB 2026-12-01: 129 pelanggan Caruban/Siman "putus" di jam
+     * impor). Form Putus Langganan tidak mengirimnya → tetap `now()`.
+     * Riwayat status & audit TETAP ditulis dengan waktu pencatatan (jejak
+     * kapan sistem mencatat), hanya `terminated_at` yang mundur.
+     *
      * @param  array{termination_reason_id: int, termination_note: string|null, penalty_amount: string|float|int|null}  $validated
      */
-    public function terminate(Customer $customer, array $validated, int $actorId): ?Invoice
+    public function terminate(Customer $customer, array $validated, int $actorId, ?Carbon $effectiveAt = null): ?Invoice
     {
         $reason = CustomerTerminationReason::findOrFail($validated['termination_reason_id']);
 
@@ -68,8 +77,9 @@ class CustomerTerminationService
 
         // NULL (data legacy/belum lengkap) diperlakukan <=1 tahun — jalur
         // paling aman, sistem tidak membebaskan denda dari data tidak lengkap.
+        // Masa langganan diukur sampai tanggal putus sebenarnya.
         $eligibleForPenalty = $activationDate === null
-            || now()->lessThanOrEqualTo(Carbon::parse($activationDate)->addYear());
+            || ($effectiveAt ?? now())->lessThanOrEqualTo(Carbon::parse($activationDate)->addYear());
 
         // Guard anti tamper: klien boleh kirim apa pun, server yang menang.
         $penaltyAmount = null;
@@ -87,13 +97,19 @@ class CustomerTerminationService
 
         $invoice = null;
 
-        DB::transaction(function () use ($customer, $service, $validated, $reason, $note, $oldStatus, $eligibleForPenalty, $penaltyAmount, $actorId, &$invoice) {
+        DB::transaction(function () use ($customer, $service, $validated, $reason, $note, $oldStatus, $eligibleForPenalty, $penaltyAmount, $actorId, $effectiveAt, &$invoice) {
             $this->workflow->transition($customer, WorkflowTransition::TERMINATED, $note);
 
-            $customer->forceFill([
+            $attributes = [
                 'termination_reason_id' => $reason->id,
                 'termination_note' => $validated['termination_note'] ?? null,
-            ])->save();
+            ];
+            if ($effectiveAt !== null) {
+                // Menimpa now() yang dicap CustomerWorkflowService::transition().
+                $attributes['terminated_at'] = $effectiveAt;
+            }
+
+            $customer->forceFill($attributes)->save();
 
             if ($service) {
                 $service->update(['service_status' => 'berhenti']);

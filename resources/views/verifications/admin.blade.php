@@ -547,7 +547,7 @@
                         </div>
                         <div>
                             <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Redaman Awal (dBm)</label>
-                            <input type="text" name="initial_attenuation" value="{{ old('initial_attenuation', $techDetail?->initial_attenuation) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <input type="text" name="initial_attenuation" value="{{ old('initial_attenuation', \App\Helpers\FormatHelper::inputAngka($techDetail?->initial_attenuation)) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
                         </div>
                     </div>
 
@@ -763,20 +763,20 @@
                         </div>
                         <div>
                             <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Latency (ms)</label>
-                            <input type="number" step="0.01" name="latency_ms" value="{{ old('latency_ms', $techDetail?->latency_ms) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <input type="number" step="0.01" name="latency_ms" value="{{ old('latency_ms', \App\Helpers\FormatHelper::inputAngka($techDetail?->latency_ms)) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
                         </div>
                         <div>
                             <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Jitter (ms)</label>
-                            <input type="number" step="0.01" name="jitter_ms" value="{{ old('jitter_ms', $techDetail?->jitter_ms) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <input type="number" step="0.01" name="jitter_ms" value="{{ old('jitter_ms', \App\Helpers\FormatHelper::inputAngka($techDetail?->jitter_ms)) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
                         </div>
                         <div>
                             <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Packet Loss (%)</label>
-                            <input type="number" step="0.01" name="packet_loss_percent" value="{{ old('packet_loss_percent', $techDetail?->packet_loss_percent) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <input type="number" step="0.01" name="packet_loss_percent" value="{{ old('packet_loss_percent', \App\Helpers\FormatHelper::inputAngka($techDetail?->packet_loss_percent)) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
                             @error('packet_loss_percent')<p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>@enderror
                         </div>
                         <div>
                             <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Redaman Aktual (dBm)</label>
-                            <input type="number" step="0.01" name="actual_attenuation" value="{{ old('actual_attenuation', $techDetail?->actual_attenuation) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
+                            <input type="number" step="0.01" name="actual_attenuation" value="{{ old('actual_attenuation', \App\Helpers\FormatHelper::inputAngka($techDetail?->actual_attenuation)) }}" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
                         </div>
                     </div>
                     <p class="text-[11px] text-text-muted">% Sesuai Paket dihitung ulang otomatis dari Download & paket pelanggan.</p>
@@ -1605,7 +1605,7 @@
     // App\Services\InitialInvoiceService — rumus di sini wajib dijaga identik
     // supaya yang dilihat admin sama dengan yang tersimpan, tapi kalau menyimpang
     // yang menang tetap server.
-    const rupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n * 100) / 100);
+    const rupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n));
     const namaBulan = (d) => new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
 
     // Admin mengedit field prorata manual → tandai dirty supaya calculateFees()

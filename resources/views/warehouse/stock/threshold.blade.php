@@ -70,12 +70,12 @@
             </div>
             <div>
                 <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Minimum</label>
-                <input type="number" step="0.01" min="0" name="minimum_stock" value="{{ old('minimum_stock', $currentBalance->minimum_stock ?? '') }}" placeholder="mis. 50"
+                <input type="number" step="0.01" min="0" name="minimum_stock" value="{{ old('minimum_stock', \App\Helpers\FormatHelper::inputAngka($currentBalance->minimum_stock ?? '')) }}" placeholder="mis. 50"
                        class="w-full text-xs font-mono px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all">
             </div>
             <div>
                 <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Maximum (Opsional)</label>
-                <input type="number" step="0.01" min="0" name="maximum_stock" value="{{ old('maximum_stock', $currentBalance->maximum_stock ?? '') }}" placeholder="mis. 500"
+                <input type="number" step="0.01" min="0" name="maximum_stock" value="{{ old('maximum_stock', \App\Helpers\FormatHelper::inputAngka($currentBalance->maximum_stock ?? '')) }}" placeholder="mis. 500"
                        class="w-full text-xs font-mono px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all">
             </div>
         </div>
