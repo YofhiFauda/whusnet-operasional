@@ -25,6 +25,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CustomerDeviceController;
 use App\Http\Controllers\CustomerDocumentController;
 use App\Http\Controllers\CustomerFailedController;
+use App\Http\Controllers\CustomerFieldDetailController;
 use App\Http\Controllers\CustomerFieldworkController;
 use App\Http\Controllers\CustomerInstallationAdditionalDeviceController;
 use App\Http\Controllers\CustomerInstallationController;
@@ -511,6 +512,13 @@ Route::middleware('auth')->group(function () {
     // customers.detail.installation.view), bukan numpang customers.detail.view.
     Route::middleware('permission:customers.detail.devices.view|customers.detail.installation.view')->group(function () {
         Route::get('/customers/{customer}/perangkat-pemasangan', [CustomerFieldworkController::class, 'show'])->name('customers.fieldwork');
+    });
+
+    // Detail BACA SAJA dari ikon mata antrean Survey/Pemasangan — FOP/CS/NOC yang tidak
+    // punya Detail Pelanggan penuh bisa melihat data survey & pemasangan tanpa izin validasi.
+    // Sengaja bukan customers.detail.view (itu memuat identitas & billing).
+    Route::middleware('permission:customers.detail.survey.view|customers.detail.installation.view|customers.detail.devices.view')->group(function () {
+        Route::get('/customers/{customer}/lapangan', [CustomerFieldDetailController::class, 'show'])->name('customers.field-detail');
     });
 
     // Tagihan Manual (ADHOC-70) — statis (`/invoices/create`) WAJIB terdaftar

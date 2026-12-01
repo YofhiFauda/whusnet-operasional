@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
         $this->call(PermissionSeeder::class);
         $this->call(SlaTimelineFeatureSeeder::class);
         $this->call(RolePermissionSeeder::class);
+        $this->call(RoleAssignmentFeatureSeeder::class); // Izin "Tetapkan Role" per role (users_assign_role.*.assign)
         $this->call(UserSeeder::class);
         $this->call(WorkflowTransitionPermissionSeeder::class);
         $this->call(TaskFeatureSeeder::class);

@@ -113,7 +113,7 @@ class UserRoleEscalationTest extends TestCase
     }
 
     /**
-     * Admin boleh mengelola role `helpdesk` (config rbac.role_management_scope),
+     * Admin yang punya `roles.update` boleh mengelola role `helpdesk`,
      * tapi tidak boleh memberi `helpdesk` izin yang admin sendiri tidak punya.
      */
     #[Test]

@@ -7,9 +7,11 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\EffectiveAccessService;
+use App\Services\RoleAssignmentFeatureService;
 use App\Services\RoleManagementService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class RolePermissionController extends Controller
@@ -56,10 +58,55 @@ class RolePermissionController extends Controller
         }
 
         $features = Feature::getTree();
-        $permissions = Permission::with('action')->get()->groupBy('feature_id');
+        $allPermissions = Permission::with('action')->get();
         $rolePermissions = $role->permissions->pluck('id')->toArray();
 
-        return view('roles.matrix', compact('role', 'features', 'permissions', 'rolePermissions', 'currentUser'));
+        // Matrix hanya menampilkan izin yang dipegang actor sendiri. Actor tidak bisa
+        // memberi izin yang tidak dia punya (guard update()), jadi checkbox di luar
+        // itu cuma memancing error saat Simpan. Owner (`*`) tetap melihat semuanya.
+        $actorPermissionCodes = app(EffectiveAccessService::class)->getPermissions($currentUser);
+        $hiddenRolePermissionIds = [];
+
+        if (! in_array('*', $actorPermissionCodes, true)) {
+            $visiblePermissions = $allPermissions->filter(
+                fn (Permission $permission) => in_array($permission->code, $actorPermissionCodes, true)
+            );
+
+            // Izin yang SUDAH dimiliki role tapi di luar hak actor: tidak ditampilkan,
+            // tapi tetap dikirim sebagai input tersembunyi supaya tidak ikut terhapus saat Simpan.
+            $visiblePermissionIds = $visiblePermissions->pluck('id')->all();
+            $hiddenRolePermissionIds = array_values(array_diff($rolePermissions, $visiblePermissionIds));
+
+            $allPermissions = $visiblePermissions;
+            $features = $this->pruneFeatureTree($features, $visiblePermissions->pluck('feature_id')->unique()->all());
+        }
+
+        $permissions = $allPermissions->groupBy('feature_id');
+
+        return view('roles.matrix', compact('role', 'features', 'permissions', 'rolePermissions', 'hiddenRolePermissionIds', 'currentUser'));
+    }
+
+    /**
+     * Buang feature yang tidak punya izin terlihat di subtree-nya, supaya matrix tidak
+     * menampilkan kartu kosong. Feature induk tetap ada kalau ada anak yang terlihat.
+     *
+     * @param  Collection<int, Feature>  $features
+     * @param  list<int>  $visibleFeatureIds
+     * @return Collection<int, Feature>
+     */
+    private function pruneFeatureTree(Collection $features, array $visibleFeatureIds): Collection
+    {
+        // Lazy loading dimatikan di app ini: anak yang tidak di-eager-load (kedalaman
+        // di luar getTree()) dianggap kosong, bukan di-query diam-diam.
+        return $features
+            ->map(function (Feature $feature) use ($visibleFeatureIds) {
+                $children = $feature->relationLoaded('children') ? $feature->children : collect();
+                $feature->setRelation('children', $this->pruneFeatureTree($children, $visibleFeatureIds));
+
+                return $feature;
+            })
+            ->filter(fn (Feature $feature) => in_array($feature->id, $visibleFeatureIds, true) || $feature->children->isNotEmpty())
+            ->values();
     }
 
     /**
@@ -129,7 +176,7 @@ class RolePermissionController extends Controller
             'code.regex' => 'Kode role hanya boleh menggunakan huruf kecil, angka, dan underscore.',
         ]);
 
-        Role::create([
+        $role = Role::create([
             'name' => $request->name,
             'code' => $request->code,
             'description' => $request->description,
@@ -139,6 +186,10 @@ class RolePermissionController extends Controller
             // lewat seeder/tinker, sekarang Owner bisa toggle dari form ini.
             'is_package_restricted' => $request->boolean('is_package_restricted'),
         ]);
+
+        // Izin "Tetapkan Role" untuk role baru — tanpa ini, tidak ada yang bisa
+        // menetapkan role ini ke user lewat izin RBAC (lihat RoleAssignmentFeatureService).
+        app(RoleAssignmentFeatureService::class)->syncRole($role);
 
         return redirect()->route('roles.index')
             ->with('success', "Role \"{$request->name}\" berhasil ditambahkan.");
@@ -170,6 +221,7 @@ class RolePermissionController extends Controller
             return back()->with('error', 'Kode role sistem tidak boleh diubah.');
         }
 
+        $previousCode = $role->code;
         $role->update([
             'name' => $request->name,
             'code' => $role->is_system ? $role->code : $request->code,
@@ -179,6 +231,9 @@ class RolePermissionController extends Controller
             // justru dua role itu yang paling perlu di-toggle).
             'is_package_restricted' => $request->boolean('is_package_restricted'),
         ]);
+
+        // Kode role berubah → feature & izin "Tetapkan Role" ikut di-rename.
+        app(RoleAssignmentFeatureService::class)->syncRole($role->fresh(), $previousCode);
 
         return redirect()->route('roles.index')
             ->with('success', "Role \"{$role->name}\" berhasil diperbarui.");
@@ -208,7 +263,9 @@ class RolePermissionController extends Controller
         }
 
         $roleName = $role->name;
+        $roleCode = $role->code;
         $role->delete();
+        app(RoleAssignmentFeatureService::class)->retireRole($roleCode);
 
         return redirect()->route('roles.index')
             ->with('success', "Role \"{$roleName}\" berhasil dihapus.");

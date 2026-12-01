@@ -609,6 +609,11 @@ foreach ($features as $f) {
         @csrf
         @method('PUT')
 
+        {{-- Izin role di luar hak actor: tidak ditampilkan, tapi dikirim balik supaya tidak terhapus saat Simpan. --}}
+        @foreach($hiddenRolePermissionIds as $hiddenPermissionId)
+            <input type="hidden" name="permissions[]" value="{{ $hiddenPermissionId }}">
+        @endforeach
+
         <div class="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg shadow-xs overflow-hidden">
 
             {{-- Panel Header --}}

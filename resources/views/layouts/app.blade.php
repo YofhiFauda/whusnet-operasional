@@ -765,7 +765,7 @@
                     </a>
                     @endcan
 
-                    @if(auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view'))
+                    @if(auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('tickets.selesai.view') || auth()->user()->hasPermission('tickets.dibatalkan.view') || auth()->user()->hasPermission('tickets.history.view') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view'))
                     @php
                         $isTicketingActive = Request::is('tickets*') || Request::is('noc/*');
                     @endphp
@@ -788,7 +788,9 @@
                         <div id="submenu-ticketing"
                              class="submenu-container {{ $isTicketingActive ? 'is-open' : '' }}">
                             <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
-                                @if(auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.update'))
+                                {{-- Samakan dengan gerbang route tickets.create (routes/web.php). Dulu link ini
+                                     muncul untuk tickets.view/update → klik langsung 403. --}}
+                                @if(auth()->user()->hasPermission('tickets.create'))
                                 <a href="{{ route('tickets.create') }}"
                                    class="flex items-center justify-between sidebar-subitem {{ Request::routeIs('tickets.create') ? 'sidebar-subitem-active' : '' }}">
                                     <span>Worksheet Helpdesk</span>

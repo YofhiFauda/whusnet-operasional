@@ -6,11 +6,13 @@ use App\Enums\ScopeType;
 use App\Enums\UserStatus;
 use App\Models\AuditLog;
 use App\Models\Customer;
+use App\Models\Permission;
 use App\Models\Pop;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CollectorBalanceService;
 use App\Services\EffectiveAccessService;
+use App\Services\RoleAssignmentFeatureService;
 use App\Services\UserScopeManagementService;
 use App\Support\LikeSearch;
 use Illuminate\Http\Request;
@@ -163,7 +165,7 @@ class UserController extends Controller
             if ($request->role_id) {
                 $targetRole = Role::find($request->role_id);
                 if ($targetRole && ! app(EffectiveAccessService::class)->canGrantRole($request->user(), $targetRole)) {
-                    $validator->errors()->add('role_id', 'Role ini punya izin yang belum Anda miliki — Anda tidak bisa menetapkannya.');
+                    $validator->errors()->add('role_id', $this->grantRoleDeniedMessage($targetRole));
                 }
             }
         });
@@ -265,7 +267,7 @@ class UserController extends Controller
             if ($request->role_id) {
                 $targetRole = Role::find($request->role_id);
                 if ($targetRole && ! app(EffectiveAccessService::class)->canGrantRole($actor, $targetRole)) {
-                    $validator->errors()->add('role_id', 'Role ini punya izin yang belum Anda miliki — Anda tidak bisa menetapkannya.');
+                    $validator->errors()->add('role_id', $this->grantRoleDeniedMessage($targetRole));
                 }
             }
             if ($user->role && ! app(EffectiveAccessService::class)->canGrantRole($actor, $user->role)) {
@@ -429,6 +431,25 @@ class UserController extends Controller
             'features' => $formattedFeatures,
             'sensitive_actions' => array_unique($sensitiveActions),
         ]);
+    }
+
+    /**
+     * Pesan penolakan penetapan role. Menyebut kode izin "Tetapkan Role" yang kurang
+     * supaya admin bisa langsung tahu izin mana yang harus dicentang di matrix — pesan
+     * generik dulu tidak menjelaskan apa yang kurang. Kalau izinnya belum ada di DB
+     * (seeder belum jalan), pesan menyebutkannya juga.
+     */
+    private function grantRoleDeniedMessage(Role $targetRole): string
+    {
+        $code = RoleAssignmentFeatureService::permissionCodeFor($targetRole);
+        $exists = Permission::where('code', $code)->exists();
+
+        $message = 'Role ini punya izin yang belum Anda miliki — Anda tidak bisa menetapkannya.';
+        $message .= $exists
+            ? " Butuh izin: {$code}"
+            : " Izin {$code} belum ada di database (jalankan seeder RoleAssignmentFeatureSeeder).";
+
+        return $message;
     }
 
     /**

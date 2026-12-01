@@ -7,8 +7,6 @@
 
 @php
     $userRoleCode     = auth()->user()->role?->code;
-    $managementScope  = config('rbac.role_management_scope', []);
-    $canManageRoles   = $managementScope[$userRoleCode] ?? [];
     $isOwner          = $userRoleCode === 'owner';
     $canCreateRole    = \App\Models\Role::canBeCreatedBy(auth()->user());
 
@@ -492,26 +490,6 @@
             }
         }
     }
-
-    // ---- Toast untuk info scope akses (jika role non-Owner dengan scope terbatas) ----
-    @if(!$isOwner && !empty($canManageRoles))
-    @php
-        $scopeRoleLabels = array_values(array_map(
-            function($r) { return ucfirst(str_replace('_', ' ', $r)); },
-            $canManageRoles
-        ));
-    @endphp
-    window.onPageReady(() => {
-        const roles = @json($scopeRoleLabels);
-        if (window.Toast) {
-            Toast.info(
-                'Akses Terbatas',
-                'Anda hanya dapat mengelola role: ' + roles.join(', ') + '.',
-                6000
-            );
-        }
-    });
-    @endif
 
     function openCreateModal() {
         const form = document.getElementById('roleForm');
