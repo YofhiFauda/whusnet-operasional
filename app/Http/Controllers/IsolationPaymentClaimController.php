@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\IsolationCase;
 use App\Models\IsolationPaymentClaim;
 use App\Services\IsolationPaymentClaimService;
+use App\Support\RupiahInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -54,11 +55,7 @@ class IsolationPaymentClaimController extends Controller
         $case = $this->findCase($isolationCase);
         abort_unless($case->status === IsolationCaseStatus::SUSPENDED, 404);
 
-        $invoices = Invoice::query()
-            ->whereIn('id', $case->caseInvoices()->pluck('invoice_id'))
-            ->where('remaining_amount', '>', 0)
-            ->orderBy('due_date')
-            ->get();
+        $invoices = $this->service->openInvoices($case);
 
         $bankAccounts = BankAccount::query()->active()->orderBy('bank_name')->orderBy('account_number')->get();
 
@@ -74,6 +71,10 @@ class IsolationPaymentClaimController extends Controller
     public function store(Request $request, int $isolationCase): RedirectResponse
     {
         $case = $this->findCase($isolationCase);
+
+        // Nominal boleh datang bermasking "10.000" (fallback kalau JS tak jalan);
+        // parser yang sama dengan PaymentController, bukan ditebak di view.
+        $request->merge(['amount' => RupiahInput::parse($request->input('amount'))]);
 
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0'],

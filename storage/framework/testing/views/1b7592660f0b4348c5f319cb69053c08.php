@@ -26,7 +26,18 @@ $functionalCategories = [
         'features' => [
             'master_wilayah', 'pops', 'master_distribusi', 'packages',
             'master_status_pelanggan', 'sla_timeline', 'item_categories',
-            'items', 'work_tools', 'ticket_issue_categories'
+            'items', 'work_tools', 'ticket_issue_categories',
+            'termination_reasons', 'cancel_categories', 'package_change_categories',
+        ],
+    ],
+    'group_infra' => [
+        'title' => 'Infrastruktur Jaringan',
+        'subtitle' => 'Master node jaringan (ODC/ODP/OLT/switch), ruas kabel antar node, dan kabel melintang jalan.',
+        'icon' => 'server',
+        'badge' => 'bg-lime-50 dark:bg-lime-950/50 text-lime-700 dark:text-lime-400 border-lime-200 dark:border-lime-800',
+        'features' => [
+            'master_network_node_types', 'network_nodes', 'network_cables',
+            'customer_cable_crossings', 'cable_overage_settings',
         ],
     ],
     'group_customers' => [
@@ -34,7 +45,7 @@ $functionalCategories = [
         'subtitle' => 'Pusat pengelolaan registrasi pelanggan, impor data massal, status layanan, dan berkas pelanggan.',
         'icon' => 'users',
         'badge' => 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800',
-        'features' => ['customers'],
+        'features' => ['customers', 'customer_registration_verification', 'qr_scan'],
     ],
     'group_field' => [
         'title' => 'Layanan Lapangan & Teknisi',
@@ -43,7 +54,8 @@ $functionalCategories = [
         'badge' => 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-800',
         'features' => [
             'customers.detail.survey', 'customers.detail.installation',
-            'fop_tasks', 'tasks', 'tickets', 'noc_dashboard', 'noc_worksheet'
+            'fop_tasks', 'tasks', 'tickets', 'noc_dashboard', 'noc_worksheet',
+            'device_retrieval_review',
         ],
     ],
     'group_billing' => [
@@ -51,14 +63,19 @@ $functionalCategories = [
         'subtitle' => 'Penerbitan tagihan bulanan, pencatatan pembayaran kasir, serta penagihan lapangan kolektor.',
         'icon' => 'credit-card',
         'badge' => 'bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800',
-        'features' => ['invoices', 'payments', 'kolektor', 'collector_worksheet', 'cash_deposit'],
+        'features' => [
+            'invoices', 'payments', 'kolektor', 'collector_worksheet', 'cash_deposit',
+            'collector_report', 'collector_payment_report', 'modem_sale_reconciliation',
+            'billing_waivers', 'creq_billing_verification', 'customer_balance',
+            'receipt_settings', 'master_rekening',
+        ],
     ],
     'group_reports' => [
         'title' => 'Dashboard & Laporan',
         'subtitle' => 'Ringkasan indikator kinerja operasional (KPI) dan ekspor laporan rekapitulasi data.',
         'icon' => 'chart-bar',
         'badge' => 'bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-400 border-teal-200 dark:border-teal-800',
-        'features' => ['dashboard', 'reports'],
+        'features' => ['dashboard', 'reports', 'cs_report', 'fop_analytics'],
     ],
     'group_warehouse' => [
         'title' => 'Gudang & Inventory',
@@ -75,6 +92,7 @@ $functionalCategories = [
             'warehouse_pengajuan_barang',
             // ADHOC-313 — dulu numpang users.update, kini root sendiri.
             'warehouse_pic_gudang',
+            'warehouse_branch_sale', 'warehouse_branch_sale_price',
         ],
     ],
     'group_busdev' => [
@@ -82,7 +100,17 @@ $functionalCategories = [
         'subtitle' => 'Monitoring akuisisi pelanggan, restriksi paket Sales/Teknisi, master Agent, dan omset Sales.',
         'icon' => 'chart-bar',
         'badge' => 'bg-fuchsia-50 dark:bg-fuchsia-950/50 text-fuchsia-700 dark:text-fuchsia-400 border-fuchsia-200 dark:border-fuchsia-800',
-        'features' => ['customer_acquisitions', 'agents', 'package_restrictions', 'sales_omset_dashboard', 'business_customers'],
+        'features' => [
+            'customer_acquisitions', 'agents', 'package_restrictions', 'sales_omset_dashboard', 'business_customers',
+            'business_development_verification',
+        ],
+    ],
+    'group_system' => [
+        'title' => 'Sistem & Bantuan',
+        'subtitle' => 'Panduan penggunaan sistem dan konten bantuan untuk staf.',
+        'icon' => 'book-open',
+        'badge' => 'bg-stone-50 dark:bg-stone-950/50 text-stone-700 dark:text-stone-400 border-stone-200 dark:border-stone-800',
+        'features' => ['manuals'],
     ],
 ];
 
@@ -168,6 +196,7 @@ $actionMetaMap = [
     'pay' => ['label' => 'Catat Pembayaran', 'desc' => 'Mencatat uang bayar yang diterima dari pelanggan.', 'type' => 'write', 'badge' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'],
     'deposit' => ['label' => 'Setor Penagihan', 'desc' => 'Menyetorkan uang hasil penagihan ke kasir.', 'type' => 'write', 'badge' => 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800'],
     'visit' => ['label' => 'Catat Kunjungan', 'desc' => 'Mencatat laporan hasil kunjungan lapangan.', 'type' => 'write', 'badge' => 'bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-400 border-sky-200 dark:border-sky-800'],
+    'retrieve' => ['label' => 'Cabut Perangkat', 'desc' => 'Dapat mencabut perangkat ber-SN dari pelanggan / lapangan.', 'type' => 'write', 'badge' => 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border-amber-200 dark:border-amber-800'],
     'receive' => ['label' => 'Konfirmasi Terima', 'desc' => 'Dapat mengonfirmasi penerimaan fisik barang kiriman.', 'type' => 'write', 'badge' => 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'],
     // Empat action di bawah dulu tak terdaftar di sini — permission-nya juga
     // ber-`name` null di DB, jadi label jatuh ke kode mentah
@@ -600,6 +629,16 @@ foreach ($features as $f) {
 
  </button>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+            
+ <?php if(count($groupedFeatures['group_other']['items']) > 0): ?>
+ <button type="button"
+ @click="activeCategory = 'group_other'"
+ :class="activeCategory === 'group_other' ? 'bg-sky-600 text-white font-semibold shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60 border border-slate-200 dark:border-slate-700/80'"
+ class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all">
+ <?php echo e($groupedFeatures['group_other']['meta']['title']); ?>
+
+ </button>
+ <?php endif; ?>
  </div>
  </div>
 

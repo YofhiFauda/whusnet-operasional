@@ -99,6 +99,9 @@ class FopTaskCreateFollowsTicketingTest extends TestCase
             'pop_id' => $this->pop->id,
             'village_id' => $this->village->id,
             'full_name' => 'Budi Santoso',
+            // 'active' (bukan default factory 'aktif') — TaskController::searchCustomers()
+            // cuma nyari status WorkflowTransition yang valid.
+            'status' => 'active',
         ]);
     }
 
@@ -135,6 +138,41 @@ class FopTaskCreateFollowsTicketingTest extends TestCase
      * ngirim `type` yang diikat ke kategori terpilih, dan di-disable di luar
      * mode Ticketing supaya gak nyasar ke fop-tasks.store.
      */
+    /**
+     * Regresi: field "CID / Pelanggan" di modal /fop-tasks (mode MTN/C-REQ)
+     * kelihatan mati buat FOP — bukan karena `:disabled`, tapi karena
+     * `searchTicketCustomer()` manggil `tickets.lookup-customer` yang digerbangi
+     * `tickets.create`, permission yang sengaja FOP gak punya (ADHOC Role
+     * Matrix 2026-10-02). Fetch-nya 403 diam-diam, dropdown gak pernah
+     * muncul apa pun yang diketik. Sekarang lewat `tasks.search-customers`
+     * (guard task.lookup, FOP punya) — pencariannya pakai nama ATAU CID
+     * ATAU no. HP, bukan cuma CID.
+     */
+    public function test_fop_can_search_customer_by_name_for_ticket_mode_modal(): void
+    {
+        $response = $this->actingAs($this->fopUser)
+            ->getJson(route('tasks.search-customers', ['q' => 'Budi']));
+
+        $response->assertOk();
+        $results = $response->json();
+        $this->assertNotEmpty($results);
+        $this->assertSame($this->customer->id, $results[0]['id']);
+        $this->assertSame($this->customer->full_name, $results[0]['nama']);
+        $this->assertArrayHasKey('alamat', $results[0]);
+        $this->assertArrayHasKey('pop', $results[0]);
+    }
+
+    public function test_fop_can_search_customer_by_phone_for_ticket_mode_modal(): void
+    {
+        $this->customer->update(['primary_phone' => '081234567890']);
+
+        $response = $this->actingAs($this->fopUser)
+            ->getJson(route('tasks.search-customers', ['q' => '081234567890']));
+
+        $response->assertOk();
+        $this->assertSame($this->customer->id, $response->json('0.id'));
+    }
+
     public function test_fop_tasks_modal_sends_type_field_required_by_tickets_store(): void
     {
         $response = $this->actingAs($this->fopUser)->get(route('fop-tasks.index'));

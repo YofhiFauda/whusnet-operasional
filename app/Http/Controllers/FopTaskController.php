@@ -1120,13 +1120,11 @@ class FopTaskController extends Controller
         $validated = $request->validate([
             'task_ids' => ['required', 'array', 'min:1'],
             'task_ids.*' => ['required', 'integer', 'exists:fop_tasks,id'],
-            'team_id' => ['required', 'integer', 'exists:fop_task_teams,id'],
+            // nullable — kosong = "Buat Tim Baru", sama seperti assignToTeam()
+            // single-task. Tanpa ini, bulk assign MUSTAHIL dipakai untuk
+            // tanggal yang belum pernah punya FopTaskTeam sama sekali.
+            'team_id' => ['nullable', 'integer', 'exists:fop_task_teams,id'],
         ]);
-
-        $team = FopTaskTeam::with('members')->findOrFail($validated['team_id']);
-        $teamWorkDate = $team->work_date->toDateString();
-        $workDateStart = $team->work_date->copy()->startOfDay();
-        $workDateEnd = $team->work_date->copy()->endOfDay();
 
         $tasks = FopTask::with(['technicians', 'task'])
             ->whereIn('id', $validated['task_ids'])
@@ -1136,6 +1134,40 @@ class FopTaskController extends Controller
         foreach ($tasks as $task) {
             $this->authorizeFopTaskScope($task);
         }
+
+        if (! empty($validated['team_id'])) {
+            $team = FopTaskTeam::with('members')->findOrFail($validated['team_id']);
+        } else {
+            if ($tasks->contains(fn (FopTask $t) => ! $t->task_date)) {
+                $message = 'Beberapa task belum memiliki tanggal jadwal — tidak bisa dibuatkan tim baru.';
+
+                return $request->wantsJson()
+                    ? response()->json(['success' => false, 'message' => $message], 422)
+                    : back()->withErrors(['team_id' => $message]);
+            }
+
+            $taskDates = $tasks->pluck('task_date')->map(fn ($d) => $d->toDateString())->unique();
+
+            if ($taskDates->count() > 1) {
+                $message = 'Task yang dipilih punya tanggal jadwal berbeda-beda — gak bisa dibuatkan satu tim baru. Pilih tim manual, atau samakan tanggalnya dulu.';
+
+                return $request->wantsJson()
+                    ? response()->json(['success' => false, 'message' => $message], 422)
+                    : back()->withErrors(['team_id' => $message]);
+            }
+
+            $workDate = Carbon::parse($taskDates->first());
+            $team = FopTaskTeam::create([
+                'name' => app(FopTaskTeamService::class)->nextTeamName($workDate),
+                'work_date' => $workDate->toDateString(),
+                'created_by' => auth()->id(),
+            ]);
+            $team->load('members');
+        }
+
+        $teamWorkDate = $team->work_date->toDateString();
+        $workDateStart = $team->work_date->copy()->startOfDay();
+        $workDateEnd = $team->work_date->copy()->endOfDay();
 
         $assignedCount = 0;
         $errors = [];

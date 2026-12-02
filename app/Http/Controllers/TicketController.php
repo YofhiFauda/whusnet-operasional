@@ -437,7 +437,13 @@ class TicketController extends Controller
 
     public function store(Request $request)
     {
-        abort_unless(auth()->user()->hasPermission('tickets.create'), 403);
+        // OR fop_tasks.create: dipanggil juga dari form /fop-tasks (lihat
+        // $fromFopTasksPage di bawah) — FOP sengaja lepas tickets.create,
+        // guard di sini wajib ikut OR yang sama kayak route-nya.
+        abort_unless(
+            auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('fop_tasks.create'),
+            403
+        );
 
         // Mode batch (revisi Worksheet Helpdesk poin 1-2/4) ditentukan dari
         // KATEGORI, bukan dari ada/tidaknya customer_id di request — dicek
