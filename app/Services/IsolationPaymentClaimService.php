@@ -15,6 +15,7 @@ use App\Models\IsolationPaymentClaim;
 use App\Models\User;
 use App\Support\BookPeriod;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -51,6 +52,29 @@ class IsolationPaymentClaimService
      *
      * @param  array{amount: float|int|string, payment_method: string, bank_account_id?: int|null, sender_name?: string|null, received_at: string, notes?: string|null}  $data
      */
+    /**
+     * Tagihan kasus yang masih harus dilunasi klaim. Satu sumber untuk form
+     * (`create`) dan simpan (`claim`) — kalau dua tempat punya filter sendiri,
+     * form menampilkan nominal yang ditolak server (bug 2026-12-01: invoice
+     * BATAL/tak tertagih ikut ditampilkan tapi diabaikan saat simpan).
+     *
+     * @return Collection<int, Invoice>
+     */
+    public function openInvoices(IsolationCase $case)
+    {
+        // Semua tagihan layanan, bukan cuma yang sudah tertaut ke kasus: tagihan
+        // periode berjalan yang belum jatuh tempo belum tertaut (syncInvoices()
+        // hanya menaut yang sudah lewat tgl jatuh tempo), tapi tetap wajib dibayar
+        // supaya layanan tidak aktif lalu langsung tertunggak lagi.
+        return Invoice::query()
+            ->where('customer_service_id', $case->service_id)
+            ->whereNotIn('invoice_status', [InvoiceStatus::BATAL->value, InvoiceStatus::TAK_TERTAGIH->value])
+            ->where('remaining_amount', '>', 0)
+            ->orderBy('due_date')
+            ->orderBy('id')
+            ->get();
+    }
+
     public function claim(IsolationCase $case, array $data, ?UploadedFile $proof, User $actor): IsolationPaymentClaim
     {
         $proofPath = $proof?->store(self::PROOF_FOLDER, self::PROOF_DISK);
@@ -75,13 +99,7 @@ class IsolationPaymentClaimService
 
                 $this->cases->refreshInvoices($case);
 
-                $openInvoices = Invoice::query()
-                    ->whereIn('id', $case->caseInvoices()->pluck('invoice_id'))
-                    ->whereNotIn('invoice_status', [InvoiceStatus::BATAL->value, InvoiceStatus::TAK_TERTAGIH->value])
-                    ->where('remaining_amount', '>', 0)
-                    ->orderBy('due_date')
-                    ->orderBy('id')
-                    ->get();
+                $openInvoices = $this->openInvoices($case);
 
                 $outstanding = Money::of($openInvoices->sum('remaining_amount'));
 

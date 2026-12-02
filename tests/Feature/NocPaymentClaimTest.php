@@ -241,6 +241,87 @@ class NocPaymentClaimTest extends TestCase
     }
 
     #[Test]
+    public function form_nominal_diterima_tampil_format_rupiah_dan_wajib_diisi(): void
+    {
+        [, , $case] = $this->suspendedCustomer();
+
+        $this->actingAs($this->nocUser)
+            ->get(route('isolir-payment-claims.create', $case->id))
+            ->assertOk()
+            ->assertSee('data-rupiah', false)
+            ->assertSee('value="100.000"', false)
+            ->assertSee('Nominal Diterima <span class="text-rose-600">*</span>', false);
+    }
+
+    #[Test]
+    public function form_klaim_dan_simpan_memakai_daftar_tagihan_yang_sama(): void
+    {
+        // Regresi: form menampilkan sisa 100.000 dari invoice BATAL, tapi simpan
+        // ditolak "sudah lunas" karena server mengabaikan invoice BATAL.
+        [, $invoice, $case] = $this->suspendedCustomer();
+        $invoice->update(['invoice_status' => InvoiceStatus::BATAL->value]);
+
+        $this->actingAs($this->nocUser)
+            ->get(route('isolir-payment-claims.create', $case->id))
+            ->assertDontSee('value="100.000"', false);
+
+        $this->actingAs($this->nocUser)
+            ->post(route('isolir-payment-claims.store', $case->id), $this->claimPayload(['amount' => 100000]))
+            ->assertSessionHasErrors('amount');
+
+        $this->assertSame(0, IsolationPaymentClaim::count());
+    }
+
+    #[Test]
+    public function klaim_mencakup_tagihan_layanan_yang_belum_tertaut_kasus(): void
+    {
+        // Regresi: tagihan bulan berjalan yang BELUM jatuh tempo belum tertaut ke
+        // kasus (syncInvoices() cuma menaut yang sudah jatuh tempo). Tagihan
+        // kasus lama sudah lunas → klaim salah bilang "sudah lunas" padahal
+        // tagihan baru masih terbuka di Tagihan.
+        [, $invoice, $case] = $this->suspendedCustomer();
+        $invoice->update(['remaining_amount' => 0, 'paid_amount' => 100000, 'invoice_status' => InvoiceStatus::LUNAS->value]);
+
+        Invoice::create([
+            'invoice_number' => 'INV-NC-BARU-'.$case->customer_id,
+            'invoice_type' => 'bulanan',
+            'customer_id' => $case->customer_id,
+            'pop_id' => $case->pop_id,
+            'customer_service_id' => $case->service_id,
+            'internet_package_id' => $this->package->id,
+            'billing_period' => '2026-09',
+            'issue_date' => '2026-09-01',
+            'due_date' => now()->addMonth()->toDateString(),
+            'subtotal' => 100000,
+            'discount' => 0,
+            'ppn' => 0,
+            'total_amount' => 100000,
+            'paid_amount' => 0,
+            'remaining_amount' => 100000,
+            'invoice_status' => InvoiceStatus::BELUM_DIBAYAR->value,
+        ]);
+
+        $this->actingAs($this->nocUser)
+            ->post(route('isolir-payment-claims.store', $case->id), $this->claimPayload(['amount' => 100000]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, IsolationPaymentClaim::count());
+    }
+
+    #[Test]
+    public function klaim_menerima_nominal_bermasking_rupiah(): void
+    {
+        [$customer, , $case] = $this->suspendedCustomer();
+
+        $this->actingAs($this->nocUser)
+            ->post(route('isolir-payment-claims.store', $case->id), $this->claimPayload(['amount' => '100.000']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, IsolationPaymentClaim::count());
+        $this->assertSame('100000.00', IsolationPaymentClaim::first()->amount);
+    }
+
+    #[Test]
     public function klaim_transfer_wajib_rekening_dan_bukti(): void
     {
         [, , $case] = $this->suspendedCustomer();

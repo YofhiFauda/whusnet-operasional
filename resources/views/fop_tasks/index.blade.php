@@ -1586,10 +1586,14 @@
                     <label class="block text-xs font-semibold text-text-secondary mb-1">Pilih Tim <span class="text-error">*</span></label>
                     <select x-model="bulkTeamModal.selectedTeamId" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
                         <option value="">— Pilih Tim —</option>
+                        <option value="__new__">+ Buat Tim Baru</option>
                         @foreach($teams as $t)
                             <option value="{{ $t['id'] }}">{{ $t['name'] }} ({{ $t['work_date'] }}) · {{ $t['task_count'] }} Task</option>
                         @endforeach
                     </select>
+                    <p x-show="bulkTeamModal.selectedTeamId === '__new__'" class="text-xs text-text-muted mt-1">
+                        Tim baru dibuat untuk tanggal jadwal task yang dipilih — semua task harus bertanggal sama.
+                    </p>
                 </div>
             </div>
 
@@ -1669,7 +1673,7 @@
                     },
                     body: JSON.stringify({
                         task_ids: this.selectedTaskIds,
-                        team_id: this.bulkTeamModal.selectedTeamId
+                        team_id: this.bulkTeamModal.selectedTeamId === '__new__' ? null : this.bulkTeamModal.selectedTeamId
                     })
                 })
                 .then(res => res.json())
@@ -2531,7 +2535,10 @@
                 }
                 this.ticketSearching = true;
                 try {
-                    const res = await fetch(`{{ route('tickets.lookup-customer') }}?q=${encodeURIComponent(q)}`, {
+                    // FOP gak pegang `tickets.create` (CLAUDE.md RBAC), jadi gak
+                    // bisa lewat tickets.lookup-customer — pakai tasks.search-customers
+                    // (guard task.lookup) yang sudah dibentuk sama persis.
+                    const res = await fetch(`{{ route('tasks.search-customers') }}?q=${encodeURIComponent(q)}`, {
                         headers: { 'Accept': 'application/json' },
                     });
                     this.ticketCustomerResults = res.ok ? await res.json() : [];

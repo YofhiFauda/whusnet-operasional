@@ -337,4 +337,103 @@ class FopTaskBulkAssignAndWorkloadTest extends TestCase
             'notifiable_type' => User::class,
         ]);
     }
+
+    /**
+     * Regresi — sebelum fix, `team_id` wajib diisi (`required`), jadi bulk
+     * assign MUSTAHIL dipakai di tanggal yang belum pernah punya FopTaskTeam
+     * sama sekali. Sekarang `team_id` null = "Buat Tim Baru", sama seperti
+     * assignToTeam() single-task.
+     */
+    public function test_bulk_assign_team_creates_new_team_when_team_id_omitted(): void
+    {
+        $today = Carbon::today();
+
+        $task1 = FopTask::create([
+            'task_number' => 'TFOP-2026-4001',
+            'task_date' => $today->copy()->setTime(9, 0),
+            'category' => 'MTN',
+            'status' => 'draft',
+            'priority' => 'Medium',
+            'tugas' => 'Task Belum Ada Tim 1',
+            'pop_id' => $this->pop->id,
+            'village_id' => $this->village->id,
+        ]);
+
+        $task2 = FopTask::create([
+            'task_number' => 'TFOP-2026-4002',
+            'task_date' => $today->copy()->setTime(11, 0),
+            'category' => 'C-REQ',
+            'status' => 'draft',
+            'priority' => 'High',
+            'tugas' => 'Task Belum Ada Tim 2',
+            'pop_id' => $this->pop->id,
+            'village_id' => $this->village->id,
+        ]);
+
+        $this->assertDatabaseCount('fop_task_teams', 0);
+
+        $response = $this->actingAs($this->fopUser)->postJson(route('fop-tasks.bulk-assign-team'), [
+            'task_ids' => [$task1->id, $task2->id],
+            'team_id' => null,
+        ]);
+
+        $response->assertOk();
+        $response->assertJson(['success' => true, 'assigned_count' => 2]);
+
+        $this->assertDatabaseCount('fop_task_teams', 1);
+
+        $task1->refresh();
+        $task2->refresh();
+
+        $newTeam = FopTaskTeam::first();
+        $this->assertEquals($today->toDateString(), $newTeam->work_date->toDateString());
+        $this->assertEquals($newTeam->id, $task1->team_id);
+        $this->assertEquals($newTeam->id, $task2->team_id);
+    }
+
+    /**
+     * Task-task yang dipilih harus sama tanggalnya kalau mau dibuatkan satu
+     * tim baru — satu FopTaskTeam cuma berlaku untuk satu work_date.
+     */
+    public function test_bulk_assign_team_rejects_new_team_when_task_dates_differ(): void
+    {
+        $today = Carbon::today();
+        $tomorrow = Carbon::tomorrow();
+
+        $task1 = FopTask::create([
+            'task_number' => 'TFOP-2026-4003',
+            'task_date' => $today->copy()->setTime(9, 0),
+            'category' => 'MTN',
+            'status' => 'draft',
+            'priority' => 'Medium',
+            'tugas' => 'Task Hari Ini',
+            'pop_id' => $this->pop->id,
+            'village_id' => $this->village->id,
+        ]);
+
+        $task2 = FopTask::create([
+            'task_number' => 'TFOP-2026-4004',
+            'task_date' => $tomorrow->copy()->setTime(9, 0),
+            'category' => 'MTN',
+            'status' => 'draft',
+            'priority' => 'Medium',
+            'tugas' => 'Task Besok',
+            'pop_id' => $this->pop->id,
+            'village_id' => $this->village->id,
+        ]);
+
+        $response = $this->actingAs($this->fopUser)->postJson(route('fop-tasks.bulk-assign-team'), [
+            'task_ids' => [$task1->id, $task2->id],
+            'team_id' => null,
+        ]);
+
+        $response->assertStatus(422);
+        $response->assertJson(['success' => false]);
+
+        $this->assertDatabaseCount('fop_task_teams', 0);
+        $task1->refresh();
+        $task2->refresh();
+        $this->assertNull($task1->team_id);
+        $this->assertNull($task2->team_id);
+    }
 }

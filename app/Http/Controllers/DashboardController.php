@@ -211,6 +211,8 @@ class DashboardController extends Controller
                     'payment_channels' => $this->paymentChannels($popId, $periodStartDate, $periodEndDate),
                     'aging_receivables' => $this->agingReceivables($popId),
                     'customer_completeness' => $this->customerCompletenessDistribution($popId),
+                    'customer_growth_trend' => $this->monthlyCustomerGrowthTrend($popId, $periodTo),
+                    'top_growth_branches' => $this->topGrowthBranches($popId, $periodStartDate, $periodEndDate),
                 ];
 
                 $baseStats['modules'] = $this->moduleStats(
@@ -933,6 +935,105 @@ class DashboardController extends Controller
             'labels' => $labels,
             'invoices' => $invoiceSeries,
             'payments' => $paymentSeries,
+        ];
+    }
+
+    /**
+     * Tren Aktif Baru vs Putus 6 Bulan Terakhir (seluruh jaringan, mengikuti
+     * filter POP dashboard). Sumber sama dengan `growthStats()` — aktif baru
+     * dari `customer_status_logs` (bukan `created_at`), putus dari
+     * `customers.terminated_at`. Dibucket di PHP (bukan `SUBSTR`/`strftime`
+     * di SQL) karena kolomnya timestamp, bukan kolom DATE teks seperti
+     * `payment_date` di `monthlyFinancialTrend()` — representasi timestamp
+     * antar driver DB tidak dijamin sama.
+     *
+     * @return array{labels: array<int, string>, new_active: array<int, int>, terminated: array<int, int>}
+     */
+    private function monthlyCustomerGrowthTrend(string|int|null $popId, string $periodTo): array
+    {
+        $baseCarbon = Carbon::createFromFormat('Y-m', $periodTo)->startOfMonth();
+        $months = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $months[] = (clone $baseCarbon)->subMonthsNoOverflow($i)->format('Y-m');
+        }
+
+        $minDate = Carbon::createFromFormat('Y-m', $months[0])->startOfMonth();
+        $maxDate = Carbon::createFromFormat('Y-m', $months[count($months) - 1])->endOfMonth();
+
+        $newActiveByMonth = CustomerStatusLog::query()
+            ->join('customers', 'customers.id', '=', 'customer_status_logs.customer_id')
+            ->where('customer_status_logs.to_status', 'active')
+            ->whereBetween('customer_status_logs.created_at', [$minDate, $maxDate])
+            ->whereIn('customer_status_logs.customer_id', $this->scopedCustomerQuery($popId)->select('id'))
+            ->get(['customer_status_logs.created_at'])
+            ->countBy(fn ($row) => Carbon::parse($row->created_at)->format('Y-m'));
+
+        $terminatedByMonth = (clone $this->scopedCustomerQuery($popId))
+            ->whereBetween('terminated_at', [$minDate, $maxDate])
+            ->get(['terminated_at'])
+            ->countBy(fn ($row) => Carbon::parse($row->terminated_at)->format('Y-m'));
+
+        $labels = [];
+        $newActiveSeries = [];
+        $terminatedSeries = [];
+
+        foreach ($months as $m) {
+            $labels[] = Carbon::createFromFormat('Y-m', $m)->translatedFormat('M Y');
+            $newActiveSeries[] = (int) ($newActiveByMonth->get($m) ?? 0);
+            $terminatedSeries[] = (int) ($terminatedByMonth->get($m) ?? 0);
+        }
+
+        return [
+            'labels' => $labels,
+            'new_active' => $newActiveSeries,
+            'terminated' => $terminatedSeries,
+        ];
+    }
+
+    /**
+     * Cabang penyumbang pelanggan baru & putus terbanyak, periode filter
+     * dashboard (bukan 6 bulan tetap seperti `monthlyCustomerGrowthTrend()`
+     * — ini jawab "cabang mana", bukan "bulan mana"). Dikelompokkan per
+     * `pop_id` mentah (sama seperti `customersByPopChartData` di `index()`),
+     * SENGAJA tanpa menggulung Mini POP ke induknya — beda dengan Rapor
+     * Cabang yang menilai performa cabang, di sini sekadar "siapa penyumbang
+     * terbanyak", jadi titik distribusi kecil pun boleh tampil sendiri.
+     *
+     * @return array{
+     *     new_active: list<array{name: string, total: int}>,
+     *     terminated: list<array{name: string, total: int}>
+     * }
+     */
+    private function topGrowthBranches(string|int|null $popId, Carbon $periodStartDate, Carbon $periodEndDate): array
+    {
+        $names = Pop::forUser()->pluck('name', 'id');
+
+        $newActive = CustomerStatusLog::query()
+            ->join('customers', 'customers.id', '=', 'customer_status_logs.customer_id')
+            ->where('customer_status_logs.to_status', 'active')
+            ->whereBetween('customer_status_logs.created_at', [$periodStartDate, $periodEndDate])
+            ->whereIn('customer_status_logs.customer_id', $this->scopedCustomerQuery($popId)->select('id'))
+            ->selectRaw('customers.pop_id as pop_id, count(*) as total')
+            ->groupBy('customers.pop_id')
+            ->orderByDesc('total')
+            ->limit(5)
+            ->get()
+            ->map(fn ($row) => ['name' => $names[$row->pop_id] ?? 'Tanpa Cabang', 'total' => (int) $row->total])
+            ->all();
+
+        $terminated = (clone $this->scopedCustomerQuery($popId))
+            ->whereBetween('terminated_at', [$periodStartDate, $periodEndDate])
+            ->selectRaw('pop_id, count(*) as total')
+            ->groupBy('pop_id')
+            ->orderByDesc('total')
+            ->limit(5)
+            ->get()
+            ->map(fn ($row) => ['name' => $names[$row->pop_id] ?? 'Tanpa Cabang', 'total' => (int) $row->total])
+            ->all();
+
+        return [
+            'new_active' => $newActive,
+            'terminated' => $terminated,
         ];
     }
 

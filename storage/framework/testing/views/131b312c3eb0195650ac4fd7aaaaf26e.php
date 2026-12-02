@@ -177,73 +177,80 @@
 
     
     <aside id="sidebar"
-           class="sidebar-light fixed inset-y-0 left-0 z-40 w-64 flex flex-col justify-between
+           aria-label="Navigasi Utama"
+           class="sidebar-light fixed inset-y-0 left-0 z-50 md:z-auto w-[280px] md:w-64 flex flex-col justify-between
                   pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]
-                  transition-transform duration-300 md:static md:translate-x-0 md:pt-0 md:pb-0 -translate-x-full">
+                  transition-transform duration-200 md:static md:translate-x-0 md:pt-0 md:pb-0 -translate-x-full">
 
         
-        <div class="h-16 flex items-center justify-between px-4 border-b border-slate-100 dark:border-slate-800/60 shrink-0 brand-container">
-            <a href="/" class="flex items-center gap-3 brand-link group">
-                <img src="<?php echo e(asset('logo.svg')); ?>" alt="Whusnet Logo" class="w-9 h-9 object-contain shrink-0 transition-transform duration-200 group-hover:scale-105">
+        <div class="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 dark:border-slate-700/80 shrink-0 brand-container">
+            <a href="/" class="flex items-center gap-3 brand-link group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600/40 rounded-lg">
+                <img src="<?php echo e(asset('logo.svg')); ?>" alt="Whusnet Logo" class="w-8 h-8 object-contain shrink-0">
                 <div class="flex flex-col sidebar-text">
-                    <span class="font-extrabold text-slate-900 dark:text-slate-50 text-base leading-none tracking-tight">RUANG KERJA</span>
-                    <span class="text-[9px] font-bold text-sky-700 dark:text-sky-400 tracking-wider uppercase mt-0.5">WHUSNET</span>
+                    <span class="font-bold text-slate-900 dark:text-slate-50 text-sm leading-none tracking-tight">RUANG KERJA</span>
+                    <span class="text-[10px] font-semibold text-sky-700 dark:text-sky-400 tracking-[0.12em] uppercase mt-1">WHUSNET</span>
                 </div>
             </a>
-            <button onclick="toggleSidebar()"
-                    class="md:hidden p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            <button type="button"
+                    onclick="toggleSidebar()"
+                    class="md:hidden p-1.5 text-slate-400 hover:text-slate-600 dark:text-slate-400 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-colors cursor-pointer"
                     title="Tutup Menu"
                     aria-label="Tutup menu navigasi">
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
         </div>
 
         
-        <nav class="flex-1 overflow-y-auto pl-3 pr-2 py-4 space-y-5 custom-scrollbar">
+        <nav aria-label="Menu Sidebar" class="flex-1 overflow-y-auto px-3 py-3 space-y-4 custom-scrollbar">
 
             
+            <?php if(auth()->user()->hasPermission('dashboard.view')): ?>
             <div>
-                <div class="sidebar-group-header px-2.5 mb-1.5">
-                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Operasional</p>
-                    <div class="sidebar-divider hidden border-t border-slate-200/80 dark:border-slate-700/60 my-2 mx-1"></div>
+                <a href="/" title="Dashboard"
+                   aria-current="<?php echo e(Request::is('/') ? 'page' : 'false'); ?>"
+                   class="sidebar-nav-item <?php echo e(Request::is('/') ? 'sidebar-nav-item-active' : ''); ?>">
+                    <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                        <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::is('/') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                            <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>
+                        </svg>
+                        <span class="sidebar-text truncate">Dashboard</span>
+                    </div>
+                </a>
+            </div>
+            <?php endif; ?>
+
+            
+            <?php if(auth()->user()->hasPermission('customers.view') || auth()->user()->hasPermission('customers.create') || auth()->user()->hasPermission('customers.import.import') || auth()->user()->hasPermission('customers.import.view') || auth()->user()->hasPermission('customers.import') || auth()->user()->hasPermission('customers.detail.survey.view') || auth()->user()->hasPermission('customers.detail.installation.view') || auth()->user()->hasPermission('customers.terminated.view') || auth()->user()->hasPermission('customers.failed.view') || auth()->user()->hasPermission('customer_cable_crossings.view') || auth()->user()->hasPermission('customer_registration_verification.view') || auth()->user()->hasPermission('creq_billing_verification.view') || auth()->user()->hasPermission('customers.isolir_queue.view') || auth()->user()->hasPermission('customers.isolir_payment_claims.view') || auth()->user()->hasPermission('customers.package_change_requests.view') || auth()->user()->hasPermission('customer_acquisitions.view') || auth()->user()->hasPermission('sales_omset_dashboard.view') || auth()->user()->hasPermission('agents.view') || auth()->user()->hasPermission('package_restrictions.view') || auth()->user()->hasPermission('business_development_verification.view') || auth()->user()->hasPermission('business_customers.view')): ?>
+            <div>
+                <div class="sidebar-group-header px-2.5 pt-1 pb-1.5">
+                    <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.08em] sidebar-text">Pelanggan &amp; Komersial</p>
+                    <div class="sidebar-divider hidden border-t border-slate-200 dark:border-slate-700 my-1.5"></div>
                 </div>
                 <div class="space-y-1">
 
-                    <?php if(auth()->user()->hasPermission('dashboard.view')): ?>
-                    <a href="/" title="Dashboard"
-                       class="sidebar-nav-item <?php echo e(Request::is('/') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::is('/') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
-                            </svg>
-                            <span class="sidebar-text">Dashboard</span>
-                        </div>
-                    </a>
-                    <?php endif; ?>
-
-                    <?php if(auth()->user()->hasPermission('customers.view') || auth()->user()->hasPermission('customers.create') || auth()->user()->hasPermission('customers.import.import') || auth()->user()->hasPermission('customers.import.view') || auth()->user()->hasPermission('customers.detail.survey.view') || auth()->user()->hasPermission('customers.detail.installation.view') || auth()->user()->hasPermission('customers.terminated.view') || auth()->user()->hasPermission('customers.failed.view') || auth()->user()->hasPermission('customer_cable_crossings.view')): ?>
-                    <?php
-                        $isPelangganActive = Request::is('customers*') || Request::is('surveys*') || Request::is('verifications*') || Request::is('customer-registration-verifications*') || Request::is('tasks-creq-billing*') || Request::is('isolir-payment-claims*');
-                        $badgePelangganTotal = ($badge_registration_verification_count ?? 0) + ($badge_creq_billing_verification_count ?? 0) + ($badge_survey_count ?? 0) + ($badge_verification_count ?? 0);
-                    ?>
                     
-                    <div class="space-y-1">
-                        <button onclick="toggleSubmenu('submenu-pelanggan', 'chevron-pelanggan')"
+                    <?php if(auth()->user()->hasPermission('customers.view') || auth()->user()->hasPermission('customers.create') || auth()->user()->hasPermission('customers.import.import') || auth()->user()->hasPermission('customers.import.view') || auth()->user()->hasPermission('customers.import') || auth()->user()->hasPermission('customers.failed.view') || auth()->user()->hasPermission('customers.terminated.view') || auth()->user()->hasPermission('customer_cable_crossings.view')): ?>
+                    <?php
+                        $isPelangganActive = (Request::is('customers*') && !Request::is('customers/isolir-queue*')) || Request::routeIs('customer-cable-crossings.*');
+                    ?>
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-pelanggan', 'chevron-pelanggan')"
+                                aria-expanded="<?php echo e($isPelangganActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-pelanggan"
                                 title="Pelanggan"
                                 class="sidebar-nav-item <?php echo e($isPelangganActive ? 'sidebar-nav-item-active' : ''); ?>">
-                            <div class="flex items-center gap-3 sidebar-item-content">
-                                <svg class="h-5 w-5 shrink-0 <?php echo e($isPelangganActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isPelangganActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M22 21v-2a4 4 0 0 0-3-3.87"/><path stroke-linecap="round" stroke-linejoin="round" d="M16 3.13a4 4 0 0 1 0 7.75"/>
                                 </svg>
-                                <span class="sidebar-text">Pelanggan</span>
+                                <span class="sidebar-text truncate">Pelanggan</span>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                
-                                <span id="badge-pelanggan-total" class="sidebar-parent-badge px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-800 dark:bg-amber-700 text-white leading-none shadow-xs <?php echo e($badgePelangganTotal > 0 ? '' : 'hidden'); ?>"><?php echo e($badgePelangganTotal); ?></span>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
                                 <svg id="chevron-pelanggan"
-                                     class="chevron-icon h-3.5 w-3.5 shrink-0 transition-transform duration-300 <?php echo e($isPelangganActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isPelangganActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
                                      fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
                                 </svg>
@@ -252,124 +259,48 @@
 
                         <div id="submenu-pelanggan"
                              class="submenu-container <?php echo e($isPelangganActive ? 'is-open' : ''); ?>">
-                            <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
-
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
+                                <?php if(auth()->user()->hasPermission('customers.view')): ?>
+                                <?php $isListPelanggan = Request::is('customers') && !Request::is('customers/create') && !Request::is('customers/import') && !request()->has('status_group'); ?>
+                                <a href="/customers"
+                                   aria-current="<?php echo e($isListPelanggan ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e($isListPelanggan ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">List Pelanggan</span>
+                                </a>
+                                <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('customers.create')): ?>
                                 <a href="/customers/create"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('customers/create') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Registrasi Pelanggan</span>
+                                   aria-current="<?php echo e(Request::is('customers/create') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('customers/create') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Registrasi Pelanggan</span>
                                 </a>
                                 <?php endif; ?>
-
-                                <?php if(auth()->user()->hasPermission('customer_registration_verification.view')): ?>
-                                <a href="<?php echo e(route('customer-registration-verifications.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('customer-registration-verifications*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Verifikasi Registrasi</span>
-                                    <span id="badge-registration-verification"
-                                          data-count-url="<?php echo e(route('customer-registration-verifications.badge-count')); ?>"
-                                          data-pop-ids='<?php echo json_encode($badge_registration_verification_pop_ids ?? [], 15, 512) ?>'
-                                          class="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full <?php echo e(($badge_registration_verification_count ?? 0) > 0 ? '' : 'hidden'); ?>"><?php echo e($badge_registration_verification_count ?? 0); ?></span>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('creq_billing_verification.view')): ?>
-                                <a href="<?php echo e(route('tasks.creq-billing.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('tasks-creq-billing*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Verifikasi Biaya C-REQ</span>
-                                    <?php if(isset($badge_creq_billing_verification_count) && $badge_creq_billing_verification_count > 0): ?>
-                                        <span class="bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full"><?php echo e($badge_creq_billing_verification_count); ?></span>
-                                    <?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('customers.detail.survey.view')): ?>
-                                <a href="<?php echo e(route('surveys.queue')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('surveys.queue') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Antrean Survey</span>
-                                    <?php if(isset($badge_survey_count) && $badge_survey_count > 0): ?>
-                                        <span class="bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full"><?php echo e($badge_survey_count); ?></span>
-                                    <?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('customers.detail.installation.view')): ?>
-                                <a href="<?php echo e(route('verifications.queue')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('verifications.queue') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Verif &amp; Pemasangan</span>
-                                    <?php if(isset($badge_verification_count) && $badge_verification_count > 0): ?>
-                                        <span class="bg-sky-100 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[9px] font-bold px-1.5 py-0.5 rounded-full"><?php echo e($badge_verification_count); ?></span>
-                                    <?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('customers.view')): ?>
-                                <a href="/customers"
-                                   aria-current="<?php echo e(Request::is('customers') && !Request::is('customers/create') && !Request::is('customers/import') && !request()->has('status_group') ? 'page' : ''); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('customers') && !Request::is('customers/create') && !Request::is('customers/import') && !request()->has('status_group') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>List Pelanggan</span>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('customer_cable_crossings.view')): ?>
-                                <a href="<?php echo e(route('customer-cable-crossings.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('customer-cable-crossings.*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Kabel Melintang Jalan</span>
+                                <?php if(auth()->user()->hasPermission('customers.import.import') || auth()->user()->hasPermission('customers.import.view') || auth()->user()->hasPermission('customers.import')): ?>
+                                <a href="/customers/import"
+                                   aria-current="<?php echo e(Request::is('customers/import') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('customers/import') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Import Pelanggan</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('customers.failed.view')): ?>
                                 <a href="<?php echo e(route('customers.failed')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('customers.failed') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Pelanggan Gagal</span>
+                                   aria-current="<?php echo e(Request::routeIs('customers.failed') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('customers.failed') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Pelanggan Gagal</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('customers.terminated.view')): ?>
                                 <a href="<?php echo e(route('customers.terminated')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('customers.terminated') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Pelanggan Putus</span>
+                                   aria-current="<?php echo e(Request::routeIs('customers.terminated') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('customers.terminated') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Pelanggan Putus</span>
                                 </a>
                                 <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('customers.isolir_queue.view')): ?>
-                                <a href="<?php echo e(route('customers.isolir-queue.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('customers.isolir-queue.index') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Monitoring Isolir</span>
-                                    <span id="badge-isolir-queue"
-                                          data-count-url="<?php echo e(route('customers.isolir-queue.badge-count')); ?>"
-                                          data-pop-ids='<?php echo json_encode($badge_isolir_queue_pop_ids ?? [], 15, 512) ?>'
-                                          data-channels='<?php echo json_encode(\App\Support\IsolirQueueRealtimeChannels::for(auth()->user()), 15, 512) ?>'
-                                          class="sidebar-badge rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-600 dark:text-rose-400 <?php echo e(($badge_isolir_queue_count ?? 0) > 0 ? '' : 'hidden'); ?>"><?php echo e($badge_isolir_queue_count ?? 0); ?></span>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('customers.isolir_payment_claims.view')): ?>
-                                <?php
-                                    // Klaim Bayar NOC (2026-11-30) — badge cuma untuk yang
-                                    // berhak verifikasi; satu COUNT ber-POP-scope, bukan polling.
-                                    $badgeNocClaimCount = auth()->user()->hasPermission('customers.isolir_payment_claims.approve')
-                                        ? \App\Models\IsolationPaymentClaim::query()->applyUserScope()->where('status', \App\Enums\IsolationPaymentClaimStatus::MENUNGGU_VERIFIKASI->value)->count()
-                                        : 0;
-                                ?>
-                                <a href="<?php echo e(route('isolir-payment-claims.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('isolir-payment-claims.*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Verifikasi Bayar NOC</span>
-                                    <?php if($badgeNocClaimCount > 0): ?>
-                                    <span class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400"><?php echo e($badgeNocClaimCount); ?></span>
-                                    <?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('customers.package_change_requests.view')): ?>
-                                <?php
-                                    // Badge cuma untuk yang bisa eksekusi (NOC/admin); satu COUNT ber-POP-scope.
-                                    $badgePackageRequestCount = auth()->user()->hasPermission('customers.package_change_requests.approve')
-                                        ? \App\Models\PackageChangeRequest::query()->applyUserScope()->where('status', \App\Enums\PackageChangeRequestStatus::MENUNGGU->value)->count()
-                                        : 0;
-                                ?>
-                                <a href="<?php echo e(route('package-change-requests.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('package-change-requests.*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Request Upgrade/Downgrade</span>
-                                    <?php if($badgePackageRequestCount > 0): ?>
-                                    <span class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400"><?php echo e($badgePackageRequestCount); ?></span>
-                                    <?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-
-                                <?php if(auth()->user()->hasPermission('customers.import.import') || auth()->user()->hasPermission('customers.import.view') || auth()->user()->hasPermission('customers.import')): ?>
-                                <a href="/customers/import"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('customers/import') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Import Pelanggan</span>
+                                <?php if(auth()->user()->hasPermission('customer_cable_crossings.view')): ?>
+                                <a href="<?php echo e(route('customer-cable-crossings.index')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('customer-cable-crossings.*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('customer-cable-crossings.*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Kabel Melintang Jalan</span>
                                 </a>
                                 <?php endif; ?>
                             </div>
@@ -377,92 +308,124 @@
                     </div>
                     <?php endif; ?>
 
-                    <?php if(auth()->user()->hasPermission('invoices.view')): ?>
-                    <a href="<?php echo e(route('invoices.belum-lunas')); ?>" title="Tagihan"
-                       class="sidebar-nav-item <?php echo e(Request::is('invoices*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::is('invoices*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>
-                            </svg>
-                            <span class="sidebar-text">Tagihan</span>
-                        </div>
-                    </a>
-                    <?php endif; ?>
+                    
+                    <?php if(auth()->user()->hasPermission('customer_registration_verification.view') || auth()->user()->hasPermission('creq_billing_verification.view') || auth()->user()->hasPermission('customers.detail.survey.view') || auth()->user()->hasPermission('customers.detail.installation.view') || auth()->user()->hasPermission('customers.isolir_queue.view') || auth()->user()->hasPermission('customers.isolir_payment_claims.view') || auth()->user()->hasPermission('customers.package_change_requests.view')): ?>
+                    <?php
+                        $isLayananActive = Request::is('customer-registration-verifications*') || Request::is('tasks-creq-billing*') || Request::is('surveys*') || Request::is('verifications*') || Request::is('customers/isolir-queue*') || Request::is('isolir-payment-claims*') || Request::is('package-change-requests*');
+                        $badgePelangganTotal = ($badge_registration_verification_count ?? 0) + ($badge_creq_billing_verification_count ?? 0) + ($badge_survey_count ?? 0) + ($badge_verification_count ?? 0);
+                    ?>
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-layanan', 'chevron-layanan')"
+                                aria-expanded="<?php echo e($isLayananActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-layanan"
+                                title="Antrean & Layanan"
+                                class="sidebar-nav-item <?php echo e($isLayananActive ? 'sidebar-nav-item-active' : ''); ?>">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isLayananActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/>
+                                </svg>
+                                <span class="sidebar-text truncate">Antrean &amp; Layanan</span>
+                            </div>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <span id="badge-pelanggan-total" class="sidebar-parent-badge font-mono tabular-nums px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-600 text-white leading-none <?php echo e($badgePelangganTotal > 0 ? '' : 'hidden'); ?>"><?php echo e($badgePelangganTotal); ?></span>
+                                <svg id="chevron-layanan"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isLayananActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+                        </button>
 
-                    <?php if(auth()->user()->hasPermission('payments.view')): ?>
-                    <a href="<?php echo e(route('payments.index')); ?>" title="Pembayaran"
-                       class="sidebar-nav-item <?php echo e(Request::routeIs('payments.index') || (Request::is('payments*') && !Request::routeIs('payments.overpay')) ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::routeIs('payments.index') || (Request::is('payments*') && !Request::routeIs('payments.overpay')) ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
-                            </svg>
-                            <span class="sidebar-text">Pembayaran</span>
+                        <div id="submenu-layanan"
+                             class="submenu-container <?php echo e($isLayananActive ? 'is-open' : ''); ?>">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
+                                <?php if(auth()->user()->hasPermission('customer_registration_verification.view')): ?>
+                                <a href="<?php echo e(route('customer-registration-verifications.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('customer-registration-verifications*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('customer-registration-verifications*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Verifikasi Registrasi</span>
+                                    <span id="badge-registration-verification"
+                                          data-count-url="<?php echo e(route('customer-registration-verifications.badge-count')); ?>"
+                                          data-pop-ids='<?php echo json_encode($badge_registration_verification_pop_ids ?? [], 15, 512) ?>'
+                                          class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 text-[10px] font-semibold px-1.5 py-0.5 leading-none <?php echo e(($badge_registration_verification_count ?? 0) > 0 ? '' : 'hidden'); ?>"><?php echo e($badge_registration_verification_count ?? 0); ?></span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('customers.detail.survey.view')): ?>
+                                <a href="<?php echo e(route('surveys.queue')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('surveys.queue') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('surveys.queue') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span>Antrean Survey</span>
+                                    <?php if(isset($badge_survey_count) && $badge_survey_count > 0): ?>
+                                        <span class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800 text-[10px] font-semibold px-1.5 py-0.5 leading-none"><?php echo e($badge_survey_count); ?></span>
+                                    <?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('customers.detail.installation.view')): ?>
+                                <a href="<?php echo e(route('verifications.queue')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('verifications.queue') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('verifications.queue') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span>Verif &amp; Pemasangan</span>
+                                    <?php if(isset($badge_verification_count) && $badge_verification_count > 0): ?>
+                                        <span class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800 text-[10px] font-semibold px-1.5 py-0.5 leading-none"><?php echo e($badge_verification_count); ?></span>
+                                    <?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('creq_billing_verification.view')): ?>
+                                <a href="<?php echo e(route('tasks.creq-billing.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('tasks-creq-billing*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('tasks-creq-billing*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Verifikasi Biaya C-REQ</span>
+                                    <?php if(isset($badge_creq_billing_verification_count) && $badge_creq_billing_verification_count > 0): ?>
+                                        <span class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 text-[10px] font-semibold px-1.5 py-0.5 leading-none"><?php echo e($badge_creq_billing_verification_count); ?></span>
+                                    <?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('customers.isolir_queue.view')): ?>
+                                <a href="<?php echo e(route('customers.isolir-queue.index')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('customers.isolir-queue.index') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('customers.isolir-queue.index') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Monitoring Isolir</span>
+                                    <span id="badge-isolir-queue"
+                                          data-count-url="<?php echo e(route('customers.isolir-queue.badge-count')); ?>"
+                                          data-pop-ids='<?php echo json_encode($badge_isolir_queue_pop_ids ?? [], 15, 512) ?>'
+                                          data-channels='<?php echo json_encode(\App\Support\IsolirQueueRealtimeChannels::for(auth()->user()), 15, 512) ?>'
+                                          class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800 text-[10px] font-semibold px-1.5 py-0.5 leading-none <?php echo e(($badge_isolir_queue_count ?? 0) > 0 ? '' : 'hidden'); ?>"><?php echo e($badge_isolir_queue_count ?? 0); ?></span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('customers.isolir_payment_claims.view')): ?>
+                                <?php
+                                    $badgeNocClaimCount = auth()->user()->hasPermission('customers.isolir_payment_claims.approve')
+                                        ? \App\Models\IsolationPaymentClaim::query()->applyUserScope()->where('status', \App\Enums\IsolationPaymentClaimStatus::MENUNGGU_VERIFIKASI->value)->count()
+                                        : 0;
+                                ?>
+                                <a href="<?php echo e(route('isolir-payment-claims.index')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('isolir-payment-claims.*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('isolir-payment-claims.*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Verifikasi Bayar NOC</span>
+                                    <?php if($badgeNocClaimCount > 0): ?>
+                                    <span class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 text-[10px] font-semibold px-1.5 py-0.5 leading-none"><?php echo e($badgeNocClaimCount); ?></span>
+                                    <?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('customers.package_change_requests.view')): ?>
+                                <?php
+                                    $badgePackageRequestCount = auth()->user()->hasPermission('customers.package_change_requests.approve')
+                                        ? \App\Models\PackageChangeRequest::query()->applyUserScope()->where('status', \App\Enums\PackageChangeRequestStatus::MENUNGGU->value)->count()
+                                        : 0;
+                                ?>
+                                <a href="<?php echo e(route('package-change-requests.index')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('package-change-requests.*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('package-change-requests.*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Request Upgrade/Downgrade</span>
+                                    <?php if($badgePackageRequestCount > 0): ?>
+                                    <span class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 text-[10px] font-semibold px-1.5 py-0.5 leading-none"><?php echo e($badgePackageRequestCount); ?></span>
+                                    <?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                            </div>
                         </div>
-                    </a>
-
-                    <a href="<?php echo e(route('payments.overpay')); ?>" title="Overpay"
-                       class="sidebar-nav-item <?php echo e(Request::routeIs('payments.overpay') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::routeIs('payments.overpay') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            <span class="sidebar-text">Overpay</span>
-                        </div>
-                    </a>
-                    <?php endif; ?>
-
-                    <?php if(auth()->user()->hasPermission('collector_worksheet.view')): ?>
-                    <a href="<?php echo e(route('collector-worksheet.index', ['pending_deposits' => 1])); ?>" title="Worksheet Admin (Kolektor)"
-                       class="sidebar-nav-item <?php echo e(Request::is('collector-worksheet*') || Request::is('payment-batches*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::is('collector-worksheet*') || Request::is('payment-batches*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m6-8.13a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm6 8a4 4 0 1 1 0-8"/>
-                            </svg>
-                            <span class="sidebar-text">Worksheet Admin</span>
-                            <?php if(($badge_collector_deposit_count ?? 0) > 0): ?>
-                            <span data-badge="collector-deposit" class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600"><?php echo e($badge_collector_deposit_count); ?></span>
-                            <?php endif; ?>
-                        </div>
-                    </a>
-                    <?php endif; ?>
-
-                    <?php if(auth()->user()->hasPermission('cash_deposit.view')): ?>
-                    <a href="<?php echo e(route('cash-deposits.index', ['status' => 'menunggu'])); ?>" title="Setoran Kas (Admin → Owner/Bank)"
-                       class="sidebar-nav-item <?php echo e(Request::is('cash-deposits*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::is('cash-deposits*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3Z"/>
-                            </svg>
-                            <span class="sidebar-text">Setoran Kas</span>
-                            <?php if(($badge_cash_deposit_count ?? 0) > 0): ?>
-                            <span data-badge="cash-deposit" class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600"><?php echo e($badge_cash_deposit_count); ?></span>
-                            <?php endif; ?>
-                        </div>
-                    </a>
-                    <?php endif; ?>
-
-                    <?php if(auth()->user()->isTechnician() && auth()->user()->hasPermission('kolektor.pay')): ?>
-                    <a href="<?php echo e(route('technician-payments.index')); ?>" title="Catat Pembayaran"
-                       class="sidebar-nav-item <?php echo e(Request::is('technician-payments*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::is('technician-payments*') ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2m2 4h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm7-5a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/>
-                            </svg>
-                            <span class="sidebar-text">Catat Pembayaran</span>
-                        </div>
-                    </a>
-                    <?php endif; ?>
-
-                    <?php if(auth()->user()->hasPermission('kolektor.view') && ! auth()->user()->isTechnician()): ?>
-                    <a href="<?php echo e(route('collector-worklist.index')); ?>" title="Worklist Kolektor"
-                       class="sidebar-nav-item <?php echo e(Request::is('collector-worklist*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::is('collector-worklist*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"/>
-                            </svg>
-                            <span class="sidebar-text">Worklist Kolektor</span>
-                        </div>
-                    </a>
+                    </div>
                     <?php endif; ?>
 
                     
@@ -471,264 +434,77 @@
                         $isBusdevActive = Request::is('customer-acquisitions*') || Request::is('business-development*') || Request::is('business-development-verifications*');
                         $badgeBusdevTotal = $badge_business_development_verification_count ?? 0;
                     ?>
-                    <div class="space-y-1">
-                        <button onclick="toggleSubmenu('submenu-busdev', 'chevron-busdev')"
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-busdev', 'chevron-busdev')"
+                                aria-expanded="<?php echo e($isBusdevActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-busdev"
                                 title="Business Development"
                                 class="sidebar-nav-item <?php echo e($isBusdevActive ? 'sidebar-nav-item-active' : ''); ?>">
-                            <div class="flex items-center gap-3 sidebar-item-content">
-                                <svg class="h-5 w-5 shrink-0 <?php echo e($isBusdevActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isBusdevActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                     <rect x="3" y="7" width="18" height="13" rx="2"/>
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
                                 </svg>
-                                <span class="sidebar-text">Business Development</span>
+                                <span class="sidebar-text truncate">Business Development</span>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
                                 <?php if($badgeBusdevTotal > 0): ?>
-                                    <span class="sidebar-parent-badge px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-600 text-white leading-none shadow-xs"><?php echo e($badgeBusdevTotal); ?></span>
+                                    <span class="sidebar-parent-badge font-mono tabular-nums px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-600 text-white leading-none"><?php echo e($badgeBusdevTotal); ?></span>
                                 <?php endif; ?>
                                 <svg id="chevron-busdev"
-                                     class="chevron-icon h-3.5 w-3.5 shrink-0 transition-transform duration-300 <?php echo e($isBusdevActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
-                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isBusdevActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
                                 </svg>
                             </div>
                         </button>
                         <div id="submenu-busdev"
                              class="submenu-container <?php echo e($isBusdevActive ? 'is-open' : ''); ?>">
-                            <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                                 <?php if(auth()->user()->hasPermission('customer_acquisitions.view')): ?>
                                 <a href="<?php echo e(route('customer-acquisitions.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('customer-acquisitions*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Pelanggan Aktif &lt; 30 Hari</span>
+                                   aria-current="<?php echo e(Request::is('customer-acquisitions*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('customer-acquisitions*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Pelanggan Aktif &lt; 30 Hari</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('business_development_verification.view')): ?>
                                 <a href="<?php echo e(route('business-development-verifications.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('business-development-verifications*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Menunggu Verifikasi BD</span>
+                                   aria-current="<?php echo e(Request::is('business-development-verifications*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('business-development-verifications*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Menunggu Verifikasi BD</span>
                                     <?php if(($badge_business_development_verification_count ?? 0) > 0): ?>
-                                        <span data-badge="bd-verification" class="sidebar-badge rounded-full border border-amber-500/20 bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400"><?php echo e($badge_business_development_verification_count); ?></span>
+                                        <span data-badge="bd-verification" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 text-[10px] font-semibold px-1.5 py-0.5 leading-none"><?php echo e($badge_business_development_verification_count); ?></span>
                                     <?php endif; ?>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('business_customers.view')): ?>
                                 <a href="<?php echo e(route('business-development.business-customers.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('business-development/business-customers*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>List Pelanggan Bisnis</span>
+                                   aria-current="<?php echo e(Request::is('business-development/business-customers*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('business-development/business-customers*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">List Pelanggan Bisnis</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('sales_omset_dashboard.view')): ?>
                                 <a href="<?php echo e(route('business-development.sales-omset.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('business-development/sales-omset*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Omset Sales</span>
+                                   aria-current="<?php echo e(Request::is('business-development/sales-omset*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('business-development/sales-omset*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Omset Sales</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('agents.view')): ?>
                                 <a href="<?php echo e(route('business-development.agents.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('business-development/agents*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Master Agent</span>
+                                   aria-current="<?php echo e(Request::is('business-development/agents*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('business-development/agents*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Master Agent</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('package_restrictions.view')): ?>
                                 <a href="<?php echo e(route('business-development.package-restrictions.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('business-development/package-restrictions*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Restriksi Paket</span>
-                                </a>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-            
-            <?php if(auth()->user()->hasPermission('task.view.all') || auth()->user()->hasPermission('task.view.own') || auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('network_nodes.view')): ?>
-            <div>
-                <div class="sidebar-group-header px-2.5 mb-1.5">
-                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Jaringan &amp; Lapangan</p>
-                    <div class="sidebar-divider hidden border-t border-slate-200/80 dark:border-slate-700/60 my-2 mx-1"></div>
-                </div>
-                <div class="space-y-1">
-
-                    
-                    <?php if(auth()->user()->hasPermission('task.view.all') || auth()->user()->hasPermission('task.view.own') || auth()->user()->hasPermission('fop_analytics.view') || auth()->user()->hasPermission('device_retrieval_review.view')): ?>
-                    <?php if(auth()->user()->hasPermission('task.view.all') || auth()->user()->hasPermission('fop_analytics.view') || auth()->user()->hasPermission('device_retrieval_review.view')): ?>
-                    <?php
-                        $isTasksActive = Request::is('tasks*') || Request::is('fop*');
-                    ?>
-                    <div class="space-y-1">
-                        <button onclick="toggleSubmenu('submenu-tasks', 'chevron-tasks')"
-                                title="Penjadwalan Teknis"
-                                class="sidebar-nav-item <?php echo e($isTasksActive ? 'sidebar-nav-item-active' : ''); ?>">
-                            <div class="flex items-center gap-3 sidebar-item-content">
-                                <svg class="h-5 w-5 shrink-0 <?php echo e($isTasksActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m3 17 2 2 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>
-                                </svg>
-                                <span class="sidebar-text">Penjadwalan Teknis</span>
-                                <?php if(($badge_retrieval_review_count ?? 0) > 0): ?>
-                                <span class="sidebar-parent-badge rounded-full bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold text-white"><?php echo e($badge_retrieval_review_count); ?></span>
-                                <?php endif; ?>
-                            </div>
-                            <svg id="chevron-tasks"
-                                 class="chevron-icon h-3.5 w-3.5 shrink-0 transition-transform duration-300 <?php echo e($isTasksActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
-                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
-                            </svg>
-                        </button>
-                        <div id="submenu-tasks"
-                             class="submenu-container <?php echo e($isTasksActive ? 'is-open' : ''); ?>">
-                            <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
-                                <?php if(auth()->user()->hasPermission('task.view.all')): ?>
-                                <a href="<?php echo e(route('fop.dashboard')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('fop.dashboard') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>FOP Dashboard</span>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('fop_analytics.view')): ?>
-                                <a href="<?php echo e(route('fop.analytics')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('fop.analytics') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Dashboard Analitik FOP</span>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('fop_tasks.view')): ?>
-                                <a href="<?php echo e(route('fop-tasks.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('fop-tasks.index') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Task FOP</span>
-                                </a>
-                                <a href="<?php echo e(route('fop-tasks.history')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('fop-tasks.history') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Riwayat Task FOP</span>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('device_retrieval_review.view')): ?>
-                                <a href="<?php echo e(route('device-retrieval-reviews.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('device-retrieval-reviews.*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Review Penarikan Alat</span>
-                                    <?php if(($badge_retrieval_review_count ?? 0) > 0): ?><span data-badge="retrieval-review" class="sidebar-badge rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold text-rose-600"><?php echo e($badge_retrieval_review_count); ?></span><?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('task.view.own')): ?>
-                                <a href="<?php echo e(route('tasks.own')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('tasks.own') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Task Saya</span>
-                                </a>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                    <?php else: ?>
-                    <a href="<?php echo e(route('tasks.own')); ?>" title="Task Saya"
-                       class="sidebar-nav-item <?php echo e(Request::routeIs('tasks.own') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::routeIs('tasks.own') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>
-                            </svg>
-                            <span class="sidebar-text">Task Saya</span>
-                        </div>
-                    </a>
-                    <?php endif; ?>
-                    <?php endif; ?>
-
-                    <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('network_nodes.view')): ?>
-                    <a href="<?php echo e(route('network.nodes.index')); ?>" title="Master Node Jaringan"
-                       class="sidebar-nav-item <?php echo e(Request::routeIs('network.nodes.*') || Request::routeIs('network.node-ports.*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::routeIs('network.nodes.*') || Request::routeIs('network.node-ports.*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
-                            </svg>
-                            <span class="sidebar-text truncate">Master Node Jaringan</span>
-                        </div>
-                        <?php if(($badge_node_attention_count ?? 0) > 0): ?>
-                            <span id="node-attention-count" class="sidebar-badge bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full" title="Node dengan perangkat baru terpasang"><?php echo e($badge_node_attention_count); ?></span>
-                        <?php endif; ?>
-                    </a>
-
-                    <a href="<?php echo e(route('network.map.index')); ?>" title="Peta Infrastruktur"
-                       class="sidebar-nav-item <?php echo e(Request::routeIs('network.map.*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::routeIs('network.map.*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
-                            </svg>
-                            <span class="sidebar-text truncate">Peta Infrastruktur</span>
-                        </div>
-                    </a>
-                    <?php endif; ?>
-
-                    <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('network_cables.view')): ?>
-                    <a href="<?php echo e(route('network.cables.index')); ?>" title="Master Kabel"
-                       class="sidebar-nav-item <?php echo e(Request::routeIs('network.cables.*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::routeIs('network.cables.*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M7 6h4a3 3 0 0 1 3 3v6a3 3 0 0 0 3 3"/>
-                            </svg>
-                            <span class="sidebar-text truncate">Master Kabel</span>
-                        </div>
-                    </a>
-                    <?php endif; ?>
-
-                    <?php if(auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('tickets.selesai.view') || auth()->user()->hasPermission('tickets.dibatalkan.view') || auth()->user()->hasPermission('tickets.history.view') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view')): ?>
-                    <?php
-                        $isTicketingActive = Request::is('tickets*') || Request::is('noc/*');
-                    ?>
-                    <div class="space-y-1">
-                        <button onclick="toggleSubmenu('submenu-ticketing', 'chevron-ticketing')"
-                                title="Ticketing"
-                                class="sidebar-nav-item <?php echo e($isTicketingActive ? 'sidebar-nav-item-active' : ''); ?>">
-                            <div class="flex items-center gap-3 sidebar-item-content">
-                                <svg class="h-5 w-5 shrink-0 <?php echo e($isTicketingActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 11h3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 11h-3a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 11a9 9 0 1 1 18 0"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 16v2a4 4 0 0 1-4 4h-5"/>
-                                </svg>
-                                <span class="sidebar-text">Ticketing</span>
-                            </div>
-                            <svg id="chevron-ticketing"
-                                 class="chevron-icon h-3.5 w-3.5 shrink-0 transition-transform duration-300 <?php echo e($isTicketingActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
-                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
-                            </svg>
-                        </button>
-                        <div id="submenu-ticketing"
-                             class="submenu-container <?php echo e($isTicketingActive ? 'is-open' : ''); ?>">
-                            <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
-                                
-                                <?php if(auth()->user()->hasPermission('tickets.create')): ?>
-                                <a href="<?php echo e(route('tickets.create')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('tickets.create') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Worksheet Helpdesk</span>
-                                </a>
-                                <?php endif; ?>
-
-                                <?php if(auth()->user()->hasPermission('noc_worksheet.view')): ?>
-                                <a href="<?php echo e(route('noc.worksheet')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('noc.worksheet*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Worksheet NOC</span>
-                                </a>
-                                <?php endif; ?>
-
-                                <?php if(auth()->user()->hasPermission('noc_dashboard.view')): ?>
-                                <a href="<?php echo e(route('noc.dashboard')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('noc.dashboard') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Dashboard NOC</span>
-                                </a>
-                                <?php endif; ?>
-
-                                <?php if(auth()->user()->hasPermission('tickets.selesai.view')): ?>
-                                <a href="<?php echo e(route('tickets.selesai')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('tickets.selesai') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Ticket Selesai</span>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('tickets.dibatalkan.view')): ?>
-                                <a href="<?php echo e(route('tickets.dibatalkan')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('tickets.dibatalkan') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Ticket Dibatalkan</span>
-                                </a>
-                                <?php endif; ?>
-
-                                <?php if(auth()->user()->hasPermission('tickets.history.view')): ?>
-                                <a href="<?php echo e(route('tickets.history')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('tickets.history') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>History Ticketing</span>
+                                   aria-current="<?php echo e(Request::is('business-development/package-restrictions*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('business-development/package-restrictions*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Restriksi Paket</span>
                                 </a>
                                 <?php endif; ?>
                             </div>
@@ -740,80 +516,666 @@
             <?php endif; ?>
 
             
-            <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('audit_logs.view')): ?>
+            <?php if(auth()->user()->hasPermission('invoices.view') || auth()->user()->hasPermission('payments.view') || auth()->user()->hasPermission('collector_worksheet.view') || auth()->user()->hasPermission('cash_deposit.view') || (auth()->user()->isTechnician() && auth()->user()->hasPermission('kolektor.pay')) || (auth()->user()->hasPermission('kolektor.view') && ! auth()->user()->isTechnician())): ?>
             <div>
-                <div class="sidebar-group-header px-2.5 mb-1.5">
-                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Laporan</p>
-                    <div class="sidebar-divider hidden border-t border-slate-200/80 dark:border-slate-700/60 my-2 mx-1"></div>
+                <div class="sidebar-group-header px-2.5 pt-1 pb-1.5">
+                    <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.08em] sidebar-text">Keuangan &amp; Penagihan</p>
+                    <div class="sidebar-divider hidden border-t border-slate-200 dark:border-slate-700 my-1.5"></div>
                 </div>
                 <div class="space-y-1">
 
+                    <?php if(auth()->user()->hasPermission('invoices.view')): ?>
+                    <a href="<?php echo e(route('invoices.belum-lunas')); ?>" title="Tagihan"
+                       aria-current="<?php echo e(Request::is('invoices*') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::is('invoices*') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::is('invoices*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M13 16H8"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Tagihan</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+
+                    <?php if(auth()->user()->hasPermission('payments.view')): ?>
+                    <?php $isPaymentsActive = Request::routeIs('payments.index') || (Request::is('payments*') && !Request::routeIs('payments.overpay')); ?>
+                    <a href="<?php echo e(route('payments.index')); ?>" title="Pembayaran"
+                       aria-current="<?php echo e($isPaymentsActive ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e($isPaymentsActive ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isPaymentsActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Pembayaran</span>
+                        </div>
+                    </a>
+
+                    <a href="<?php echo e(route('payments.overpay')); ?>" title="Overpay"
+                       aria-current="<?php echo e(Request::routeIs('payments.overpay') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::routeIs('payments.overpay') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::routeIs('payments.overpay') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span class="sidebar-text truncate">Overpay</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+
+                    <?php if(auth()->user()->hasPermission('collector_worksheet.view')): ?>
+                    <?php $isWorksheetAdminActive = Request::is('collector-worksheet*') || Request::is('payment-batches*'); ?>
+                    <a href="<?php echo e(route('collector-worksheet.index', ['pending_deposits' => 1])); ?>" title="Worksheet Admin (Kolektor)"
+                       aria-current="<?php echo e($isWorksheetAdminActive ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e($isWorksheetAdminActive ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isWorksheetAdminActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m6-8.13a4 4 0 1 1 0 8 4 4 0 0 1 0-8Zm6 8a4 4 0 1 1 0-8"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Worksheet Admin</span>
+                        </div>
+                        <?php if(($badge_collector_deposit_count ?? 0) > 0): ?>
+                        <span data-badge="collector-deposit" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none"><?php echo e($badge_collector_deposit_count); ?></span>
+                        <?php endif; ?>
+                    </a>
+                    <?php endif; ?>
+
+                    <?php if(auth()->user()->hasPermission('cash_deposit.view')): ?>
+                    <a href="<?php echo e(route('cash-deposits.index', ['status' => 'menunggu'])); ?>" title="Setoran Kas (Admin → Owner/Bank)"
+                       aria-current="<?php echo e(Request::is('cash-deposits*') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::is('cash-deposits*') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::is('cash-deposits*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3Z"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Setoran Kas</span>
+                        </div>
+                        <?php if(($badge_cash_deposit_count ?? 0) > 0): ?>
+                        <span data-badge="cash-deposit" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none"><?php echo e($badge_cash_deposit_count); ?></span>
+                        <?php endif; ?>
+                    </a>
+                    <?php endif; ?>
+
+                    <?php if(auth()->user()->isTechnician() && auth()->user()->hasPermission('kolektor.pay')): ?>
+                    <a href="<?php echo e(route('technician-payments.index')); ?>" title="Catat Pembayaran"
+                       aria-current="<?php echo e(Request::is('technician-payments*') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::is('technician-payments*') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::is('technician-payments*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2m2 4h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm7-5a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Catat Pembayaran</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+
+                    <?php if(auth()->user()->hasPermission('kolektor.view') && ! auth()->user()->isTechnician()): ?>
+                    <a href="<?php echo e(route('collector-worklist.index')); ?>" title="Worklist Kolektor"
+                       aria-current="<?php echo e(Request::is('collector-worklist*') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::is('collector-worklist*') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::is('collector-worklist*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2m-6 9 2 2 4-4"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Worklist Kolektor</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            
+            <?php if(auth()->user()->hasPermission('task.view.all') || auth()->user()->hasPermission('task.view.own') || auth()->user()->hasPermission('fop_analytics.view') || auth()->user()->hasPermission('device_retrieval_review.view') || auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('tickets.selesai.view') || auth()->user()->hasPermission('tickets.dibatalkan.view') || auth()->user()->hasPermission('tickets.history.view') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view') || auth()->user()->hasPermission('network_nodes.view') || auth()->user()->hasPermission('network_cables.view')): ?>
+            <div>
+                <div class="sidebar-group-header px-2.5 pt-1 pb-1.5">
+                    <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.08em] sidebar-text">Jaringan &amp; Lapangan</p>
+                    <div class="sidebar-divider hidden border-t border-slate-200 dark:border-slate-700 my-1.5"></div>
+                </div>
+                <div class="space-y-1">
+
+                    <?php if(auth()->user()->hasPermission('task.view.all') || auth()->user()->hasPermission('task.view.own') || auth()->user()->hasPermission('fop_analytics.view') || auth()->user()->hasPermission('device_retrieval_review.view')): ?>
+                    <?php if(auth()->user()->hasPermission('task.view.all') || auth()->user()->hasPermission('fop_analytics.view') || auth()->user()->hasPermission('device_retrieval_review.view')): ?>
+                    <?php
+                        $isTasksActive = Request::is('tasks*') || Request::is('fop*');
+                    ?>
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-tasks', 'chevron-tasks')"
+                                aria-expanded="<?php echo e($isTasksActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-tasks"
+                                title="Penjadwalan Teknis"
+                                class="sidebar-nav-item <?php echo e($isTasksActive ? 'sidebar-nav-item-active' : ''); ?>">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isTasksActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m3 17 2 2 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>
+                                </svg>
+                                <span class="sidebar-text truncate">Penjadwalan Teknis</span>
+                            </div>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <?php if(($badge_retrieval_review_count ?? 0) > 0): ?>
+                                <span class="sidebar-parent-badge font-mono tabular-nums rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold text-white leading-none"><?php echo e($badge_retrieval_review_count); ?></span>
+                                <?php endif; ?>
+                                <svg id="chevron-tasks"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isTasksActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+                        </button>
+                        <div id="submenu-tasks"
+                             class="submenu-container <?php echo e($isTasksActive ? 'is-open' : ''); ?>">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
+                                <?php if(auth()->user()->hasPermission('task.view.all')): ?>
+                                <a href="<?php echo e(route('fop.dashboard')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('fop.dashboard') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('fop.dashboard') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">FOP Dashboard</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('fop_analytics.view')): ?>
+                                <a href="<?php echo e(route('fop.analytics')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('fop.analytics') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('fop.analytics') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Dashboard Analitik FOP</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('fop_tasks.view')): ?>
+                                <a href="<?php echo e(route('fop-tasks.index')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('fop-tasks.index') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('fop-tasks.index') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Task FOP</span>
+                                </a>
+                                <a href="<?php echo e(route('fop-tasks.history')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('fop-tasks.history') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('fop-tasks.history') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Riwayat Task FOP</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('device_retrieval_review.view')): ?>
+                                <a href="<?php echo e(route('device-retrieval-reviews.index')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('device-retrieval-reviews.*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('device-retrieval-reviews.*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Review Penarikan Alat</span>
+                                    <?php if(($badge_retrieval_review_count ?? 0) > 0): ?><span data-badge="retrieval-review" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none"><?php echo e($badge_retrieval_review_count); ?></span><?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('task.view.own')): ?>
+                                <a href="<?php echo e(route('tasks.own')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('tasks.own') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('tasks.own') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Task Saya</span>
+                                </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <?php else: ?>
+                    <a href="<?php echo e(route('tasks.own')); ?>" title="Task Saya"
+                       aria-current="<?php echo e(Request::routeIs('tasks.own') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::routeIs('tasks.own') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::routeIs('tasks.own') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Task Saya</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+                    <?php endif; ?>
+
+                    <?php if(auth()->user()->hasPermission('tickets.view') || auth()->user()->hasPermission('tickets.create') || auth()->user()->hasPermission('tickets.selesai.view') || auth()->user()->hasPermission('tickets.dibatalkan.view') || auth()->user()->hasPermission('tickets.history.view') || auth()->user()->hasPermission('noc_worksheet.view') || auth()->user()->hasPermission('noc_dashboard.view')): ?>
+                    <?php
+                        $isTicketingActive = Request::is('tickets*') || Request::is('noc/*');
+                    ?>
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-ticketing', 'chevron-ticketing')"
+                                aria-expanded="<?php echo e($isTicketingActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-ticketing"
+                                title="Ticketing"
+                                class="sidebar-nav-item <?php echo e($isTicketingActive ? 'sidebar-nav-item-active' : ''); ?>">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isTicketingActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 11h3a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 11h-3a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 11a9 9 0 1 1 18 0"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 16v2a4 4 0 0 1-4 4h-5"/>
+                                </svg>
+                                <span class="sidebar-text truncate">Ticketing</span>
+                            </div>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <svg id="chevron-ticketing"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isTicketingActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+                        </button>
+                        <div id="submenu-ticketing"
+                             class="submenu-container <?php echo e($isTicketingActive ? 'is-open' : ''); ?>">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
+                                <?php if(auth()->user()->hasPermission('tickets.create')): ?>
+                                <a href="<?php echo e(route('tickets.create')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('tickets.create') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('tickets.create') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span>Worksheet Helpdesk</span>
+                                </a>
+                                <?php endif; ?>
+
+                                <?php if(auth()->user()->hasPermission('noc_worksheet.view')): ?>
+                                <a href="<?php echo e(route('noc.worksheet')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('noc.worksheet*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('noc.worksheet*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Worksheet NOC</span>
+                                </a>
+                                <?php endif; ?>
+
+                                <?php if(auth()->user()->hasPermission('noc_dashboard.view')): ?>
+                                <a href="<?php echo e(route('noc.dashboard')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('noc.dashboard') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('noc.dashboard') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Dashboard NOC</span>
+                                </a>
+                                <?php endif; ?>
+
+                                <?php if(auth()->user()->hasPermission('tickets.selesai.view')): ?>
+                                <a href="<?php echo e(route('tickets.selesai')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('tickets.selesai') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('tickets.selesai') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Ticket Selesai</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('tickets.dibatalkan.view')): ?>
+                                <a href="<?php echo e(route('tickets.dibatalkan')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('tickets.dibatalkan') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('tickets.dibatalkan') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Ticket Dibatalkan</span>
+                                </a>
+                                <?php endif; ?>
+
+                                <?php if(auth()->user()->hasPermission('tickets.history.view')): ?>
+                                <a href="<?php echo e(route('tickets.history')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('tickets.history') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('tickets.history') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">History Ticketing</span>
+                                </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('network_nodes.view')): ?>
+                    <?php $isNodesActive = Request::routeIs('network.nodes.*') || Request::routeIs('network.node-ports.*'); ?>
+                    <a href="<?php echo e(route('network.nodes.index')); ?>" title="Master Node Jaringan"
+                       aria-current="<?php echo e($isNodesActive ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e($isNodesActive ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isNodesActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Master Node Jaringan</span>
+                        </div>
+                        <?php if(($badge_node_attention_count ?? 0) > 0): ?>
+                            <span id="node-attention-count" class="sidebar-badge font-mono tabular-nums shrink-0 bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800 text-[10px] font-semibold px-1.5 py-0.5 rounded-full leading-none" title="Node dengan perangkat baru terpasang"><?php echo e($badge_node_attention_count); ?></span>
+                        <?php endif; ?>
+                    </a>
+
+                    <a href="<?php echo e(route('network.map.index')); ?>" title="Peta Infrastruktur"
+                       aria-current="<?php echo e(Request::routeIs('network.map.*') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::routeIs('network.map.*') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::routeIs('network.map.*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Peta Infrastruktur</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+
+                    <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('network_cables.view')): ?>
+                    <a href="<?php echo e(route('network.cables.index')); ?>" title="Master Kabel"
+                       aria-current="<?php echo e(Request::routeIs('network.cables.*') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::routeIs('network.cables.*') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::routeIs('network.cables.*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M7 6h4a3 3 0 0 1 3 3v6a3 3 0 0 0 3 3"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Master Kabel</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            
+            <?php if(auth()->user()->hasPermission('warehouse.view') || auth()->user()->hasPermission('warehouse_transfer.view') || auth()->user()->hasPermission('warehouse_issue.view') || auth()->user()->hasPermission('warehouse_custody.view') || auth()->user()->hasPermission('warehouse_traceability.view') || auth()->user()->hasPermission('warehouse_adjustment.create') || auth()->user()->hasPermission('warehouse_reassign.create') || auth()->user()->hasPermission('warehouse_report.view') || auth()->user()->hasPermission('warehouse_report.sold_to_customer.view') || auth()->user()->hasPermission('warehouse_stock_request.view') || auth()->user()->hasPermission('warehouse_pengajuan_barang.view') || auth()->user()->hasPermission('warehouse_pic_gudang.view')): ?>
+            <div>
+                <div class="sidebar-group-header px-2.5 pt-1 pb-1.5">
+                    <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.08em] sidebar-text">Logistik &amp; Gudang</p>
+                    <div class="sidebar-divider hidden border-t border-slate-200 dark:border-slate-700 my-1.5"></div>
+                </div>
+                <div class="space-y-1">
+
+                    <?php if(auth()->user()->hasPermission('warehouse.view')): ?>
+                    <a href="<?php echo e(route('warehouse.index')); ?>" title="Dashboard Gudang"
+                       aria-current="<?php echo e(Request::is('warehouse') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::is('warehouse') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::is('warehouse') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4m0-14v14m9-14v10l-9 4"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Dashboard Gudang</span>
+                        </div>
+                    </a>
+                    <?php endif; ?>
+
                     
-                    <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view')): ?>
+                    <?php if(auth()->user()->hasPermission('warehouse.view') || auth()->user()->hasPermission('warehouse_custody.view') || auth()->user()->hasPermission('warehouse_traceability.view') || auth()->user()->hasPermission('warehouse_stock_request.view')): ?>
+                    <?php
+                        $isWarehouseStockActive = Request::is('warehouse/stock*') || Request::is('warehouse/scan*') || Request::is('warehouse/traceability*') || Request::is('warehouse/history*') || Request::is('warehouse/usage*') || Request::is('warehouse/custody*') || Request::is('warehouse/marketing*');
+                    ?>
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-warehouse-stock', 'chevron-warehouse-stock')"
+                                aria-expanded="<?php echo e($isWarehouseStockActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-warehouse-stock"
+                                title="Stok & Mutasi"
+                                class="sidebar-nav-item <?php echo e($isWarehouseStockActive ? 'sidebar-nav-item-active' : ''); ?>">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isWarehouseStockActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                                </svg>
+                                <span class="sidebar-text truncate">Stok &amp; Mutasi</span>
+                            </div>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <svg id="chevron-warehouse-stock"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isWarehouseStockActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+                        </button>
+                        <div id="submenu-warehouse-stock"
+                             class="submenu-container <?php echo e($isWarehouseStockActive ? 'is-open' : ''); ?>">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
+                                <?php if(auth()->user()->hasPermission('warehouse.view')): ?>
+                                <a href="<?php echo e(route('warehouse.stock.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/stock*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/stock*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Kelola Stok</span>
+                                </a>
+                                <a href="<?php echo e(route('warehouse.scan.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/scan*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/scan*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Scan Barang</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse_traceability.view')): ?>
+                                <a href="<?php echo e(route('warehouse.traceability.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/traceability*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/traceability*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Lacak Barang / SN</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse.view')): ?>
+                                <a href="<?php echo e(route('warehouse.history.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/history*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/history*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Riwayat Mutasi</span>
+                                </a>
+                                <a href="<?php echo e(route('warehouse.usage.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/usage*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/usage*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Pemakaian Material</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse_custody.view')): ?>
+                                <a href="<?php echo e(route('warehouse.custody.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/custody*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/custody*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Barang di Tangan Teknisi</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse_stock_request.view')): ?>
+                                <a href="<?php echo e(route('warehouse.marketing.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/marketing*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/marketing*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Barang Nonoperasional</span>
+                                </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    
+                    <?php if(auth()->user()->hasPermission('warehouse.view') || auth()->user()->hasPermission('warehouse_reassign.create') || (auth()->user()->hasPermission('warehouse_transfer.view') && auth()->user()->hasPermission('warehouse_transfer.receive')) || auth()->user()->hasPermission('warehouse_stock_request.view') || auth()->user()->hasPermission('warehouse_pengajuan_barang.view')): ?>
+                    <?php
+                        $isWarehouseFlowActive = Request::is('warehouse/transfers*') || Request::is('warehouse/stock-requests*') || Request::is('warehouse/pengajuan-barang*') || Request::is('warehouse/returns*') || Request::is('warehouse/retrievals*');
+                        $badgeWarehouseTotal = ($badge_transfer_confirmation_count ?? 0) + ($badge_stock_request_count ?? 0) + ($badge_pengajuan_barang_count ?? 0) + ($badge_return_receive_count ?? 0) + ($badge_return_pusat_count ?? 0);
+                    ?>
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-warehouse-flow', 'chevron-warehouse-flow')"
+                                aria-expanded="<?php echo e($isWarehouseFlowActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-warehouse-flow"
+                                title="Transfer, Retur & Permintaan"
+                                class="sidebar-nav-item <?php echo e($isWarehouseFlowActive ? 'sidebar-nav-item-active' : ''); ?>">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isWarehouseFlowActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m17 2 4 4-4 4"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 11v-1a4 4 0 0 1 4-4h14"/><path stroke-linecap="round" stroke-linejoin="round" d="m7 22-4-4 4-4"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 13v1a4 4 0 0 1-4 4H3"/>
+                                </svg>
+                                <span class="sidebar-text truncate">Transfer &amp; Permintaan</span>
+                            </div>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <?php if($badgeWarehouseTotal > 0): ?>
+                                <span class="sidebar-parent-badge font-mono tabular-nums rounded-full bg-amber-600 px-1.5 py-0.5 text-[10px] font-semibold text-white leading-none"><?php echo e($badgeWarehouseTotal); ?></span>
+                                <?php endif; ?>
+                                <svg id="chevron-warehouse-flow"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isWarehouseFlowActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+                        </button>
+                        <div id="submenu-warehouse-flow"
+                             class="submenu-container <?php echo e($isWarehouseFlowActive ? 'is-open' : ''); ?>">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
+                                <?php if(auth()->user()->hasPermission('warehouse_transfer.view') && auth()->user()->hasPermission('warehouse_transfer.receive')): ?>
+                                <a href="<?php echo e(route('warehouse.transfers.pending')); ?>"
+                                   aria-current="<?php echo e(Request::routeIs('warehouse.transfers.pending') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::routeIs('warehouse.transfers.pending') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Konfirmasi Transfer</span>
+                                    <?php if(($badge_transfer_confirmation_count ?? 0) > 0): ?><span data-badge="transfer-confirmation" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none"><?php echo e($badge_transfer_confirmation_count); ?></span><?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse_stock_request.view')): ?>
+                                <a href="<?php echo e(route('warehouse.stock-requests.index', ['status' => 'open'])); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/stock-requests*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/stock-requests*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Permintaan Stok</span>
+                                    <?php if(($badge_stock_request_count ?? 0) > 0): ?><span data-badge="stock-request" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none"><?php echo e($badge_stock_request_count); ?></span><?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse_pengajuan_barang.view')): ?>
+                                <a href="<?php echo e(route('warehouse.pengajuan-barang.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/pengajuan-barang*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/pengajuan-barang*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Pengajuan Barang</span>
+                                    <?php if(($badge_pengajuan_barang_count ?? 0) > 0): ?><span data-badge="pengajuan-barang" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none"><?php echo e($badge_pengajuan_barang_count); ?></span><?php endif; ?>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse_reassign.create')): ?>
+                                <?php $isReturnsModemActive = Request::is('warehouse/returns') || (Request::is('warehouse/returns/*') && ! Request::is('warehouse/returns/from-customer*')); ?>
+                                <a href="<?php echo e(route('warehouse.returns.index')); ?>"
+                                   aria-current="<?php echo e($isReturnsModemActive ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e($isReturnsModemActive ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Terima Retur Modem</span>
+                                    <?php if((($badge_return_receive_count ?? 0) + ($badge_return_pusat_count ?? 0)) > 0): ?><span data-badge="returns-total" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none"><?php echo e(($badge_return_receive_count ?? 0) + ($badge_return_pusat_count ?? 0)); ?></span><?php endif; ?>
+                                </a>
+                                <a href="<?php echo e(route('warehouse.returns.from-customer.create')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/returns/from-customer*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/returns/from-customer*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Terima dari Pelanggan</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse.view')): ?>
+                                <a href="<?php echo e(route('warehouse.retrievals.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/retrievals*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/retrievals*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Riwayat Ambil Alat</span>
+                                </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    
+                    <?php if(auth()->user()->hasPermission('warehouse_report.view') || auth()->user()->hasPermission('warehouse_report.sold_to_customer.view') || auth()->user()->hasPermission('warehouse_pic_gudang.view')): ?>
+                    <?php
+                        $isWarehouseAdminActive = Request::is('warehouse/reports*') || Request::is('warehouse/pic-gudang*');
+                    ?>
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-warehouse-admin', 'chevron-warehouse-admin')"
+                                aria-expanded="<?php echo e($isWarehouseAdminActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-warehouse-admin"
+                                title="Laporan & PIC Gudang"
+                                class="sidebar-nav-item <?php echo e($isWarehouseAdminActive ? 'sidebar-nav-item-active' : ''); ?>">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isWarehouseAdminActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.586a1 1 0 0 1 .707.293l5.414 5.414a1 1 0 0 1 .293.707V19a2 2 0 0 1-2 2Z"/>
+                                </svg>
+                                <span class="sidebar-text truncate">Laporan &amp; PIC Gudang</span>
+                            </div>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <svg id="chevron-warehouse-admin"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isWarehouseAdminActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
+                        </button>
+                        <div id="submenu-warehouse-admin"
+                             class="submenu-container <?php echo e($isWarehouseAdminActive ? 'is-open' : ''); ?>">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
+                                <?php if(auth()->user()->hasPermission('warehouse_report.view')): ?>
+                                <?php $isWarehouseReportsActive = Request::is('warehouse/reports') || (Request::is('warehouse/reports/*') && ! Request::is('warehouse/reports/sold-to-customer*')); ?>
+                                <a href="<?php echo e(route('warehouse.reports.index')); ?>"
+                                   aria-current="<?php echo e($isWarehouseReportsActive ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e($isWarehouseReportsActive ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan Gudang</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse_report.sold_to_customer.view')): ?>
+                                <a href="<?php echo e(route('warehouse.reports.sold-to-customer')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/reports/sold-to-customer*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/reports/sold-to-customer*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan Barang Terjual</span>
+                                </a>
+                                <?php endif; ?>
+                                <?php if(auth()->user()->hasPermission('warehouse_pic_gudang.view')): ?>
+                                <a href="<?php echo e(route('warehouse.pic-gudang.index')); ?>"
+                                   aria-current="<?php echo e(Request::is('warehouse/pic-gudang*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('warehouse/pic-gudang*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Kelola PIC Gudang</span>
+                                </a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            
+            <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('collector_report.view') || auth()->user()->hasPermission('collector_payment_report.view') || auth()->user()->hasPermission('modem_sale_reconciliation.view') || auth()->user()->hasPermission('audit_logs.view')): ?>
+            <div>
+                <div class="sidebar-group-header px-2.5 pt-1 pb-1.5">
+                    <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.08em] sidebar-text">Pelaporan &amp; Audit</p>
+                    <div class="sidebar-divider hidden border-t border-slate-200 dark:border-slate-700 my-1.5"></div>
+                </div>
+                <div class="space-y-1">
+
+                    <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('collector_report.view') || auth()->user()->hasPermission('collector_payment_report.view') || auth()->user()->hasPermission('modem_sale_reconciliation.view')): ?>
                     <?php
                         $isReportsActive = Request::is('reports*');
                     ?>
-                    <div class="space-y-1">
-                        <button onclick="toggleSubmenu('submenu-laporan', 'chevron-laporan')"
-                                title="Laporan"
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-laporan', 'chevron-laporan')"
+                                aria-expanded="<?php echo e($isReportsActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-laporan"
+                                title="Laporan Operasional"
                                 class="sidebar-nav-item <?php echo e($isReportsActive ? 'sidebar-nav-item-active' : ''); ?>">
-                            <div class="flex items-center gap-3 sidebar-item-content">
-                                <svg class="h-5 w-5 shrink-0 <?php echo e($isReportsActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isReportsActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 3v16a2 2 0 0 0 2 2h16"/><path stroke-linecap="round" stroke-linejoin="round" d="m19 9-5 5-4-4-3 3"/>
                                 </svg>
-                                <span class="sidebar-text">Laporan</span>
+                                <span class="sidebar-text truncate">Laporan Operasional</span>
                             </div>
-                            <svg id="chevron-laporan"
-                                 class="chevron-icon h-3.5 w-3.5 shrink-0 transition-transform duration-300 <?php echo e($isReportsActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
-                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
-                            </svg>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <svg id="chevron-laporan"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isReportsActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
                         </button>
                         <div id="submenu-laporan"
                              class="submenu-container <?php echo e($isReportsActive ? 'is-open' : ''); ?>">
-                            <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                                 <?php if(auth()->user()->hasPermission('cs_report.view')): ?>
                                 <a href="<?php echo e(route('reports.cs.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/cs*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Laporan CS</span>
+                                   aria-current="<?php echo e(Request::is('reports/cs*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/cs*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan CS</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('reports.view')): ?>
                                 <a href="<?php echo e(route('reports.customers.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/customers*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Laporan Pelanggan</span>
+                                   aria-current="<?php echo e(Request::is('reports/customers*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/customers*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan Pelanggan</span>
                                 </a>
                                 <a href="<?php echo e(route('reports.invoices.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/invoices*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Laporan Tagihan</span>
+                                   aria-current="<?php echo e(Request::is('reports/invoices*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/invoices*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan Tagihan</span>
                                 </a>
                                 <a href="<?php echo e(route('reports.payments.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/payments*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Laporan Pembayaran</span>
+                                   aria-current="<?php echo e(Request::is('reports/payments*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/payments*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan Pembayaran</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('collector_report.view')): ?>
                                 <a href="<?php echo e(route('reports.collector-monthly.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/collector-monthly*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Laporan Bulanan Admin</span>
+                                   aria-current="<?php echo e(Request::is('reports/collector-monthly*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/collector-monthly*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan Bulanan Admin</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('collector_payment_report.view')): ?>
                                 <a href="<?php echo e(route('reports.collector-payments.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/collector-payments*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Laporan Bayar Kolektor</span>
+                                   aria-current="<?php echo e(Request::is('reports/collector-payments*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/collector-payments*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan Bayar Kolektor</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('modem_sale_reconciliation.view')): ?>
                                 <a href="<?php echo e(route('reports.modem-sale-reconciliation.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/modem-sale-reconciliation*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Rekonsiliasi Modem Terjual</span>
+                                   aria-current="<?php echo e(Request::is('reports/modem-sale-reconciliation*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/modem-sale-reconciliation*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Rekonsiliasi Modem Terjual</span>
                                 </a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('reports.view')): ?>
                                 <a href="<?php echo e(route('reports.imports.index')); ?>"
-                                   class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('reports/imports*') ? 'sidebar-subitem-active' : ''); ?>">
-                                    <span>Laporan Import Data</span>
+                                   aria-current="<?php echo e(Request::is('reports/imports*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/imports*') ? 'sidebar-subitem-active' : ''); ?>">
+                                    <span class="truncate">Laporan Import Data</span>
                                 </a>
                                 <?php endif; ?>
                             </div>
@@ -823,12 +1185,13 @@
 
                     <?php if(auth()->user()->hasPermission('audit_logs.view')): ?>
                     <a href="<?php echo e(route('audit-logs.index')); ?>" title="Audit Log"
+                       aria-current="<?php echo e(Request::is('audit-logs*') ? 'page' : 'false'); ?>"
                        class="sidebar-nav-item <?php echo e(Request::is('audit-logs*') ? 'sidebar-nav-item-active' : ''); ?>">
-                        <div class="flex items-center gap-3 sidebar-item-content">
-                            <svg class="h-5 w-5 shrink-0 <?php echo e(Request::is('audit-logs*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::is('audit-logs*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>
                             </svg>
-                            <span class="sidebar-text">Audit Log</span>
+                            <span class="sidebar-text truncate">Audit Log</span>
                         </div>
                     </a>
                     <?php endif; ?>
@@ -839,82 +1202,103 @@
             
             <?php if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('cable_overage_settings.view') || auth()->user()->hasPermission('receipt_settings.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('cancel_categories.view') || auth()->user()->hasPermission('package_change_categories.view') || auth()->user()->hasPermission('users.view') || auth()->user()->hasPermission('roles.view')): ?>
             <div>
-                <div class="sidebar-group-header px-2.5 mb-1.5">
-                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Master &amp; Pengaturan</p>
-                    <div class="sidebar-divider hidden border-t border-slate-200/80 dark:border-slate-700/60 my-2 mx-1"></div>
+                <div class="sidebar-group-header px-2.5 pt-1 pb-1.5">
+                    <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.08em] sidebar-text">Pengaturan &amp; Master</p>
+                    <div class="sidebar-divider hidden border-t border-slate-200 dark:border-slate-700 my-1.5"></div>
                 </div>
                 <div class="space-y-1">
 
                     <?php if(auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('packages.view') || auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view') || auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('cable_overage_settings.view') || auth()->user()->hasPermission('receipt_settings.view') || auth()->user()->hasPermission('termination_reasons.view') || auth()->user()->hasPermission('cancel_categories.view') || auth()->user()->hasPermission('package_change_categories.view')): ?>
                     <?php
                         $isMasterActive = Request::is('master*');
+                        $hasWilayahLayananMaster = auth()->user()->hasPermission('master_wilayah.view') || auth()->user()->hasPermission('pops.view') || auth()->user()->hasPermission('master_distribusi.view') || auth()->user()->hasPermission('packages.view');
+                        $alasanKategoriRoute = collect(['termination_reasons' => 'master.termination-reasons', 'cancel_categories' => 'master.cancel-categories', 'package_change_categories' => 'master.package-change-categories'])
+                            ->first(fn ($route, $permission) => auth()->user()->hasPermission($permission.'.view'));
+                        $hasOperasionalMaster = auth()->user()->hasPermission('master_status_pelanggan.view') || auth()->user()->hasPermission('sla_timeline.view') || auth()->user()->hasPermission('ticket_issue_categories.view') || filled($alasanKategoriRoute);
+                        $hasBarangMaster = auth()->user()->hasPermission('items.view') || auth()->user()->hasPermission('item_categories.view') || auth()->user()->hasPermission('work_tools.view');
+                        $hasKeuanganMaster = auth()->user()->hasPermission('master_rekening.view') || auth()->user()->hasPermission('cable_overage_settings.view') || auth()->user()->hasPermission('receipt_settings.view');
                     ?>
-                    <div class="space-y-1">
-                        <button onclick="toggleSubmenu('submenu-master', 'chevron-master')"
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-master', 'chevron-master')"
+                                aria-expanded="<?php echo e($isMasterActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-master"
                                 title="Master Data"
                                 class="sidebar-nav-item <?php echo e($isMasterActive ? 'sidebar-nav-item-active' : ''); ?>">
-                            <div class="flex items-center gap-3 sidebar-item-content">
-                                <svg class="h-5 w-5 shrink-0 <?php echo e($isMasterActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isMasterActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                     <ellipse cx="12" cy="5" rx="9" ry="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 5V19A9 3 0 0 0 21 19V5"/><path stroke-linecap="round" stroke-linejoin="round" d="M3 12A9 3 0 0 0 21 12"/>
                                 </svg>
-                                <span class="sidebar-text">Master Data</span>
+                                <span class="sidebar-text truncate">Master Data</span>
                             </div>
-                            <svg id="chevron-master"
-                                 class="chevron-icon h-3.5 w-3.5 shrink-0 transition-transform duration-300 <?php echo e($isMasterActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
-                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
-                            </svg>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <svg id="chevron-master"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isMasterActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
                         </button>
                         <div id="submenu-master"
                              class="submenu-container <?php echo e($isMasterActive ? 'is-open' : ''); ?>">
-                            <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
+                                <?php if($hasWilayahLayananMaster): ?>
+                                <p class="px-2.5 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-500">Wilayah &amp; Paket</p>
                                 <?php if(auth()->user()->hasPermission('master_wilayah.view')): ?>
-                                <a href="/master/wilayah" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/wilayah') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Data Wilayah</span></a>
+                                <a href="/master/wilayah" aria-current="<?php echo e(Request::is('master/wilayah') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/wilayah') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Data Wilayah</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('pops.view')): ?>
-                                <a href="/master/pop" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/pop*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master POP/Cabang</span></a>
+                                <a href="/master/pop" aria-current="<?php echo e(Request::is('master/pop*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/pop*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master POP/Cabang</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('master_distribusi.view')): ?>
-                                <a href="/master/distribusi" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/distribusi*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Distribusi</span></a>
+                                <a href="/master/distribusi" aria-current="<?php echo e(Request::is('master/distribusi*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/distribusi*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Distribusi</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('packages.view')): ?>
-                                <a href="/master/paket" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/paket*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Paket Internet</span></a>
-                                <a href="<?php echo e(route('master.package-categories.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/package-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Kategori Paket</span></a>
+                                <a href="/master/paket" aria-current="<?php echo e(Request::is('master/paket*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/paket*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Paket Internet</span></a>
+                                <a href="<?php echo e(route('master.package-categories.index')); ?>" aria-current="<?php echo e(Request::is('master/package-categories*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/package-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Kategori Paket</span></a>
                                 <?php endif; ?>
+                                <?php endif; ?>
+
+                                <?php if($hasOperasionalMaster): ?>
+                                <p class="px-2.5 pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-500">Operasional &amp; SLA</p>
                                 <?php if(auth()->user()->hasPermission('master_status_pelanggan.view')): ?>
-                                <a href="/master/status-langganan" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/status-langganan') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Status Pelanggan</span></a>
+                                <a href="/master/status-langganan" aria-current="<?php echo e(Request::is('master/status-langganan') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/status-langganan') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Status Pelanggan</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('sla_timeline.view')): ?>
-                                <a href="/master/sla-timeline" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/sla-timeline*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Timeline SLA</span></a>
+                                <a href="/master/sla-timeline" aria-current="<?php echo e(Request::is('master/sla-timeline*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/sla-timeline*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Timeline SLA</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('ticket_issue_categories.view')): ?>
-                                <a href="/master/issue-categories" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/issue-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Kategori Tiket</span></a>
+                                <a href="/master/issue-categories" aria-current="<?php echo e(Request::is('master/issue-categories*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/issue-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Kategori Tiket</span></a>
                                 <?php endif; ?>
+                                <?php if($alasanKategoriRoute): ?>
+                                <a href="<?php echo e(route($alasanKategoriRoute.'.index')); ?>" aria-current="<?php echo e(Request::is('master/termination-reasons*', 'master/cancel-categories*', 'master/package-change-categories*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/termination-reasons*', 'master/cancel-categories*', 'master/package-change-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Alasan &amp; Kategori</span></a>
+                                <?php endif; ?>
+                                <?php endif; ?>
+
+                                <?php if($hasBarangMaster): ?>
+                                <p class="px-2.5 pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-500">Barang &amp; Peralatan</p>
                                 <?php if(auth()->user()->hasPermission('items.view')): ?>
-                                <a href="/master/items" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/items*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Item (Barang)</span></a>
+                                <a href="/master/items" aria-current="<?php echo e(Request::is('master/items*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/items*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Item (Barang)</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('item_categories.view')): ?>
-                                <a href="/master/item-categories" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/item-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Kategori Item</span></a>
+                                <a href="/master/item-categories" aria-current="<?php echo e(Request::is('master/item-categories*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/item-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Kategori Item</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('work_tools.view')): ?>
-                                <a href="/master/work-tools" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/work-tools*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Alat Kerja</span></a>
+                                <a href="/master/work-tools" aria-current="<?php echo e(Request::is('master/work-tools*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/work-tools*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Alat Kerja</span></a>
                                 <?php endif; ?>
+                                <?php endif; ?>
+
+                                <?php if($hasKeuanganMaster): ?>
+                                <p class="px-2.5 pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-slate-400 dark:text-slate-500">Keuangan &amp; Dokumen</p>
                                 <?php if(auth()->user()->hasPermission('master_rekening.view')): ?>
-                                <a href="<?php echo e(route('master.rekening.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/rekening*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Rekening Bank</span></a>
+                                <a href="<?php echo e(route('master.rekening.index')); ?>" aria-current="<?php echo e(Request::is('master/rekening*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/rekening*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Rekening Bank</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('cable_overage_settings.view')): ?>
-                                <a href="<?php echo e(route('master.over-kabel.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/over-kabel*') ? 'sidebar-subitem-active' : ''); ?>"><span>Pengaturan Over Kabel</span></a>
+                                <a href="<?php echo e(route('master.over-kabel.index')); ?>" aria-current="<?php echo e(Request::is('master/over-kabel*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/over-kabel*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Pengaturan Over Kabel</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('receipt_settings.view')): ?>
-                                <a href="<?php echo e(route('master.kwitansi.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/kwitansi*') ? 'sidebar-subitem-active' : ''); ?>"><span>Pengaturan Kwitansi</span></a>
+                                <a href="<?php echo e(route('master.kwitansi.index')); ?>" aria-current="<?php echo e(Request::is('master/kwitansi*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/kwitansi*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Pengaturan Kwitansi</span></a>
                                 <?php endif; ?>
-                                <?php
-                                    // Satu link untuk 3 tab "Master Alasan & Kategori" — buka tab pertama yang boleh dilihat.
-                                    $alasanKategoriRoute = collect(['termination_reasons' => 'master.termination-reasons', 'cancel_categories' => 'master.cancel-categories', 'package_change_categories' => 'master.package-change-categories'])
-                                        ->first(fn ($route, $permission) => auth()->user()->hasPermission($permission.'.view'));
-                                ?>
-                                <?php if($alasanKategoriRoute): ?>
-                                <a href="<?php echo e(route($alasanKategoriRoute.'.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('master/termination-reasons*', 'master/cancel-categories*', 'master/package-change-categories*') ? 'sidebar-subitem-active' : ''); ?>"><span>Master Alasan &amp; Kategori</span></a>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -925,30 +1309,35 @@
                     <?php
                         $isUsersActive = Request::is('users*') || Request::is('roles*');
                     ?>
-                    <div class="space-y-1">
-                        <button onclick="toggleSubmenu('submenu-settings', 'chevron-settings')"
+                    <div>
+                        <button type="button"
+                                onclick="toggleSubmenu('submenu-settings', 'chevron-settings')"
+                                aria-expanded="<?php echo e($isUsersActive ? 'true' : 'false'); ?>"
+                                aria-controls="submenu-settings"
                                 title="Pengguna & RBAC"
                                 class="sidebar-nav-item <?php echo e($isUsersActive ? 'sidebar-nav-item-active' : ''); ?>">
-                            <div class="flex items-center gap-3 sidebar-item-content">
-                                <svg class="h-5 w-5 shrink-0 <?php echo e($isUsersActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                                <svg class="h-[18px] w-[18px] shrink-0 <?php echo e($isUsersActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                                     <circle cx="18" cy="15" r="3"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M10 15H6a4 4 0 0 0-4 4v2"/>
                                 </svg>
-                                <span class="sidebar-text">Pengguna &amp; RBAC</span>
+                                <span class="sidebar-text truncate">Pengguna &amp; RBAC</span>
                             </div>
-                            <svg id="chevron-settings"
-                                 class="chevron-icon h-3.5 w-3.5 shrink-0 transition-transform duration-300 <?php echo e($isUsersActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
-                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
-                            </svg>
+                            <div class="sidebar-right-slot flex items-center gap-1.5 shrink-0">
+                                <svg id="chevron-settings"
+                                     class="chevron-icon h-3.5 w-3.5 shrink-0 <?php echo e($isUsersActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
+                                     fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
+                                </svg>
+                            </div>
                         </button>
                         <div id="submenu-settings"
                              class="submenu-container <?php echo e($isUsersActive ? 'is-open' : ''); ?>">
-                            <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
+                            <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                                 <?php if(auth()->user()->hasPermission('users.view')): ?>
-                                <a href="/users" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('users*') ? 'sidebar-subitem-active' : ''); ?>"><span>Manajemen User &amp; POP</span></a>
+                                <a href="/users" aria-current="<?php echo e(Request::is('users*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('users*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Manajemen User &amp; POP</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('roles.view')): ?>
-                                <a href="<?php echo e(route('roles.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('roles*') ? 'sidebar-subitem-active' : ''); ?>"><span>Role &amp; Permission</span></a>
+                                <a href="<?php echo e(route('roles.index')); ?>" aria-current="<?php echo e(Request::is('roles*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('roles*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Role &amp; Permission</span></a>
                                 <?php endif; ?>
                             </div>
                         </div>
@@ -958,116 +1347,47 @@
             </div>
             <?php endif; ?>
 
-            
-            <?php if(auth()->user()->hasPermission('warehouse.view') || auth()->user()->hasPermission('warehouse_transfer.view') || auth()->user()->hasPermission('warehouse_issue.view') || auth()->user()->hasPermission('warehouse_custody.view') || auth()->user()->hasPermission('warehouse_traceability.view') || auth()->user()->hasPermission('warehouse_adjustment.create') || auth()->user()->hasPermission('warehouse_reassign.create') || auth()->user()->hasPermission('warehouse_report.view') || auth()->user()->hasPermission('warehouse_stock_request.view') || auth()->user()->hasPermission('users.update')): ?>
-            <?php
-                $isWarehouseActive = Request::is('warehouse*');
-            ?>
-            <div>
-                <div class="sidebar-group-header px-2.5 mb-1.5">
-                    <p class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest sidebar-text">Gudang &amp; Inventory</p>
-                    <div class="sidebar-divider hidden border-t border-slate-200/80 dark:border-slate-700/60 my-2 mx-1"></div>
-                </div>
-                <div class="space-y-1">
-                    <div class="space-y-1">
-                        <button onclick="toggleSubmenu('submenu-warehouse', 'chevron-warehouse')"
-                                title="Gudang"
-                                class="sidebar-nav-item <?php echo e($isWarehouseActive ? 'sidebar-nav-item-active' : ''); ?>">
-                            <div class="flex items-center gap-3 sidebar-item-content">
-                                <svg class="h-5 w-5 shrink-0 <?php echo e($isWarehouseActive ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l9-4 9 4-9 4-9-4zm0 0v10l9 4m0-14v14m9-14v10l-9 4"/>
-                                </svg>
-                                <span class="sidebar-text">Gudang</span>
-                                <?php if((($badge_transfer_confirmation_count ?? 0) + ($badge_stock_request_count ?? 0) + ($badge_pengajuan_barang_count ?? 0) + ($badge_return_receive_count ?? 0) + ($badge_return_pusat_count ?? 0)) > 0): ?>
-                                <span class="sidebar-parent-badge rounded-full bg-amber-600 px-1.5 py-0.5 text-[9px] font-bold text-white"><?php echo e(($badge_transfer_confirmation_count ?? 0) + ($badge_stock_request_count ?? 0) + ($badge_pengajuan_barang_count ?? 0) + ($badge_return_receive_count ?? 0) + ($badge_return_pusat_count ?? 0)); ?></span>
-                                <?php endif; ?>
-                            </div>
-                            <svg id="chevron-warehouse"
-                                 class="chevron-icon h-3.5 w-3.5 shrink-0 transition-transform duration-300 <?php echo e($isWarehouseActive ? 'rotate-180 text-sky-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'); ?>"
-                                 fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/>
-                            </svg>
-                        </button>
-                        <div id="submenu-warehouse"
-                             class="submenu-container <?php echo e($isWarehouseActive ? 'is-open' : ''); ?>">
-                            <div class="submenu-inner mt-1 ml-3.5 pl-3 border-l-2 border-slate-100 dark:border-slate-800/80 space-y-0.5 text-xs pr-1 py-0.5">
-                                <?php if(auth()->user()->hasPermission('warehouse.view')): ?>
-                                <a href="<?php echo e(route('warehouse.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse') ? 'sidebar-subitem-active' : ''); ?>"><span>Dashboard Gudang</span></a>
-                                <a href="<?php echo e(route('warehouse.stock.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/stock*') ? 'sidebar-subitem-active' : ''); ?>"><span>Kelola Stok</span></a>
-                                <a href="<?php echo e(route('warehouse.history.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/history*') ? 'sidebar-subitem-active' : ''); ?>"><span>Riwayat Mutasi</span></a>
-                                <a href="<?php echo e(route('warehouse.retrievals.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/retrievals*') ? 'sidebar-subitem-active' : ''); ?>"><span>Riwayat Ambil Alat</span></a>
-                                <a href="<?php echo e(route('warehouse.usage.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/usage*') ? 'sidebar-subitem-active' : ''); ?>"><span>Pemakaian Material</span></a>
-                                <a href="<?php echo e(route('warehouse.scan.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/scan*') ? 'sidebar-subitem-active' : ''); ?>"><span>Scan Barang</span></a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('warehouse_custody.view')): ?>
-                                <a href="<?php echo e(route('warehouse.custody.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/custody*') ? 'sidebar-subitem-active' : ''); ?>"><span>Barang di Tangan Teknisi</span></a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('warehouse_reassign.create')): ?>
-                                <a href="<?php echo e(route('warehouse.returns.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e((Request::is('warehouse/returns') || (Request::is('warehouse/returns/*') && ! Request::is('warehouse/returns/from-customer*'))) ? 'sidebar-subitem-active' : ''); ?>"><span>Terima Retur Modem</span>
-                                    <?php if((($badge_return_receive_count ?? 0) + ($badge_return_pusat_count ?? 0)) > 0): ?><span data-badge="returns-total" class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600"><?php echo e(($badge_return_receive_count ?? 0) + ($badge_return_pusat_count ?? 0)); ?></span><?php endif; ?>
-                                </a>
-                                <a href="<?php echo e(route('warehouse.returns.from-customer.create')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/returns/from-customer*') ? 'sidebar-subitem-active' : ''); ?>"><span>Terima dari Pelanggan</span></a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('warehouse_traceability.view')): ?>
-                                <a href="<?php echo e(route('warehouse.traceability.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/traceability*') ? 'sidebar-subitem-active' : ''); ?>"><span>Lacak Barang / SN</span></a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('warehouse_report.view')): ?>
-                                <a href="<?php echo e(route('warehouse.reports.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/reports') || (Request::is('warehouse/reports/*') && ! Request::is('warehouse/reports/sold-to-customer*')) ? 'sidebar-subitem-active' : ''); ?>"><span>Laporan Gudang</span></a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('warehouse_report.sold_to_customer.view')): ?>
-                                <a href="<?php echo e(route('warehouse.reports.sold-to-customer')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/reports/sold-to-customer*') ? 'sidebar-subitem-active' : ''); ?>"><span>Laporan Barang Terjual</span></a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('warehouse_transfer.view') && auth()->user()->hasPermission('warehouse_transfer.receive')): ?>
-                                <a href="<?php echo e(route('warehouse.transfers.pending')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::routeIs('warehouse.transfers.pending') ? 'sidebar-subitem-active' : ''); ?>"><span>Konfirmasi Transfer</span>
-                                    <?php if(($badge_transfer_confirmation_count ?? 0) > 0): ?><span data-badge="transfer-confirmation" class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600"><?php echo e($badge_transfer_confirmation_count); ?></span><?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('warehouse_stock_request.view')): ?>
-                                <a href="<?php echo e(route('warehouse.marketing.index')); ?>" class="flex items-center sidebar-subitem <?php echo e(Request::is('warehouse/marketing*') ? 'sidebar-subitem-active' : ''); ?>"><span>Barang Nonoperasional</span></a>
-                                <?php endif; ?>                                <?php if(auth()->user()->hasPermission('warehouse_stock_request.view')): ?>
-                                <a href="<?php echo e(route('warehouse.stock-requests.index', ['status' => 'open'])); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/stock-requests*') ? 'sidebar-subitem-active' : ''); ?>"><span>Permintaan Stok</span>
-                                    <?php if(($badge_stock_request_count ?? 0) > 0): ?><span data-badge="stock-request" class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600"><?php echo e($badge_stock_request_count); ?></span><?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('warehouse_pengajuan_barang.view')): ?>
-                                <a href="<?php echo e(route('warehouse.pengajuan-barang.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/pengajuan-barang*') ? 'sidebar-subitem-active' : ''); ?>"><span>Pengajuan Barang</span>
-                                    <?php if(($badge_pengajuan_barang_count ?? 0) > 0): ?><span data-badge="pengajuan-barang" class="sidebar-badge rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-600"><?php echo e($badge_pengajuan_barang_count); ?></span><?php endif; ?>
-                                </a>
-                                <?php endif; ?>
-                                
-                                <?php if(auth()->user()->hasPermission('warehouse_pic_gudang.view')): ?>
-                                <a href="<?php echo e(route('warehouse.pic-gudang.index')); ?>" class="flex items-center justify-between sidebar-subitem <?php echo e(Request::is('warehouse/pic-gudang*') ? 'sidebar-subitem-active' : ''); ?>"><span>Kelola PIC Gudang</span></a>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <?php endif; ?>
-
         </nav>
 
         
-        <div class="p-3 border-t border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/50 shrink-0 sidebar-footer">
-            <div class="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 shadow-2xs sidebar-footer-box transition-all hover:border-slate-300 dark:hover:border-slate-600">
-                <div class="flex items-center gap-2.5 overflow-hidden sidebar-user-info">
+        <?php
+            $sidebarUser = Auth::user();
+            $sidebarRoleLabel = $sidebarUser?->role?->name ?? 'User';
+            $sidebarScopeLabel = null;
+            if ($sidebarUser) {
+                $sidebarAccess = app(\App\Services\EffectiveAccessService::class);
+                if ($sidebarAccess->hasAllPopAccess($sidebarUser)) {
+                    $sidebarScopeLabel = 'Semua POP';
+                } else {
+                    $popCount = count($sidebarAccess->getAllowedPopIds($sidebarUser));
+                    $sidebarScopeLabel = $popCount > 0 ? "{$popCount} POP" : 'POP Terbatas';
+                }
+            }
+        ?>
+        <div class="p-3 border-t border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/40 shrink-0 sidebar-footer">
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 sidebar-footer-box transition-colors hover:border-slate-300 dark:hover:border-slate-600">
+                <a href="<?php echo e(route('profile.show')); ?>"
+                   class="flex items-center gap-2.5 min-w-0 flex-1 overflow-hidden sidebar-user-info focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600/40 rounded-lg"
+                   title="Profil Saya — <?php echo e($sidebarUser->name ?? 'Administrator'); ?>">
                     <div class="relative shrink-0">
-                        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs" title="<?php echo e(Auth::user()->name ?? 'Administrator'); ?>">
-                            <?php echo e(strtoupper(substr(Auth::user()->name ?? 'AD', 0, 2))); ?>
+                        <div class="w-8 h-8 rounded-lg bg-sky-600 text-white font-semibold text-xs flex items-center justify-center">
+                            <?php echo e(strtoupper(substr($sidebarUser->name ?? 'AD', 0, 2))); ?>
 
                         </div>
-                        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-slate-900"></span>
+                        <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-slate-800"></span>
                     </div>
-                    <div class="truncate sidebar-footer-info">
-                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate"><?php echo e(Auth::user()->name ?? 'Administrator'); ?></p>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate"><?php echo e(Auth::user()->email ?? 'admin@whusnet.net'); ?></p>
+                    <div class="min-w-0 sidebar-footer-info">
+                        <p class="text-xs font-semibold text-slate-900 dark:text-slate-50 truncate leading-tight"><?php echo e($sidebarUser->name ?? 'Administrator'); ?></p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5"><?php echo e($sidebarRoleLabel); ?><?php echo e($sidebarScopeLabel ? ' · '.$sidebarScopeLabel : ''); ?></p>
                     </div>
-                </div>
+                </a>
                 <form id="logout-form" action="<?php echo e(route('logout')); ?>" method="POST" class="hidden"><?php echo csrf_field(); ?><input type="hidden" name="push_endpoint" value=""></form>
-                <button onclick="event.preventDefault(); window.Confirm('Konfirmasi Keluar', 'Yakin ingin keluar dari sistem?', 'warning', () => document.getElementById('logout-form').submit());"
-                        class="p-1.5 text-slate-400 dark:text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors sidebar-footer-info cursor-pointer"
-                        title="Keluar">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <button type="button"
+                        onclick="event.preventDefault(); window.Confirm('Konfirmasi Keluar', 'Yakin ingin keluar dari sistem?', 'warning', () => document.getElementById('logout-form').submit());"
+                        class="p-1.5 text-slate-400 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors sidebar-footer-info cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
+                        title="Keluar"
+                        aria-label="Keluar dari sistem">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m16 17 5-5-5-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12H9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
                     </svg>
                 </button>
@@ -1078,7 +1398,7 @@
     
     <div id="sidebar-backdrop"
          onclick="toggleSidebar()"
-         class="fixed inset-0 z-30 bg-slate-900/40 dark:bg-slate-950/60 backdrop-blur-sm hidden md:hidden"></div>
+         class="fixed inset-0 z-40 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-sm hidden md:hidden"></div>
 
     
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -1349,8 +1669,12 @@
         const menu = document.getElementById(menuId);
         const chevron = document.getElementById(chevronId);
         if (menu) {
-            menu.classList.toggle('is-open');
-            chevron && chevron.classList.toggle('rotate-180');
+            const isOpen = menu.classList.toggle('is-open');
+            chevron && chevron.classList.toggle('rotate-180', isOpen);
+            const trigger = document.querySelector(`[aria-controls="${menuId}"]`);
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
         }
     }
 
@@ -1521,6 +1845,13 @@
         const helpOpen = !!helpModal && !helpModal.classList.contains('hidden');
 
         if (e.key === 'Escape' && helpOpen) { closeHelp(); return; }
+        if (e.key === 'Escape') {
+            const sidebar = document.getElementById('sidebar');
+            if (sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 768) {
+                toggleSidebar();
+                return;
+            }
+        }
         if (typing) return;
 
         if ((e.ctrlKey && e.key.toLowerCase() === 'd') || (e.altKey && e.key.toLowerCase() === 't')) {

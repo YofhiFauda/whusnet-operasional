@@ -487,11 +487,13 @@ class TaskController extends Controller
         $q = $request->query('q', '');
         $user = auth()->user();
 
-        $customers = Customer::with(['village', 'pop'])->applyUserScope($user)
+        $customers = Customer::with(['village', 'pop', 'internetPackage', 'customerDevice'])->applyUserScope($user)
             ->where(function ($query) use ($q) {
                 $query->where('full_name', 'like', "%{$q}%")
                     ->orWhere('cid', 'like', "%{$q}%")
-                    ->orWhere('customer_code', 'like', "%{$q}%");
+                    ->orWhere('customer_code', 'like', "%{$q}%")
+                    ->orWhere('primary_phone', 'like', "%{$q}%")
+                    ->orWhere('alternative_phone', 'like', "%{$q}%");
             })
             ->whereIn('status', [
                 'active',
@@ -507,20 +509,42 @@ class TaskController extends Controller
                 'verification_admin',
                 'revision_installation',
             ])
-            ->select('id', 'full_name', 'cid', 'customer_code', 'pop_id', 'village_id', 'distribution_id', 'status')
             ->limit(10)
             ->get();
 
-        return response()->json($customers->map(function ($c) {
+        // Dua konsumen dengan kebutuhan beda: autocomplete `tugas` lama cuma
+        // pakai label/id/pop_id/village_id, sedangkan pencarian pelanggan
+        // mode Ticketing (MTN/C-REQ) di modal /fop-tasks butuh field lengkap
+        // buat ngisi panel "Data Pelanggan" — lihat
+        // TicketController::customerPayload() yang bentuknya persis ini.
+        // FOP sengaja gak pegang `tickets.create`, jadi gak bisa lewat
+        // `tickets.lookup-customer`; endpoint ini (`task.lookup`) dipakai
+        // berdua supaya gak ada jalur ketiga yang mesti disinkronkan manual.
+        return response()->json($customers->map(function (Customer $c) {
             $desa = $c->village ? strtoupper($c->village->name) : 'NODESA';
             $cid = $c->display_id ?: ($c->cid ?: $c->customer_code);
             $nama = strtoupper($c->full_name);
+            $device = $c->customerDevice;
 
             return [
                 'id' => $c->id,
                 'label' => "{$cid}_{$desa}_{$nama}",
                 'pop_id' => $c->pop_id,
                 'village_id' => $c->village_id,
+                'cid' => $cid,
+                'nama' => $c->full_name,
+                'alamat' => $c->address,
+                'no_hp' => $c->primary_phone,
+                'pop' => $c->pop?->name,
+                'odp' => $c->odp_code ?: $device?->odp,
+                'paket' => $c->internetPackage?->name,
+                'perangkat' => $device?->serial_number ?: null,
+                'koordinat' => ($c->latitude && $c->longitude)
+                    ? "{$c->latitude}, {$c->longitude}"
+                    : null,
+                'maps_url' => ($c->latitude && $c->longitude)
+                    ? "https://www.google.com/maps/search/?api=1&query={$c->latitude},{$c->longitude}"
+                    : null,
             ];
         }));
     }

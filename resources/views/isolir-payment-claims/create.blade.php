@@ -48,8 +48,15 @@
                 @csrf
 
                 <div>
-                    <label for="amount" class="{{ $labelClass }}">Nominal Diterima</label>
-                    <input type="number" step="1" min="1" name="amount" id="amount" required value="{{ old('amount', (int) round($outstanding)) }}" class="{{ $inputClass }} font-mono">
+                    <label for="amount" class="{{ $labelClass }}">Nominal Diterima <span class="text-rose-600">*</span></label>
+                    {{-- type="text" + data-rupiah: browser number input menolak titik ribuan
+                         (lihat komentar di layouts/app). Nilai dikembalikan ke angka polos saat submit. --}}
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none font-mono text-xs font-bold text-text-muted">Rp</span>
+                        <input type="text" inputmode="decimal" name="amount" id="amount" data-rupiah required
+                               value="{{ old('amount', \App\Helpers\FormatHelper::rupiahInput($outstanding)) }}"
+                               class="{{ $inputClass }} pl-9 font-mono font-bold">
+                    </div>
                     <p class="text-[11px] text-text-muted mt-1">Wajib sama dengan sisa tagihan kasus: <span class="font-mono font-semibold">{{ $rupiah($outstanding) }}</span>.</p>
                     @error('amount')<p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>@enderror
                 </div>

@@ -1727,11 +1727,22 @@ Route::middleware('auth')->group(function () {
     // ── Ticketing (internal perusahaan) ───────────────────────────
     // Beda dari Task FOP (internal FOP): tiket di sini diajukan role mana pun
     // (helpdesk/NOC/sales/admin) dan otomatis memunculkan FopTask baru.
+    // tickets.store punya guard SENDIRI (OR fop_tasks.create) — satu-satunya
+    // route di modul Ticketing yang juga dipanggil langsung dari form
+    // /fop-tasks (origin=fop_tasks, lihat TicketController::store()).
+    // FOP sengaja lepas `tickets.create` (ADHOC Role Matrix 2026-10-02,
+    // keep FOP keluar dari /tickets/new & endpoint lain di grup bawah ini),
+    // tapi TicketController::store() SUDAH menghormati `fop_tasks.create`
+    // buat path itu sejak awal (lihat $fromFopTasksPage/$assignment di sana)
+    // — guard route & abort_unless() di controller wajib ikut OR yang sama,
+    // kalau cuma salah satu yang dilonggarkan jalur FOP tetap 403.
+    Route::middleware('permission:tickets.create|fop_tasks.create')->group(function () {
+        Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    });
     Route::middleware('permission:tickets.create')->group(function () {
         // Didaftarkan sebelum /tickets/{bucket} & /tickets/{ticket} — kalau di
         // bawah, '/tickets/new' bakal ketangkep route lain duluan.
         Route::get('/tickets/new', [TicketController::class, 'create'])->name('tickets.create');
-        Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
         Route::get('/api/tickets/lookup-customer', [TicketController::class, 'lookupCustomer'])->name('tickets.lookup-customer');
         Route::get('/api/tickets/worksheet-tasks', [TicketController::class, 'worksheetJson'])->name('tickets.worksheet-tasks');
         // Gap #5 — dupe-check server-side per customer_id, gak kena cap panel.

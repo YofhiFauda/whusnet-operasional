@@ -68,18 +68,13 @@ class DashboardRaporCabangInsightTest extends TestCase
     }
 
     #[Test]
-    public function penagihan_yang_anjlok_dibanding_bulan_lalu_jadi_anomali(): void
+    public function previous_label_menampilkan_periode_pembanding(): void
     {
         $this->tagihanDibayar($this->popLemah, 'RPB-MEI', '2026-05', 100000, 100000);
         $this->tagihanDibayar($this->popLemah, 'RPB-JUN', '2026-06', 100000, 40000);
 
         $insight = $this->insightUntuk($this->owner());
 
-        $anomali = collect($insight['anomalies'])
-            ->first(fn ($a) => $a['branch'] === 'POP RPB' && $a['title'] === 'Penagihan anjlok');
-
-        $this->assertNotNull($anomali);
-        $this->assertSame('danger', $anomali['severity']);
         $this->assertSame(100.0, $this->baris($insight, 'POP RPB')['cells']['collection_rate']['previous']);
         $this->assertSame('2026-05', $insight['previous_label']);
     }
@@ -148,8 +143,6 @@ class DashboardRaporCabangInsightTest extends TestCase
             ->get(route('dashboard', ['period_from' => '2026-06', 'period_to' => '2026-06']))
             ->assertOk()
             ->assertSee('Rapor Cabang')
-            ->assertSee('Ringkasan Temuan')
-            ->assertSee('Anomali Terdeteksi')
             ->assertSee('Cara membaca')
             ->assertSee('POP RPB');
     }
@@ -172,10 +165,6 @@ class DashboardRaporCabangInsightTest extends TestCase
 
         $this->assertSame(0.0, $tertagih['value']);
         $this->assertSame(0.0, $tertagih['previous'], 'Mei harus dihitung s/d 2 Mei, bukan s/d akhir Mei.');
-        $this->assertFalse(
-            collect($insight['anomalies'])->contains('title', 'Penagihan anjlok'),
-            'Bulan yang baru berjalan 2 hari tidak boleh dicap anjlok.'
-        );
     }
 
     /**

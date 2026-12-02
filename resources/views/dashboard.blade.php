@@ -579,6 +579,45 @@
         @endif
     </div>
 
+    {{-- ── ROW 3C: PERTUMBUHAN PELANGGAN PER BULAN ────────────────────── --}}
+    <div x-show="activeTab === 'all' || activeTab === 'crm_warehouse'" x-transition class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2">
+            <x-dashboard.panel title="Pertumbuhan Pelanggan per Bulan"
+                subtitle="Aktif baru vs putus, 6 bulan terakhir (seluruh cabang dalam filter cabang di atas).">
+                <x-slot:actions>
+                    <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-success"></span>Aktif Baru</span>
+                    <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-error"></span>Putus</span>
+                </x-slot:actions>
+                <div class="h-68 relative">
+                    <canvas id="chart-customer-growth-trend"></canvas>
+                </div>
+            </x-dashboard.panel>
+        </div>
+
+        <x-dashboard.panel title="Cabang Penyumbang Terbanyak" subtitle="Periode {{ $filters['period_label'] }}.">
+            <div>
+                <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan Baru Terbanyak</p>
+                <div class="divide-y divide-border">
+                    @forelse($stats['top_growth_branches']['new_active'] ?? [] as $row)
+                        <x-dashboard.module-row :label="$row['name']" :value="number_format($row['total'])" tone="good" />
+                    @empty
+                        <p class="text-xs text-text-muted py-1">Belum ada pelanggan baru di periode ini.</p>
+                    @endforelse
+                </div>
+            </div>
+            <div class="mt-5 pt-3 border-t border-border">
+                <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan Putus Terbanyak</p>
+                <div class="divide-y divide-border">
+                    @forelse($stats['top_growth_branches']['terminated'] ?? [] as $row)
+                        <x-dashboard.module-row :label="$row['name']" :value="number_format($row['total'])" tone="danger" />
+                    @empty
+                        <p class="text-xs text-text-muted py-1">Tidak ada pelanggan putus di periode ini.</p>
+                    @endforelse
+                </div>
+            </div>
+        </x-dashboard.panel>
+    </div>
+
     {{-- ── ROW 4: PELANGGAN & GUDANG ──────────────────────────────────── --}}
     <div x-show="activeTab === 'all' || activeTab === 'crm_warehouse'" x-transition class="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
@@ -742,6 +781,7 @@
 <script type="application/json" id="data-top-issues">{!! json_encode($topIssueCategories->map(fn($row) => ['name' => $row->issueCategory?->name ?? 'Lainnya', 'total' => (int) $row->total])) !!}</script>
 <script type="application/json" id="data-pop-distribution">{!! json_encode($customersByPopChartData ?? ['labels' => [], 'data' => []]) !!}</script>
 <script type="application/json" id="data-customer-completeness">{!! json_encode($stats['customer_completeness'] ?? ['draft' => 0, 'perlu_dilengkapi' => 0, 'lengkap' => 0, 'siap_billing' => 0]) !!}</script>
+<script type="application/json" id="data-customer-growth-trend">{!! json_encode($stats['customer_growth_trend'] ?? ['labels' => [], 'new_active' => [], 'terminated' => []]) !!}</script>
 
 @endsection
 
@@ -840,6 +880,34 @@
                     scales: {
                         x: { grid: { display: false }, ticks: { color: color.textMuted, font: fontUi } },
                         y: { grid: { color: gridColor }, ticks: { color: color.textMuted, font: fontData, callback: rupiahShort } },
+                    },
+                },
+            });
+        }
+
+        // 1b. Tren aktif baru vs putus
+        const growthTrendData = readJson('data-customer-growth-trend');
+        const growthTrendCanvas = document.getElementById('chart-customer-growth-trend');
+        if (growthTrendData && growthTrendCanvas && growthTrendData.labels.length > 0 && !growthTrendCanvas._chartInstance) {
+            growthTrendCanvas._chartInstance = new window.Chart(growthTrendCanvas, {
+                type: 'bar',
+                data: {
+                    labels: growthTrendData.labels,
+                    datasets: [
+                        { label: 'Aktif Baru', data: growthTrendData.new_active, backgroundColor: color.success, borderRadius: 4, maxBarThickness: 32 },
+                        { label: 'Putus', data: growthTrendData.terminated, backgroundColor: color.error, borderRadius: 4, maxBarThickness: 32 },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (ctx) => ctx.dataset.label + ': ' + ctx.raw + ' pelanggan' } },
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: color.textMuted, font: fontUi } },
+                        y: { grid: { color: gridColor }, ticks: { color: color.textMuted, font: fontData, precision: 0 } },
                     },
                 },
             });
