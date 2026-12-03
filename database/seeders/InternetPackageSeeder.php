@@ -23,7 +23,7 @@ class InternetPackageSeeder extends Seeder
                 [
                     'is_active' => true,
                     'sort_order' => ($index + 1) * 10,
-                ]
+                ]   
             );
         }
 
