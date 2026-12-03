@@ -88,6 +88,24 @@
             </table>
         </div>
 
+        {{-- Sticky kolom 1&2 (CSS di resources/css/app.css) butuh lebar kolom-1
+             buat offset kolom-2 — gak fix karena isinya beda2 per halaman/urutan
+             drag. ResizeObserver dipasang sekali di th pertama: trigger otomatis
+             tiap kali lebarnya berubah, termasuk sesudah drag-drop reorder
+             (_list_columns_script.blade.php pindah th itu sendiri), jadi gak
+             perlu dipanggil manual dari script drag. --}}
+        <script>
+            (function () {
+                const table = document.getElementById('customerTable');
+                const firstHeader = table?.tHead?.rows[0]?.cells[0];
+                if (!firstHeader || typeof ResizeObserver === 'undefined') return;
+
+                const sync = () => table.style.setProperty('--col1-w', firstHeader.offsetWidth + 'px');
+                new ResizeObserver(sync).observe(firstHeader);
+                sync();
+            })();
+        </script>
+
         <!-- MOBILE & TABLET PORTRAIT CARD VIEW (block di mobile & tablet) -->
         {{-- Kartu dibungkus <template>: di desktop (≥1024px, tempat kartu toh
              disembunyikan lg:hidden) node-nya TIDAK pernah masuk DOM. Dulu

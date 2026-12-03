@@ -138,7 +138,7 @@ class FopTasksTest extends TestCase
         $this->assertCount(2, $task->technicians);
     }
 
-    public function test_cannot_create_pending_task_without_reason_or_date(): void
+    public function test_cannot_create_pending_task_without_reason(): void
     {
         $response = $this->actingAs($this->fopUser)->post(route('fop-tasks.store'), [
             'category' => 'MTN',
@@ -152,7 +152,7 @@ class FopTasksTest extends TestCase
             'technicians' => [$this->technician1->id],
         ]);
 
-        $response->assertSessionHasErrors(['pending_reason', 'client_request_date']);
+        $response->assertSessionHasErrors(['pending_reason']);
     }
 
     public function test_can_create_pending_task_with_reason_and_date(): void
@@ -177,6 +177,34 @@ class FopTasksTest extends TestCase
             'status' => 'pending',
             'pending_reason' => 'Menunggu perizinan warga',
             'client_request_date' => $reqDate.' 00:00:00',
+        ]);
+    }
+
+    /**
+     * client_request_date opsional — FOP sering gak dikasih tanggal pasti
+     * sama client pas minta reschedule. Alasan Pending (pending_reason) tetap
+     * wajib buat jejak audit; tanggalnya cuma bantu sorting kalau ADA.
+     */
+    public function test_can_create_pending_task_with_reason_but_without_date(): void
+    {
+        $response = $this->actingAs($this->fopUser)->post(route('fop-tasks.store'), [
+            'category' => 'MTN',
+            'task_date' => now()->format('Y-m-d H:i:s'),
+            'tugas' => 'Perbaikan Backbone',
+            'village_id' => $this->village->id,
+            'pop_id' => $this->pop->id,
+            'issue' => 'Backbone LOS',
+            'status' => 'pending',
+            'priority' => 'Urgent',
+            'pending_reason' => 'Client belum kasih tanggal pasti',
+            'technicians' => [$this->technician1->id],
+        ]);
+
+        $response->assertRedirect(route('fop-tasks.index'));
+        $this->assertDatabaseHas('fop_tasks', [
+            'status' => 'pending',
+            'pending_reason' => 'Client belum kasih tanggal pasti',
+            'client_request_date' => null,
         ]);
     }
 

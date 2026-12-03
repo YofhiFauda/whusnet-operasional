@@ -15,8 +15,8 @@ class InternetPackageSeederTest extends TestCase
     {
         $this->seed(InternetPackageSeeder::class);
 
-        $this->assertSame(31, InternetPackage::query()->count());
-        $this->assertSame(10, InternetPackage::query()->where('category', 'Paket Home Broadband')->count());
+        $this->assertSame(68, InternetPackage::query()->count());
+        $this->assertSame(47, InternetPackage::query()->where('category', 'Paket Home Broadband')->count());
         $this->assertSame(7, InternetPackage::query()->where('category', 'Paket Bisnis Broadband')->count());
         $this->assertSame(6, InternetPackage::query()->where('category', 'Paket Bisnis UKM')->count());
         $this->assertSame(4, InternetPackage::query()->where('category', 'Paket Bisnis Dedicated')->count());
@@ -55,6 +55,6 @@ class InternetPackageSeederTest extends TestCase
         $this->seed(InternetPackageSeeder::class);
         $this->seed(InternetPackageSeeder::class);
 
-        $this->assertSame(31, InternetPackage::query()->count());
+        $this->assertSame(68, InternetPackage::query()->count());
     }
 }

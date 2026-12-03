@@ -430,7 +430,9 @@ class FopTaskController extends Controller
             'status' => ['required', 'string', Rule::enum(TaskStatus::class)->except(TaskStatus::LAPOR_NANTI)],
             'priority' => ['required', 'string', Rule::enum(FopTaskPriority::class)],
             'pending_reason' => ReasonValidationRule::requiredIf('status', 'pending', 255),
-            'client_request_date' => ['nullable', 'required_if:status,pending', 'date'],
+            // Opsional — lihat catatan di FopTaskController::update() soal
+            // kenapa field ini gak boleh wajib.
+            'client_request_date' => ['nullable', 'date'],
             // Teknisi opsional: FOP boleh bikin task dulu, teknisinya dijadwalkan
             // belakangan lewat Edit (update() mengangkat DRAFT → TERJADWAL dan
             // membentuk Task teknisi begitu teknisi pertama di-assign).
@@ -440,7 +442,6 @@ class FopTaskController extends Controller
             ...FopTaskInfrastructurePlanService::rules(),
         ], [
             'pending_reason.required_if' => 'Alasan pending wajib diisi jika status Pending.',
-            'client_request_date.required_if' => 'Tanggal request client wajib diisi jika status Pending.',
             ...self::infrastructurePlanMessages(),
         ]);
 
@@ -473,7 +474,7 @@ class FopTaskController extends Controller
 
             if ($validated['status'] === TaskStatus::PENDING->value) {
                 $fopTask->pending_reason = $validated['pending_reason'];
-                $fopTask->client_request_date = $validated['client_request_date'];
+                $fopTask->client_request_date = $validated['client_request_date'] ?? null;
             } elseif ($validated['status'] === TaskStatus::DIBATALKAN->value) {
                 $fopTask->cancelled_at = now();
             }
@@ -575,7 +576,20 @@ class FopTaskController extends Controller
             'status' => ['sometimes', 'required', 'string', Rule::enum(TaskStatus::class)->except(TaskStatus::LAPOR_NANTI)],
             'priority' => ['sometimes', 'required', 'string', Rule::enum(FopTaskPriority::class)],
             'pending_reason' => ReasonValidationRule::requiredIf('status', 'pending', 255),
-            'client_request_date' => ['nullable', 'required_if:status,pending', 'date'],
+            // Opsional. Dua fungsi field ini (lihat FopTask::usesClientRequestDeadline()
+            // & docblock FopTaskClientRequestDateTest):
+            // 1) PSB/Pemasangan — nilai TURUNAN dari requested_installation_date
+            //    hasil Survey, disinkron otomatis (lihat autoSyncAndCalculatePriority()
+            //    di bawah), dipakai jadi deadline SLA & penekan prioritas selama
+            //    tanggalnya belum tiba. FOP gak pernah ngisi ini manual buat PSB.
+            // 2) Task non-PSB yang di-Pending — FOP CATAT tanggal client minta
+            //    dihubungi lagi, dipakai orderByRaw() di index() buat nyingkirin
+            //    task dari papan "hari ini" kalau client minta jauh ke depan.
+            //    Isiannya opsional: FOP sering gak tahu/gak dikasih tanggal pasti
+            //    sama client pas nelepon minta reschedule — alasan Pending di
+            //    field 'pending_reason' udah cukup buat jejak audit, tanggal ini
+            //    cuma bantu sorting kalau ADA.
+            'client_request_date' => ['nullable', 'date'],
             'cancel_reason' => ReasonValidationRule::requiredIf('status', 'dibatalkan', 500),
             'technicians' => ['sometimes', 'required', 'array', 'min:1'],
             'technicians.*' => ['exists:users,id'],
@@ -583,7 +597,6 @@ class FopTaskController extends Controller
             ...FopTaskInfrastructurePlanService::rules(),
         ], [
             'pending_reason.required_if' => 'Alasan pending wajib diisi jika status Pending.',
-            'client_request_date.required_if' => 'Tanggal request client wajib diisi jika status Pending.',
             'cancel_reason.required_if' => 'Alasan pembatalan wajib diisi.',
             ...self::infrastructurePlanMessages(),
         ]);
@@ -801,10 +814,11 @@ class FopTaskController extends Controller
                 // fop_tasks.status nyangkut 'draft' selamanya, dan Ticket yang
                 // nyambung ke tiket ini macet di bucket "Ticket Masuk"
                 // (Ticket::scopeInBucket() baca kolom ini apa adanya).
-                if ($originalStatus === TaskStatus::DRAFT->value
+                $isDraftBump = $originalStatus === TaskStatus::DRAFT->value
                     && $fopTask->status === TaskStatus::DRAFT
-                    && ! empty($technicians)
-                ) {
+                    && ! empty($technicians);
+
+                if ($isDraftBump) {
                     $fopTask->status = TaskStatus::TERJADWAL;
                     $fopTask->save();
 
@@ -815,6 +829,37 @@ class FopTaskController extends Controller
                         'changed_by' => auth()->id(),
                         'changed_at' => now(),
                     ]);
+                }
+
+                // PENDING ikut dibangunkan di sini — task yang dipending
+                // (TaskService::releaseTeamAndSetPending()) lalu di-assign
+                // ulang tim lewat modal Edit ini kena bug yang sama kayak
+                // Draft di atas: modal gak punya field status buat FOP ubah
+                // manual (lihat komentar modal.isEdit di blade), jadi tanpa
+                // ini status nyangkut 'pending' SELAMANYA walau tim udah
+                // lengkap, dan TaskService::start() nolak mulai task selain
+                // status Terjadwal — teknisi gak akan pernah bisa mulai kerja
+                // lagi.
+                //
+                // BEDA dari fix Draft: di sini Task eksekusi SUDAH ada
+                // ($fopTask->task_id terisi), jadi status-nya TIDAK di-set
+                // manual di sini — cukup titipkan 'status' ke TaskService::
+                // update() di bawah dan biarkan TaskObserver::updated() (satu-
+                // satunya penulis sync Task->FopTask) yang mengangkat
+                // fop_tasks.status + nulis fop_task_status_history dengan
+                // from_status yang akurat ('pending', bukan 'terjadwal' kalau
+                // kita keburu ubah sendiri duluan). Nulis manual DI SINI JUGA
+                // bikin riwayat dobel — satu dari sini, satu lagi otomatis
+                // dari observer.
+                $resumesFromPending = $originalStatus === TaskStatus::PENDING->value
+                    && $fopTask->status === TaskStatus::PENDING
+                    && ! empty($technicians)
+                    && $fopTask->task_id;
+
+                if ($resumesFromPending) {
+                    $fopTask->pending_reason = null;
+                    $fopTask->client_request_date = null;
+                    $fopTask->save();
                 }
 
                 if (! empty($technicians) || $fopTask->task_id) {
@@ -833,6 +878,11 @@ class FopTaskController extends Controller
                         'scheduled_at' => $fopTask->task_date,
                         'conflict_override' => true,
                     ];
+
+                    if ($resumesFromPending) {
+                        $taskData['status'] = TaskStatus::TERJADWAL->value;
+                        $taskData['pending_reason'] = null;
+                    }
 
                     if (! $fopTask->task_id && ! empty($technicians)) {
                         // createForFopTask(), bukan create(): Survey/PSB memakai
@@ -1205,6 +1255,8 @@ class FopTaskController extends Controller
                 $task->team_id = $team->id;
                 $task->manual_override_at = now();
 
+                $resumesFromPending = false;
+
                 if (! empty($teamMemberIds)) {
                     $task->technicians()->sync($teamMemberIds);
 
@@ -1217,15 +1269,41 @@ class FopTaskController extends Controller
                             'changed_by' => auth()->id(),
                             'changed_at' => now(),
                         ]);
+                    } elseif ($task->status === TaskStatus::PENDING) {
+                        // PENDING ikut dibangunkan di sini (bukan cuma DRAFT)
+                        // — task yang dipending
+                        // (TaskService::releaseTeamAndSetPending()) kena bug
+                        // yang sama kalau cuma DRAFT yang dicek: bulk assign
+                        // tim narik teknisi balik, tapi status nyangkut
+                        // 'pending' SELAMANYA dan teknisi gak akan pernah
+                        // bisa mulai task-nya lagi (TaskService::start()
+                        // wajib status Terjadwal).
+                        //
+                        // BEDA dari Draft: Task eksekusi di sini SUDAH ADA
+                        // ($task->task_id terisi), jadi status TIDAK di-set
+                        // manual di sini — titipkan ke TaskService::update()
+                        // di bawah dan biarkan TaskObserver::updated()
+                        // (satu-satunya penulis sync Task->FopTask) yang
+                        // mengangkat fop_tasks.status + nulis
+                        // fop_task_status_history dengan from_status yang
+                        // akurat. Nulis manual di sini JUGA bikin riwayat
+                        // dobel.
+                        $task->pending_reason = null;
+                        $task->client_request_date = null;
+                        $resumesFromPending = true;
                     }
                 }
 
                 $task->save();
 
                 if ($task->task_id && $task->task) {
-                    app(TaskService::class)->update($task->task, [
-                        'team_member_ids' => $teamMemberIds,
-                    ], auth()->user());
+                    $executionTaskData = ['team_member_ids' => $teamMemberIds];
+                    if ($resumesFromPending) {
+                        $executionTaskData['status'] = TaskStatus::TERJADWAL->value;
+                        $executionTaskData['pending_reason'] = null;
+                    }
+
+                    app(TaskService::class)->update($task->task, $executionTaskData, auth()->user());
                 }
 
                 // Bersihkan teknisi dari task LAIN di tanggal yang sama yang

@@ -54,8 +54,14 @@
                 e.dataTransfer.effectAllowed = 'move';
                 e.dataTransfer.setData('text/plain', th.dataset.col);
                 th.classList.add('opacity-40');
+                // `position: sticky` di kolom 1&2 (resources/css/app.css,
+                // buat fitur sticky-scroll) bentrok sama drag HTML5 native —
+                // Chrome/Firefox gagal bikin drag-image dari elemen sticky,
+                // dragstart jalan tapi draggingnya langsung diam/batal.
+                // Matikan sticky selama drag, nyalain lagi pas dragend.
+                table.classList.add('dragging-cols');
             });
-            th.addEventListener('dragend', () => { dragged = null; clearMarks(); });
+            th.addEventListener('dragend', () => { dragged = null; clearMarks(); table.classList.remove('dragging-cols'); });
             th.addEventListener('dragover', e => {
                 if (!dragged || th === dragged) return;
                 e.preventDefault();

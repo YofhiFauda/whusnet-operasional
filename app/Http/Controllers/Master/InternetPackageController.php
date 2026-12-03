@@ -22,7 +22,7 @@ class InternetPackageController extends Controller
         $category = $request->query('category');
         $status = $request->query('status');
 
-        $packages = InternetPackage::query()
+        $baseQuery = InternetPackage::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('package_code', 'like', "%{$search}%")
@@ -33,14 +33,26 @@ class InternetPackageController extends Controller
                         ->orWhere('description', 'like', "%{$search}%");
                 });
             })
-            ->when($category, function ($query) use ($category) {
-                $query->where('category', $category);
-            })
             ->when($status === 'active', function ($query) {
                 $query->where('is_active', true);
             })
             ->when($status === 'inactive', function ($query) {
                 $query->where('is_active', false);
+            });
+
+        // Tab kategori HARUS dihitung dari seluruh hasil (search+status) di
+        // DB, bukan dari 15 baris yang kebetulan tampil di halaman paginate
+        // saat ini — kalau tidak, kategori yang paketnya tidak masuk halaman
+        // pertama (mis. kategori hasil migrasi) tidak akan pernah punya tab,
+        // walau datanya ada dan bisa ditemukan lewat dropdown Kategori.
+        $tabCategories = (clone $baseQuery)->distinct()->pluck('category')
+            ->filter(fn ($name) => $name !== null && $name !== '')
+            ->sort()
+            ->values();
+
+        $packages = (clone $baseQuery)
+            ->when($category, function ($query) use ($category) {
+                $query->where('category', $category);
             })
             ->orderBy('category')
             ->orderBy('package_code')
@@ -51,7 +63,7 @@ class InternetPackageController extends Controller
         // menyaring paket lama yang kategorinya sudah dinonaktifkan admin.
         $categories = PackageCategory::query()->ordered()->get();
 
-        return view('master.paket.index', compact('packages', 'search', 'category', 'status', 'categories'));
+        return view('master.paket.index', compact('packages', 'search', 'category', 'status', 'categories', 'tabCategories'));
     }
 
     public function create(): View

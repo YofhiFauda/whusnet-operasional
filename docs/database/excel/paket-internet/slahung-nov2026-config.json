@@ -1,6 +1,13 @@
 {
-    "_comment": "Config --config utk app:customer-package-reconcile-excel, cabang Slahung, rekap Nov 2026. Hasil review manual (2026-12-02). name_aliases HANYA utk pasangan yang CID-nya cocok dan beda nama cuma typo/urutan/spasi. Pasangan CID 'ketemu' tapi nama Excel vs DB TIDAK NYAMBUNG SAMA SEKALI (dicurigai CID nyasar di data legacy) SENGAJA TIDAK dimasukkan — biarkan command skip & lapor, jangan ditebak. Lihat laporan skip di percakapan 2026-12-02 untuk daftar yang dikecualikan.",
+    "_comment": "Config --config utk app:customer-package-reconcile-excel, cabang Slahung, rekap Nov 2026. Hasil review manual (2026-12-02, update 2026-12-03). name_aliases HANYA utk pasangan yang CID-nya cocok dan beda nama cuma typo/urutan/spasi. Pasangan CID 'ketemu' tapi nama Excel vs DB TIDAK NYAMBUNG SAMA SEKALI (dicurigai CID nyasar di data legacy) SENGAJA TIDAK dimasukkan — biarkan command skip & lapor, jangan ditebak. 'Sri Wahyuni Sedoro' di skip_names: baris Excel-nya CID E00RQ000147 (beda prefix dari DB E1X7ARQ000147 'Sri Wahyuni' yang aktif), fallback-suffix command bisa salah nimpa krn lolos namaCocokLonggar — sengaja diblokir. manual_overrides 2026-12-03: 7 pelanggan konfirmasi manual user (baris Excel kosong/rusak/CID gabungan), BUKAN dari parsing Excel otomatis. Yani Broto (E00RQ000480, awalnya terminated di sistem lama) sudah DIREAKTIVASI manual via CustomerWorkflowService (Langganan Lagi) tgl 2026-12-03 SEBELUM reconcile ini jalan, krn Excel = acuan data terbaru — CID E00RQ000480 ter-generate ulang otomatis, cukup diandalkan match CID+nama biasa, tanpa butuh entry config.",
     "name_aliases": {
+        "Doni Bakso": "Om Doni",
+        "Suroto Tugurejo": "Suroto Pjm",
+        "Ririn Broto": "Ririn Hariyanti",
+        "Isti Bandungan": "Istiqomah",
+        "Yayuk Tugurejo": "Yayuk Ekowati",
+        "Purwanto": "Suparti",
+        "Mujiono/Wiji Astuti": "Wiji Astuti",
         "Evy Rachmawati": "Evi Rahmawati",
         "Nyoman / Nanang": "Nanang Nyoman",
         "Agus Suprawanto.Se /Surya Slahung": "Aguk Suprawanto Se",
@@ -46,9 +53,19 @@
         "Jamid. S.E": "Jamid Se",
         "Kemala Hayati": "Kemalahayati"
     },
-    "skip_names": [],
+    "skip_names": [
+        "Sri Wahyuni Sedoro"
+    ],
     "package_code_typo_fixes": {},
-    "manual_overrides": {},
+    "manual_overrides": {
+        "E00RQ000066": "NetP110H",
+        "E00RQ000514": "NetP110H",
+        "E00RQ000815": "NetP110H",
+        "E00RQ000817": "Net150",
+        "E00RQ000818": "Net138",
+        "E00RQ000523": "Net150",
+        "E00RQ000618": "NetP110"
+    },
     "manual_terminate_cids": {
         "E1X7ARQ000091": "2026-11-30",
         "E1X7ARQ000708": "2026-11-30",

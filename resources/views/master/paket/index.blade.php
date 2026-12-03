@@ -76,19 +76,26 @@
     </form>
 </div>
 
-@php
-    $groupedPackages = $packages->getCollection()->groupBy('category');
-@endphp
-
+{{--
+    Tab kategori = link server-side (query string ?category=...), BUKAN
+    toggle JS di DOM. Dulu tab dibangun dari 15 kartu yang kebetulan ada di
+    halaman paginate saat ini (groupBy per-page) dan JS cuma sembunyikan
+    kartu yang sudah ter-render — kategori yang tidak kebagian halaman
+    pertama (termasuk kategori hasil migrasi) tidak pernah dapat tab, dan
+    klik tab tidak pernah menjangkau kartu di halaman lain. Sumber tab
+    sekarang `$tabCategories` (hasil query penuh, lihat controller), dan
+    klik tab = navigasi filter kategori yang sama dengan dropdown di atas.
+--}}
 <div class="mb-6 border-b border-slate-200 dark:border-slate-700 flex flex-wrap gap-1">
-    <button onclick="filterCategory('all', this)" class="px-4 py-2 border-b-2 font-medium text-sm transition-all focus:outline-none cursor-pointer border-sky-600 text-sky-600 active-tab-btn">
+    <a href="{{ route('master.paket.index', array_filter(['search' => $search, 'status' => $status])) }}"
+       class="px-4 py-2 border-b-2 font-medium text-sm transition-all focus:outline-none {{ $category ? 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300 dark:border-slate-600' : 'border-sky-600 text-sky-600' }}">
         Semua Package
-    </button>
-    @foreach($groupedPackages as $categoryName => $categoryPackages)
-        @php $slug = Str::slug($categoryName); @endphp
-        <button onclick="filterCategory('{{ $slug }}', this)" class="px-4 py-2 border-b-2 border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300 dark:border-slate-600 font-medium text-sm transition-all focus:outline-none cursor-pointer">
+    </a>
+    @foreach($tabCategories as $categoryName)
+        <a href="{{ route('master.paket.index', array_filter(['search' => $search, 'status' => $status, 'category' => $categoryName])) }}"
+           class="px-4 py-2 border-b-2 font-medium text-sm transition-all focus:outline-none {{ $category === $categoryName ? 'border-sky-600 text-sky-600' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:border-slate-300 dark:border-slate-600' }}">
             {{ $categoryName }}
-        </button>
+        </a>
     @endforeach
 </div>
 
@@ -100,8 +107,7 @@
 @else
 <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="packages-container">
     @foreach($packages as $package)
-        @php $slug = Str::slug($package->category); @endphp
-        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden flex flex-col hover:shadow-md transition-shadow package-card" data-category="{{ $slug }}">
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden flex flex-col hover:shadow-md transition-shadow">
             <div class="p-5 border-b border-slate-100 dark:border-slate-700/50 flex items-start justify-between bg-slate-50/50 dark:bg-slate-800/50">
                 <div>
                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-sky-50 dark:bg-sky-900/20 text-sky-700 dark:text-sky-400 border border-sky-100 dark:border-sky-800/30 mb-1.5 uppercase">
@@ -233,26 +239,4 @@
 </div>
 @endif
 @endif
-@endsection
-
-@section('scripts')
-<script>
-    function filterCategory(slug, btn) {
-        document.querySelectorAll('.active-tab-btn').forEach(button => {
-            button.classList.remove('border-sky-600', 'text-sky-600', 'active-tab-btn');
-            button.classList.add('border-transparent', 'text-slate-500 dark:text-slate-400');
-        });
-
-        btn.classList.add('border-sky-600', 'text-sky-600', 'active-tab-btn');
-        btn.classList.remove('border-transparent', 'text-slate-500 dark:text-slate-400');
-
-        document.querySelectorAll('.package-card').forEach(card => {
-            if (slug === 'all' || card.getAttribute('data-category') === slug) {
-                card.classList.remove('hidden');
-            } else {
-                card.classList.add('hidden');
-            }
-        });
-    }
-</script>
 @endsection

@@ -104,6 +104,63 @@ class InternetPackageSeeder extends Seeder
             $this->khusus('Net150 Khusus', 'Khusus Broadband Home Internet Only', '100 Mbps', 100, 150000, 'Dualband', [], null, 8, 'Gratis', 'Kontrak 8M'),
             $this->khusus('Net165 Khusus', 'Khusus Broadband Home Internet Only', '150 Mbps', 150, 165000, 'Dualband', [], null, 6, 'Gratis', 'Kontrak 6M'),
             $this->khusus('Net198 Khusus', 'Khusus Broadband Home Internet Only', '200 Mbps', 200, 198000, 'Dualband Wifi6', ['CCTV 1CH'], 200000, 6, 'Gratis + 200rb jika ambil CCTV', 'Kontrak 6M'),
+
+            // Ditambah 2026-12-03 dari rekap harga baru user. Kode lama
+            // (NetP110, NetP125, NetTC138/150/165/198, Net138/150/165/198)
+            // dipakai beberapa harga berbeda di rekap — dikonfirmasi user
+            // ITU PAKET TERPISAH per harga, bukan update harga paket lama,
+            // jadi tiap kombinasi harga+speed baru dapat package_code
+            // sendiri (suffix B, C, dst) supaya gak overwrite baris lama
+            // (package_code = unique key di updateOrCreate di atas).
+            // Baris "110.000 Up to 25Mbps" dikonfirmasi BUKAN typo dari
+            // NetP110 lama (110.000/35Mbps) — dua paket beda, sengaja dobel
+            // harga. Baris "115.000 Up to 25Mbps" dilewati karena identik
+            // NetP115 yang sudah ada (duplikat rekap, bukan paket baru).
+            $this->home('NetP110B', 'Penawaran Khusus', '25 Mbps', 25, 50000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            $this->home('NetP110C', 'Penawaran Khusus', '25 Mbps', 25, 55000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            $this->home('NetP110D', 'Penawaran Khusus', '25 Mbps', 25, 100000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            $this->home('NetP110E', 'Penawaran Khusus', '25 Mbps', 25, 110000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            $this->home('NetP110F', 'Penawaran Khusus', '25 Mbps', 25, 111000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            $this->home('NetP110G', 'Penawaran Khusus', '25 Mbps', 25, 112000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            $this->home('NetP125B', 'Penawaran Khusus', '30 Mbps', 30, 130000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            $this->home('NetP125C', 'Penawaran Khusus', '30 Mbps', 30, 133000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            $this->home('NetP125D', 'Penawaran Khusus', '30 Mbps', 30, 135000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+
+            // Baris rekap "NetTC138 40Mbps / Net138 50Mbps" dkk nyebut 2
+            // kode sekaligus di satu baris harga — dikonfirmasi user itu 2
+            // paket terpisah yang kebetulan sama harga, bukan satu paket
+            // dgn penamaan ganda. Yang sudah sama persis dgn baris existing
+            // (NetTC138 138rb/40, NetTC150 150rb/70, NetTC165 165rb/100,
+            // NetTC198 198rb/150, Net198 198rb/200) dilewati (duplikat).
+            $this->home('Net138B', 'Reguler Broadband Home Internet Only', '50 Mbps', 50, 138000, 'Singleband', [], null, 12, 'Gratis', 'Kontrak 12M'),
+            $this->home('NetTC138B', 'Broadband Internet + TV', '40 Mbps', 40, 144000, 'Singleband', ['IPTV'], 50000, 12, 'Rp 50.000', 'Kontrak 12'),
+            $this->home('Net138C', 'Reguler Broadband Home Internet Only', '50 Mbps', 50, 144000, 'Singleband', [], null, 12, 'Gratis', 'Kontrak 12M'),
+            $this->home('Net150B', 'Reguler Broadband Home Internet Only', '100 Mbps', 100, 150000, 'Dualband', [], null, 8, 'Gratis', 'Kontrak 8M'),
+            $this->home('Net165B', 'Reguler Broadband Home Internet Only', '150 Mbps', 150, 165000, 'Dualband', [], null, 6, 'Gratis', 'Kontrak 6M'),
+            $this->home('NetTC198B', 'Broadband Internet + TV', '150 Mbps', 150, 200000, 'Dualband Wifi6', ['IPTV', 'CCTV 1CH'], 250000, 6, 'Rp 200.000 CCTV + Rp 50.000 IPTV', 'Kontrak 6'),
+            $this->home('Net198B', 'Reguler Broadband Home Internet Only', '200 Mbps', 200, 200000, 'Dualband Wifi6', ['CCTV 1CH'], 200000, 6, 'Gratis + 200rb jika ambil CCTV', 'Kontrak 6M'),
+            $this->home('NetTC198C', 'Broadband Internet + TV', '150 Mbps', 150, 212000, 'Dualband Wifi6', ['IPTV', 'CCTV 1CH'], 250000, 6, 'Rp 200.000 CCTV + Rp 50.000 IPTV', 'Kontrak 6'),
+            $this->home('Net198C', 'Reguler Broadband Home Internet Only', '200 Mbps', 200, 212000, 'Dualband Wifi6', ['CCTV 1CH'], 200000, 6, 'Gratis + 200rb jika ambil CCTV', 'Kontrak 6M'),
+            $this->home('NetTC198D', 'Broadband Internet + TV', '150 Mbps', 150, 220000, 'Dualband Wifi6', ['IPTV', 'CCTV 1CH'], 250000, 6, 'Rp 200.000 CCTV + Rp 50.000 IPTV', 'Kontrak 6'),
+            $this->home('Net198D', 'Reguler Broadband Home Internet Only', '200 Mbps', 200, 220000, 'Dualband Wifi6', ['CCTV 1CH'], 200000, 6, 'Gratis + 200rb jika ambil CCTV', 'Kontrak 6M'),
+
+            // Tier speed baru (250/300/350/400 Mbps) belum ada paket
+            // sejenisnya — dikonfirmasi user ikut pola Reguler Home seperti
+            // Net138/150/165/198 (tanpa modem/kontrak/biaya khusus karena
+            // rekap gak kasih info itu).
+            $this->home('Net250', 'Reguler Broadband Home Internet Only', '250 Mbps', 250, 250000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net250B', 'Reguler Broadband Home Internet Only', '250 Mbps', 250, 277500, null, [], null, null, 'Gratis', ''),
+            $this->home('Net250C', 'Reguler Broadband Home Internet Only', '250 Mbps', 250, 290000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net300', 'Reguler Broadband Home Internet Only', '300 Mbps', 300, 300000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net300B', 'Reguler Broadband Home Internet Only', '300 Mbps', 300, 303500, null, [], null, null, 'Gratis', ''),
+            $this->home('Net350', 'Reguler Broadband Home Internet Only', '350 Mbps', 350, 330000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net350B', 'Reguler Broadband Home Internet Only', '350 Mbps', 350, 333000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net350C', 'Reguler Broadband Home Internet Only', '350 Mbps', 350, 366000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net400', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 380000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net400B', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 400000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net400C', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 425000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net400D', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 450000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net400E', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 550000, null, [], null, null, 'Gratis', ''),
         ];
     }
 
