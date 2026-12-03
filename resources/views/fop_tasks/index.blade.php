@@ -360,7 +360,7 @@
     {{-- ══ DESKTOP TABLE PANEL (>= 768px) ══ --}}
     <div class="hidden md:block bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-2xs overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full text-left border-collapse" id="fopTaskTable">
                 <thead>
                     <tr class="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider">
                         <th class="w-8 px-2.5 py-2.5 text-center">
@@ -368,8 +368,11 @@
                         </th>
                         @php $sortDir = request()->query('dir', 'asc'); @endphp
                         <x-sortable-th sort-key="category" label="Kategori" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
-                        <x-sortable-th sort-key="task_date" label="Tanggal" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
+                        {{-- Tugas digeser ke posisi 3 (sebelum Tanggal) — sticky 3 kolom pertama
+                             (CSS #fopTaskTable di resources/css/app.css) butuh kolom fixed
+                             SALING NEMPEL dari kiri, jangan dibalik lagi ke urutan lama. --}}
                         <x-sortable-th sort-key="tugas" label="Tugas" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
+                        <x-sortable-th sort-key="task_date" label="Tanggal" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="area" label="Area" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="issue" label="Issue" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <th class="px-3 py-2.5">Teknisi</th>
@@ -395,6 +398,9 @@
                                     {{ $task->category instanceof \App\Enums\TaskType ? $task->category->value : $task->category }}
                                 </span>
                             </td>
+                            <td class="px-3 py-2 min-w-[200px] whitespace-normal leading-tight">
+                                <span class="font-medium text-slate-800 dark:text-slate-200">{{ $task->tugas }}</span>
+                            </td>
                             <td class="px-3 py-2 whitespace-nowrap text-slate-600 dark:text-slate-400">
                                 {{ $task->task_date ? $task->task_date->format('d/m/Y H:i') : '—' }}
                                 @if($task->client_request_date)
@@ -409,9 +415,6 @@
                                         </span>
                                     @endif
                                 @endif
-                            </td>
-                            <td class="px-3 py-2 min-w-[200px] whitespace-normal leading-tight">
-                                <span class="font-medium text-slate-800 dark:text-slate-200">{{ $task->tugas }}</span>
                             </td>
                             <td class="px-3 py-2 whitespace-normal leading-tight text-slate-600 dark:text-slate-400 min-w-[120px]">
                                 {{ $task->village?->name ?? '—' }}
@@ -544,6 +547,30 @@
     </div>
 
     <script>
+        // Sticky kolom 1-3 tabel Task FOP (CSS di resources/css/app.css,
+        // selector #fopTaskTable) — sama pola dengan List Pelanggan
+        // (#customerTable), cuma 3 kolom (checkbox, Kategori, Tugas) & ambang
+        // 768px karena tabel ini gak ikut disembunyikan di tablet portrait.
+        // Gak ada drag-drop kolom di sini, tapi lebar kolom-1/2 tetap dibaca
+        // dinamis lewat ResizeObserver (bukan angka fix) karena isinya beda2
+        // per baris — --col1-w = offset kolom ke-2, --col12-w = offset kolom
+        // ke-3 (kumulatif lebar kolom 1+2).
+        (function () {
+            const fopTable = document.getElementById('fopTaskTable');
+            const headerCells = fopTable?.tHead?.rows[0]?.cells;
+            const col1 = headerCells?.[0];
+            const col2 = headerCells?.[1];
+            if (col1 && col2 && typeof ResizeObserver !== 'undefined') {
+                const sync = () => {
+                    fopTable.style.setProperty('--col1-w', col1.offsetWidth + 'px');
+                    fopTable.style.setProperty('--col12-w', (col1.offsetWidth + col2.offsetWidth) + 'px');
+                };
+                new ResizeObserver(sync).observe(col1);
+                new ResizeObserver(sync).observe(col2);
+                sync();
+            }
+        })();
+
         // Pasang kartu/tabel sesuai lebar layar — lihat komentar di atas
         // #fop-tasks-mobile-feed. Sinkron (sebelum Alpine start) supaya isi
         // yang terpasang ikut diinisialisasi komponen halaman; pemasangan
@@ -1268,8 +1295,8 @@
                             <input type="text" name="pending_reason" x-model="modal.data.pending_reason" :required="!isTicketMode && modal.data.status === 'pending'" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-text-secondary mb-1">Tgl Request Client <span class="text-error">*</span></label>
-                            <input type="date" name="client_request_date" x-model="modal.data.client_request_date" :required="!isTicketMode && modal.data.status === 'pending'" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted font-mono">
+                            <label class="block text-xs font-semibold text-text-secondary mb-1">Tgl Request Client <span class="text-text-muted font-normal">(opsional)</span></label>
+                            <input type="date" name="client_request_date" x-model="modal.data.client_request_date" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted font-mono">
                         </div>
                     </div>
 

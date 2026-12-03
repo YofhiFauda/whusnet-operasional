@@ -1,237 +1,237 @@
 
 <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('payments.create')): ?>
-    <div id="quick-payment-modal" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-[2px] transition-opacity z-50 flex items-center justify-center p-4 hidden">
-        <form id="quick-payment-form" class="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 w-full max-w-3xl overflow-hidden transform transition-all flex flex-col md:grid md:grid-cols-2">
+ <div id="quick-payment-modal" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-[2px] transition-opacity z-50 flex items-center justify-center p-4 hidden">
+ <form id="quick-payment-form" class="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 w-full max-w-3xl overflow-hidden transform transition-all flex flex-col md:grid md:grid-cols-2">
             
-            <!-- Modal Header (Spans both columns) -->
-            <div class="col-span-2 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
-                <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
-                    <span>Catat Pembayaran Cepat</span>
-                    <span class="text-slate-300 dark:text-slate-700 font-normal">|</span>
-                    <span id="qp-invoice-number" class="font-mono text-sky-700 dark:text-sky-400 font-bold"></span>
-                </h3>
-                <button type="button" onclick="closeQuickPaymentModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none cursor-pointer p-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
+ <!-- Modal Header (Spans both columns) -->
+ <div class="col-span-2 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
+ <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
+ <span>Catat Pembayaran Cepat</span>
+ <span class="text-slate-300 dark:text-slate-700 font-normal">|</span>
+ <span id="qp-invoice-number" class="font-mono text-sky-700 dark:text-sky-400 font-bold"></span>
+ </h3>
+ <button type="button" onclick="closeQuickPaymentModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none cursor-pointer p-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+ <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+ </svg>
+ </button>
+ </div>
 
-            <!-- Left Column: Ringkasan & Rincian Biaya -->
-            <div class="p-6 bg-slate-50/40 dark:bg-slate-800/30 border-r border-slate-100 dark:border-slate-800 flex flex-col justify-between">
-                <div>
-                    <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">Ringkasan Tagihan</h4>
-                    <div class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">Pelanggan</span>
-                            <span id="qp-pelanggan" class="font-semibold text-slate-800 dark:text-slate-200 text-right">-</span>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">Alamat</span>
-                            <span id="qp-alamat" class="font-medium text-slate-800 dark:text-slate-200 text-right max-w-[200px] break-words">-</span>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">Paket Internet</span>
-                            <span id="qp-paket" class="font-semibold text-slate-800 dark:text-slate-200 text-right">-</span>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">POP / Cabang</span>
-                            <span id="qp-pop" class="font-medium text-slate-800 dark:text-slate-200 text-right">-</span>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">No. Tagihan</span>
-                            <span id="qp-no-tagihan-details" class="font-mono font-bold text-sky-700 dark:text-sky-400">-</span>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">Periode</span>
-                            <span id="qp-periode" class="font-mono text-slate-800 dark:text-slate-200 text-right">-</span>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">Jatuh Tempo</span>
-                            <span id="qp-jatuh-tempo" class="font-mono text-slate-800 dark:text-slate-200 text-right">-</span>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">Metode Bayar</span>
-                            <span id="qp-summary-method" class="font-semibold text-slate-800 dark:text-slate-200 text-right">Cash</span>
-                        </div>
-                        <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">Saldo Pelanggan</span>
-                            <span id="qp-summary-balance" class="font-mono font-semibold text-sky-700 dark:text-sky-400 text-right">Rp 0</span>
-                        </div>
-                    </div>
+ <!-- Left Column: Ringkasan & Rincian Biaya -->
+ <div class="p-6 bg-slate-50/40 dark:bg-slate-800/30 border-r border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+ <div>
+ <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">Ringkasan Tagihan</h4>
+ <div class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">Pelanggan</span>
+ <span id="qp-pelanggan" class="font-semibold text-slate-800 dark:text-slate-200 text-right">-</span>
+ </div>
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">Alamat</span>
+ <span id="qp-alamat" class="font-medium text-slate-800 dark:text-slate-200 text-right max-w-[200px] break-words">-</span>
+ </div>
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">Paket Internet</span>
+ <span id="qp-paket" class="font-semibold text-slate-800 dark:text-slate-200 text-right">-</span>
+ </div>
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">POP / Cabang</span>
+ <span id="qp-pop" class="font-medium text-slate-800 dark:text-slate-200 text-right">-</span>
+ </div>
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">No. Tagihan</span>
+ <span id="qp-no-tagihan-details" class="font-mono font-bold text-sky-700 dark:text-sky-400">-</span>
+ </div>
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">Periode</span>
+ <span id="qp-periode" class="font-mono text-slate-800 dark:text-slate-200 text-right">-</span>
+ </div>
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">Jatuh Tempo</span>
+ <span id="qp-jatuh-tempo" class="font-mono text-slate-800 dark:text-slate-200 text-right">-</span>
+ </div>
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">Metode Bayar</span>
+ <span id="qp-summary-method" class="font-semibold text-slate-800 dark:text-slate-200 text-right">Cash</span>
+ </div>
+ <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
+ <span class="text-slate-400 dark:text-slate-500">Saldo Pelanggan</span>
+ <span id="qp-summary-balance" class="font-mono font-semibold text-sky-700 dark:text-sky-400 text-right">Rp 0</span>
+ </div>
+ </div>
 
-                    <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-5 mb-3">Rincian Biaya</h4>
-                    <div class="space-y-2 text-xs">
-                        <div id="qp-items-list" class="space-y-1.5 hidden border-b border-slate-100 dark:border-slate-800/60 pb-2"></div>
+ <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-5 mb-3">Rincian Biaya</h4>
+ <div class="space-y-2 text-xs">
+ <div id="qp-items-list" class="space-y-1.5 hidden border-b border-slate-100 dark:border-slate-800/60 pb-2"></div>
 
-                        <div class="flex justify-between gap-4" id="qp-subtotal-row">
-                            <span class="text-slate-500 dark:text-slate-400">Subtotal (DPP)</span>
-                            <span id="qp-subtotal" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between gap-4 text-green-700 dark:text-emerald-400 hidden" id="qp-discount-row">
-                            <span>Potongan Diskon</span>
-                            <span id="qp-discount" class="font-mono">- Rp 0</span>
-                        </div>
-                        <div class="flex justify-between gap-4" id="qp-ppn-row">
-                            <span class="text-slate-500 dark:text-slate-400" id="qp-ppn-label">PPN</span>
-                            <span id="qp-ppn" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between gap-4 hidden" id="qp-prorate-row">
-                            <span class="text-slate-500 dark:text-slate-400">Tagihan Prorate</span>
-                            <span id="qp-prorate" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between gap-4 hidden" id="qp-extra-cable-row">
-                            <span class="text-slate-500 dark:text-slate-400">Biaya Kabel Tambahan</span>
-                            <span id="qp-extra-cable" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between gap-4 hidden" id="qp-extra-installation-row">
-                            <span class="text-slate-500 dark:text-slate-400">Jasa Instalasi Tambahan</span>
-                            <span id="qp-extra-installation" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between gap-4 hidden" id="qp-extra-pole-row">
-                            <span class="text-slate-500 dark:text-slate-400">Tambahan Tiang</span>
-                            <span id="qp-extra-pole" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between gap-4 hidden" id="qp-other-row">
-                            <span class="text-slate-500 dark:text-slate-400">Biaya Lain-lain</span>
-                            <span id="qp-other" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
-                        </div>
+ <div class="flex justify-between gap-4" id="qp-subtotal-row">
+ <span class="text-slate-500 dark:text-slate-400">Subtotal (DPP)</span>
+ <span id="qp-subtotal" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4 text-green-700 dark:text-emerald-400 hidden" id="qp-discount-row">
+ <span>Potongan Diskon</span>
+ <span id="qp-discount" class="font-mono">- Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4" id="qp-ppn-row">
+ <span class="text-slate-500 dark:text-slate-400" id="qp-ppn-label">PPN</span>
+ <span id="qp-ppn" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4 hidden" id="qp-prorate-row">
+ <span class="text-slate-500 dark:text-slate-400">Tagihan Prorate</span>
+ <span id="qp-prorate" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4 hidden" id="qp-extra-cable-row">
+ <span class="text-slate-500 dark:text-slate-400">Biaya Kabel Tambahan</span>
+ <span id="qp-extra-cable" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4 hidden" id="qp-extra-installation-row">
+ <span class="text-slate-500 dark:text-slate-400">Jasa Instalasi Tambahan</span>
+ <span id="qp-extra-installation" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4 hidden" id="qp-extra-pole-row">
+ <span class="text-slate-500 dark:text-slate-400">Tambahan Tiang</span>
+ <span id="qp-extra-pole" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4 hidden" id="qp-other-row">
+ <span class="text-slate-500 dark:text-slate-400">Biaya Lain-lain</span>
+ <span id="qp-other" class="font-mono text-slate-800 dark:text-slate-200">Rp 0</span>
+ </div>
                         
-                        <div class="border-t border-dashed border-slate-200 dark:border-slate-800 pt-2 space-y-1.5">
-                            <div class="flex justify-between gap-4">
-                                <span class="text-slate-900 dark:text-slate-100 font-bold uppercase text-[10px] tracking-wider">Total</span>
-                                <span id="qp-total" class="font-mono font-bold text-slate-900 dark:text-slate-100">Rp 0</span>
-                            </div>
-                            <div class="flex justify-between gap-4">
-                                <span class="text-slate-500 dark:text-slate-400">Terbayar</span>
-                                <span id="qp-paid" class="font-mono text-slate-600 dark:text-slate-300">Rp 0</span>
-                            </div>
-                            <div class="flex justify-between gap-4 pt-1 border-t border-slate-100 dark:border-slate-800">
-                                <span class="text-slate-900 dark:text-slate-100 font-bold uppercase text-[10px] tracking-wider">Sisa Tagihan</span>
-                                <span id="qp-due" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">Rp 0</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+ <div class="border-t border-dashed border-slate-200 dark:border-slate-800 pt-2 space-y-1.5">
+ <div class="flex justify-between gap-4">
+ <span class="text-slate-900 dark:text-slate-100 font-bold uppercase text-[10px] tracking-wider">Total</span>
+ <span id="qp-total" class="font-mono font-bold text-slate-900 dark:text-slate-100">Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4">
+ <span class="text-slate-500 dark:text-slate-400">Terbayar</span>
+ <span id="qp-paid" class="font-mono text-slate-600 dark:text-slate-300">Rp 0</span>
+ </div>
+ <div class="flex justify-between gap-4 pt-1 border-t border-slate-100 dark:border-slate-800">
+ <span class="text-slate-900 dark:text-slate-100 font-bold uppercase text-[10px] tracking-wider">Sisa Tagihan</span>
+ <span id="qp-due" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">Rp 0</span>
+ </div>
+ </div>
+ </div>
+ </div>
+ </div>
 
-            <!-- Right Column: Form Pembayaran / Pencatatan Tagihan -->
-            <div class="flex flex-col justify-between h-full bg-white dark:bg-slate-900">
-                <div class="p-6 space-y-4">
-                    <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Form Pembayaran</h4>
+ <!-- Right Column: Form Pembayaran / Pencatatan Tagihan -->
+ <div class="flex flex-col justify-between h-full bg-white dark:bg-slate-900">
+ <div class="p-6 space-y-4">
+ <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Form Pembayaran</h4>
 
-                    <div id="qp-error" class="hidden text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-md px-3 py-2"></div>
+ <div id="qp-error" class="hidden text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-md px-3 py-2"></div>
 
-                    <div>
-                        <label for="qp-payment-date" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Tanggal Bayar</label>
-                        <input type="date" id="qp-payment-date" required
-                               min="<?php echo e(\App\Support\BookPeriod::firstOpenDate()); ?>" max="<?php echo e(now()->format('Y-m-d')); ?>"
-                               class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
-                    </div>
+ <div>
+ <label for="qp-payment-date" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Tanggal Bayar</label>
+ <input type="date" id="qp-payment-date" required
+ min="<?php echo e(\App\Support\BookPeriod::firstOpenDate()); ?>" max="<?php echo e(now()->format('Y-m-d')); ?>"
+ class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ </div>
 
-                    <div>
-                        <label for="qp-payment-method" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Metode Bayar</label>
-                        <select id="qp-payment-method" required
-                                class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
-                            <option value="cash">Cash</option>
-                            <option value="transfer">Transfer</option>
-                            <option value="kolektor">Kolektor</option>
-                            <option value="lainnya">Lainnya</option>
-                        </select>
-                    </div>
-
-                    
-                    
-                    <div id="qp-transfer-fields" class="hidden space-y-3">
-                        <div>
-                            <label for="qp-bank-account" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Rekening Tujuan</label>
-                            <select id="qp-bank-account" name="bank_account_id"
-                                    class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
-                                <option value="">Pilih rekening...</option>
-                            </select>
-                        </div>
-                    </div>
+ <div>
+ <label for="qp-payment-method" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Metode Bayar</label>
+ <select id="qp-payment-method" required
+ class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ <option value="cash">Cash</option>
+ <option value="transfer">Transfer</option>
+ <option value="kolektor">Kolektor</option>
+ <option value="lainnya">Lainnya</option>
+ </select>
+ </div>
 
                     
-                    <div id="qp-sender-fields" class="hidden">
-                        <label for="qp-sender-name" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Nama Pengirim (opsional)</label>
-                        <input type="text" id="qp-sender-name" name="sender_name" maxlength="150"
-                               placeholder="Nama di bukti transfer, jika beda dari nama pelanggan"
-                               class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
-                    </div>
+                    
+ <div id="qp-transfer-fields" class="hidden space-y-3">
+ <div>
+ <label for="qp-bank-account" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Rekening Tujuan</label>
+ <select id="qp-bank-account" name="bank_account_id"
+ class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ <option value="">Pilih rekening...</option>
+ </select>
+ </div>
+ </div>
 
                     
-                    <div id="qp-collector-fields" class="hidden">
-                        <label for="qp-collector" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Kolektor</label>
-                        <select id="qp-collector"
-                                class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
-                            <option value="">Pilih kolektor...</option>
-                        </select>
-                    </div>
+ <div id="qp-sender-fields" class="hidden">
+ <label for="qp-sender-name" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Nama Pengirim (opsional)</label>
+ <input type="text" id="qp-sender-name" name="sender_name" maxlength="150"
+ placeholder="Nama di bukti transfer, jika beda dari nama pelanggan"
+ class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ </div>
 
-                    <div>
-                        <label for="qp-amount" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Nominal Diterima dari Pelanggan</label>
+                    
+ <div id="qp-collector-fields" class="hidden">
+ <label for="qp-collector" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Kolektor</label>
+ <select id="qp-collector"
+ class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-semibold text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ <option value="">Pilih kolektor...</option>
+ </select>
+ </div>
+
+ <div>
+ <label for="qp-amount" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Nominal Diterima dari Pelanggan</label>
                         
-                        <input type="text" inputmode="decimal" data-rupiah id="qp-amount" required
-                               class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
+ <input type="text" inputmode="decimal" data-rupiah id="qp-amount" required
+ class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">
                             Boleh diisi lebih besar dari sisa tagihan — kelebihannya otomatis tercatat sebagai lebih bayar.
-                        </p>
+ </p>
                         
-                        <p id="qp-installment-hint" class="hidden text-[10px] font-semibold text-amber-700 dark:text-amber-400 mt-1.5 px-2 py-1.5 rounded bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20"></p>
-                        <p id="qp-settle-hint" class="hidden text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 mt-1.5 px-2 py-1.5 rounded bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20"></p>
-                        <p id="qp-overpay-hint" class="hidden text-[10px] font-semibold text-sky-700 dark:text-sky-400 mt-1.5 px-2 py-1.5 rounded bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/20"></p>
-                    </div>
+ <p id="qp-installment-hint" class="hidden text-[10px] font-semibold text-amber-700 dark:text-amber-400 mt-1.5 px-2 py-1.5 rounded bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20"></p>
+ <p id="qp-settle-hint" class="hidden text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 mt-1.5 px-2 py-1.5 rounded bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20"></p>
+ <p id="qp-overpay-hint" class="hidden text-[10px] font-semibold text-sky-700 dark:text-sky-400 mt-1.5 px-2 py-1.5 rounded bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/20"></p>
+ </div>
 
-                    <label class="flex items-start gap-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
-                        <input type="checkbox" id="qp-is-advance-payment" class="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
-                        <span><span class="font-semibold">Bayar beberapa bulan di muka</span><span class="block text-slate-500 dark:text-slate-400 mt-0.5">Pilih bila kelebihan pembayaran sengaja untuk tagihan bulan berikutnya.</span></span>
-                    </label>
-
-                    
-                    <div id="qp-piutang-warning" class="hidden text-[10px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-md px-3 py-2 space-y-1">
-                        <p class="font-bold uppercase tracking-wider">Pelanggan ini masih punya tagihan lebih lama</p>
-                        <ul id="qp-piutang-warning-list" class="list-disc list-inside space-y-0.5"></ul>
-                    </div>
+ <label class="flex items-start gap-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
+ <input type="checkbox" id="qp-is-advance-payment" class="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
+ <span><span class="font-semibold">Bayar beberapa bulan di muka</span><span class="block text-slate-500 dark:text-slate-400 mt-0.5">Pilih bila kelebihan pembayaran sengaja untuk tagihan bulan berikutnya.</span></span>
+ </label>
 
                     
-                    <div id="qp-balance-block" class="hidden border border-sky-200 dark:border-sky-500/20 bg-sky-50/60 dark:bg-sky-500/10 rounded-md px-3 py-2.5 space-y-2">
-                        <div class="flex items-center justify-between text-xs">
-                            <span class="text-sky-800 dark:text-sky-300 font-semibold">Saldo Pelanggan Tersedia</span>
-                            <span id="qp-balance-available" class="font-mono font-bold text-sky-800 dark:text-sky-300">Rp 0</span>
-                        </div>
-                        <label class="flex items-center gap-2 text-[11px] text-sky-800 dark:text-sky-300 font-medium cursor-pointer">
-                            <input type="checkbox" id="qp-use-balance" class="rounded border-sky-300 text-sky-600 focus:ring-sky-500">
+ <div id="qp-piutang-warning" class="hidden text-[10px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-md px-3 py-2 space-y-1">
+ <p class="font-bold uppercase tracking-wider">Pelanggan ini masih punya tagihan lebih lama</p>
+ <ul id="qp-piutang-warning-list" class="list-disc list-inside space-y-0.5"></ul>
+ </div>
+
+                    
+ <div id="qp-balance-block" class="hidden border border-sky-200 dark:border-sky-500/20 bg-sky-50/60 dark:bg-sky-500/10 rounded-md px-3 py-2.5 space-y-2">
+ <div class="flex items-center justify-between text-xs">
+ <span class="text-sky-800 dark:text-sky-300 font-semibold">Saldo Pelanggan Tersedia</span>
+ <span id="qp-balance-available" class="font-mono font-bold text-sky-800 dark:text-sky-300">Rp 0</span>
+ </div>
+ <label class="flex items-center gap-2 text-[11px] text-sky-800 dark:text-sky-300 font-medium cursor-pointer">
+ <input type="checkbox" id="qp-use-balance" class="rounded border-sky-300 text-sky-600 focus:ring-sky-500">
                             Pakai saldo pelanggan untuk pembayaran ini
-                        </label>
-                        <div id="qp-use-balance-amount-wrap" class="hidden">
-                            <label for="qp-use-balance-amount" class="block text-[10px] font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider mb-1">Nominal Saldo Dipakai</label>
-                            <input type="text" inputmode="decimal" data-rupiah id="qp-use-balance-amount"
-                                   class="w-full px-3 py-2 border border-sky-200 dark:border-sky-500/30 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
-                        </div>
-                    </div>
+ </label>
+ <div id="qp-use-balance-amount-wrap" class="hidden">
+ <label for="qp-use-balance-amount" class="block text-[10px] font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider mb-1">Nominal Saldo Dipakai</label>
+ <input type="text" inputmode="decimal" data-rupiah id="qp-use-balance-amount"
+ class="w-full px-3 py-2 border border-sky-200 dark:border-sky-500/30 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ </div>
+ </div>
 
-                    <div>
-                        <label for="qp-note" id="qp-note-label" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Catatan</label>
+ <div>
+ <label for="qp-note" id="qp-note-label" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Catatan</label>
                         
-                        <input type="text" id="qp-note" placeholder="Tulis catatan jika ada..."
-                               class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
-                    </div>
-                </div>
+ <input type="text" id="qp-note" placeholder="Tulis catatan jika ada..."
+ class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ </div>
+ </div>
 
-                <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2 text-xs bg-slate-50/30 dark:bg-slate-800/40">
-                    <button type="button" onclick="closeQuickPaymentModal()"
-                            class="px-4 py-2 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 font-semibold rounded-md shadow-sm transition-colors cursor-pointer focus:outline-none">
-                        Batal
-                    </button>
-                    <button type="submit" id="qp-submit-btn"
-                            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-md shadow-sm transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/25">
+ <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2 text-xs bg-slate-50/30 dark:bg-slate-800/40">
+ <button type="button" onclick="closeQuickPaymentModal()"
+ class="px-4 py-2 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 font-semibold rounded-md shadow-sm transition-colors cursor-pointer focus:outline-none">
+ Batal
+ </button>
+ <button type="submit" id="qp-submit-btn"
+ class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-md shadow-sm transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/25">
                         Catat Pembayaran
-                    </button>
-                </div>
-            </div>
-        </form>
-    </div>
+ </button>
+ </div>
+ </div>
+ </form>
+ </div>
 
     
     <?php if (isset($component)) { $__componentOriginal7762953202be6518eecd1cfbd075bf2f = $component; } ?>
@@ -244,19 +244,19 @@
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['name' => 'qp-overpay-confirm','title' => 'Konfirmasi Lebih Bayar','maxWidth' => 'sm']); ?>
-        <p class="text-xs text-text-secondary" id="qp-overpay-confirm-message"></p>
+ <p class="text-xs text-text-secondary" id="qp-overpay-confirm-message"></p>
 
-         <?php $__env->slot('footer', null, []); ?> 
-            <button type="button" id="qp-overpay-confirm-proceed"
-                    class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-                Lanjutkan
-            </button>
-            <button type="button" onclick="window.dispatchEvent(new CustomEvent('close-modal', { detail: 'qp-overpay-confirm' }))"
-                    class="px-4 py-2 rounded-lg border border-border text-xs font-semibold text-text-secondary hover:bg-surface-muted cursor-pointer">
+ <?php $__env->slot('footer', null, []); ?> 
+ <button type="button" id="qp-overpay-confirm-proceed"
+ class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+ Lanjutkan
+ </button>
+ <button type="button" onclick="window.dispatchEvent(new CustomEvent('close-modal', { detail: 'qp-overpay-confirm' }))"
+ class="px-4 py-2 rounded-lg border border-border text-xs font-semibold text-text-secondary hover:bg-surface-muted cursor-pointer">
                 Batal, Cek Lagi
-            </button>
-         <?php $__env->endSlot(); ?>
-     <?php echo $__env->renderComponent(); ?>
+ </button>
+ <?php $__env->endSlot(); ?>
+ <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginal7762953202be6518eecd1cfbd075bf2f)): ?>
 <?php $attributes = $__attributesOriginal7762953202be6518eecd1cfbd075bf2f; ?>
@@ -267,8 +267,8 @@
 <?php unset($__componentOriginal7762953202be6518eecd1cfbd075bf2f); ?>
 <?php endif; ?>
 
-    <?php $__env->startPush('scripts'); ?>
-        <script>
+ <?php $__env->startPush('scripts'); ?>
+ <script>
             let qpInvoiceId = null;
             // URL POST pencatatan pembayaran — SELALU dari server (data-payment-store-url
             // di tombol Bayar, route('invoices.payments.store')). Modal ini dipakai dari
@@ -418,7 +418,10 @@
                 // Sisa tagihan diisi APA ADANYA, tanpa dibulatkan: membulatkan
                 // sisa ber-sen berarti admin menyetujui nominal yang bukan sisa
                 // sebenarnya, dan bagian pecahannya diam-diam jadi lebih bayar.
-                const teks = String(nilai ?? '');
+                // ...tapi ekor float hasil `sisa − saldo` (22262901.740000002)
+                // bukan "sisa sebenarnya" — dibulatkan ke sen dulu, kalau tidak
+                // masking membacanya sebagai angka miliaran (laporan 2026-12-01).
+                const teks = typeof nilai === 'number' ? String(Math.round(nilai * 100) / 100) : String(nilai ?? '');
                 document.getElementById('qp-amount').value = window.Rupiah ? window.Rupiah.formatDariServer(teks) : teks;
             }
 
@@ -888,6 +891,6 @@
                 document.getElementById('quick-payment-form')?.requestSubmit();
             });
         </script>
-    <?php $__env->stopPush(); ?>
+ <?php $__env->stopPush(); ?>
 <?php endif; ?>
 <?php /**PATH /home/yopi/whusnet/whusnet-operasional/resources/views/payments/partials/quick-payment-modal.blade.php ENDPATH**/ ?>

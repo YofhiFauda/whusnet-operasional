@@ -1364,4 +1364,119 @@ html {
   overscroll-behavior-y: contain;
 }
 
+/* ─────────────────────────────────────────────────────────
+   Sticky 2 kolom pertama — tabel desktop dengan banyak kolom.
+   Sticky by POSISI DOM (nth-child), bukan nama kolom, jadi kalau
+   tabelnya punya drag-drop kolom (List Pelanggan,
+   _list_columns_script.blade.php) kolom mana yang nemplok ikut
+   berubah tanpa nyentuh CSS ini. Lebar kolom-1 gak tetap (isi
+   beda2 per tabel/baris), jadi offset kolom-2 dibaca dari --col1-w
+   yang di-set JS (ResizeObserver di view masing-masing), bukan
+   angka fix.
+
+   Dipasang per id tabel + ambang breakpoint-nya + jumlah kolom fixed-nya
+   sendiri (beda tabel, beda titik tabel-ke-kartu-mobile-nya & kolom mana
+   yang perlu selalu kelihatan):
+   - #customerTable  → >=1024px, 2 kolom fixed (List/Survey/Verifikasi Pelanggan)
+   - #fopTaskTable   → >=768px,  3 kolom fixed — checkbox, Kategori, Tugas
+     (Tugas sengaja digeser ke posisi 3 di markup, lihat index.blade.php,
+     supaya kolom fixed-nya nempel dari kiri — sticky gak bisa lompat kolom)
+   ───────────────────────────────────────────────────────── */
+#customerTable thead th:nth-child(1),
+#customerTable thead th:nth-child(2),
+#customerTable tbody td:nth-child(1),
+#customerTable tbody td:nth-child(2),
+#fopTaskTable thead th:nth-child(1),
+#fopTaskTable thead th:nth-child(2),
+#fopTaskTable thead th:nth-child(3),
+#fopTaskTable tbody td:nth-child(1),
+#fopTaskTable tbody td:nth-child(2),
+#fopTaskTable tbody td:nth-child(3) {
+  background: var(--color-surface);
+}
+
+#customerTable thead th:nth-child(1),
+#customerTable thead th:nth-child(2),
+#fopTaskTable thead th:nth-child(1),
+#fopTaskTable thead th:nth-child(2),
+#fopTaskTable thead th:nth-child(3) {
+  background: var(--color-surface-muted);
+}
+
+/* Tr hover translucent di kedua tabel — di atas sticky bg solid gak
+   kelihatan. Timpa solid biar baris yang di-hover tetap nyambung
+   warnanya di kolom sticky. */
+#customerTable tbody tr:hover td:nth-child(1),
+#customerTable tbody tr:hover td:nth-child(2),
+#fopTaskTable tbody tr:hover td:nth-child(1),
+#fopTaskTable tbody tr:hover td:nth-child(2),
+#fopTaskTable tbody tr:hover td:nth-child(3) {
+  background: var(--color-background);
+}
+
+/* Garis bayangan tipis — penanda KOLOM FIXED TERAKHIR "mengambang" di
+   atas kolom yang lagi di-scroll (customerTable: kolom-2, fopTaskTable:
+   kolom-3 — bukan kolom-2, karena di sana kolom-3 ikut fixed). */
+#customerTable tbody td:nth-child(2),
+#fopTaskTable tbody td:nth-child(3) {
+  box-shadow: 2px 0 4px -2px rgba(15, 23, 42, 0.12);
+}
+
+@media (min-width: 1024px) {
+  #customerTable thead th:nth-child(1),
+  #customerTable thead th:nth-child(2),
+  #customerTable tbody td:nth-child(1),
+  #customerTable tbody td:nth-child(2) {
+    position: sticky;
+    z-index: var(--z-sticky);
+  }
+
+  #customerTable thead th:nth-child(1),
+  #customerTable tbody td:nth-child(1) {
+    left: 0;
+  }
+
+  #customerTable thead th:nth-child(2),
+  #customerTable tbody td:nth-child(2) {
+    left: var(--col1-w, 0px);
+  }
+
+  /* `position: sticky` bentrok sama drag HTML5 native (lihat
+     _list_columns_script.blade.php) — dimatiin sementara pas lagi
+     di-drag, jangan dihapus walau kelihatan "gak kepake". */
+  #customerTable.dragging-cols thead th:nth-child(1),
+  #customerTable.dragging-cols thead th:nth-child(2),
+  #customerTable.dragging-cols tbody td:nth-child(1),
+  #customerTable.dragging-cols tbody td:nth-child(2) {
+    position: static;
+  }
+}
+
+@media (min-width: 768px) {
+  #fopTaskTable thead th:nth-child(1),
+  #fopTaskTable thead th:nth-child(2),
+  #fopTaskTable thead th:nth-child(3),
+  #fopTaskTable tbody td:nth-child(1),
+  #fopTaskTable tbody td:nth-child(2),
+  #fopTaskTable tbody td:nth-child(3) {
+    position: sticky;
+    z-index: var(--z-sticky);
+  }
+
+  #fopTaskTable thead th:nth-child(1),
+  #fopTaskTable tbody td:nth-child(1) {
+    left: 0;
+  }
+
+  #fopTaskTable thead th:nth-child(2),
+  #fopTaskTable tbody td:nth-child(2) {
+    left: var(--col1-w, 0px);
+  }
+
+  #fopTaskTable thead th:nth-child(3),
+  #fopTaskTable tbody td:nth-child(3) {
+    left: var(--col12-w, 0px);
+  }
+}
+
 

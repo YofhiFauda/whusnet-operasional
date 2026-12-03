@@ -130,7 +130,7 @@
     
  <div x-show="formOpen" x-cloak @click="setFormOpen(false)"
          x-transition.opacity.duration.200ms
- class="absolute inset-0 z-10 bg-slate-900/40 dark:bg-slate-950/60 xl:hidden"></div>
+ class="absolute inset-0 z-10 bg-slate-900/40 dark:bg-slate-950/60 lg:hidden"></div>
 
     
  <div class="absolute inset-y-0 left-0 z-20 w-full max-w-[440px] sm:max-w-[400px] lg:static lg:z-auto lg:max-w-none shrink-0 overflow-hidden flex panel-motion"
