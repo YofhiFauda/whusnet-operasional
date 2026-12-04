@@ -40,7 +40,7 @@
     </div>
 
     @php
-        $activeFiltersCount = count(array_filter(request()->only(['category', 'priority', 'village_id', 'team_id'])));
+        $activeFiltersCount = count(array_filter(request()->only(['category', 'priority', 'pop_id', 'team_id'])));
         $currentStatus = request('status', '');
     @endphp
 
@@ -141,8 +141,8 @@
             @if(request('priority'))
                 <input type="hidden" name="priority" value="{{ request('priority') }}">
             @endif
-            @if(request('village_id'))
-                <input type="hidden" name="village_id" value="{{ request('village_id') }}">
+            @if(request('pop_id'))
+                <input type="hidden" name="pop_id" value="{{ request('pop_id') }}">
             @endif
             @if(request('team_id'))
                 <input type="hidden" name="team_id" value="{{ request('team_id') }}">
@@ -210,11 +210,11 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5 font-ui">Area</label>
-                <select name="village_id" class="w-full text-xs border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-ui shadow-2xs">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5 font-ui">Cabang</label>
+                <select name="pop_id" class="w-full text-xs border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-ui shadow-2xs">
                     <option value="">Semua</option>
-                    @foreach($villages as $v)
-                        <option value="{{ $v->id }}" {{ request('village_id') == $v->id ? 'selected' : '' }}>{{ $v->name }}</option>
+                    @foreach($cabangPops as $p)
+                        <option value="{{ $p->id }}" {{ request('pop_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                     @endforeach
                 </select>
             </div>
@@ -231,7 +231,7 @@
         <div class="flex items-center justify-between mt-1">
             <span class="text-xs text-slate-500 dark:text-slate-400 font-ui">Menampilkan <span class="font-semibold text-slate-700 dark:text-slate-300 font-data">{{ $fopTasks->count() }}</span> dari <span class="font-semibold text-slate-700 dark:text-slate-300 font-data">{{ $fopTasks->total() }}</span> data</span>
             <div class="flex items-center gap-3">
-                @if(request()->anyFilled(['search', 'category', 'status', 'priority', 'village_id', 'team_id']))
+                @if(request()->anyFilled(['search', 'category', 'status', 'priority', 'pop_id', 'team_id']))
                     <a href="{{ route('fop-tasks.index') }}" class="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors font-ui">Reset</a>
                 @endif
                 <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white dark:bg-slate-700 dark:hover:bg-slate-600 text-xs font-semibold px-4 py-2 rounded-lg transition-colors font-ui shadow-2xs cursor-pointer">Filter</button>
@@ -306,11 +306,11 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Area (Desa)</label>
-                        <select name="village_id" class="w-full text-sm border border-border rounded-lg px-3 py-2 bg-surface text-text-main focus:ring-1 focus:ring-primary outline-none">
-                            <option value="">Semua Area</option>
-                            @foreach($villages as $v)
-                                <option value="{{ $v->id }}" {{ request('village_id') == $v->id ? 'selected' : '' }}>{{ $v->name }}</option>
+                        <label class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Cabang</label>
+                        <select name="pop_id" class="w-full text-sm border border-border rounded-lg px-3 py-2 bg-surface text-text-main focus:ring-1 focus:ring-primary outline-none">
+                            <option value="">Semua Cabang</option>
+                            @foreach($cabangPops as $p)
+                                <option value="{{ $p->id }}" {{ request('pop_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -373,7 +373,7 @@
                              SALING NEMPEL dari kiri, jangan dibalik lagi ke urutan lama. --}}
                         <x-sortable-th sort-key="tugas" label="Tugas" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="task_date" label="Tanggal" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
-                        <x-sortable-th sort-key="area" label="Area" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
+                        <x-sortable-th sort-key="area" label="Cabang" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="issue" label="Issue" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <th class="px-3 py-2.5">Teknisi</th>
                         <x-sortable-th sort-key="team" label="Team" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
@@ -417,7 +417,7 @@
                                 @endif
                             </td>
                             <td class="px-3 py-2 whitespace-normal leading-tight text-slate-600 dark:text-slate-400 min-w-[120px]">
-                                {{ $task->village?->name ?? '—' }}
+                                {{ $task->pop?->name ?? '—' }}
                             </td>
                             <td class="px-3 py-2 min-w-[150px] whitespace-normal leading-tight text-red-600 dark:text-red-400">
                                 {{ $task->issue ?? '—' }}

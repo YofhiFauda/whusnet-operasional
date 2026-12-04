@@ -38,7 +38,7 @@
  </div>
 
  <?php
-        $activeFiltersCount = count(array_filter(request()->only(['category', 'priority', 'village_id', 'team_id'])));
+        $activeFiltersCount = count(array_filter(request()->only(['category', 'priority', 'pop_id', 'team_id'])));
         $currentStatus = request('status', '');
     ?>
 
@@ -139,8 +139,8 @@
  <?php if(request('priority')): ?>
  <input type="hidden" name="priority" value="<?php echo e(request('priority')); ?>">
  <?php endif; ?>
- <?php if(request('village_id')): ?>
- <input type="hidden" name="village_id" value="<?php echo e(request('village_id')); ?>">
+ <?php if(request('pop_id')): ?>
+ <input type="hidden" name="pop_id" value="<?php echo e(request('pop_id')); ?>">
  <?php endif; ?>
  <?php if(request('team_id')): ?>
  <input type="hidden" name="team_id" value="<?php echo e(request('team_id')); ?>">
@@ -207,11 +207,11 @@
  </select>
  </div>
  <div>
- <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5 font-ui">Area</label>
- <select name="village_id" class="w-full text-xs border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-ui shadow-2xs">
+ <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5 font-ui">Cabang</label>
+ <select name="pop_id" class="w-full text-xs border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-ui shadow-2xs">
  <option value="">Semua</option>
- <?php $__currentLoopData = $villages; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $v): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
- <option value="<?php echo e($v->id); ?>" <?php echo e(request('village_id') == $v->id ? 'selected' : ''); ?>><?php echo e($v->name); ?></option>
+ <?php $__currentLoopData = $cabangPops; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $p): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <option value="<?php echo e($p->id); ?>" <?php echo e(request('pop_id') == $p->id ? 'selected' : ''); ?>><?php echo e($p->name); ?></option>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
  </select>
  </div>
@@ -228,7 +228,7 @@
  <div class="flex items-center justify-between mt-1">
  <span class="text-xs text-slate-500 dark:text-slate-400 font-ui">Menampilkan <span class="font-semibold text-slate-700 dark:text-slate-300 font-data"><?php echo e($fopTasks->count()); ?></span> dari <span class="font-semibold text-slate-700 dark:text-slate-300 font-data"><?php echo e($fopTasks->total()); ?></span> data</span>
  <div class="flex items-center gap-3">
- <?php if(request()->anyFilled(['search', 'category', 'status', 'priority', 'village_id', 'team_id'])): ?>
+ <?php if(request()->anyFilled(['search', 'category', 'status', 'priority', 'pop_id', 'team_id'])): ?>
  <a href="<?php echo e(route('fop-tasks.index')); ?>" class="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors font-ui">Reset</a>
  <?php endif; ?>
  <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white dark:bg-slate-700 dark:hover:bg-slate-600 text-xs font-semibold px-4 py-2 rounded-lg transition-colors font-ui shadow-2xs cursor-pointer">Filter</button>
@@ -303,11 +303,11 @@
  </div>
 
  <div>
- <label class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Area (Desa)</label>
- <select name="village_id" class="w-full text-sm border border-border rounded-lg px-3 py-2 bg-surface text-text-main focus:ring-1 focus:ring-primary outline-none">
- <option value="">Semua Area</option>
- <?php $__currentLoopData = $villages; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $v): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
- <option value="<?php echo e($v->id); ?>" <?php echo e(request('village_id') == $v->id ? 'selected' : ''); ?>><?php echo e($v->name); ?></option>
+ <label class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Cabang</label>
+ <select name="pop_id" class="w-full text-sm border border-border rounded-lg px-3 py-2 bg-surface text-text-main focus:ring-1 focus:ring-primary outline-none">
+ <option value="">Semua Cabang</option>
+ <?php $__currentLoopData = $cabangPops; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $p): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+ <option value="<?php echo e($p->id); ?>" <?php echo e(request('pop_id') == $p->id ? 'selected' : ''); ?>><?php echo e($p->name); ?></option>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
  </select>
  </div>
@@ -423,14 +423,14 @@
 <?php endif; ?>
                         <?php if (isset($component)) { $__componentOriginal3c1df23c66879bbdd25946c6c08cdc07 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal3c1df23c66879bbdd25946c6c08cdc07 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.sortable-th','data' => ['sortKey' => 'area','label' => 'Area','class' => 'px-3 py-2.5','currentSort' => $activeSort,'currentDir' => $sortDir]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.sortable-th','data' => ['sortKey' => 'area','label' => 'Cabang','class' => 'px-3 py-2.5','currentSort' => $activeSort,'currentDir' => $sortDir]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('sortable-th'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['sort-key' => 'area','label' => 'Area','class' => 'px-3 py-2.5','current-sort' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($activeSort),'current-dir' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($sortDir)]); ?>
+<?php $component->withAttributes(['sort-key' => 'area','label' => 'Cabang','class' => 'px-3 py-2.5','current-sort' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($activeSort),'current-dir' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($sortDir)]); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginal3c1df23c66879bbdd25946c6c08cdc07)): ?>
@@ -563,7 +563,7 @@
  <?php endif; ?>
  </td>
  <td class="px-3 py-2 whitespace-normal leading-tight text-slate-600 dark:text-slate-400 min-w-[120px]">
- <?php echo e($task->village?->name ?? '—'); ?>
+ <?php echo e($task->pop?->name ?? '—'); ?>
 
  </td>
  <td class="px-3 py-2 min-w-[150px] whitespace-normal leading-tight text-red-600 dark:text-red-400">

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands\Operational;
 
+use App\Console\Commands\Concerns\ParsesLegacySqlDump;
 use App\Enums\InvoiceType;
 use App\Enums\WorkflowTransition;
 use App\Models\Customer;
@@ -14,16 +15,20 @@ use App\Models\Pop;
 use App\Models\RevenueCategory;
 use App\Models\RevenueSubcategory;
 use App\Models\User;
+use App\Models\Village;
 use App\Services\CustomerTerminationService;
 use App\Services\InvoiceItemBuilder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Throwable;
 
 class CustomerPackageReconcileFromExcelCommand extends Command
 {
+    use ParsesLegacySqlDump;
+
     /**
      * Generalisasi dari command satu-off `app:sambit-okt2026-reconcile`
      * (dibuat 2026-11-02 utk cabang Sambit) — dirubah per permintaan user
@@ -151,11 +156,34 @@ class CustomerPackageReconcileFromExcelCommand extends Command
      * pernah diputus `--terminate-missing`. Keduanya cuma melindungi dari
      * deteksi otomatis — `manual_terminate_cids` tetap menang karena itu
      * keputusan eksplisit admin.
+     *
+     * **`--legacy-sql` + `empty_code_price_map` + `cid_fixes` (2026-12-03,
+     * kasus Caruban):** audit 3 arah Caruban (dump legacy × Excel NOV × DB)
+     * menemukan reconcile Excel saja tidak cukup. Pembagian sumber kebenaran
+     * keputusan user: **identitas (Nama, CID, Desa) = legacy; Paket + Harga =
+     * Excel.** (1) 188 pelanggan desanya salah — kolom DESA legacy kosong,
+     * migrasi jatuh ke nama kecamatan, padahal `IDWILAYAH` → `tb_alamat`
+     * jelas menunjuk desanya. `--legacy-sql` mengembalikan desa ke versi
+     * legacy (desa yang tidak ada di master wilayah DILAPORKAN, tidak
+     * dibuat), dan melaporkan nama sistem yang beda dari legacy (tidak
+     * ditimpa — nama sistem sudah dirapikan kapitalisasinya). (2) 26 baris
+     * Excel kolom kode paketnya kosong; dulu paket legacy hasil tabrakan
+     * kode `PK0000xx` lintas cabang ("100k Up to 10M") tertinggal.
+     * `empty_code_price_map` = peta harga → kode paket hasil review. (3) CID
+     * Excel salah tulis ("suyanto peting" pakai CID milik Sudji Pendot).
+     * `cid_fixes` = nama Excel → CID benar, hasil cek ke legacy — CID dari
+     * peta ini dipercaya tanpa sanity check nama, karena SUDAH direview.
      */
     private const TERMINATION_REASON_NAME = 'Rekonsiliasi Data Excel';
 
     /** Tanggal putus yang dicatat di `terminated_at` — lihat validasi di handle(). */
     private ?Carbon $terminatedAt = null;
+
+    /** Config `package_by_excel_price` — lihat resolvePackageByFamilyAndPrice(). */
+    private bool $packageByExcelPrice = false;
+
+    /** Config `package_by_price_fallback` — lihat resolveHomePackageByPrice(). */
+    private bool $packageByPriceFallback = false;
 
     protected $signature = 'app:customer-package-reconcile-excel
                         {file : Path Excel sumber (relatif ke base_path, atau absolut)}
@@ -166,6 +194,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                         {--rekap-date= : Tanggal rekap Excel disusun (Y-m-d), wajib kalau --terminate-missing. Pelanggan yang aktif SETELAH tanggal ini tidak diputus}
                         {--actor-id= : User id pelaku, wajib kalau --terminate-missing (dicatat di audit log)}
                         {--terminated-at= : Tanggal putus (Y-m-d) yang dicatat di terminated_at. Default = --rekap-date; wajib diisi salah satunya kalau ada pelanggan yang akan diputus}
+                        {--legacy-sql= : Dump SQL legacy cabang ini (mis. docs/database/caru_db_caruban.sql) — identitas Nama/CID/Desa dicek ke legacy, desa dikoreksi}
                         {--apply : Tulis perubahan ke database. Tanpa flag ini cuma dry-run (tampilkan diff)}';
 
     // php artisan app:customer-package-reconcile-excel "docs/database/excel/OKT_sambit_Tagihan Sambit Oktober 2026.xlsx" --pop-name=Sambit --config=docs/database/excel/sambit-okt2026-config.json --apply
@@ -189,9 +218,19 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             return self::FAILURE;
         }
 
-        [$nameAliases, $skipNames, $typoFixes, $manualOverrides, $manualTerminateCids, $keepCids] = $this->loadConfig();
+        [$nameAliases, $skipNames, $typoFixes, $manualOverrides, $manualTerminateCids, $keepCids, $emptyCodePriceMap, $cidFixes] = $this->loadConfig();
         if ($nameAliases === null) {
             return self::FAILURE;
+        }
+
+        // Dibaca SEBELUM apa pun ditulis — dump rusak/tidak ketemu harus
+        // menggagalkan command, bukan meninggalkan koreksi paket setengah jalan.
+        $legacyIdentities = null;
+        if ($this->option('legacy-sql')) {
+            $legacyIdentities = $this->loadLegacyIdentities((string) $this->option('legacy-sql'));
+            if ($legacyIdentities === null) {
+                return self::FAILURE;
+            }
         }
 
         $terminateMissing = (bool) $this->option('terminate-missing');
@@ -311,6 +350,14 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                 continue;
             }
 
+            // CID hasil review (`cid_fixes`) menggantikan CID Excel yang salah
+            // tulis — termasuk buat baris rusak di bawah, supaya pelanggan
+            // yang benar yang dianggap "masih ada".
+            $cidFixed = isset($cidFixes[$namaExcel]);
+            if ($cidFixed) {
+                $cidExcel = (string) $cidFixes[$namaExcel];
+            }
+
             // Baris yang nominalnya kosong/bukan angka DULU dibuang diam-diam
             // di sini — pelanggannya lalu dianggap "tidak ada di Excel" dan
             // ikut diputus `--terminate-missing`. Temuan nyata Siman
@@ -384,7 +431,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             // paket pelanggan lain ketimpa cuma gara-gara nomor CID nyasar.
             // Dianggap "CID tidak ketemu" (fallback ke nama di bawah), BUKAN
             // langsung diterima.
-            if ($customer && ! $this->namaCocokLonggar($resolvedName, $customer->full_name)) {
+            if ($customer && ! $cidFixed && ! $this->namaCocokLonggar($resolvedName, $customer->full_name)) {
                 $skipped[] = [$namaExcel, "CID '{$cidExcel}' di Excel ternyata milik pelanggan lain di sistem ('{$customer->full_name}') — nama tidak nyambung sama sekali, dicurigai CID salah/nyasar, perlu dicek manual"];
 
                 continue;
@@ -425,6 +472,15 @@ class CustomerPackageReconcileFromExcelCommand extends Command
 
                 $customer = $candidates->first();
             }
+            // CID yang punya `manual_overrides` = keputusan eksplisit admin,
+            // dikerjakan loop override di bawah. Dulu baris Excel-nya TETAP
+            // diproses duluan lalu ditimpa override — paket bolak-balik tiap
+            // run dan dry-run gak pernah "0 diubah" (21 pelanggan Caruban
+            // Khusus/NetP115, 2026-12-03).
+            if ($customer->cid !== null && isset($manualOverrides[$customer->cid])) {
+                continue;
+            }
+
             $service = $customer->customerService;
 
             if (! $service) {
@@ -462,6 +518,65 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             // manapun — gak pernah sempat nimpa kode valid yang udah ada.
             $paketKolRaw = array_key_exists('Harga', $row) ? trim((string) ($row['Paket'] ?? '')) : '';
 
+            // `package_by_excel_price` (opt-in per config, 2026-12-03 Slahung):
+            // acuan paket = KELUARGA kode Excel + HARGA Excel, bukan kode
+            // persis. Temuan nyata: Excel nulis "NetP110" tapi harga 120000 —
+            // katalog NetP110 = 110000, varian 120000-nya NetP110H. Pola lama
+            // (kode persis + guard anti-churn harga+speed) bikin 280 pelanggan
+            // dapat paket 110k padahal ditagih 120k, dan paket legacy
+            // ("NEW 35 Mbps (138K)") gak pernah diganti ke katalog baru.
+            // Di mode ini paket legacy SELALU diganti, dan kode yang gak
+            // ketemu varian seharga itu DILAPORKAN, bukan diam-diam cuma
+            // dibetulin harganya (itu yang bikin paket legacy tertinggal).
+            if ($this->packageByExcelPrice) {
+                // Kolom yang berisi KODE dipakai, bukan selalu `Nama Paket` —
+                // Siman menaruh teks speed di `Nama Paket` & kode di `Paket`
+                // (dulu keluarga kode hilang, NetP150 jatuh ke Net150).
+                // Urutan sama dengan mode biasa: cocok LANGSUNG di kedua
+                // kolom dulu, typo_fix paling akhir — typo_fix teks speed
+                // Siman ("Up to 35 Mbps"→Net138) gak boleh menimpa kode asli.
+                $familySource = match (true) {
+                    $this->looksLikePackageCode($kodeRaw) => $kodeRaw,
+                    $this->looksLikePackageCode($paketKolRaw) => $paketKolRaw,
+                    $this->looksLikePackageCode($kodeRaw, $typoFixes) => $kodeRaw,
+                    $this->looksLikePackageCode($paketKolRaw, $typoFixes) => $paketKolRaw,
+                    default => $kodeRaw !== '' ? $kodeRaw : $paketKolRaw,
+                };
+                $resolved = $this->resolvePackageByFamilyAndPrice($familySource, $nominal, $typoFixes);
+                if (is_string($resolved)) {
+                    $skipped[] = [$namaExcel, $resolved];
+
+                    continue;
+                }
+
+                $targetPackage = $resolved;
+                $oldPrice = (float) $service->monthly_price;
+                $newPrice = (float) $nominal;
+                $priceChanged = abs($oldPrice - $newPrice) > 0.004;
+                $packageChanged = (int) $service->internet_package_id !== $targetPackage->id;
+
+                if (! $priceChanged && ! $packageChanged) {
+                    $unchanged++;
+
+                    continue;
+                }
+
+                $changed[] = [
+                    $customer->id,
+                    $customer->full_name,
+                    number_format($oldPrice, 0, ',', '.'),
+                    number_format($newPrice, 0, ',', '.'),
+                    $targetPackage->name,
+                    'Excel',
+                ];
+
+                if ($apply) {
+                    DB::transaction(fn () => $this->applyCorrection($customer, $service, $targetPackage, $newPrice));
+                }
+
+                continue;
+            }
+
             $targetPackage = null;
             if ($kodeRaw !== '') {
                 $targetPackage = InternetPackage::where('package_code', $kodeRaw)->first();
@@ -474,6 +589,24 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             }
             if (! $targetPackage && $paketKolRaw !== '' && isset($typoFixes[$paketKolRaw])) {
                 $targetPackage = InternetPackage::where('package_code', $typoFixes[$paketKolRaw])->first();
+            }
+
+            // Kode paket Excel kosong + cabang punya `empty_code_price_map`:
+            // paket ditentukan dari harga lewat peta hasil review. Harga yang
+            // tidak ada di peta DILAPORKAN — jangan jatuh ke jalur "cuma
+            // betulkan harga" di bawah, itu persis yang membuat paket legacy
+            // salah tertinggal (temuan Caruban, lihat docblock kelas).
+            if (! $targetPackage && $kodeRaw === '' && $emptyCodePriceMap !== []) {
+                $mappedCode = $emptyCodePriceMap[(string) $nominal] ?? null;
+                $targetPackage = $mappedCode !== null ? InternetPackage::where('package_code', $mappedCode)->first() : null;
+
+                if (! $targetPackage) {
+                    $skipped[] = [$namaExcel, $mappedCode === null
+                        ? 'kode paket di Excel kosong dan harga Rp'.number_format($nominal, 0, ',', '.').' tidak ada di empty_code_price_map — perlu manual_overrides'
+                        : "kode paket '{$mappedCode}' dari empty_code_price_map tidak ada di katalog — cek config"];
+
+                    continue;
+                }
             }
 
             if ($targetPackage) {
@@ -582,6 +715,14 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             if ($apply) {
                 DB::transaction(fn () => $this->applyCorrection($customer, $service, $targetPackage, $newPrice));
             }
+        }
+
+        // Identitas per legacy (`--legacy-sql`) — SEMUA pelanggan Pop ini,
+        // bukan cuma yang ada di Excel: desa salah hasil migrasi tidak ada
+        // hubungannya dengan rekap kolektor.
+        $villageChanges = [];
+        if ($legacyIdentities !== null) {
+            $villageChanges = $this->reconcileLegacyIdentities($pop, $legacyIdentities, $apply, $skipped);
         }
 
         $terminated = [];
@@ -714,6 +855,12 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             $this->table(['Customer ID', 'Nama', 'Harga Lama', 'Harga Baru', 'Paket', 'Sumber'], $changed);
         }
 
+        if ($villageChanges !== []) {
+            $this->newLine();
+            $this->warn('Koreksi Desa (sesuai legacy):');
+            $this->table(['Customer ID', 'Nama', 'Desa Lama', 'Desa Baru (legacy)'], $villageChanges);
+        }
+
         if ($terminated !== []) {
             $this->newLine();
             $this->warn('Akan Diputus Langganan:');
@@ -723,17 +870,29 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         if ($skipped !== []) {
             $this->newLine();
             $this->warn('Dilewati (butuh review manual):');
+            // Temuan nyata 2026-12-03 (Slahung): pelanggan yang baris Excel-nya
+            // sendiri rusak/tidak match TAPI punya `manual_overrides` tetap
+            // nongol di tabel ini (laporan loop baca-Excel, independen dari
+            // loop manual_overrides di bawahnya) — padahal koreksinya SUDAH
+            // berhasil ditulis lewat `manual_overrides` dan nongol juga di
+            // tabel "Koreksi Paket" di atas. User yang lihat dua laporan soal
+            // orang yang sama (satu "dilewati", satu "diubah") WAJAR kebingungan
+            // kalau tidak dijelaskan — bukan berarti ada yang terlewat.
+            if ($manualOverrides !== []) {
+                $this->comment("Catatan: sebagian baris di atas bisa jadi SUDAH dikoreksi lewat manual_overrides (laporan dobel by design — baris Excel aslinya rusak/tidak match, tapi CID-nya ketemu juga di manual_overrides). Cek tabel 'Koreksi Paket' SEBELUM tabel ini buat status final tiap CID — tabel ini TIDAK berarti pelanggannya belum dikoreksi.");
+            }
             $this->table(['Nama Excel', 'Alasan'], $skipped);
         }
 
         $this->newLine();
         $this->info(sprintf(
-            '%s: %d diubah, %d sudah cocok (tidak disentuh), %d dilewati, %d diputus langganan.',
+            '%s: %d diubah, %d sudah cocok (tidak disentuh), %d dilewati, %d diputus langganan%s.',
             $apply ? 'Selesai' : 'Dry-run selesai',
             count($changed),
             $unchanged,
             count($skipped),
             count($terminated),
+            $legacyIdentities !== null ? ', '.count($villageChanges).' desa dikoreksi' : '',
         ));
 
         return self::SUCCESS;
@@ -1004,6 +1163,267 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         return $rows;
     }
 
+    /**
+     * Paket katalog dari keluarga kode Excel + harga Excel (mode
+     * `package_by_excel_price`). Keluarga = kode tanpa spasi ("Net P110" →
+     * "NetP110") plus varian satu huruf di belakangnya (NetP110B…H).
+     * Kalau >1 varian seharga itu, kode persis yang menang (Net150 vs
+     * Net150B, keduanya 150000); selain itu ambigu → dilaporkan.
+     *
+     * @param  array<string, string>  $typoFixes
+     * @return InternetPackage|string paket target, atau alasan skip
+     */
+    private function resolvePackageByFamilyAndPrice(string $kodeRaw, int $nominal, array $typoFixes): InternetPackage|string
+    {
+        $stripped = preg_replace('/\s+/', '', $kodeRaw);
+        $family = $typoFixes[$kodeRaw] ?? $typoFixes[$stripped] ?? $stripped;
+        $hargaLabel = 'Rp'.number_format($nominal, 0, ',', '.');
+
+        if ($family === '') {
+            return "kode paket di Excel kosong — tidak bisa tentukan paket {$hargaLabel}, perlu manual_overrides";
+        }
+
+        $pattern = '/^'.preg_quote($family, '/').'[A-Z]?$/i';
+        $candidates = InternetPackage::query()
+            ->where('package_code', 'like', $family.'%')
+            ->get()
+            ->filter(fn (InternetPackage $p) => preg_match($pattern, $p->package_code) === 1
+                && abs((float) $p->monthly_price - $nominal) <= 0.004)
+            ->values();
+
+        if ($candidates->count() > 1) {
+            $exact = $candidates->first(fn (InternetPackage $p) => strcasecmp($p->package_code, $family) === 0);
+            if ($exact) {
+                return $exact;
+            }
+
+            return "kode '{$kodeRaw}' {$hargaLabel} cocok ke >1 varian katalog (".$candidates->pluck('package_code')->implode(', ').') — perlu manual_overrides';
+        }
+
+        if ($candidates->isEmpty() && $this->packageByPriceFallback) {
+            $byPrice = $this->resolveHomePackageByPrice($nominal);
+            if ($byPrice !== null) {
+                return $byPrice;
+            }
+        }
+
+        if ($candidates->isEmpty()) {
+            return "tidak ada varian paket '{$family}' seharga {$hargaLabel} di katalog — perlu manual_overrides atau tambah paket di katalog";
+        }
+
+        return $candidates->first();
+    }
+
+    /**
+     * Identitas pelanggan dari dump legacy, per CID sistem
+     * (KODEAPP + kategori + kode distribusi + IDPERMINTAAN — rumus yang sama
+     * dengan CID hasil migrasi) dan per IDPERMINTAAN (cadangan kalau CID
+     * sistem sudah di-regenerate). Desa dari `IDWILAYAH` → `tb_alamat`;
+     * kolom DESA `pengguna` cuma cadangan — di caru_db kolom itu kosong
+     * untuk 217 pelanggan, justru itu akar desa salah hasil migrasi.
+     *
+     * @return array{by_cid: array<string, array<string, ?string>>, by_rq: array<string, array<string, ?string>>}|null
+     */
+    private function loadLegacyIdentities(string $path): ?array
+    {
+        $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
+        if (! file_exists($fullPath)) {
+            $this->error("Dump legacy tidak ditemukan: {$fullPath}");
+
+            return null;
+        }
+
+        $sql = (string) file_get_contents($fullPath);
+
+        $alamat = [];
+        foreach ($this->parseTableData($sql, 'tb_alamat') as $row) {
+            $alamat[$row['IDWILAYAH']] = $row;
+        }
+
+        $pengguna = [];
+        foreach ($this->parseTableData($sql, 'pengguna') as $row) {
+            $pengguna[$row['IDPENGGUNA']] = $row;
+        }
+
+        $byCid = [];
+        $byRq = [];
+        foreach ($this->parseTableData($sql, 'prosedure_permintaan_wifi') as $row) {
+            $person = $pengguna[$row['IDPENGGUNA'] ?? ''] ?? null;
+            if ($person === null) {
+                continue;
+            }
+
+            $wilayah = $alamat[$person['IDWILAYAH'] ?? ''] ?? null;
+            $identity = [
+                'nama' => trim(str_replace('-', ' ', trim(($person['NAMADEPAN'] ?? '').' '.($person['NAMABELAKANG'] ?? '')))),
+                'kota' => $wilayah['KOTA'] ?? ($person['KOTA'] ?? null),
+                'kec' => $wilayah['KEC'] ?? ($person['KEC'] ?? null),
+                'desa' => $wilayah['DESA'] ?? ($person['DESA'] ?? null),
+            ];
+
+            $cid = ($row['KODEAPP'] ?? '').($row['kategori_perangkat_jaringan'] ?? '').($row['kode_kontrol_distribusi'] ?? '').$row['IDPERMINTAAN'];
+            $byCid[$cid] = $identity;
+            $byRq[$row['IDPERMINTAAN']] = $identity;
+        }
+
+        return ['by_cid' => $byCid, 'by_rq' => $byRq];
+    }
+
+    /**
+     * Cocokkan identitas tiap pelanggan Pop ini ke legacy. Nama yang beda
+     * cuma DILAPORKAN (nama sistem sudah dirapikan kapitalisasinya, dan nama
+     * beda = tanda pasangan legacy-nya bisa salah) — desa pelanggan itu juga
+     * tidak disentuh. Desa dikoreksi di `customers` DAN `customer_addresses`
+     * (dua kolom yang dibaca halaman berbeda — lupa satu = data tampil beda).
+     *
+     * @param  array{by_cid: array<string, array<string, ?string>>, by_rq: array<string, array<string, ?string>>}  $legacy
+     * @param  list<array{0: string, 1: string}>  $skipped
+     * @return list<array{0: int, 1: string, 2: string, 3: string}>
+     */
+    private function reconcileLegacyIdentities(Pop $pop, array $legacy, bool $apply, array &$skipped): array
+    {
+        $villages = Village::query()->with('district.city')->get();
+        $changes = [];
+
+        $customers = Customer::query()->with('customerAddress')->where('pop_id', $pop->id)->get();
+        foreach ($customers as $customer) {
+            $identity = $legacy['by_cid'][(string) $customer->cid]
+                ?? $legacy['by_rq'][(string) $customer->old_request_id]
+                ?? null;
+            if ($identity === null) {
+                continue;
+            }
+
+            $label = $customer->full_name.($customer->cid ? " ({$customer->cid})" : '');
+
+            if ($this->normalizeLegacyName($customer->full_name) !== $this->normalizeLegacyName((string) $identity['nama'])) {
+                $skipped[] = [$label, "nama di sistem beda dari legacy ('{$identity['nama']}') — tidak ditimpa, desa pelanggan ini juga tidak dikoreksi, cek manual"];
+
+                continue;
+            }
+
+            if (trim((string) $identity['desa']) === '') {
+                continue;
+            }
+
+            $village = $this->findVillage($villages, (string) $identity['kota'], (string) $identity['kec'], (string) $identity['desa']);
+            if (! $village) {
+                $skipped[] = [$label, "desa legacy '{$identity['desa']}' (Kec. {$identity['kec']}, {$identity['kota']}) tidak ada di master wilayah — tidak dibuat otomatis, tambahkan di Master Wilayah lalu jalankan ulang"];
+
+                continue;
+            }
+
+            if ((int) $customer->village_id === $village->id) {
+                continue;
+            }
+
+            $oldVillageName = $villages->firstWhere('id', $customer->village_id)?->name ?? '-';
+            $changes[] = [$customer->id, $customer->full_name, $oldVillageName, $village->name];
+
+            if ($apply) {
+                // Ambil alamat SEBELUM update customer — CustomerObserver →
+                // recalculateCompleteness() melepas relasi customerAddress,
+                // akses sesudahnya = lazy load → LazyLoadingViolationException
+                // (meledak di apply Caruban asli, 2026-12-03).
+                // Hook `saved` CustomerAddress membaca $address->customer —
+                // pasang instance yang sama, jangan biarkan lazy load juga.
+                $address = $customer->customerAddress?->setRelation('customer', $customer);
+
+                DB::transaction(function () use ($customer, $address, $village) {
+                    $customer->update([
+                        'village_id' => $village->id,
+                        'district_id' => $village->district_id,
+                        'city_id' => $village->district?->city_id,
+                    ]);
+
+                    $address?->update([
+                        'village_id' => $village->id,
+                        'district_id' => $village->district_id,
+                        'city_id' => $village->district?->city_id,
+                        'village' => $village->name,
+                        'district' => $village->district?->name,
+                        'city' => $village->district?->city?->name,
+                    ]);
+                });
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Desa di master wilayah dari nama kota/kecamatan/desa legacy. Nama
+     * dibandingkan tanpa spasi/tanda baca ("KEDUNG BANTENG" = "Kedung
+     * Banteng" = "Kedungbanteng"), kota boleh tanpa awalan "Kabupaten"
+     * (legacy "KABUPATEN PONOROGO" vs master "Ponorogo"). Kecamatan WAJIB
+     * cocok — nama desa sama ada di banyak kecamatan (Krebet, Gandu…).
+     * >1 kandidat = null, tidak ditebak.
+     *
+     * @param  Collection<int, Village>  $villages
+     */
+    private function findVillage($villages, string $kota, string $kec, string $desa): ?Village
+    {
+        $squash = fn (?string $s): string => preg_replace('/[^a-z0-9]/', '', mb_strtolower((string) $s));
+        $cityKey = fn (?string $s): string => preg_replace('/^(kabupaten|kab)/', '', $squash($s));
+
+        $candidates = $villages->filter(fn (Village $v) => $squash($v->name) === $squash($desa)
+            && $squash($v->district?->name) === $squash($kec)
+            && ($kota === '' || $cityKey($v->district?->city?->name) === $cityKey($kota)));
+
+        return $candidates->count() === 1 ? $candidates->first() : null;
+    }
+
+    private function normalizeLegacyName(string $name): string
+    {
+        return trim(preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower($name)));
+    }
+
+    /**
+     * Nilai kolom Excel menunjuk keluarga kode katalog (persis, varian, atau
+     * lewat typo_fix) — bukan teks speed seperti "Up to 45 Mbps".
+     *
+     * @param  array<string, string>  $typoFixes
+     */
+    private function looksLikePackageCode(string $value, array $typoFixes = []): bool
+    {
+        if (trim($value) === '') {
+            return false;
+        }
+
+        $family = $typoFixes[$value] ?? $typoFixes[preg_replace('/\s+/', '', $value)] ?? preg_replace('/\s+/', '', $value);
+
+        return $family !== '' && InternetPackage::query()->where('package_code', 'like', $family.'%')->exists();
+    }
+
+    /**
+     * Mode `package_by_price_fallback` (keputusan user 2026-12-03, Siman:
+     * "harga menjadi patokan untuk paket"): keluarga kode Excel tidak punya
+     * varian seharga itu (Excel "Net165" di 138.000) → paket Home lain yang
+     * harganya PERSIS. Prioritas tier: Net{n} → NetP{n} → Net{n}{huruf} →
+     * NetP{n}{huruf}; NetTC/NetSo/NetB (TV/bisnis) tidak pernah dipilih —
+     * beda layanan, bukan beda harga. >1 di tier yang sama = null (dilaporkan).
+     */
+    private function resolveHomePackageByPrice(int $nominal): ?InternetPackage
+    {
+        $samePrice = InternetPackage::query()
+            ->where('is_active', true)
+            ->where('package_code', 'like', 'Net%')
+            ->get()
+            ->filter(fn (InternetPackage $p) => abs((float) $p->monthly_price - $nominal) <= 0.004);
+
+        foreach (['/^Net\d+$/', '/^NetP\d+$/', '/^Net\d+[A-Z]$/', '/^NetP\d+[A-Z]$/'] as $tier) {
+            $matches = $samePrice->filter(fn (InternetPackage $p) => preg_match($tier, $p->package_code) === 1);
+            if ($matches->count() === 1) {
+                return $matches->first();
+            }
+            if ($matches->count() > 1) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+
     private function resolvePop(): ?Pop
     {
         if ($this->option('pop-id')) {
@@ -1018,28 +1438,34 @@ class CustomerPackageReconcileFromExcelCommand extends Command
     }
 
     /**
-     * @return array{0: array<string, string>|null, 1: list<string>, 2: array<string, string>, 3: array<string, string>, 4: array<string, string|null>, 5: list<string>}
+     * @return array{0: array<string, string>|null, 1: list<string>, 2: array<string, string>, 3: array<string, string>, 4: array<string, string|null>, 5: list<string>, 6: array<string, string>, 7: array<string, string>}
      */
     private function loadConfig(): array
     {
         $path = $this->option('config');
         if (! $path) {
-            return [[], [], [], [], [], []];
+            return [[], [], [], [], [], [], [], []];
         }
 
         $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
         if (! file_exists($fullPath)) {
             $this->error("File config tidak ditemukan: {$fullPath}");
 
-            return [null, [], [], [], [], []];
+            return [null, [], [], [], [], [], [], []];
         }
 
         $data = json_decode((string) file_get_contents($fullPath), true);
         if (! is_array($data)) {
             $this->error("File config bukan JSON valid: {$fullPath}");
 
-            return [null, [], [], [], [], []];
+            return [null, [], [], [], [], [], [], []];
         }
+
+        // Opt-in per cabang — lihat resolvePackageByFamilyAndPrice().
+        $this->packageByExcelPrice = (bool) ($data['package_by_excel_price'] ?? false);
+        // Opt-in terpisah supaya cabang yang sudah jalan (Slahung) tidak
+        // berubah perilaku — lihat resolveHomePackageByPrice().
+        $this->packageByPriceFallback = (bool) ($data['package_by_price_fallback'] ?? false);
 
         return [
             $data['name_aliases'] ?? [],
@@ -1061,6 +1487,12 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             // ada di Excel (ditagih di luar rekap kolektor). Lihat docblock
             // kelas, blok `--rekap-date` + `keep_cids`.
             $data['keep_cids'] ?? [],
+            // harga (string, mis. "115000") → kode paket, untuk baris Excel
+            // yang kolom kode paketnya kosong. Lihat docblock kelas.
+            array_map('strval', $data['empty_code_price_map'] ?? []),
+            // nama Excel persis → CID benar, untuk CID Excel salah tulis
+            // yang sudah dicek ke legacy. Lihat docblock kelas.
+            $data['cid_fixes'] ?? [],
         ];
     }
 }

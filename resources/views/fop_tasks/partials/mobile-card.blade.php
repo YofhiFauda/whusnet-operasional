@@ -12,6 +12,7 @@
     $customer = $task->relationLoaded('customer') ? $task->customer : null;
     $taskRelation = $task->relationLoaded('task') ? $task->task : null;
     $villageRelation = $task->relationLoaded('village') ? $task->village : null;
+    $popRelation = $task->relationLoaded('pop') ? $task->pop : null;
     $teamRelation = $task->relationLoaded('team') ? $task->team : null;
     $technicians = $task->relationLoaded('technicians') ? $task->technicians : collect([]);
 
@@ -145,10 +146,17 @@
     {{-- ══ 5. Metadata Grid: Area, Tanggal, Prioritas, Tim ══ --}}
     <div class="grid grid-cols-2 gap-2.5 text-xs bg-slate-50/90 dark:bg-slate-900/50 p-3 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
         <div>
-            <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Area</span>
-            <span class="font-medium text-slate-800 dark:text-slate-200 truncate block mt-0.5" title="{{ $villageRelation?->name ?? '—' }}">
-                {{ $villageRelation?->name ?? '—' }}
-            </span>
+            @if($isHistory)
+                <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Area</span>
+                <span class="font-medium text-slate-800 dark:text-slate-200 truncate block mt-0.5" title="{{ $villageRelation?->name ?? '—' }}">
+                    {{ $villageRelation?->name ?? '—' }}
+                </span>
+            @else
+                <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cabang</span>
+                <span class="font-medium text-slate-800 dark:text-slate-200 truncate block mt-0.5" title="{{ $popRelation?->name ?? '—' }}">
+                    {{ $popRelation?->name ?? '—' }}
+                </span>
+            @endif
         </div>
 
         <div>

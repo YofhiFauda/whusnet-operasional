@@ -144,6 +144,13 @@ class MadiunRegionSeeder extends Seeder
                 'Ngengor' => '63154',
                 'Kenongorejo' => '63154',
                 'Dawuhan' => '63154',
+                // 4 desa di bawah dulu tidak ada — 53 pelanggan Caruban desa
+                // Krebet gak bisa dipetakan (2026-12-03). Daftar lengkap 18
+                // desa = tb_alamat legacy caru_db (kode 3519090001–018).
+                'Duren' => '63154',
+                'Muneng' => '63154',
+                'Krebet' => '63154',
+                'Bulu' => '63154',
             ],
             'Mejayan' => [
                 'Blabakan' => '63153',

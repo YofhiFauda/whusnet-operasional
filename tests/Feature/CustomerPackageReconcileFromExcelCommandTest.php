@@ -2,13 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Models\City;
 use App\Models\Customer;
+use App\Models\CustomerAddress;
 use App\Models\CustomerService;
 use App\Models\CustomerTerminationReason;
+use App\Models\District;
 use App\Models\InternetPackage;
 use App\Models\Invoice;
 use App\Models\Pop;
 use App\Models\User;
+use App\Models\Village;
 use App\Services\CustomerTerminationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\SimpleExcel\SimpleExcelWriter;
@@ -1447,5 +1451,399 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         ], $actor->id);
 
         $this->assertSame('2026-12-01 08:55:00', $customer->refresh()->terminated_at?->format('Y-m-d H:i:s'));
+    }
+
+    /**
+     * Temuan nyata Slahung 2026-12-03: Excel tulis "NetP110" (kadang "Net
+     * P110" pakai spasi) tapi harga 120000. Mode lama cocokkan kode persis →
+     * pelanggan dapat NetP110 (110k) padahal ditagih 120k. Dengan
+     * `package_by_excel_price`, paket = keluarga kode + harga → NetP110H.
+     */
+    public function test_package_by_excel_price_memilih_varian_keluarga_sesuai_harga(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $legacy = $this->makePackage('PK000002', 'Paket 120rb-25mbps', 120000);
+        $this->makePackage('NetP110', 'NetP110', 110000);
+        $this->makePackage('NetP110D', 'NetP110D', 100000);
+        $netP110H = $this->makePackage('NetP110H', 'NetP110H', 120000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Ucik Widiyati']);
+        $service = $this->makeService($customer, $legacy, 38710);
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Ucik Widiyati', 'Harga' => 120000, 'Nama Paket' => 'Net P110'],
+        ]);
+        $config = $this->writeConfigFixture(['package_by_excel_price' => true]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->assertSuccessful();
+
+        $service->refresh();
+        $this->assertSame($netP110H->id, $service->internet_package_id);
+        $this->assertSame('120000.00', $service->monthly_price);
+    }
+
+    public function test_package_by_excel_price_mengganti_paket_legacy_walau_harga_dan_speed_sama(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $legacy = $this->makePackage('PK000035', 'NEW 35 Mbps (138K)', 138000);
+        $net138 = $this->makePackage('Net138', 'Net138', 138000);
+        $this->makePackage('Net138B', 'Net138B', 138000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Lasmi Wates']);
+        $service = $this->makeService($customer, $legacy, 138000);
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Lasmi Wates', 'Harga' => 138000, 'Nama Paket' => 'Net138'],
+        ]);
+        $config = $this->writeConfigFixture(['package_by_excel_price' => true]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->assertSuccessful();
+
+        $this->assertSame($net138->id, $service->refresh()->internet_package_id);
+    }
+
+    public function test_package_by_excel_price_tanpa_varian_seharga_itu_dilaporkan_dan_tidak_disentuh(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $legacy = $this->makePackage('PK000010', '120K Up to 14M', 120000);
+        $this->makePackage('Net138', 'Net138', 138000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Kuswadi']);
+        $service = $this->makeService($customer, $legacy, 120000);
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Kuswadi', 'Harga' => 120000, 'Nama Paket' => 'Net 138'],
+        ]);
+        $config = $this->writeConfigFixture(['package_by_excel_price' => true]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->expectsOutputToContain("tidak ada varian paket 'Net138'")
+            ->assertSuccessful();
+
+        $service->refresh();
+        $this->assertSame($legacy->id, $service->internet_package_id);
+        $this->assertSame('120000.00', $service->monthly_price);
+    }
+
+    /**
+     * Temuan nyata Caruban NOV 2026: 26 baris Excel kolom "Nama Paket"-nya
+     * kosong (cuma Harga). Dulu paket legacy yang salah ("100k Up to 10M"
+     * hasil tabrakan kode PK000007 lintas cabang) dibiarkan — cuma harganya
+     * yang dibetulkan. `empty_code_price_map` = peta harga → kode hasil review.
+     */
+    public function test_kode_paket_kosong_ditentukan_dari_harga_lewat_empty_code_price_map(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Caruban']);
+        $legacy = $this->makePackage('PK000007', '100k Up to 10M', 100000);
+        $netP110 = $this->makePackage('NetP110', 'NetP110', 110000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'cid' => 'I1X13ARQ000254', 'full_name' => 'Sutrisno']);
+        $service = $this->makeService($customer, $legacy, 107581);
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'I1X13ARQ000254', 'Nama' => 'sutrisno', 'Harga' => 115000, 'Paket' => 'Up to 35 Mbps', 'Nama Paket ' => ''],
+        ]);
+        $config = $this->writeConfigFixture(['empty_code_price_map' => ['115000' => 'NetP110']]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->assertSuccessful();
+
+        $service->refresh();
+        $this->assertSame($netP110->id, $service->internet_package_id);
+        $this->assertSame('115000.00', $service->monthly_price);
+        $this->assertSame($netP110->id, $customer->refresh()->internet_package_id);
+    }
+
+    public function test_kode_paket_kosong_dan_harga_tidak_ada_di_peta_dilaporkan_paket_tidak_ditebak(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Caruban']);
+        $legacy = $this->makePackage('PK000007', '100k Up to 10M', 100000);
+        $this->makePackage('Net150', 'Net150', 150000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'cid' => 'I1X13ARQ000254', 'full_name' => 'Sutrisno']);
+        $service = $this->makeService($customer, $legacy, 107581);
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'I1X13ARQ000254', 'Nama' => 'sutrisno', 'Harga' => 175000, 'Nama Paket' => ''],
+        ]);
+        $config = $this->writeConfigFixture(['empty_code_price_map' => ['150000' => 'Net150']]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->expectsOutputToContain('tidak ada di empty_code_price_map')
+            ->assertSuccessful();
+
+        $service->refresh();
+        $this->assertSame($legacy->id, $service->internet_package_id);
+        $this->assertSame('107581.00', $service->monthly_price);
+    }
+
+    /**
+     * Keputusan user 2026-12-03 (Siman): harga = patokan paket. Excel tulis
+     * "Net165" di 138.000 — keluarga Net165 tidak punya varian 138.000, jadi
+     * dipakai paket Home lain yang harganya persis (Net138), bukan dilaporkan.
+     */
+    public function test_package_by_price_fallback_memakai_paket_home_lain_seharga_excel(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $legacy = $this->makePackage('PK000031', 'SPL 50Mbps (138K)', 138000);
+        $this->makePackage('Net165', 'Net165', 165000);
+        $net138 = $this->makePackage('Net138', 'Net138', 138000);
+        $this->makePackage('Net138B', 'Net138B', 138000);
+        $this->makePackage('NetTC138', 'NetTC138', 138000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'cid' => 'D1X6ARQ000001', 'full_name' => 'Sutrisno']);
+        $service = $this->makeService($customer, $legacy, 102194);
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000001', 'Nama' => 'Sutrisno', 'Harga' => 138000, 'Nama Paket' => 'Up to 55 Mbps', 'Paket' => 'Net165'],
+        ]);
+        $config = $this->writeConfigFixture(['package_by_excel_price' => true, 'package_by_price_fallback' => true]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->assertSuccessful();
+
+        $service->refresh();
+        $this->assertSame($net138->id, $service->internet_package_id);
+        $this->assertSame('138000.00', $service->monthly_price);
+    }
+
+    /**
+     * Excel Siman: "Nama Paket" = teks speed, kode asli di kolom "Paket".
+     * Mode harga dulu selalu memakai "Nama Paket" → keluarga kode hilang dan
+     * NetP150 @150.000 jatuh ke Net150 (fallback harga), salah tier.
+     */
+    public function test_package_by_excel_price_memakai_kolom_paket_kalau_nama_paket_teks_speed(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $legacy = $this->makePackage('PK000026', 'NEW 45 Mbps (150K)', 150000);
+        $this->makePackage('Net150', 'Net150', 150000);
+        $netP150 = $this->makePackage('NetP150', 'NetP150', 150000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'cid' => 'D1X6ARQ000002', 'full_name' => 'Wahyuni']);
+        $service = $this->makeService($customer, $legacy, 150000);
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000002', 'Nama' => 'Wahyuni', 'Harga' => 150000, 'Nama Paket' => 'Up to 45 Mbps ', 'Paket' => 'NetP150'],
+        ]);
+        // typo_fix teks speed (config Siman asli) tidak boleh menang atas kode
+        // asli di kolom Paket.
+        $config = $this->writeConfigFixture([
+            'package_by_excel_price' => true,
+            'package_by_price_fallback' => true,
+            'package_code_typo_fixes' => ['Up to 45 Mbps' => 'Net150'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->assertSuccessful();
+
+        $this->assertSame($netP150->id, $service->refresh()->internet_package_id);
+    }
+
+    public function test_package_by_price_fallback_harga_tanpa_paket_tetap_dilaporkan(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $legacy = $this->makePackage('PK000031', 'SPL 50Mbps (138K)', 138000);
+        $this->makePackage('Net138', 'Net138', 138000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'cid' => 'D1X6ARQ000001', 'full_name' => 'Sutrisno']);
+        $service = $this->makeService($customer, $legacy, 102194);
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000001', 'Nama' => 'Sutrisno', 'Harga' => 144300, 'Nama Paket' => 'Up to 45 Mbps', 'Paket' => 'Net138'],
+        ]);
+        $config = $this->writeConfigFixture(['package_by_excel_price' => true, 'package_by_price_fallback' => true]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->expectsOutputToContain('Rp144.300')
+            ->assertSuccessful();
+
+        $this->assertSame($legacy->id, $service->refresh()->internet_package_id);
+    }
+
+    /**
+     * Temuan nyata apply Caruban 2026-12-03: baris Excel kode kosong diberi
+     * Net150 lewat empty_code_price_map, lalu manual_overrides (Net150 Khusus)
+     * menimpanya — tiap run paket bolak-balik, dry-run tidak pernah "0 diubah".
+     * Override = keputusan eksplisit, baris Excel CID itu tidak diproses lagi.
+     */
+    public function test_cid_di_manual_overrides_tidak_diproses_baris_excel_sehingga_idempotent(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Caruban']);
+        $legacy = $this->makePackage('PK000007', '100k Up to 10M', 100000);
+        $this->makePackage('Net150', 'Net150', 150000);
+        $khusus = $this->makePackage('Net150 Khusus', 'Net150 Khusus', 150000);
+        // Speed beda dari Net150 (seperti katalog asli) — kalau sama, guard
+        // anti-churn harga+speed menyembunyikan bolak-baliknya.
+        $khusus->update(['download_speed_mbps' => 30]);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'cid' => 'I1X13ARQ000366', 'full_name' => 'Purnaning']);
+        $service = $this->makeService($customer, $legacy, 43548);
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'I1X13ARQ000366', 'Nama' => 'purnaning', 'Harga' => 150000, 'Nama Paket' => ''],
+        ]);
+        $config = $this->writeConfigFixture([
+            'empty_code_price_map' => ['150000' => 'Net150'],
+            'manual_overrides' => ['I1X13ARQ000366' => 'Net150 Khusus'],
+        ]);
+        $args = ['file' => $file, '--pop-id' => $pop->id, '--config' => $config];
+
+        $this->artisan('app:customer-package-reconcile-excel', $args + ['--apply' => true])->assertSuccessful();
+        $this->assertSame($khusus->id, $service->refresh()->internet_package_id);
+
+        $this->artisan('app:customer-package-reconcile-excel', $args)
+            ->expectsOutputToContain('0 diubah')
+            ->assertSuccessful();
+    }
+
+    /**
+     * Temuan nyata Caruban: Excel "suyanto peting" ditulis CID …000360, padahal
+     * 360 milik Sudji Pendot; Suyanto Peting = …000359 (dikonfirmasi legacy).
+     * `cid_fixes` (nama Excel → CID benar, hasil review) mengarahkan barisnya,
+     * dan pelanggan pemilik CID yang salah tulis TIDAK tersentuh.
+     */
+    public function test_cid_fixes_mengarahkan_baris_excel_ke_cid_yang_benar(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Caruban']);
+        $legacy = $this->makePackage('PK000007', '100k Up to 10M', 100000);
+        $net150 = $this->makePackage('Net150', 'Net150', 150000);
+        $sudji = Customer::factory()->create(['pop_id' => $pop->id, 'cid' => 'I1X13ARQ000360', 'full_name' => 'Sudji Pendot']);
+        $suyanto = Customer::factory()->create(['pop_id' => $pop->id, 'cid' => 'I1X13ARQ000359', 'full_name' => 'Suyanto Peting']);
+        $sudjiService = $this->makeService($sudji, $legacy, 77903);
+        $suyantoService = $this->makeService($suyanto, $legacy, 77903);
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'I1X13ARQ000360', 'Nama' => 'suyanto peting', 'Harga' => 150000, 'Nama Paket' => 'Net150'],
+        ]);
+        $config = $this->writeConfigFixture(['cid_fixes' => ['suyanto peting' => 'I1X13ARQ000359']]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->assertSuccessful();
+
+        $this->assertSame($net150->id, $suyantoService->refresh()->internet_package_id);
+        $this->assertSame('150000.00', $suyantoService->monthly_price);
+        $this->assertSame($legacy->id, $sudjiService->refresh()->internet_package_id);
+        $this->assertSame('77903.00', $sudjiService->monthly_price);
+    }
+
+    /**
+     * Dump legacy minimal: pelanggan PE000001 kolom DESA kosong, desa aslinya
+     * cuma ada lewat IDWILAYAH → tb_alamat (pola caru_db).
+     */
+    private function writeLegacySqlFixture(string $desaColumn = '', string $idWilayah = '3519090013', string $nama = 'sulastri-'): string
+    {
+        $path = storage_path('framework/testing/legacy-'.uniqid().'.sql');
+        $this->tempFiles[] = $path;
+
+        file_put_contents($path, <<<SQL
+INSERT INTO `pengguna` (`IDPENGGUNA`, `NAMADEPAN`, `NAMABELAKANG`, `IDWILAYAH`, `KOTA`, `KEC`, `DESA`) VALUES
+('PE000001', '{$nama}', '', '{$idWilayah}', 'KABUPATEN MADIUN', 'PILANGKENCENG', '{$desaColumn}');
+
+INSERT INTO `prosedure_permintaan_wifi` (`KODEAPP`, `kategori_perangkat_jaringan`, `kode_kontrol_distribusi`, `IDPERMINTAAN`, `IDPENGGUNA`, `STATUS`) VALUES
+('I', 1, 'X13A', 'RQ000001', 'PE000001', 'ACTIVE');
+
+INSERT INTO `tb_alamat` (`IDWILAYAH`, `KOTA`, `KEC`, `DESA`, `CONCAT`) VALUES
+('3519090013', 'KABUPATEN MADIUN', 'PILANGKENCENG', 'LUWORO', 'x'),
+('3519090099', 'KABUPATEN MADIUN', 'PILANGKENCENG', 'DESA FIKTIF', 'x');
+SQL);
+
+        return $path;
+    }
+
+    /**
+     * @return array{0: Pop, 1: Customer, 2: CustomerService, 3: Village, 4: Village}
+     */
+    private function makeCarubanCustomerWithWrongVillage(): array
+    {
+        $pop = Pop::factory()->create(['name' => 'Caruban']);
+        $city = City::create(['name' => 'Kabupaten Madiun']);
+        $district = District::create(['city_id' => $city->id, 'name' => 'Pilangkenceng']);
+        $wrong = Village::create(['district_id' => $district->id, 'name' => 'Pilangkenceng']);
+        $luworo = Village::create(['district_id' => $district->id, 'name' => 'Luworo']);
+
+        $customer = Customer::factory()->create([
+            'pop_id' => $pop->id,
+            'cid' => 'I1X13ARQ000001',
+            'old_request_id' => 'RQ000001',
+            'full_name' => 'Sulastri',
+            'city_id' => $city->id,
+            'district_id' => $district->id,
+            'village_id' => $wrong->id,
+        ]);
+        CustomerAddress::create([
+            'customer_id' => $customer->id,
+            'city' => 'Kabupaten Madiun', 'district' => 'Pilangkenceng', 'village' => 'Pilangkenceng',
+            'city_id' => $city->id, 'district_id' => $district->id, 'village_id' => $wrong->id,
+        ]);
+        $service = $this->makeService($customer, $this->makePackage('Net150', 'Net150', 150000), 150000);
+
+        return [$pop, $customer, $service, $wrong, $luworo];
+    }
+
+    /**
+     * Temuan nyata Caruban NOV 2026: 188 pelanggan desanya salah (182 terisi
+     * nama kecamatan "Pilangkenceng") karena kolom DESA legacy kosong, padahal
+     * IDWILAYAH-nya jelas menunjuk desa lewat tb_alamat. `--legacy-sql`
+     * mengembalikan desa ke versi legacy — di customers DAN customer_addresses.
+     */
+    public function test_legacy_sql_mengoreksi_desa_sesuai_idwilayah_legacy(): void
+    {
+        [$pop, $customer, , , $luworo] = $this->makeCarubanCustomerWithWrongVillage();
+        // Pelanggan kedua di Pop yang sama WAJIB ada: Laravel cuma menolak
+        // lazy loading pada model hasil koleksi >1 baris. Dengan 1 pelanggan
+        // test ini lolos, padahal apply di data Caruban asli (371 pelanggan)
+        // meledak LazyLoadingViolationException [customerAddress] (2026-12-03).
+        $other = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Pelanggan Lain']);
+        CustomerAddress::create(['customer_id' => $other->id, 'village' => 'Luworo']);
+        $file = $this->writeExcelFixture([
+            ['CID' => 'I1X13ARQ000001', 'Nama' => 'sulastri', 'Harga' => 150000, 'Nama Paket' => 'Net150'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--legacy-sql' => $this->writeLegacySqlFixture(), '--apply' => true,
+        ])->assertSuccessful();
+
+        $customer->refresh();
+        $this->assertSame($luworo->id, $customer->village_id);
+        $address = $customer->customerAddress()->first();
+        $this->assertSame($luworo->id, $address->village_id);
+        $this->assertSame('Luworo', $address->village);
+    }
+
+    public function test_legacy_sql_dry_run_tidak_mengubah_desa(): void
+    {
+        [$pop, $customer, , $wrong] = $this->makeCarubanCustomerWithWrongVillage();
+        $file = $this->writeExcelFixture([
+            ['CID' => 'I1X13ARQ000001', 'Nama' => 'sulastri', 'Harga' => 150000, 'Nama Paket' => 'Net150'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--legacy-sql' => $this->writeLegacySqlFixture(),
+        ])->expectsOutputToContain('Luworo')->assertSuccessful();
+
+        $this->assertSame($wrong->id, $customer->refresh()->village_id);
+    }
+
+    public function test_legacy_sql_desa_tidak_ada_di_master_wilayah_dilaporkan_tidak_dibuat(): void
+    {
+        [$pop, $customer, , $wrong] = $this->makeCarubanCustomerWithWrongVillage();
+        $file = $this->writeExcelFixture([
+            ['CID' => 'I1X13ARQ000001', 'Nama' => 'sulastri', 'Harga' => 150000, 'Nama Paket' => 'Net150'],
+        ]);
+        $villageCount = Village::count();
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--legacy-sql' => $this->writeLegacySqlFixture('', '3519090099'), '--apply' => true,
+        ])->expectsOutputToContain('tidak ada di master wilayah')->assertSuccessful();
+
+        $this->assertSame($wrong->id, $customer->refresh()->village_id);
+        $this->assertSame($villageCount, Village::count());
+    }
+
+    public function test_legacy_sql_nama_db_beda_dari_legacy_dilaporkan_tidak_ditimpa(): void
+    {
+        [$pop, $customer] = $this->makeCarubanCustomerWithWrongVillage();
+        $file = $this->writeExcelFixture([
+            ['CID' => 'I1X13ARQ000001', 'Nama' => 'sulastri', 'Harga' => 150000, 'Nama Paket' => 'Net150'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--legacy-sql' => $this->writeLegacySqlFixture('', '3519090013', 'sulastri-wati'), '--apply' => true,
+        ])->expectsOutputToContain('nama di sistem beda dari legacy')->assertSuccessful();
+
+        $this->assertSame('Sulastri', $customer->refresh()->full_name);
     }
 }
