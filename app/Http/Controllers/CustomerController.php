@@ -58,6 +58,7 @@ use App\Services\CustomerBalanceService;
 use App\Services\CustomerCidService;
 use App\Services\CustomerDeviceProfileService;
 use App\Services\CustomerDeviceSerialGuard;
+use App\Services\CustomerPackageCorrectionService;
 use App\Services\CustomerPackageService;
 use App\Services\CustomerRegistrationService;
 use App\Services\CustomerRelocationService;
@@ -1099,8 +1100,12 @@ class CustomerController extends Controller
         // jadi harus ditangkap SEBELUM transaksi jalan.
         $currentPackageId = $customer->customerService?->internet_package_id;
 
+        // Hasil koreksi tagihan terbit (langkah 3a) — diisi di dalam
+        // transaksi, dibaca sesudahnya untuk pesan ke admin.
+        $invoiceCorrection = null;
+
         try {
-            DB::transaction(function () use ($customer, $validated, $serviceStatus, $currentPackageId) {
+            DB::transaction(function () use ($customer, $validated, $serviceStatus, $currentPackageId, &$invoiceCorrection) {
                 // 1. Update customer record. CID ikut dibuat ulang di sini oleh
                 // CustomerObserver::updating() kalau POP/Mini POP/Distribusi
                 // berubah atau CID masih kosong (ADHOC-107 R3) — controller tidak
@@ -1267,6 +1272,19 @@ class CustomerController extends Controller
                         'billing_status' => ($validated['status'] === 'active' || $serviceStatus === 'aktif') ? 'active' : 'pending',
                         'contract_type' => $validated['jenis_kontrak'] ?? null,
                     ]);
+
+                    // 3a. Ganti paket dari Edit = KOREKSI DATA, bukan pindah
+                    // paket (keputusan user 2026-12-04): tidak prorata, tagihan
+                    // BULANAN terbit yang belum dibayar sama sekali ikut harga
+                    // penuh paket baru. Pindah paket sungguhan tetap lewat
+                    // Ganti Paket (prorata). Aturan & alasannya di
+                    // CustomerPackageCorrectionService. Cuma saat paket
+                    // BENAR-BENAR berubah — simpan ulang form tidak menyentuh
+                    // tagihan.
+                    if ($currentPackageId !== null && $package->id !== $currentPackageId) {
+                        $invoiceCorrection = app(CustomerPackageCorrectionService::class)
+                            ->syncIssuedInvoices($customer->customerService()->firstOrFail());
+                    }
                 } elseif (! $customer->customerService || ! Invoice::where('customer_service_id', $customer->customerService->id)->exists()) {
                     // Jaring kedua di bawah rule `required` di atas — layanan yang
                     // punya tagihan tidak pernah dihapus dari sini (FK invoices
@@ -1315,6 +1333,20 @@ class CustomerController extends Controller
             // Digabung, bukan ditimpa: flash 'warning' kelengkapan data di atas
             // memakai key yang sama.
             session()->flash('warning', trim(session('warning', '').' '.$serialWarning));
+        }
+
+        if ($invoiceCorrection !== null) {
+            if ($invoiceCorrection['synced']->isNotEmpty()) {
+                session()->flash('info', 'Tagihan belum dibayar disesuaikan ke paket baru (harga penuh, tanpa prorata): '
+                    .$invoiceCorrection['synced']->map(fn (Invoice $invoice) => "{$invoice->invoice_number} ({$invoice->billing_period})")->implode(', ').'.');
+            }
+
+            // Tagihan yang sudah menerima uang tidak diubah — admin wajib
+            // tahu supaya selisihnya diurus manual, bukan lolos tanpa jejak.
+            if ($invoiceCorrection['skipped']->isNotEmpty()) {
+                session()->flash('warning', trim(session('warning', '').' Tagihan sudah dibayar (sebagian/lunas) TIDAK diubah, selisih paket perlu diurus manual: '
+                    .$invoiceCorrection['skipped']->map(fn (Invoice $invoice) => "{$invoice->invoice_number} ({$invoice->billing_period}, {$invoice->invoice_status->label()})")->implode(', ').'.'));
+            }
         }
 
         return $this->redirectToCustomer($customer)->with('success', "Data pelanggan {$customer->full_name} berhasil diperbarui!");

@@ -101,18 +101,25 @@ class MigrasiLegacyTidakAdaDataHilangTest extends TestCase
         $this->assertSame('installation_in_progress', $service->service_status);
     }
 
+    /**
+     * Keputusan user 2026-12-03 (membalik 2026-11-11): RQ yatim — permintaan
+     * yang IDPENGGUNA-nya tidak punya baris `pengguna` — DIBLOKIR dari
+     * migrasi. Dulu diimpor sebagai pelanggan bernama ID lama ("PE001630")
+     * yang muncul di daftar aktif tanpa identitas apa pun.
+     */
     #[Test]
-    public function rq_yatim_aktif_jadi_pelanggan_aktif_ber_cid(): void
+    public function rq_yatim_aktif_diblokir_tidak_jadi_pelanggan_bernama_pe(): void
     {
         $this->import()
+            // Satu baris warn memuat label + daftar; expectsOutputToContain
+            // mengonsumsi baris, jadi cukup satu harapan.
             ->expectsOutputToContain('RQ001634→PE001630 (ACTIVE)')
             ->assertExitCode(0);
 
-        $customer = Customer::where('old_customer_id', 'PE001630')->first();
-        $this->assertNotNull($customer, 'Pelanggan aktif tanpa baris pengguna tidak boleh hilang.');
-        $this->assertSame('PE001630', $customer->full_name);
-        $this->assertSame('active', CustomerService::where('old_request_id', 'RQ001634')->value('service_status'));
-        $this->assertNotEmpty($customer->cid);
+        $this->assertFalse(Customer::where('old_customer_id', 'PE001630')->exists(), 'Pelanggan "PE…" tanpa identitas legacy tidak boleh ikut migrasi.');
+        $this->assertFalse(Customer::where('full_name', 'like', 'PE0%')->exists());
+        $this->assertFalse(CustomerService::where('old_request_id', 'RQ001634')->exists());
+        $this->assertFalse(Invoice::where('old_request_id', 'RQ001634')->exists());
     }
 
     #[Test]
@@ -132,22 +139,22 @@ class MigrasiLegacyTidakAdaDataHilangTest extends TestCase
     }
 
     #[Test]
-    public function rq_yatim_putus_masuk_kelompok_putus_beserta_tagihan_dan_pembayarannya(): void
+    public function rq_yatim_putus_diblokir_beserta_tagihan_dan_pembayarannya(): void
     {
         $this->import()->assertExitCode(0);
 
-        $this->assertSame('terminated', CustomerService::where('old_request_id', 'RQ000170')->value('service_status'));
-        $this->assertTrue(Invoice::where('old_request_id', 'RQ000170')->exists());
-        $this->assertEquals(121000, (float) Payment::where('old_request_id', 'RQ000170')->sum('amount'));
+        $this->assertFalse(CustomerService::where('old_request_id', 'RQ000170')->exists());
+        $this->assertFalse(Invoice::where('old_request_id', 'RQ000170')->exists(), 'Tagihan RQ yatim tidak boleh jadi utang tanpa pemilik.');
+        $this->assertFalse(Payment::where('old_request_id', 'RQ000170')->exists());
     }
 
     #[Test]
-    public function rq_yatim_gagal_masuk_kelompok_gagal(): void
+    public function rq_yatim_gagal_diblokir(): void
     {
         $this->import()->assertExitCode(0);
 
-        $this->assertSame('rejected', CustomerService::where('old_request_id', 'RQ000194')->value('service_status'));
-        $this->assertTrue(Customer::where('old_customer_id', 'PE000190')->exists());
+        $this->assertFalse(CustomerService::where('old_request_id', 'RQ000194')->exists());
+        $this->assertFalse(Customer::where('old_customer_id', 'PE000190')->exists());
     }
 
     #[Test]

@@ -1,4 +1,7 @@
 {
+    "_catatan_paket": "2026-12-03 keputusan user: harga Excel = patokan paket. package_by_excel_price + package_by_price_fallback. typo_fix ke kode legacy PK000042/PK000014/PK000034 dihapus — kode PK tidak di-namespace per cabang, nempel ke paket cabang lain.",
+    "package_by_excel_price": true,
+    "package_by_price_fallback": true,
     "package_code_typo_fixes": {
         "Up to 35 Mbps": "Net138",
         "Up to 45 Mbps": "Net150",
@@ -6,9 +9,6 @@
         "Up to 70Mbps": "Net165",
         "Up to 100 Mbps": "Net198",
         "Up to 100 Mbos": "Net198",
-        "Up to 150 Mbps": "PK000042",
-        "400M": "PK000014",
-        "115M": "PK000034",
         "PK000030": "Net138",
         "PK000031": "Net150",
         "PK000032": "Net165",

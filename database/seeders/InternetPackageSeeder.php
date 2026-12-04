@@ -23,7 +23,7 @@ class InternetPackageSeeder extends Seeder
                 [
                     'is_active' => true,
                     'sort_order' => ($index + 1) * 10,
-                ]   
+                ]
             );
         }
 
@@ -122,6 +122,12 @@ class InternetPackageSeeder extends Seeder
             $this->home('NetP110E', 'Penawaran Khusus', '25 Mbps', 25, 110000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
             $this->home('NetP110F', 'Penawaran Khusus', '25 Mbps', 25, 111000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
             $this->home('NetP110G', 'Penawaran Khusus', '25 Mbps', 25, 112000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            // NetP110H (120.000) — rekap Slahung Nov 2026: Excel tulis 'NetP110'
+            // di harga 120.000, dikonfirmasi user 2026-12-03 = varian sendiri.
+            $this->home('NetP110H', 'Penawaran Khusus', '25 Mbps', 25, 120000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
+            // NetP110I (84.000) — rekap Slahung Nov 2026: 4 pelanggan ditagih
+            // 84.000 (kode Excel '4'/kosong), dikonfirmasi user 2026-12-03.
+            $this->home('NetP110I', 'Penawaran Khusus', '25 Mbps', 25, 84000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
             $this->home('NetP125B', 'Penawaran Khusus', '30 Mbps', 30, 130000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
             $this->home('NetP125C', 'Penawaran Khusus', '30 Mbps', 30, 133000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
             $this->home('NetP125D', 'Penawaran Khusus', '30 Mbps', 30, 135000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
@@ -137,6 +143,11 @@ class InternetPackageSeeder extends Seeder
             $this->home('Net138C', 'Reguler Broadband Home Internet Only', '50 Mbps', 50, 144000, 'Singleband', [], null, 12, 'Gratis', 'Kontrak 12M'),
             $this->home('Net150B', 'Reguler Broadband Home Internet Only', '100 Mbps', 100, 150000, 'Dualband', [], null, 8, 'Gratis', 'Kontrak 8M'),
             $this->home('Net165B', 'Reguler Broadband Home Internet Only', '150 Mbps', 150, 165000, 'Dualband', [], null, 6, 'Gratis', 'Kontrak 6M'),
+            // Net165C/D — rekap Slahung Nov 2026: Excel tulis 'Net165' di harga
+            // 175.000 & 180.000, dikonfirmasi user 2026-12-03 = varian sendiri
+            // (acuan harga, bukan bandwidth). Atribut ikut Net165 dasar.
+            $this->home('Net165C', 'Reguler Broadband Home Internet Only', '70 Mbps', 70, 175000, 'Dualband', [], null, 6, 'Gratis', 'Kontrak 6M'),
+            $this->home('Net165D', 'Reguler Broadband Home Internet Only', '70 Mbps', 70, 180000, 'Dualband', [], null, 6, 'Gratis', 'Kontrak 6M'),
             $this->home('NetTC198B', 'Broadband Internet + TV', '150 Mbps', 150, 200000, 'Dualband Wifi6', ['IPTV', 'CCTV 1CH'], 250000, 6, 'Rp 200.000 CCTV + Rp 50.000 IPTV', 'Kontrak 6'),
             $this->home('Net198B', 'Reguler Broadband Home Internet Only', '200 Mbps', 200, 200000, 'Dualband Wifi6', ['CCTV 1CH'], 200000, 6, 'Gratis + 200rb jika ambil CCTV', 'Kontrak 6M'),
             $this->home('NetTC198C', 'Broadband Internet + TV', '150 Mbps', 150, 212000, 'Dualband Wifi6', ['IPTV', 'CCTV 1CH'], 250000, 6, 'Rp 200.000 CCTV + Rp 50.000 IPTV', 'Kontrak 6'),
@@ -161,6 +172,23 @@ class InternetPackageSeeder extends Seeder
             $this->home('Net400C', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 425000, null, [], null, null, 'Gratis', ''),
             $this->home('Net400D', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 450000, null, [], null, null, 'Gratis', ''),
             $this->home('Net400E', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 550000, null, [], null, null, 'Gratis', ''),
+
+            // Harga rekap Siman Nov 2026 yang belum punya paket (keputusan
+            // user 2026-12-03: "harga menjadi patokan untuk paket", nama =
+            // Net + harga dibulatkan ke bawah per 10rb, varian B/C kalau
+            // namanya sudah terpakai; bandwidth = kolom Speed Excel).
+            // Mis. 122.100 = NetP110 × PPN 11% yang ditagih kolektor apa adanya.
+            $this->home('Net120', 'Reguler Broadband Home Internet Only', '40 Mbps', 40, 122100, null, [], null, null, 'Gratis', ''),
+            $this->home('Net120B', 'Reguler Broadband Home Internet Only', '40 Mbps', 40, 122200, null, [], null, null, 'Gratis', ''),
+            $this->home('Net120C', 'Reguler Broadband Home Internet Only', '40 Mbps', 40, 122500, null, [], null, null, 'Gratis', ''),
+            $this->home('Net140', 'Reguler Broadband Home Internet Only', '45 Mbps', 45, 144300, null, [], null, null, 'Gratis', ''),
+            $this->home('Net140B', 'Reguler Broadband Home Internet Only', '45 Mbps', 45, 144500, null, [], null, null, 'Gratis', ''),
+            $this->home('Net160', 'Reguler Broadband Home Internet Only', '55 Mbps', 55, 166500, null, [], null, null, 'Gratis', ''),
+            $this->home('Net170', 'Reguler Broadband Home Internet Only', '55 Mbps', 55, 177000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net210', 'Reguler Broadband Home Internet Only', '75 Mbps', 75, 210900, null, [], null, null, 'Gratis', ''),
+            $this->home('Net220', 'Reguler Broadband Home Internet Only', '110 Mbps', 110, 225000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net1200', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 1200000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net1400', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 1400000, null, [], null, null, 'Gratis', ''),
         ];
     }
 

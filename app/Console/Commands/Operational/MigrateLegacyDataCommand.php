@@ -183,15 +183,35 @@ class MigrateLegacyDataCommand extends Command
         // yang namanya kebetulan mengandung kata serupa. Dump baru di luar
         // daftar ini WAJIB diaudit manual dulu sebelum diasumsikan bersih.
         $dummyAccountIds = self::DUMMY_LEGACY_ACCOUNTS[basename($fileName)] ?? [];
-        if ($dummyAccountIds !== []) {
-            $dummySet = array_flip($dummyAccountIds);
-            $dummyRequestIds = array_flip(array_column(
-                array_filter($layananRows, fn ($row) => isset($dummySet[$row['IDPENGGUNA'] ?? ''])),
-                'IDPERMINTAAN'
-            ));
+        $dummySet = array_flip($dummyAccountIds);
 
+        // "RQ yatim" — permintaan yang IDPENGGUNA-nya (PE…/US…) tidak punya
+        // baris di `pengguna`. Keputusan user 2026-12-03 (membalik keputusan
+        // 2026-11-11 yang mengimpornya sebagai "pelanggan pengganti" bernama
+        // ID lama): DIBLOKIR dari migrasi beserta layanan, tagihan, dan
+        // pembayarannya. Alasannya: identitas pelanggan = legacy, dan legacy
+        // tidak punya identitas apa pun untuk mereka — hasilnya pelanggan
+        // bernama "PE000083" di daftar aktif yang tidak bisa dicocokkan ke
+        // siapa pun (temuan rekonsiliasi Slahung/Siman 2026-12-03). Dibuang
+        // DI SINI, sebelum importer, supaya tidak tercatat sebagai baris
+        // ditolak (`import_errors`) — ini keputusan, bukan kegagalan.
+        $knownPengguna = array_flip(array_filter(array_column($penggunaRows, 'IDPENGGUNA')));
+        $excludedRequestIds = [];
+        $orphanRequests = [];
+        foreach ($layananRows as $row) {
+            $customerId = trim((string) ($row['IDPENGGUNA'] ?? ''));
+            $requestId = $row['IDPERMINTAAN'] ?? '';
+            if (isset($dummySet[$customerId])) {
+                $excludedRequestIds[$requestId] = true;
+            } elseif ($this->isLegacyCustomerAccount($customerId) && ! isset($knownPengguna[$customerId])) {
+                $excludedRequestIds[$requestId] = true;
+                $orphanRequests[] = $requestId.'→'.$customerId.' ('.($row['STATUS'] ?? '-').')';
+            }
+        }
+
+        if ($excludedRequestIds !== [] || $dummySet !== []) {
             $bukanPengguna = fn ($row) => ! isset($dummySet[$row['IDPENGGUNA'] ?? '']);
-            $bukanPermintaan = fn ($row) => ! isset($dummyRequestIds[$row['IDPERMINTAAN'] ?? '']);
+            $bukanPermintaan = fn ($row) => ! isset($excludedRequestIds[$row['IDPERMINTAAN'] ?? '']);
 
             $penggunaRows = array_values(array_filter($penggunaRows, $bukanPengguna));
             $layananRows = array_values(array_filter($layananRows, $bukanPermintaan));
@@ -204,10 +224,13 @@ class MigrateLegacyDataCommand extends Command
             $buktiPemasanganRows = array_values(array_filter($buktiPemasanganRows, $bukanPermintaan));
             $riwayatPelangganRows = array_values(array_filter($riwayatPelangganRows, $bukanPermintaan));
 
-            $this->warn(count($dummyAccountIds).' akun dummy/test legacy dikeluarkan dari migrasi (bukan pelanggan asli): '.implode(', ', $dummyAccountIds));
+            if ($dummyAccountIds !== []) {
+                $this->warn(count($dummyAccountIds).' akun dummy/test legacy dikeluarkan dari migrasi (bukan pelanggan asli): '.implode(', ', $dummyAccountIds));
+            }
+            if ($orphanRequests !== []) {
+                $this->warn(count($orphanRequests).' permintaan legacy tanpa data pengguna (pelanggan "PE…" tanpa identitas) DIBLOKIR dari migrasi beserta layanan, tagihan & pembayarannya: '.implode(', ', $orphanRequests));
+            }
         }
-
-        $penggunaRows = $this->appendPlaceholderCustomersForOrphanRequests($penggunaRows, $layananRows);
 
         $this->info('Parsed counts:');
         $this->line('- cabang: '.count($cabangRows));
@@ -1684,51 +1707,6 @@ class MigrateLegacyDataCommand extends Command
     private function isLegacyCustomerAccount(string $legacyUserId): bool
     {
         return str_starts_with($legacyUserId, 'PE') || str_starts_with($legacyUserId, 'US');
-    }
-
-    /**
-     * Permintaan legacy yang IDPENGGUNA-nya tidak punya baris di `pengguna`
-     * ("RQ yatim", mis. Jetis RQ001634→PE001630 ACTIVE ber-tagihan) dulu
-     * ditolak importer beserta layanan, tagihan, dan pembayarannya. Keputusan
-     * user 2026-11-11: tetap diimpor ke kelompok statusnya masing-masing —
-     * ACTIVE jadi pelanggan aktif (dapat CID), PUTUS/GAGAL tetap tercatat lewat
-     * RQ-nya. Identitasnya memang tidak ada di dump, jadi dibuat baris
-     * pengguna pengganti: nama kosong → jatuh ke ID lama (lihat sheet
-     * customers), sehingga pelanggan masuk sebagai "perlu dilengkapi".
-     *
-     * @param  list<array<string, ?string>>  $penggunaRows
-     * @param  list<array<string, ?string>>  $layananRows
-     * @return list<array<string, ?string>>
-     */
-    private function appendPlaceholderCustomersForOrphanRequests(array $penggunaRows, array $layananRows): array
-    {
-        $known = array_flip(array_filter(array_column($penggunaRows, 'IDPENGGUNA')));
-        $emptyRow = array_fill_keys(array_keys($penggunaRows[0] ?? []), null);
-        $placeholders = [];
-
-        foreach ($layananRows as $row) {
-            $customerId = trim((string) ($row['IDPENGGUNA'] ?? ''));
-            if (! $this->isLegacyCustomerAccount($customerId) || isset($known[$customerId])) {
-                continue;
-            }
-
-            $known[$customerId] = true;
-            $penggunaRows[] = array_merge($emptyRow, [
-                'IDPENGGUNA' => $customerId,
-                'IDJABATAN' => '8',
-                'IDCABANG' => '',
-                'NAMADEPAN' => '',
-                'NAMABELAKANG' => '',
-                'inserted_at' => $row['inserted_at'] ?? null,
-            ]);
-            $placeholders[] = ($row['IDPERMINTAAN'] ?? '').'→'.$customerId.' ('.($row['STATUS'] ?? '-').')';
-        }
-
-        if ($placeholders !== []) {
-            $this->warn(count($placeholders).' permintaan legacy tanpa data pengguna diimpor sebagai pelanggan pengganti (nama = ID lama, wajib dilengkapi manual): '.implode(', ', $placeholders));
-        }
-
-        return $penggunaRows;
     }
 
     /**

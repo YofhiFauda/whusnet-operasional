@@ -113,8 +113,8 @@ class FopTaskController extends Controller
             $query->where('priority', $request->input('priority'));
         }
 
-        if ($request->filled('village_id')) {
-            $query->where('village_id', $request->input('village_id'));
+        if ($request->filled('pop_id')) {
+            $query->where('pop_id', $request->input('pop_id'));
         }
 
         if ($request->filled('team_id')) {
@@ -132,7 +132,7 @@ class FopTaskController extends Controller
             'task_date' => 'task_date',
             'tugas' => 'tugas',
             'area' => fn ($q, $dir) => $q->orderBy(
-                Village::select('name')->whereColumn('villages.id', 'fop_tasks.village_id'), $dir
+                Pop::select('name')->whereColumn('pops.id', 'fop_tasks.pop_id'), $dir
             ),
             'issue' => 'issue',
             'team' => fn ($q, $dir) => $q->orderBy(
@@ -152,7 +152,7 @@ class FopTaskController extends Controller
                 ->orderBy('created_at', 'asc');
         }
 
-        $fopTasks = $query->with('team:id,name')->paginate(20)->withQueryString();
+        $fopTasks = $query->with(['team:id,name', 'pop:id,name'])->paginate(20)->withQueryString();
 
         // display_id itu accessor (bukan kolom) — gak otomatis ikut kebawa pas
         // di-json_encode() buat modal Edit, jadi WAJIB di-append manual per baris.
