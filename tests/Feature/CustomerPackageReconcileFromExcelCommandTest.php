@@ -771,6 +771,58 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_manual_override_cid_prefix_beda_tapi_nomor_urut_sama_tetap_kepasang(): void
+    {
+        // Regresi nyata Siman 2026-12-04: config ditulis pakai CID lama
+        // ('D00RQ000030'), sistem sudah regenerate prefix jadi
+        // 'D1X6ARQ000030'. Match persis gagal diam-diam — override TIDAK
+        // kepasang sama sekali (436 dari 862 manual_overrides Siman gagal
+        // kena gara-gara ini). Harus tetap kepasang lewat fallback suffix
+        // "RQ…", sama seperti baris Excel biasa.
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $target = $this->makePackage('NetP110', 'NetP110', 110000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Agus Suyanto', 'cid' => 'D1X6BRQ000030']);
+        $service = $this->makeService($customer, null, 46200);
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Nama Lain Yang Gak Relevan', 'Paket' => 50000, 'paket ' => 'TidakAda'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'manual_overrides' => ['D00RQ000030' => 'NetP110'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->expectsOutputToContain('1 diubah')
+            ->assertSuccessful();
+
+        $service->refresh();
+        $this->assertSame($target->id, $service->internet_package_id);
+        $this->assertSame('110000.00', $service->monthly_price);
+    }
+
+    public function test_manual_override_cid_suffix_ambigu_tidak_ditebak(): void
+    {
+        // Suffix sama jatuh ke 2 pelanggan (prefix beda) — jangan ditebak
+        // salah satu, tetap dilewati dan dilaporkan, sama seperti baris Excel.
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $package = $this->makePackage('NetP110', 'NetP110', 110000);
+        Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Kandidat Satu', 'cid' => 'D00RQ000777']);
+        Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Kandidat Dua', 'cid' => 'D1X6BRQ000777']);
+        $sudahCocok = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Sudah Cocok']);
+        $this->makeService($sudahCocok, $package, 110000);
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Sudah Cocok', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'manual_overrides' => ['D20RQ000777' => 'NetP110'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', ['file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--apply' => true])
+            ->expectsOutputToContain('1 dilewati')
+            ->assertSuccessful();
+    }
+
     public function test_manual_override_kode_paket_tidak_dikenal_dilewati(): void
     {
         $pop = Pop::factory()->create(['name' => 'Sambit']);
@@ -997,6 +1049,30 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         $this->assertSame('active', $dilindungi->refresh()->status);
     }
 
+    public function test_terminate_missing_tidak_memutus_pelanggan_di_keep_cids_walau_prefix_beda(): void
+    {
+        // Sama seperti manual_overrides/manual_terminate_cids: keep_cids
+        // ditulis pakai CID lama, sistem sudah regenerate prefix-nya.
+        // Perbandingan exact string gagal diam-diam dan pelanggannya malah
+        // ikut diputus --terminate-missing walau admin sudah bilang jangan.
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $dilindungi = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Duta Mahardika', 'cid' => 'D1X6CRQ001247', 'status' => 'active']);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Nama Lain', 'Paket' => 50000, 'paket ' => 'TidakAda'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'keep_cids' => ['D00RQ001247'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminate-missing' => true, '--rekap-date' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame('active', $dilindungi->refresh()->status);
+    }
+
     /**
      * Regresi 2026-11-23: pelanggan Bisnis ditagih di luar rekap kolektor
      * (Siman "Taman Jatimori"), "tidak ada di Excel" bukan bukti berhenti.
@@ -1185,6 +1261,32 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         $this->artisan('app:customer-package-reconcile-excel', [
             'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
         ])->expectsOutputToContain('0 diputus langganan')
+            ->assertSuccessful();
+
+        $this->assertSame('terminated', $customer->refresh()->status);
+    }
+
+    public function test_manual_terminate_cids_cid_prefix_beda_tapi_nomor_urut_sama_tetap_memutus(): void
+    {
+        // Sama seperti manual_overrides: config memutus CID lama
+        // ('D00RQ000997'), sistem sudah regenerate prefix jadi
+        // 'D1X6ARQ000997' — tetap harus memutus lewat fallback suffix.
+        $pop = Pop::factory()->create(['name' => 'Siman']);
+        $package = $this->makePackage('NetP110', 'NetP110', 110000);
+        $customer = Customer::factory()->create(['pop_id' => $pop->id, 'full_name' => 'Yoyok Priyo Handoko', 'cid' => 'D1X6ARQ000997', 'status' => 'active']);
+        $this->makeService($customer, $package, 110000);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'D1X6ARQ000997', 'Nama' => 'Yoyok Priyo Handoko', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'manual_terminate_cids' => ['D00RQ000997'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
+        ])->expectsOutputToContain('1 diputus langganan')
             ->assertSuccessful();
 
         $this->assertSame('terminated', $customer->refresh()->status);

@@ -662,10 +662,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         // lihat docblock kelas ini kenapa "Ganti Paket" UI gak boleh dipakai
         // buat kasus migrasi.
         foreach ($manualOverrides as $cid => $packageCode) {
-            $customer = Customer::query()
-                ->where('pop_id', $pop->id)
-                ->where('cid', $cid)
-                ->first();
+            $customer = $this->findCustomerByCidWithSuffixFallback($pop, $cid);
 
             if (! $customer) {
                 $skipped[] = ["[manual_override] {$cid}", 'CID ini tidak ditemukan di Cabang yang dipilih — cek lagi CID-nya atau Cabang yang dipilih'];
@@ -766,7 +763,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                     continue;
                 }
 
-                if ($customer->cid !== null && in_array($customer->cid, $keepCids, true)) {
+                if ($customer->cid !== null && $this->cidMatchesAnyBySuffix($customer->cid, $keepCids)) {
                     $skipped[] = [$customer->full_name." ({$customer->cid})", 'tidak ada di Excel, tapi dilindungi keep_cids di config — tidak diputus'];
 
                     continue;
@@ -797,11 +794,8 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         // deteksi otomatis "gak ada di Excel".
         if ($manualTerminateCids !== []) {
             foreach ($manualTerminateCids as $cid => $ownDate) {
-                $customer = Customer::query()
-                    ->with(['customerService.customer', 'portalAccount'])
-                    ->where('pop_id', $pop->id)
-                    ->where('cid', $cid)
-                    ->first();
+                $customer = $this->findCustomerByCidWithSuffixFallback($pop, $cid);
+                $customer?->load(['customerService.customer', 'portalAccount']);
 
                 if (! $customer) {
                     $skipped[] = ["[manual_terminate] {$cid}", 'CID ini tidak ditemukan di Cabang yang dipilih — cek lagi CID-nya atau Cabang yang dipilih'];
@@ -1125,6 +1119,65 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         }
 
         return $customer;
+    }
+
+    /**
+     * Cari pelanggan di Pop ini dari CID yang DIKETAHUI admin benar
+     * (`manual_overrides`, `manual_terminate_cids`) — CID persis dulu, lalu
+     * fallback suffix "RQ…" KALAU jatuh ke TEPAT 1 pelanggan. Beda dari
+     * `findCustomerFromRow()`: dua config ini tidak punya nama Excel buat
+     * sanity check tambahan — kepercayaannya murni CID + keunikan suffix,
+     * karena entrinya memang hasil review manual admin, bukan baris Excel
+     * yang bisa nyasar.
+     *
+     * Temuan nyata Siman 2026-12-04: config ditulis pakai CID lama/salah
+     * prefix (`D00RQ000030`) padahal CID sistem SEKARANG `D1X6ARQ000030`
+     * (migrasi/rename cabang meregenerasi prefix CID, nomor urut "RQ…" di
+     * buntutnya tetap sama). Exact match `where('cid', $cid)` gagal diam-
+     * diam — override TIDAK terpasang dan pelanggannya malah dianggap
+     * "tidak ada" (bisa ikut salah diputus `--terminate-missing` kalau CID
+     * yang sama juga dipakai di `keep_cids`). Sebelum fix ini, 436 dari 862
+     * `manual_overrides` Siman gagal kepasang karena prefix mismatch ini.
+     */
+    private function findCustomerByCidWithSuffixFallback(Pop $pop, string $cid): ?Customer
+    {
+        $customer = Customer::query()->where('pop_id', $pop->id)->where('cid', $cid)->first();
+
+        if (! $customer && preg_match('/RQ\d+$/', $cid, $suffix)) {
+            $bySuffix = Customer::query()->where('pop_id', $pop->id)->where('cid', 'like', '%'.$suffix[0])->get();
+            $customer = $bySuffix->count() === 1 ? $bySuffix->first() : null;
+        }
+
+        return $customer;
+    }
+
+    /**
+     * `$needle` (CID sistem pelanggan yang SUDAH ketemu) dibandingkan ke
+     * daftar CID config (`keep_cids`) lewat suffix "RQ…", bukan string
+     * persis — alasan sama dengan `findCustomerByCidWithSuffixFallback()`.
+     * Tanpa ini, `keep_cids` yang ditulis pakai CID prefix lama diam-diam
+     * tidak melindungi siapa pun, dan pelanggannya ikut diputus
+     * `--terminate-missing` padahal admin sudah bilang jangan.
+     *
+     * @param  string[]  $haystack
+     */
+    private function cidMatchesAnyBySuffix(string $needle, array $haystack): bool
+    {
+        if (in_array($needle, $haystack, true)) {
+            return true;
+        }
+
+        if (! preg_match('/RQ\d+$/', $needle, $suffix)) {
+            return false;
+        }
+
+        foreach ($haystack as $candidate) {
+            if (str_ends_with($candidate, $suffix[0])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
