@@ -184,9 +184,14 @@ class InternetPackageSeeder extends Seeder
             $this->home('Net140', 'Reguler Broadband Home Internet Only', '45 Mbps', 45, 144300, null, [], null, null, 'Gratis', ''),
             $this->home('Net140B', 'Reguler Broadband Home Internet Only', '45 Mbps', 45, 144500, null, [], null, null, 'Gratis', ''),
             $this->home('Net160', 'Reguler Broadband Home Internet Only', '55 Mbps', 55, 166500, null, [], null, null, 'Gratis', ''),
+            // Net160B/Net220B — harga 166500 & 225000 ditambahkan user 2026-12-04.
+            // Nama dasar (Net160/Net220) sudah terpakai untuk harga yang sama,
+            // jadi pakai varian B sesuai skema penamaan sebelumnya.
+            $this->home('Net160B', 'Reguler Broadband Home Internet Only', '55 Mbps', 55, 166500, null, [], null, null, 'Gratis', ''),
             $this->home('Net170', 'Reguler Broadband Home Internet Only', '55 Mbps', 55, 177000, null, [], null, null, 'Gratis', ''),
             $this->home('Net210', 'Reguler Broadband Home Internet Only', '75 Mbps', 75, 210900, null, [], null, null, 'Gratis', ''),
             $this->home('Net220', 'Reguler Broadband Home Internet Only', '110 Mbps', 110, 225000, null, [], null, null, 'Gratis', ''),
+            $this->home('Net220B', 'Reguler Broadband Home Internet Only', '110 Mbps', 110, 225000, null, [], null, null, 'Gratis', ''),
             $this->home('Net1200', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 1200000, null, [], null, null, 'Gratis', ''),
             $this->home('Net1400', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 1400000, null, [], null, null, 'Gratis', ''),
         ];
