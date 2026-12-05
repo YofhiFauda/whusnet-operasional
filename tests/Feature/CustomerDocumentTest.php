@@ -55,7 +55,7 @@ class CustomerDocumentTest extends TestCase
                 'document_file' => UploadedFile::fake()->image('rumah.jpg'),
             ]);
 
-        $response->assertRedirect(route('customers.show', $customer->id));
+        $response->assertRedirect(route('customers.show', $customer->id).'#dokumen');
 
         $document = CustomerDocument::firstOrFail();
         $this->assertSame($customer->id, $document->customer_id);
@@ -81,6 +81,24 @@ class CustomerDocumentTest extends TestCase
         $this->assertSame('rumah', $auditLog->new_values['document_type']);
     }
 
+    public function test_upload_document_redirects_to_dokumen_tab(): void
+    {
+        Storage::fake('public');
+
+        $pop = $this->createPop('DOC11');
+        $helpdesk = $this->createUserWithRole('Helpdesk');
+        $helpdesk->pops()->attach($pop->id);
+        $this->grantPopScope($helpdesk, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-011');
+
+        $this->actingAs($helpdesk)
+            ->post(route('customers.documents.store', $customer->id), [
+                'document_type' => 'fab',
+                'document_file' => UploadedFile::fake()->image('fab.jpg'),
+            ])
+            ->assertRedirect(route('customers.show', $customer->id).'#dokumen');
+    }
+
     public function test_technician_can_upload_baa_and_bast_documents(): void
     {
         Storage::fake('public');
@@ -96,14 +114,14 @@ class CustomerDocumentTest extends TestCase
                 'document_type' => 'baa',
                 'document_file' => UploadedFile::fake()->create('baa.pdf', 10, 'application/pdf'),
             ])
-            ->assertRedirect(route('customers.show', $customer->id));
+            ->assertRedirect(route('customers.show', $customer->id).'#dokumen');
 
         $this->actingAs($helpdesk)
             ->post(route('customers.documents.store', $customer->id), [
                 'document_type' => 'bast',
                 'document_file' => UploadedFile::fake()->create('bast.pdf', 10, 'application/pdf'),
             ])
-            ->assertRedirect(route('customers.show', $customer->id));
+            ->assertRedirect(route('customers.show', $customer->id).'#dokumen');
 
         $baa = CustomerDocument::where('document_type', 'baa')->firstOrFail();
         $bast = CustomerDocument::where('document_type', 'bast')->firstOrFail();

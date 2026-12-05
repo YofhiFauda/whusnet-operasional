@@ -64,7 +64,7 @@ class CustomerDocumentController extends Controller
             'created_at' => now(),
         ]);
 
-        return $this->redirectToCustomer($customer)
+        return $this->redirectToCustomer($customer, fragment: 'dokumen')
             ->with('success', 'Dokumen pelanggan berhasil diupload.');
     }
 
