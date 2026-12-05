@@ -295,15 +295,13 @@ class CustomerDocumentTest extends TestCase
         $surveyQueries = array_filter($queries, fn ($q) => str_contains($q['query'], 'customer_surveys'));
         $installationQueries = array_filter($queries, fn ($q) => str_contains($q['query'], 'customer_installations'));
 
-        // Baseline sebelum fix ini: customer_surveys 3 query (eager load +
-        // query sendiri Tab Survey + query sendiri Tab Berkas yang mau
-        // dihapus); customer_installations 5 query (eager load + $latestInst
-        // milik modal "Isi Data Pemasangan" + foreach Tab Pemasangan + 1
-        // query lain di luar scope tab ini [cek "Perangkat Tambahan"] + query
-        // sendiri Tab Berkas yang mau dihapus). Fix ini CUMA menghapus query
-        // milik Tab Berkas — angka lain di luar scope PR ini, jangan disentuh.
-        $this->assertCount(2, $surveyQueries, 'Tab Berkas harus reuse $latestSurvey dari controller, bukan query ulang customer_surveys.');
-        $this->assertCount(4, $installationQueries, 'Tab Berkas harus reuse $latestInstallation dari controller, bukan query ulang customer_installations.');
+        // customer_surveys: HANYA eager load (Tab Survey & Tab Berkas
+        // sekarang dua-duanya reuse properti $customer->surveys, bug crash
+        // multi-survey ADHOC 2026-12-05 juga sekaligus membenahi ini).
+        // customer_installations: eager load + 1 query lain di luar scope
+        // tab ini (cek "Perangkat Tambahan").
+        $this->assertCount(1, $surveyQueries, 'Tab Berkas harus reuse $latestSurvey dari controller, bukan query ulang customer_surveys.');
+        $this->assertCount(2, $installationQueries, 'Tab Berkas harus reuse $latestInstallation dari controller, bukan query ulang customer_installations.');
 
         // Foto tetap benar-benar terduplikasi (4x: 2x tab asal + 2x Tab Berkas),
         // bukan cuma soal jumlah query.

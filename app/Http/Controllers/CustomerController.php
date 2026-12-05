@@ -1435,9 +1435,11 @@ class CustomerController extends Controller
             'surveys.technician.role',
             'surveys.surveyor2',
             'surveys.surveyor3',
+            'surveys.fop',
             'installations.technician.role',
             'installations.technician2',
             'installations.technician3',
+            'installations.fop',
             'customerDevice',
             // inventorySerial ikut dimuat: badge "Gudang"/"Tanpa Stok" per baris
             // perangkat tambahan membacanya; tanpa ini Detail jadi N+1 per device.

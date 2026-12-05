@@ -8,7 +8,12 @@
 
 @php
     $tech = $customer->customerTechnicalDetail;
-    $latestInst = $customer->installations()->latest()->first();
+    // Partial ini di-include dari lebih dari satu controller (Detail
+    // Pelanggan DAN customers.fieldwork) — gak semua pasti kirim variabel
+    // $latestInstallation, jadi JANGAN andalkan itu. Pakai PROPERTI
+    // $customer->installations (koleksi yang sudah di-load oleh pemanggil),
+    // bukan panggil relasi sebagai method — lihat catatan di foreach bawah.
+    $latestInst = $customer->installations->sortByDesc('id')->first();
 
     // Material TERPAKAI = realisasi pemasangan (beda dari ESTIMASI di tab Survey).
     // Alat kerja difilter ke FopTask PSB; task_work_tools tidak punya kolom kind.
@@ -158,7 +163,15 @@
 
 @if($customer->installations->count() > 0)
     <div class="space-y-6">
-        @foreach($customer->installations()->latest()->get() as $installation)
+        {{-- Pakai PROPERTI (koleksi yang sudah di-load CustomerController::show()
+             via ->load('installations.technician.role', ...)), BUKAN panggil
+             relasi sebagai method: method = query baru yang modelnya TIDAK
+             ikut bawa technician/technician2/technician3 ter-eager-load →
+             akses $installation->technician dkk di bawah nge-throw
+             LazyLoadingViolationException begitu ada >= 2 baris installation
+             (bug nyata, 500, ketemu 2026-12-05). sortByDesc('id') biar urutan
+             sama dengan "terbaru" versi Ringkasan. --}}
+        @foreach($customer->installations->sortByDesc('id') as $installation)
             @php
                 $statusLabel = match($installation->installation_status) {
                     'completed' => 'Terpasang & Aktif',

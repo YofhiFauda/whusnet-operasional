@@ -77,7 +77,14 @@
     @endphp
 
     <div class="space-y-6">
-        @foreach($customer->surveys()->latest()->get() as $survey)
+        {{-- Pakai PROPERTI (koleksi yang sudah di-load CustomerController::show()
+             via ->load('surveys.technician.role', ...)), BUKAN panggil relasi
+             sebagai method: method = query baru yang modelnya TIDAK ikut bawa
+             technician/surveyor2/surveyor3 ter-eager-load → akses
+             $survey->technician di bawah nge-throw LazyLoadingViolationException
+             begitu ada >= 2 baris survey (bug nyata, 500, ketemu 2026-12-05).
+             sortByDesc('id') biar urutan sama dengan "terbaru" versi Ringkasan. --}}
+        @foreach($customer->surveys->sortByDesc('id') as $survey)
             @php
                 $statusLabel = match($survey->survey_status) {
                     'completed' => 'Selesai & Layak',
