@@ -1731,6 +1731,54 @@
                     @endif
                 </div>
 
+                @php
+                    $latestSurveyForBerkas = $customer->surveys()->latest()->first();
+                    $latestInstallationForBerkas = $customer->installations()->latest()->first();
+                    $techForBerkas = $customer->customerTechnicalDetail;
+                @endphp
+
+                {{-- Duplikasi read-only dari Tab Survey & Tab Pemasangan — satu
+                     tempat buat verifikasi cepat tanpa pindah tab. Sumber data
+                     TETAP survey/installation terakhir & customerTechnicalDetail,
+                     bukan kolom/tabel baru — jangan duplikasi datanya juga. --}}
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">FOTO LAPANGAN (SURVEY & PEMASANGAN)</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        @foreach ([
+                            ['path' => $latestSurveyForBerkas?->survey_photo, 'title' => 'Foto ODP (Survey)', 'icon' => 'fa-network-wired'],
+                            ['path' => $latestSurveyForBerkas?->house_photo, 'title' => 'Foto Rumah Pelanggan', 'icon' => 'fa-house-user'],
+                            ['path' => $latestInstallationForBerkas?->installation_photo, 'title' => 'FOTO PEMASANGAN LAPANGAN', 'icon' => 'fa-wifi'],
+                            ['path' => $latestInstallationForBerkas?->signature_photo, 'title' => 'FOTO TTD PELANGGAN', 'icon' => 'fa-signature'],
+                            ['path' => $techForBerkas?->speedtest_photo, 'title' => 'FOTO BUKTI SPEED TEST', 'icon' => 'fa-gauge-high'],
+                        ] as $photo)
+                            <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50 dark:bg-slate-900/40 text-center">
+                                @php $url = foto_publik($photo['path']); @endphp
+                                @if($url)
+                                    <div class="h-32 rounded mb-2 overflow-hidden bg-slate-200 dark:bg-slate-700">
+                                        <img src="{{ $url }}" alt="{{ $photo['title'] }}" class="w-full h-32 object-cover">
+                                    </div>
+                                    <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
+                                    <a href="{{ $url }}" target="_blank" class="text-[10px] text-sky-600 font-bold hover:underline">Lihat Full Resolusi ↗</a>
+                                @elseif($photo['path'])
+                                    <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
+                                        <i class="fa-solid fa-triangle-exclamation text-3xl mb-1 text-yellow-500"></i>
+                                        <span class="text-[10px] font-mono">FILE TIDAK ADA</span>
+                                    </div>
+                                    <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
+                                    <span class="text-[10px] text-yellow-600 dark:text-yellow-400 font-semibold">Berkas hilang di penyimpanan</span>
+                                @else
+                                    <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
+                                        <i class="fa-solid {{ $photo['icon'] }} text-3xl mb-1 text-slate-400"></i>
+                                        <span class="text-[10px] font-mono">TIDAK ADA FILE</span>
+                                    </div>
+                                    <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
+                                    <span class="text-[10px] text-slate-400 font-semibold">Belum diunggah</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+
                 @if($customer->documents->isNotEmpty())
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                         @foreach($customer->documents->sortByDesc('created_at') as $document)

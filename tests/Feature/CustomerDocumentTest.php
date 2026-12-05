@@ -197,6 +197,67 @@ class CustomerDocumentTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
+    public function test_tab_berkas_duplikasi_foto_survey_dan_pemasangan(): void
+    {
+        Storage::fake('public');
+
+        $pop = $this->createPop('DOC13');
+        $user = $this->createUserWithRole('NOC');
+        $user->pops()->attach($pop->id);
+        $this->grantPopScope($user, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-013');
+
+        Storage::disk('public')->put('survey/odp.jpg', 'fake');
+        Storage::disk('public')->put('survey/rumah.jpg', 'fake');
+        Storage::disk('public')->put('installation/pasang.jpg', 'fake');
+        Storage::disk('public')->put('installation/ttd.jpg', 'fake');
+        Storage::disk('public')->put('installation/speedtest.jpg', 'fake');
+
+        $customer->surveys()->create([
+            'survey_status' => 'completed',
+            'survey_photo' => 'survey/odp.jpg',
+            'house_photo' => 'survey/rumah.jpg',
+        ]);
+        $customer->installations()->create([
+            'installation_photo' => 'installation/pasang.jpg',
+            'signature_photo' => 'installation/ttd.jpg',
+        ]);
+        $customer->customerTechnicalDetail()->create([
+            'speedtest_photo' => 'installation/speedtest.jpg',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('customers.show', $customer->id));
+
+        $response->assertOk();
+
+        // Foto-foto ini SUDAH tampil di Tab Survey/Pemasangan sebelum task ini
+        // (masing-masing 2x: <img src> + <a href> "Lihat Full Resolusi") —
+        // assertSee biasa gak membuktikan apa-apa (template x-if Alpine tetap
+        // ter-render mentah di HTML awal). Yang dibuktikan di sini: URL foto
+        // yang sama muncul 4x (2x tab asal + 2x duplikasi baru di Tab Berkas).
+        $html = $response->getContent();
+        foreach (['survey/odp.jpg', 'survey/rumah.jpg', 'installation/pasang.jpg', 'installation/ttd.jpg', 'installation/speedtest.jpg'] as $path) {
+            $this->assertSame(4, substr_count($html, asset('storage/'.$path)), "Foto {$path} harus muncul 4x (2x tab asal + 2x duplikasi Tab Berkas).");
+        }
+    }
+
+    public function test_tab_berkas_foto_placeholder_saat_belum_ada_survey_dan_pemasangan(): void
+    {
+        Storage::fake('public');
+
+        $pop = $this->createPop('DOC14');
+        $user = $this->createUserWithRole('NOC');
+        $user->pops()->attach($pop->id);
+        $this->grantPopScope($user, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-014');
+
+        $response = $this->actingAs($user)->get(route('customers.show', $customer->id));
+
+        $response->assertOk();
+        $response->assertSee('FOTO BUKTI SPEED TEST');
+        $response->assertSee('Belum diunggah');
+    }
+
     public function test_customer_detail_page_has_generic_hash_tab_router(): void
     {
         Storage::fake('local');
