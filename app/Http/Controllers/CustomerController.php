@@ -1857,6 +1857,8 @@ class CustomerController extends Controller
 
         return view('customers.show', compact(
             'customer',
+            'latestSurvey',
+            'latestInstallation',
             'openCableCrossingCount',
             'displayId',
             'displayIdLabel',

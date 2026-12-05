@@ -18,6 +18,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -239,6 +240,75 @@ class CustomerDocumentTest extends TestCase
         foreach (['survey/odp.jpg', 'survey/rumah.jpg', 'installation/pasang.jpg', 'installation/ttd.jpg', 'installation/speedtest.jpg'] as $path) {
             $this->assertSame(4, substr_count($html, asset('storage/'.$path)), "Foto {$path} harus muncul 4x (2x tab asal + 2x duplikasi Tab Berkas).");
         }
+    }
+
+    /**
+     * Review akhir branch eb480d75 (Minor #1): Tab Berkas sempat query ulang
+     * `->surveys()->latest()->first()` / `->installations()->latest()->first()`
+     * (urut by created_at), BEDA sama Ringkasan (CustomerController::show()
+     * pakai `sortByDesc('id')` dari koleksi yang SUDAH di-load lewat
+     * `$customer->load([...])`). Fix: Tab Berkas reuse `$latestSurvey`/
+     * `$latestInstallation` yang controller sudah hitung & kirim ke view,
+     * bukan query sendiri — otomatis konsisten tie-break-nya DAN gak nambah
+     * 2 query per page load.
+     *
+     * Dicoba dulu buktiin lewat skenario 2 baris survey/installation dengan
+     * created_at sama (buat buktiin tie-break beneran beda) — GAGAL dipakai:
+     * `_survey.blade.php`/`_installation.blade.php` yang me-loop SEMUA
+     * record (bukan cuma whichever dipilih variabel $latest*) sudah CRASH
+     * sendiri (500, `LazyLoadingViolationException` pada `$survey->technician`)
+     * begitu ada ≥2 baris survey ATAU ≥2 baris installation untuk satu
+     * pelanggan — bug PRE-EXISTING, di luar scope PR ini, dilaporkan ke user
+     * (lihat progress.md final review), BUKAN dites/diperbaiki di sini.
+     * Jadi pembuktian konsistensi di sini dilakukan lewat jumlah query
+     * (Tab Berkas tidak boleh menembak query baru ke customer_surveys/
+     * customer_installations — keduanya harus reuse hasil eager load).
+     */
+    public function test_tab_berkas_reuse_variabel_latest_survey_dan_installation_dari_controller(): void
+    {
+        Storage::fake('public');
+
+        $pop = $this->createPop('DOC15');
+        $user = $this->createUserWithRole('NOC');
+        $user->pops()->attach($pop->id);
+        $this->grantPopScope($user, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-015');
+
+        Storage::disk('public')->put('survey/odp.jpg', 'fake');
+        $customer->surveys()->create([
+            'survey_status' => 'completed',
+            'survey_photo' => 'survey/odp.jpg',
+        ]);
+        Storage::disk('public')->put('installation/pasang.jpg', 'fake');
+        $customer->installations()->create([
+            'installation_photo' => 'installation/pasang.jpg',
+        ]);
+
+        DB::enableQueryLog();
+        $response = $this->actingAs($user)->get(route('customers.show', $customer->id));
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $response->assertOk();
+
+        $surveyQueries = array_filter($queries, fn ($q) => str_contains($q['query'], 'customer_surveys'));
+        $installationQueries = array_filter($queries, fn ($q) => str_contains($q['query'], 'customer_installations'));
+
+        // Baseline sebelum fix ini: customer_surveys 3 query (eager load +
+        // query sendiri Tab Survey + query sendiri Tab Berkas yang mau
+        // dihapus); customer_installations 5 query (eager load + $latestInst
+        // milik modal "Isi Data Pemasangan" + foreach Tab Pemasangan + 1
+        // query lain di luar scope tab ini [cek "Perangkat Tambahan"] + query
+        // sendiri Tab Berkas yang mau dihapus). Fix ini CUMA menghapus query
+        // milik Tab Berkas — angka lain di luar scope PR ini, jangan disentuh.
+        $this->assertCount(2, $surveyQueries, 'Tab Berkas harus reuse $latestSurvey dari controller, bukan query ulang customer_surveys.');
+        $this->assertCount(4, $installationQueries, 'Tab Berkas harus reuse $latestInstallation dari controller, bukan query ulang customer_installations.');
+
+        // Foto tetap benar-benar terduplikasi (4x: 2x tab asal + 2x Tab Berkas),
+        // bukan cuma soal jumlah query.
+        $html = $response->getContent();
+        $this->assertSame(4, substr_count($html, asset('storage/survey/odp.jpg')));
+        $this->assertSame(4, substr_count($html, asset('storage/installation/pasang.jpg')));
     }
 
     public function test_tab_berkas_foto_placeholder_saat_belum_ada_survey_dan_pemasangan(): void

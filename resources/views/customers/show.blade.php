@@ -1731,25 +1731,25 @@
                     @endif
                 </div>
 
-                @php
-                    $latestSurveyForBerkas = $customer->surveys()->latest()->first();
-                    $latestInstallationForBerkas = $customer->installations()->latest()->first();
-                    $techForBerkas = $customer->customerTechnicalDetail;
-                @endphp
-
                 {{-- Duplikasi read-only dari Tab Survey & Tab Pemasangan — satu
                      tempat buat verifikasi cepat tanpa pindah tab. Sumber data
                      TETAP survey/installation terakhir & customerTechnicalDetail,
-                     bukan kolom/tabel baru — jangan duplikasi datanya juga. --}}
+                     bukan kolom/tabel baru — jangan duplikasi datanya juga.
+                     $latestSurvey/$latestInstallation REUSE variabel yang sudah
+                     dihitung CustomerController::show() (sortByDesc('id') dari
+                     koleksi yang sudah di-load) — JANGAN query sendiri lagi di
+                     sini: query baru bisa beda "terakhir" dari Ringkasan kalau
+                     dua baris punya created_at sama (umum di data import),
+                     dan nambah 2 query percuma tiap page load. --}}
                 <div>
                     <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">FOTO LAPANGAN (SURVEY & PEMASANGAN)</span>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         @foreach ([
-                            ['path' => $latestSurveyForBerkas?->survey_photo, 'title' => 'Foto ODP (Survey)', 'icon' => 'fa-network-wired'],
-                            ['path' => $latestSurveyForBerkas?->house_photo, 'title' => 'Foto Rumah Pelanggan', 'icon' => 'fa-house-user'],
-                            ['path' => $latestInstallationForBerkas?->installation_photo, 'title' => 'FOTO PEMASANGAN LAPANGAN', 'icon' => 'fa-wifi'],
-                            ['path' => $latestInstallationForBerkas?->signature_photo, 'title' => 'FOTO TTD PELANGGAN', 'icon' => 'fa-signature'],
-                            ['path' => $techForBerkas?->speedtest_photo, 'title' => 'FOTO BUKTI SPEED TEST', 'icon' => 'fa-gauge-high'],
+                            ['path' => $latestSurvey?->survey_photo, 'title' => 'Foto ODP (Survey)', 'icon' => 'fa-network-wired'],
+                            ['path' => $latestSurvey?->house_photo, 'title' => 'Foto Rumah Pelanggan', 'icon' => 'fa-house-user'],
+                            ['path' => $latestInstallation?->installation_photo, 'title' => 'FOTO PEMASANGAN LAPANGAN', 'icon' => 'fa-wifi'],
+                            ['path' => $latestInstallation?->signature_photo, 'title' => 'FOTO TTD PELANGGAN', 'icon' => 'fa-signature'],
+                            ['path' => $customer->customerTechnicalDetail?->speedtest_photo, 'title' => 'FOTO BUKTI SPEED TEST', 'icon' => 'fa-gauge-high'],
                         ] as $photo)
                             <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50 dark:bg-slate-900/40 text-center">
                                 @php $url = foto_publik($photo['path']); @endphp
