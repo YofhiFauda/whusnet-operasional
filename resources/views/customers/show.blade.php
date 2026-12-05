@@ -280,6 +280,21 @@
     <!-- SECTION D: UNIFIED DETAILS BODY (All Data Tabs) -->
     <div class="p-2 md:p-6 text-xs" id="details-container">
 
+        {{-- Router hash generik: dipakai redirect sehabis aksi (mis. upload
+             dokumen) yang nempelin "#<tab-id>" di URL supaya halaman ini
+             mendarat langsung di tab yang relevan, bukan selalu Ringkasan.
+             Niru pola x-init '#terminate' di Tab Paket & Layanan (bagian
+             "Putus Langganan") — x-init dijamin jalan SETELAH Alpine siap,
+             beda dari taruh langsung di <script> biasa yang bisa duluan
+             dari Alpine.store ter-registrasi (lihat mountTab() di
+             @section('scripts')). --}}
+        <div x-data x-init="
+            const hashTab = window.location.hash.slice(1);
+            if (hashTab && document.getElementById('tab-content-' + hashTab)) {
+                switchTab(hashTab);
+            }
+        "></div>
+
         <!-- TAB 1: RINGKASAN (OVERVIEW) -->
         <div id="tab-content-ringkasan" class="tab-content space-y-6 searchable-section" role="tabpanel" aria-labelledby="tab-btn-ringkasan">
             <!-- Completeness Overview Banner -->

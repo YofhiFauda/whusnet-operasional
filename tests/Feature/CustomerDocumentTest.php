@@ -197,6 +197,22 @@ class CustomerDocumentTest extends TestCase
             ->assertHeader('content-type', 'application/pdf');
     }
 
+    public function test_customer_detail_page_has_generic_hash_tab_router(): void
+    {
+        Storage::fake('local');
+
+        $pop = $this->createPop('DOC12');
+        $user = $this->createUserWithRole('NOC');
+        $user->pops()->attach($pop->id);
+        $this->grantPopScope($user, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-012');
+
+        $this->actingAs($user)
+            ->get(route('customers.show', $customer->id))
+            ->assertOk()
+            ->assertSee('window.location.hash', false);
+    }
+
     public function test_user_without_document_permission_cannot_access_customer_document(): void
     {
         Storage::fake('local');
