@@ -7,5 +7,13 @@
     "exclude_names": [
         "novita-sari",
         "rajif-zaky-mubarok"
-    ]
+    ],
+    "wilayah_fixes": {
+        "Pacitan|Sedang": "Pacitan|Sedeng",
+        "Pacitan|Sidoarjo": "Pacitan|Sidoharjo",
+        "Ponorogo|Purbosuman": "Pacitan|Sedeng",
+        "Tegalombo|Pucangsewu": "Pacitan|Pucangsewu",
+        "Tegalombo|Sidoharjo": "Pacitan|Sidoharjo",
+        "Pacitan|Slagi": "Pacitan|Tanjungsari"
+    }
 }

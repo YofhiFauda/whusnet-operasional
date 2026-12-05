@@ -29,6 +29,27 @@ Cek-nya lewat `MasterRecordRemovalService::hasDependents()` (FK introspection, s
 
 **Provinsi belum jadi level tersendiri.** Keputusan 2026-10-05 (menunggu konfirmasi user): provinsi tetap kolom string bebas `customer_addresses.province` (nilai default `'Jawa Timur'`, di-hardcode di `CustomerController`). Alasan: seluruh operasi ada di Jawa Timur; level provinsi butuh tabel baru, FK, migrasi kolom, dan perubahan import legacy. Kalau nanti ekspansi lintas provinsi, tambahkan `province_id` di `cities`.
 
+## Seeder Wilayah per Kabupaten
+
+Master wilayah awal diisi lewat seeder per kabupaten (`database/seeders/`), dipanggil dari `DatabaseSeeder`. Seeder bersifat idempoten (`firstOrCreate` untuk kota/kecamatan, `updateOrCreate` untuk desa).
+
+| Seeder | Cakupan | Sumber |
+|---|---|---|
+| `PonorogoRegionSeeder`, `MadiunRegionSeeder` | Kabupaten Ponorogo, Madiun | — |
+| `PacitanRegionSeeder` | Kabupaten Pacitan: 12 kecamatan, 166 desa + 5 kelurahan = 171 baris | Permendagri 137/2017 Lampiran Jawa Timur (kode 35.01) |
+
+**Kode pos per desa** (`villages.postal_code`) pada `PacitanRegionSeeder`:
+- Kecamatan Pacitan (25 kelurahan/desa): per desa dari nomor.net. Dokumen Permendagri tidak memuat kode pos.
+- 11 kecamatan lain: satu kode per kecamatan (nomor.net), dipakai untuk semua desanya.
+- Sumber pihak ketiga, belum dicocokkan ke Pos Indonesia.
+
+**Yang belum dicek atau sengaja dikecualikan (Pacitan):**
+- Permendagri 72/2019 dan 58/2021 belum dicek ulang untuk Pacitan.
+- "Ketro Harjo" ada di daftar nomor.net sebagai desa Tulakan, tetapi tidak ada di Permendagri (Tulakan 16 desa). Tidak dimasukkan; menunggu konfirmasi user.
+- "Slagi" bukan desa, melainkan dusun di Desa Tanjungsari (kecamatan Pacitan). Koreksi ejaan Excel ada di `wilayah_fixes` config onboarding (`docs/database/excel/pacitan-nov2026-config.json`), bukan di master.
+
+Verifikasi: `tests/Feature/PacitanRegionSeederTest.php` (jumlah kecamatan/desa, kode pos, idempoten).
+
 ## File Terkait
 - **Controller**: `app/Http/Controllers/Master/RegionController.php` (peta tree), `app/Http/Controllers/Master/RegionMasterController.php` (CRUD)
 - **Service**: `app/Services/RegionMasterService.php`

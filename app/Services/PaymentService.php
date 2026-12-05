@@ -52,6 +52,34 @@ class PaymentService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // Diskon tagihan (ADHOC-351) — dievaluasi & ditulis DI SINI, di
+            // bawah lock, sebelum `remaining` dibaca: eligibility (K1, tagihan
+            // belum pernah dibayar) harus benar pada baris yang terkunci,
+            // bukan pada state saat form dibuka (T3 — balapan dengan kolektor/
+            // teknisi/portal). `remaining` di bawah otomatis net diskon baru.
+            // Diskon tagihan (ADHOC-351) — dievaluasi & ditulis DI SINI, di
+            // bawah lock, sebelum `remaining` dibaca: eligibility (K1, tagihan
+            // belum pernah dibayar) harus benar pada baris yang terkunci,
+            // bukan pada state saat form dibuka (T3 — balapan dengan kolektor/
+            // teknisi/portal). `remaining` di bawah otomatis net diskon baru.
+            $discountGiven = null;
+            if (array_key_exists('discount', $validated) && $validated['discount'] !== null) {
+                $oldDiscount = (float) $lockedInvoice->discount;
+
+                app(InvoiceDiscountService::class)->apply(
+                    $lockedInvoice,
+                    (float) $validated['discount'],
+                    $validated['discount_reason'] ?? null,
+                    auth()->user(),
+                );
+
+                $lockedInvoice->refresh();
+
+                if (! Money::equals($oldDiscount, $lockedInvoice->discount)) {
+                    $discountGiven = (float) $lockedInvoice->discount;
+                }
+            }
+
             $remaining = Money::of($lockedInvoice->remaining_amount);
 
             if (Money::isZero($remaining)) {
@@ -135,6 +163,7 @@ class PaymentService
                 'amount' => $appliedAmount,
                 'balance_used_amount' => $useBalanceAmount,
                 'overpay_amount' => Money::isZero($overpayAmount) ? null : $overpayAmount,
+                'discount_given' => $discountGiven,
                 'is_advance_payment' => (bool) ($validated['is_advance_payment'] ?? false),
                 'received_by' => $receivedBy ?? auth()->id(),
                 'collected_by' => $method->requiresCollector() ? ($validated['collected_by'] ?? null) : null,

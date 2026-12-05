@@ -60,6 +60,8 @@ class Invoice extends Model
         'due_date',
         'subtotal',
         'discount',
+        'discount_reason',
+        'discount_updated_by',
         'ppn',
         'total_amount',
         'paid_amount',
@@ -151,6 +153,19 @@ class Invoice extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Siapa yang terakhir memberi/mengubah diskon khusus tagihan ini lewat
+     * `InvoiceDiscountService::apply()` (ADHOC-351). Null untuk invoice yang
+     * belum pernah mendapat diskon lewat jalur ini — diskon default paket
+     * (dicopy dari `customer_service.discount` saat terbit) tidak mengisi ini.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function discountUpdatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'discount_updated_by');
     }
 
     /**

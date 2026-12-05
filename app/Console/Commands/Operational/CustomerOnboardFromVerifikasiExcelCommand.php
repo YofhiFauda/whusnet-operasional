@@ -57,12 +57,29 @@ use Throwable;
  *   diimport lalu dibersihkan belakangan.
  * - Cabang baru WAJIB punya induk Pusat (`--pusat-code`, sama seperti
  *   `app:import-legacy-sql`) — tidak ada Cabang orphan tanpa `parent_id`.
+ * - Paket TIDAK dipilih manual lewat satu `--package-code`. Tiap baris dicocokkan
+ *   ke katalog "Paket Home Broadband" lewat HARGA (TAGIHAN) lalu KAPASITAS
+ *   (Mbps) — aturan sama dengan rancangan rekonsiliasi §4.2. Harga persis satu
+ *   paket → paket itu; harga sama dipakai >1 paket → speed yang membedakan; masih
+ *   ambigu, atau harga tidak ada di katalog → baris DILEWATI dan dilaporkan.
+ *   Paket baru tidak dibuat otomatis (perubahan katalog butuh persetujuan).
+ * - Wilayah (kabupaten, kecamatan, desa) WAJIB sudah ada di master wilayah
+ *   (`PacitanRegionSeeder`). Command tidak lagi membuat kecamatan/desa dari
+ *   tulisan Excel — tulisan itu yang sebelumnya salah ketik (mis. "Sedang",
+ *   "Sidoarjo") atau salah kecamatan. Koreksi tulisan dicatat di `wilayah_fixes`
+ *   pada `--config`; yang tetap tidak cocok dilewati dan dilaporkan.
+ * - BIAYA TAMBAHAN (sekali-jalan) disimpan ke `customer_services.other_fee` —
+ *   kolom itu sudah tampil sebagai "Biaya Lain" di Detail Pelanggan dan sengaja
+ *   TIDAK ikut tagihan bulanan (`total_monthly_bill` = TOTAL TAGIHAN saja).
  *
  * Idempotent: baris dengan CID yang SUDAH ada di `customers` dilewati
  * (dianggap sudah pernah diimport), aman dijalankan ulang.
  */
 class CustomerOnboardFromVerifikasiExcelCommand extends Command
 {
+    /** Nama kategori di katalog paket (`InternetPackageSeeder::home()`). */
+    private const PACKAGE_CATEGORY_HOME = 'Paket Home Broadband';
+
     protected $signature = 'app:customer-onboard-verifikasi-excel
                         {file : Path Excel sumber (relatif ke base_path, atau absolut)}
                         {--sheet=ALL DATA 2026 : Nama sheet yang dibaca}
@@ -71,7 +88,6 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
                         {--cid-prefix= : cid_prefix Cabang, wajib kalau Cabang belum ada}
                         {--pusat-code= : pop_code dari Pop type=pusat yang sudah ada, wajib kalau Cabang belum ada — Cabang baru jadi anak (parent_id) Pusat itu}
                         {--mini-pop-code= : Kode Mini POP di bawah Cabang (dibuat kalau belum ada)}
-                        {--package-code= : package_code InternetPackage yang dipakai semua baris}
                         {--config= : Path JSON koreksi CID per nama baris (lihat docblock kelas)}
                         {--actor-id= : User id pelaku, dicatat sebagai created_by}
                         {--apply : Tulis perubahan ke database. Tanpa flag ini cuma dry-run}';
@@ -88,13 +104,6 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             return self::FAILURE;
         }
 
-        $package = InternetPackage::where('package_code', $this->option('package-code'))->first();
-        if (! $package) {
-            $this->error("InternetPackage dengan package_code '{$this->option('package-code')}' tidak ditemukan.");
-
-            return self::FAILURE;
-        }
-
         $apply = (bool) $this->option('apply');
         $actor = null;
         if ($apply) {
@@ -107,7 +116,7 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             }
         }
 
-        [$nameCidOverrides, $excludeNames, $configError] = $this->loadConfig();
+        [$nameCidOverrides, $excludeNames, $wilayahFixes, $configError] = $this->loadConfig();
         if ($configError) {
             $this->error($configError);
 
@@ -173,26 +182,48 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             }
             $seenCidsThisRun[$cid] = $namaRaw;
 
+            $tagihan = (float) ($row['TAGIHAN'] ?? 0);
+            $kapasitas = (int) ($row['KAPASITAS (Mbps)'] ?? 0);
+            [$package, $alasanPaket] = $this->resolvePackageByPriceAndSpeed($tagihan, $kapasitas);
+            if (! $package) {
+                $skipped[] = [$namaRaw, $cid, $alasanPaket];
+
+                continue;
+            }
+
             $fullName = $this->humanizeName($namaRaw);
             $alamat = trim((string) ($row['ALAMAT'] ?? ''));
             $kecamatan = trim((string) ($row['KECAMATAN'] ?? ''));
             $desa = trim((string) ($row['DESA ATAU KELUARAHAN'] ?? $row['DESA ATAU KELURAHAN'] ?? ''));
             $kabupaten = $this->extractKabupaten($alamat) ?: 'Pacitan';
 
+            // Koreksi tulisan Excel yang salah ketik/salah kecamatan (dari config),
+            // lalu wajib cocok dengan master wilayah. Tidak ada wilayah yang dibuat
+            // otomatis dari tulisan Excel — itu sumber salah ketik sebelumnya.
+            [$kecamatan, $desa] = $this->applyWilayahFix($kecamatan, $desa, $wilayahFixes);
+            $wilayahError = $this->validateWilayahAgainstMaster($kabupaten, $kecamatan, $desa);
+            if ($wilayahError !== null) {
+                $skipped[] = [$namaRaw, $cid, $wilayahError];
+
+                continue;
+            }
+
             $activationDate = $this->resolveExcelDate($row['TANGGAL AKTIVASI'] ?? null) ?? now();
 
-            $tagihan = (float) ($row['TAGIHAN'] ?? 0);
             $ppn = (float) ($row['PPN'] ?? 0);
             $totalTagihan = (float) ($row['TOTAL TAGIHAN'] ?? ($tagihan + $ppn));
+            $biayaTambahan = (float) ($row['BIAYA TAMBAHAN'] ?? 0);
 
             $plan = [
                 'nama' => $fullName,
                 'cid' => $cid,
+                'paket' => $package->name,
                 'desa' => $desa,
                 'kecamatan' => $kecamatan,
                 'kabupaten' => $kabupaten,
                 'aktivasi' => $activationDate->toDateString(),
                 'tagihan' => number_format($totalTagihan, 0, ',', '.'),
+                'biaya_tambahan' => number_format($biayaTambahan, 0, ',', '.'),
             ];
 
             if ($apply) {
@@ -200,12 +231,12 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
                     DB::transaction(function () use (
                         $cabang, $miniPop, $package, $actor, $row, $fullName, $cid,
                         $alamat, $kecamatan, $desa, $kabupaten, $activationDate,
-                        $tagihan, $ppn, $totalTagihan,
+                        $tagihan, $ppn, $totalTagihan, $biayaTambahan,
                     ) {
                         $this->createCustomer(
                             $cabang, $miniPop, $package, $actor, $row, $fullName, $cid,
                             $alamat, $kecamatan, $desa, $kabupaten, $activationDate,
-                            $tagihan, $ppn, $totalTagihan,
+                            $tagihan, $ppn, $totalTagihan, $biayaTambahan,
                         );
                     });
                 } catch (Throwable $e) {
@@ -219,7 +250,7 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
         }
 
         if ($created !== []) {
-            $this->table(['Nama', 'CID', 'Desa', 'Kecamatan', 'Kabupaten', 'Aktivasi', 'Tagihan Bulanan'], array_map('array_values', $created));
+            $this->table(['Nama', 'CID', 'Paket', 'Desa', 'Kecamatan', 'Kabupaten', 'Aktivasi', 'Tagihan Bulanan', 'Biaya Tambahan'], array_map('array_values', $created));
         }
 
         if ($skipped !== []) {
@@ -256,14 +287,12 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
         float $tagihan,
         float $ppn,
         float $totalTagihan,
+        float $biayaTambahan,
     ): void {
-        $city = City::firstOrCreate(['name' => $kabupaten]);
-        $district = $kecamatan !== ''
-            ? District::firstOrCreate(['city_id' => $city->id, 'name' => $kecamatan])
-            : null;
-        $village = $district && $desa !== ''
-            ? Village::firstOrCreate(['district_id' => $district->id, 'name' => $desa])
-            : null;
+        // Sudah divalidasi ada di master wilayah oleh validateWilayahAgainstMaster().
+        $city = City::query()->where('name', $kabupaten)->firstOrFail();
+        $district = District::query()->where('city_id', $city->id)->where('name', $kecamatan)->firstOrFail();
+        $village = Village::query()->where('district_id', $district->id)->where('name', $desa)->firstOrFail();
 
         $person = Person::create([]);
 
@@ -309,6 +338,8 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             'monthly_price' => $tagihan,
             'discount' => 0,
             'ppn' => $ppn,
+            // Biaya sekali-jalan, bukan komponen tagihan bulanan — lihat docblock kelas.
+            'other_fee' => $biayaTambahan > 0 ? $biayaTambahan : null,
             'total_monthly_bill' => $totalTagihan,
             'activation_date' => $activationDate->toDateString(),
             'due_date' => $activationDate->copy()->addMonth()->toDateString(),
@@ -335,6 +366,38 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             'acquisition_source' => $acquisitionSource,
             'technical_note' => implode(' | ', $noteParts),
         ]);
+    }
+
+    /**
+     * Paket dari harga dulu, speed hanya pemisah kalau harga dipakai lebih dari
+     * satu paket. Tidak ada fallback ke "paket terdekat" — tebakan seperti itu
+     * yang sebelumnya bikin pelanggan 100 Mbps dapat paket 35 Mbps.
+     *
+     * @return array{0: ?InternetPackage, 1: ?string}
+     */
+    private function resolvePackageByPriceAndSpeed(float $harga, int $kapasitas): array
+    {
+        $candidates = InternetPackage::query()
+            ->where('category', self::PACKAGE_CATEGORY_HOME)
+            ->where('is_active', true)
+            ->where('monthly_price', $harga)
+            ->orderBy('id')
+            ->get();
+
+        if ($candidates->isEmpty()) {
+            return [null, 'tidak ada paket Home dengan harga Rp '.number_format($harga, 0, ',', '.').' di katalog'];
+        }
+
+        if ($candidates->count() === 1) {
+            return [$candidates->first(), null];
+        }
+
+        $sesuaiSpeed = $candidates->where('download_speed_mbps', $kapasitas);
+        if ($sesuaiSpeed->count() === 1) {
+            return [$sesuaiSpeed->first(), null];
+        }
+
+        return [null, 'harga Rp '.number_format($harga, 0, ',', '.')." dipakai {$candidates->count()} paket dan speed {$kapasitas} Mbps tidak membedakan — ambigu"];
     }
 
     private function resolveOrPrepareCabang(bool $apply): ?Pop
@@ -440,26 +503,74 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
     }
 
     /**
-     * @return array{0: array<string, string>, 1: list<string>, 2: ?string}
+     * @return array{0: array<string, string>, 1: list<string>, 2: array<string, string>, 3: ?string}
      */
     private function loadConfig(): array
     {
         $path = $this->option('config');
         if (! $path) {
-            return [[], [], null];
+            return [[], [], [], null];
         }
 
         $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
         if (! file_exists($fullPath)) {
-            return [[], [], "File config tidak ditemukan: {$fullPath}"];
+            return [[], [], [], "File config tidak ditemukan: {$fullPath}"];
         }
 
         $data = json_decode((string) file_get_contents($fullPath), true);
         if (! is_array($data)) {
-            return [[], [], "File config bukan JSON valid: {$fullPath}"];
+            return [[], [], [], "File config bukan JSON valid: {$fullPath}"];
         }
 
-        return [$data['name_cid_overrides'] ?? [], $data['exclude_names'] ?? [], null];
+        return [$data['name_cid_overrides'] ?? [], $data['exclude_names'] ?? [], $data['wilayah_fixes'] ?? [], null];
+    }
+
+    /**
+     * `wilayah_fixes` di config: kunci "Kecamatan|Desa" persis seperti tulisan
+     * Excel, nilai "Kecamatan|Desa" hasil koreksi. Dicatat di config (bukan
+     * diedit di file Excel sumber) supaya jejak koreksinya tetap ada.
+     *
+     * @param  array<string, string>  $wilayahFixes
+     * @return array{0: string, 1: string}
+     */
+    private function applyWilayahFix(string $kecamatan, string $desa, array $wilayahFixes): array
+    {
+        $key = $kecamatan.'|'.$desa;
+        if (! isset($wilayahFixes[$key])) {
+            return [$kecamatan, $desa];
+        }
+
+        [$kecamatanFix, $desaFix] = array_pad(explode('|', (string) $wilayahFixes[$key], 2), 2, '');
+
+        return [$kecamatanFix, $desaFix];
+    }
+
+    /**
+     * Kabupaten, kecamatan, dan desa harus sudah ada di master wilayah. Yang
+     * tidak ada dilewati dan dilaporkan — tidak dibuatkan wilayah baru.
+     */
+    private function validateWilayahAgainstMaster(string $kabupaten, string $kecamatan, string $desa): ?string
+    {
+        $city = City::query()->where('name', $kabupaten)->first();
+        if (! $city) {
+            return "kabupaten '{$kabupaten}' belum ada di master wilayah";
+        }
+
+        $district = District::query()->where('city_id', $city->id)->where('name', $kecamatan)->first();
+        if (! $district) {
+            return "kecamatan '{$kecamatan}' tidak ada di master wilayah — dilewati (koreksi lewat wilayah_fixes di --config)";
+        }
+
+        if ($desa === '') {
+            return "desa kosong untuk kecamatan '{$kecamatan}'";
+        }
+
+        $village = Village::query()->where('district_id', $district->id)->where('name', $desa)->first();
+        if (! $village) {
+            return "desa '{$desa}' tidak ada di kecamatan '{$kecamatan}' master wilayah — dilewati (koreksi lewat wilayah_fixes di --config)";
+        }
+
+        return null;
     }
 
     /**

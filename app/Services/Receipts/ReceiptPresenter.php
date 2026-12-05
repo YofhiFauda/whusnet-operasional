@@ -113,6 +113,19 @@ class ReceiptPresenter
 
             'keterangan_item' => $this->keteranganItem($payment, $invoice),
 
+            // Diskon tagihan (ADHOC-351) — T4: satu invoice bisa punya
+            // beberapa kwitansi (cicilan), tapi diskonnya cuma berlaku untuk
+            // tagihan, bukan per-cicilan. Baris ini HANYA dicetak di
+            // kwitansi yang melunasi (`settles`) — cicilan ke-1..n-1 tidak,
+            // supaya tidak menyiratkan potongan di tengah cicilan yang belum
+            // lunas. `null` = baris tidak dicetak (diskon 0 → identik
+            // kwitansi sebelum ADHOC-351, test regresi).
+            'diskon' => $this->diskonKwitansi($payment, $invoice),
+            // Bruto (sebelum diskon) — dicetak sebagai Sub Total saat baris
+            // Diskon tampil, supaya Sub Total − Diskon = Total persis sama
+            // dengan definisi bruto Laporan Bulanan (§4.7).
+            'harga_tagihan' => $invoice ? $this->rupiah($this->hargaTagihanBruto($invoice)) : null,
+
             'dibayar' => $this->rupiah($payment->amount),
             // null, bukan "Rp 0" — baris lebih bayar memang tidak dicetak kalau
             // tidak ada kelebihan.
@@ -181,6 +194,8 @@ class ReceiptPresenter
                 'lunas' => true,
             ],
             'keterangan_item' => 'Pembayaran Layanan Internet Bulan '.now()->locale('id')->translatedFormat('F').' (Pelunasan)',
+            'diskon' => 'Rp 10.000',
+            'harga_tagihan' => 'Rp 176.500',
             'dibayar' => 'Rp 166.500',
             'lebih_bayar' => 'Rp 10.000',
             'titip_saldo' => 'Rp 50.000',
@@ -189,6 +204,40 @@ class ReceiptPresenter
             'catatan' => null,
             'dicetak' => now()->format('d/m/Y H:i'),
         ];
+    }
+
+    /**
+     * Baris Diskon (ADHOC-351, T4) — `null` = tidak dicetak. Dicetak hanya
+     * kalau invoice-nya punya diskon > 0 DAN pembayaran ini melunasi tagihan
+     * (`settles`). `installmentContext()` null (payment bukan VALID, atau
+     * tanpa invoice) diperlakukan sebagai "bukan pelunasan" — konservatif,
+     * jangan mencetak fakta keuangan dari payment yang statusnya sendiri
+     * tidak pasti.
+     */
+    private function diskonKwitansi(Payment $payment, ?Invoice $invoice): ?string
+    {
+        if (! $invoice || (float) $invoice->discount <= 0) {
+            return null;
+        }
+
+        $context = $payment->installmentContext();
+
+        if (! $context || ! $context['settles']) {
+            return null;
+        }
+
+        return '- '.$this->rupiah($invoice->discount);
+    }
+
+    /**
+     * Bruto (sebelum diskon) — definisi SAMA dengan
+     * `CollectorMonthlyReportService::brutoTagihan()` (§4.7): PPN dihitung
+     * di atas subtotal PENUH, bukan `total_amount + discount` (cuma benar
+     * kalau PPN = 0).
+     */
+    private function hargaTagihanBruto(Invoice $invoice): float
+    {
+        return (float) $invoice->subtotal * (1 + ((float) $invoice->ppn) / 100);
     }
 
     /**

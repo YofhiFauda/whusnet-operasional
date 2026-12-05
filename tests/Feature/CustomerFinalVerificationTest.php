@@ -187,4 +187,54 @@ class CustomerFinalVerificationTest extends TestCase
         $this->assertEquals(round($expectedSubtotal * 1.11, 2), (float) $invoice->total_amount);
         $this->assertEquals('belum_dibayar', $invoice->invoice_status->value);
     }
+
+    /**
+     * Paket Bisnis custom bulanan Rp 0 (ditagih di luar sistem, 2026-12-04):
+     * kalau Invoice AWAL tetap diterbitkan apa adanya, nominalnya 0 dan
+     * statusnya `belum_dibayar` SELAMANYA — tidak ada mekanisme auto-lunas
+     * buat nominal 0, dan PaymentObserver menolak pembayaran <=0, jadi tidak
+     * akan pernah ada yang menutupnya. Pelanggan tetap harus aktif, cuma
+     * invoice-nya yang tidak boleh terbit.
+     */
+    public function test_final_verify_tidak_menerbitkan_invoice_kalau_total_tagihan_awal_nol(): void
+    {
+        $this->loginAsAdmin();
+
+        $pop = Pop::create([
+            'code' => 'POP-TEST',
+            'pop_code' => 'TST',
+            'registration_prefix' => 'C',
+            'cid_prefix' => 'D',
+            'name' => 'POP Test',
+            'type' => 'cabang',
+            'status' => 'active',
+        ]);
+
+        $package = InternetPackage::create([
+            'package_code' => 'NetBisnis0',
+            'name' => 'Bisnis Custom Gratis',
+            'category' => 'Home',
+            'package_group' => 'Basic',
+            'bandwidth_label' => '100 Mbps',
+            'download_speed_mbps' => 100,
+            'upload_speed_mbps' => 100,
+            'monthly_price' => 0,
+        ]);
+        $customer = $this->createCompleteCustomer($pop, $package);
+
+        $response = $this->from('/verifications/queue')->post(route('customers.verification.final', $customer->id), [
+            'issue_date' => '2026-06-01',
+        ]);
+
+        $response->assertRedirect('/verifications/queue');
+        $response->assertSessionHas('success');
+
+        $customer->refresh();
+        $this->assertEquals('active', $customer->status);
+        $this->assertEquals('aktif', $customer->customerService->service_status);
+
+        // Invoice AWAL-nya SAMA SEKALI tidak dibuat — bukan dibuat dengan
+        // total_amount 0.
+        $this->assertNull(Invoice::where('customer_id', $customer->id)->first());
+    }
 }

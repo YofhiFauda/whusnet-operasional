@@ -129,6 +129,48 @@
                     @enderror
                 </div>
 
+                {{-- Diskon tagihan saat pembayaran (ADHOC-351) — HANYA
+                     dirender kalau user punya permission `invoices.update`
+                     (K5) DAN tagihan eligible (K1: belum pernah dibayar; K3:
+                     bulanan). `$discountEligibility` dihitung server
+                     (InvoiceDiscountService::eligibility()), bukan ditebak
+                     di Blade/JS. Diisi awal dengan invoice->discount (T5) —
+                     nilai yang disimpan MENGGANTIKAN, bukan menambah. --}}
+                @if($discountEligibility['eligible'])
+                <div class="border border-violet-200 dark:border-violet-500/20 bg-violet-50/60 dark:bg-violet-500/10 rounded-lg px-3 py-2.5 space-y-2.5">
+                    <p class="text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider">Diskon Tagihan (Opsional)</p>
+
+                    @if($discountEligibility['periode_terkunci'])
+                    <div class="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-lg px-2.5 py-2">
+                        Tagihan periode {{ $invoice->billing_period }} sudah lewat. Memberi diskon akan mengubah angka Laporan Bulanan Admin periode itu (kolom Diskon &amp; Total Pembayaran).
+                    </div>
+                    @endif
+
+                    <div>
+                        <label for="discount" class="block text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider mb-1">Diskon Tagihan (Rp)</label>
+                        <input type="text" inputmode="decimal" name="discount" id="discount" data-rupiah
+                               value="{{ old('discount', (float) $invoice->discount > 0 ? \App\Helpers\FormatHelper::rupiahInput($invoice->discount) : '') }}"
+                               placeholder="0"
+                               class="w-full px-3 py-2 border border-violet-200 dark:border-violet-500/30 rounded-lg shadow-2xs focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500 text-xs font-mono bg-surface text-text-main transition-colors">
+                        <p class="text-[11px] text-text-muted mt-1">Mengganti diskon tagihan ini (bukan menambah). Subtotal: Rp {{ number_format((float) $invoice->subtotal, 0, ',', '.') }}.</p>
+                        @error('discount')
+                            <p class="text-[10px] text-rose-500 mt-1 font-semibold">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    <div>
+                        <label for="discount_reason" class="block text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider mb-1">Alasan Diskon</label>
+                        <textarea name="discount_reason" id="discount_reason" rows="2" maxlength="255"
+                                  placeholder="Wajib diisi kalau nominal diskon diubah"
+                                  class="w-full px-3 py-2 border border-violet-200 dark:border-violet-500/30 rounded-lg shadow-2xs focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500 text-xs bg-surface text-text-main transition-colors">{{ old('discount_reason', $invoice->discount_reason) }}</textarea>
+                        @error('discount_reason')
+                            <p class="text-[10px] text-rose-500 mt-1 font-semibold">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+                @elseif($discountEligibility['reason'] && auth()->user()->hasPermission('invoices.update'))
+                <p class="text-[11px] text-text-muted italic">Diskon tagihan tidak bisa diberikan: {{ $discountEligibility['reason'] }}</p>
+                @endif
+
                 <!-- Nominal Diterima -->
                 <div>
                     <label for="amount" class="block text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1.5">Nominal Diterima dari Pelanggan (Rp)</label>

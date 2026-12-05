@@ -180,6 +180,19 @@
                         </select>
                     </div>
 
+                    {{-- Diskon tagihan saat pembayaran (ADHOC-351, K9) — SATU
+                         sumber eligibility dengan Form Bayar penuh:
+                         InvoiceController::show() mengirim discount_eligible/
+                         discount_ineligible_reason/discount_period_locked,
+                         dihitung server dari InvoiceDiscountService
+                         (lihat qpApplyDiscountEligibility()).
+
+                         Checkbox buka/tutup (2026-12-05) — biar Modal Bayar
+                         Cepat tetap ringkas: tertutup = cuma baris info
+                         ringkas (ada/tidak ada diskon), dicentang = kartu
+                         field diskon+alasan muncul buat diisi/diubah. --}}
+
+
                     <div>
                         <label for="qp-amount" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Nominal Diterima dari Pelanggan</label>
                         {{-- data-rupiah butuh type="text" (input number menolak
@@ -199,7 +212,28 @@
                         <p id="qp-settle-hint" class="hidden text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 mt-1.5 px-2 py-1.5 rounded bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20"></p>
                         <p id="qp-overpay-hint" class="hidden text-[10px] font-semibold text-sky-700 dark:text-sky-400 mt-1.5 px-2 py-1.5 rounded bg-sky-50 dark:bg-sky-500/10 border border-sky-200 dark:border-sky-500/20"></p>
                     </div>
-
+                    <div id="qp-discount-section" class="hidden border border-violet-200 dark:border-violet-500/20 bg-violet-50/60 dark:bg-violet-500/10 rounded-md px-3 py-2.5 space-y-2">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="qp-discount-toggle" class="rounded border-violet-300 dark:border-violet-500/40 text-violet-600 focus:ring-violet-500">
+                            <span class="text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider">Beri/Ubah Diskon Tagihan</span>
+                        </label>
+                        <p id="qp-discount-summary" class="text-xs text-slate-600 dark:text-slate-300"></p>
+                        <div id="qp-discount-card" class="hidden space-y-2.5 pt-1">
+                            <div id="qp-discount-period-warning" class="hidden text-[10px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded px-2 py-1.5">
+                                Tagihan periode ini sudah lewat. Memberi diskon akan mengubah angka Laporan Bulanan Admin periode itu.
+                            </div>
+                            <div>
+                                <label for="qp-discount-input" class="block text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider mb-1">Diskon Tagihan (Rp)</label>
+                                <input type="text" inputmode="decimal" data-rupiah id="qp-discount-input" placeholder="0"
+                                       class="w-full px-3 py-2 border border-violet-200 dark:border-violet-500/30 rounded-md shadow-sm focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 text-xs font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+                            </div>
+                            <div>
+                                <label for="qp-discount-reason" class="block text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider mb-1">Alasan Diskon</label>
+                                <textarea id="qp-discount-reason" rows="2" maxlength="255" placeholder="Wajib diisi kalau nominal diskon diubah"
+                                          class="w-full px-3 py-2 border border-violet-200 dark:border-violet-500/30 rounded-md shadow-sm focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800"></textarea>
+                            </div>
+                        </div>
+                    </div>
                     <label class="flex items-start gap-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-200 cursor-pointer">
                         <input type="checkbox" id="qp-is-advance-payment" class="mt-0.5 rounded border-slate-300 text-sky-600 focus:ring-sky-500">
                         <span><span class="font-semibold">Bayar beberapa bulan di muka</span><span class="block text-slate-500 dark:text-slate-400 mt-0.5">Pilih bila kelebihan pembayaran sengaja untuk tagihan bulan berikutnya.</span></span>
@@ -289,26 +323,41 @@
 
     @push('scripts')
         <script>
-            let qpInvoiceId = null;
+            // SEMUA deklarasi top-level wajib `var`, bukan `let`/`const`:
+            // <body hx-boost="true"> me-re-execute script ini di dokumen yang
+            // sama tiap navigasi ⇒ `let` kedua = SyntaxError "already
+            // declared" ⇒ seluruh script batal, listener (checkbox diskon,
+            // submit) gak terpasang ke DOM baru (regresi 2026-12-05, penjaga:
+            // TopLevelLetConstBoostRedeclareTest).
+            var qpInvoiceId = null;
             // URL POST pencatatan pembayaran — SELALU dari server (data-payment-store-url
             // di tombol Bayar, route('invoices.payments.store')). Modal ini dipakai dari
             // dua halaman; merakit path sendiri berarti menduplikasi definisi route di
             // klien dan, kalau nilainya kosong, POST uang ke URL halaman. ADHOC-20 langkah 3.
-            let qpPaymentStoreUrl = null;
-            let qpRemainingAmount = 0;
-            let qpNextInstallment = 1;
-            let qpCustomerBalance = 0;
+            var qpPaymentStoreUrl = null;
+            var qpRemainingAmount = 0;
+            var qpNextInstallment = 1;
+            var qpCustomerBalance = 0;
+            // Dasar hitung ulang Rincian Biaya saat diskon diketik — TETAP
+            // (tidak berubah sepanjang invoice ini terbuka), beda dari
+            // qpRemainingAmount yang bergerak tiap preview diskon berubah.
+            var qpSubtotal = 0;
+            var qpPpnPercent = 0;
+            var qpPaidAmount = 0;
+            // Diskon tersimpan di invoice (sebelum admin ubah via checkbox) —
+            // dipakai qpRecalcDiscountPreview() saat checkbox TIDAK dicentang.
+            var qpOriginalDiscount = 0;
             // Overpay ter-hitung dari qpRefreshInstallmentHint() — dipakai
             // gerbang konfirmasi sebelum submit (ADHOC-84 §2.3), bukan
             // dihitung ulang terpisah supaya pratinjau & gerbang tak pernah
             // menyimpang.
-            let qpCurrentOverpay = 0;
+            var qpCurrentOverpay = 0;
             // true setelah kasir menekan "Lanjutkan" di modal konfirmasi —
             // direset tiap kali modal dibuka/nominal berubah lagi, supaya
             // submit berikutnya (nominal baru) tetap dikonfirmasi ulang.
-            let qpOverpayConfirmed = false;
+            var qpOverpayConfirmed = false;
 
-            const qpMethodLabels = { cash: 'Cash', transfer: 'Transfer Bank', kolektor: 'Kolektor', lainnya: 'Lainnya' };
+            var qpMethodLabels = { cash: 'Cash', transfer: 'Transfer Bank', kolektor: 'Kolektor', lainnya: 'Lainnya' };
 
             /** Tampilkan/sembunyikan field pendukung sesuai metode dipilih,
              *  dan geser `required` supaya field tersembunyi tak memblokir
@@ -339,6 +388,76 @@
                 noteLabel.textContent = isLainnya ? 'Keterangan Metode (wajib)' : 'Catatan';
 
                 document.getElementById('qp-summary-method').textContent = qpMethodLabels[method] || method;
+            }
+
+            /** Tampilkan/sembunyikan seksi diskon + prefill nilai saat ini —
+             *  SATU sumber dengan payments/create.blade.php (T5): diisi
+             *  `invoice.discount` kalau > 0, nilai yang disimpan MENGGANTIKAN
+             *  (bukan menambah). Dipanggil tiap fetch invoice baru supaya
+             *  seksi lama tidak "nyangkut" ke invoice yang sedang dibuka.
+             *
+             *  Checkbox SELALU di-reset tertutup setiap invoice baru dibuka
+             *  (2026-12-05) — admin lihat baris info ringkas dulu, baru
+             *  centang kalau mau isi/ubah. Mencegah kartu "nyangkut" terbuka
+             *  dari invoice sebelumnya dan Modal Bayar Cepat tetap ringkas. */
+            function qpApplyDiscountEligibility(data, currentDiscount) {
+                const section = document.getElementById('qp-discount-section');
+                const toggle = document.getElementById('qp-discount-toggle');
+                const card = document.getElementById('qp-discount-card');
+                const summary = document.getElementById('qp-discount-summary');
+                const input = document.getElementById('qp-discount-input');
+                const reason = document.getElementById('qp-discount-reason');
+                const warning = document.getElementById('qp-discount-period-warning');
+
+                section.classList.toggle('hidden', !data.discount_eligible);
+
+                toggle.checked = false;
+                card.classList.add('hidden');
+                warning.classList.toggle('hidden', !data.discount_period_locked);
+
+                summary.textContent = currentDiscount > 0
+                    ? `Diskon aktif: - Rp ${Math.round(currentDiscount).toLocaleString('id-ID')}${data.discount_reason ? ' — ' + data.discount_reason : ''}`
+                    : 'Tidak ada diskon pada tagihan ini.';
+
+                input.value = currentDiscount > 0 ? Math.round(currentDiscount).toString() : '';
+                reason.value = data.discount_reason || '';
+            }
+
+            /** Hitung ulang Rincian Biaya (panel kiri) LIVE setelah nominal
+             *  diskon diketik di kartu, formula identik
+             *  InvoiceDiscountService::apply() (§bab Diskon docs/plan/billing/
+             *  rancangan-diskon-tagihan.md): setelah_diskon = max(0, subtotal
+             *  − discount); total = setelah_diskon + (setelah_diskon × ppn%).
+             *  Server tetap sumber kebenaran saat submit — ini murni pratinjau
+             *  biar admin tak perlu hitung manual sebelum menyimpan. */
+            function qpRecalcDiscountPreview() {
+                const toggle = document.getElementById('qp-discount-toggle');
+                let discount = qpOriginalDiscount;
+
+                if (toggle.checked) {
+                    const raw = document.getElementById('qp-discount-input').value;
+                    const val = window.Rupiah ? window.Rupiah.angka(raw) : parseFloat(raw);
+                    discount = isNaN(val) ? 0 : val;
+                }
+
+                const afterDiscount = Math.max(0, qpSubtotal - discount);
+                const ppnAmount = Math.round(afterDiscount * (qpPpnPercent / 100));
+                const total = afterDiscount + ppnAmount;
+                const remaining = Math.max(0, Math.round((total - qpPaidAmount) * 100) / 100);
+
+                document.getElementById('qp-discount-row').classList.toggle('hidden', discount <= 0);
+                document.getElementById('qp-discount').textContent = '- Rp ' + Math.round(discount).toLocaleString('id-ID');
+                document.getElementById('qp-ppn-row').classList.toggle('hidden', qpPpnPercent <= 0);
+                document.getElementById('qp-ppn').textContent = 'Rp ' + Math.round(ppnAmount).toLocaleString('id-ID');
+                document.getElementById('qp-total').textContent = 'Rp ' + Math.round(total).toLocaleString('id-ID');
+                document.getElementById('qp-due').textContent = 'Rp ' + Math.round(remaining).toLocaleString('id-ID');
+
+                qpRemainingAmount = remaining;
+                // Nominal Diterima ikut mengikuti sisa tagihan baru — sama
+                // seperti qpApplyBalanceToAmount() saat saldo dipakai berubah,
+                // supaya kasir tak perlu hitung ulang manual.
+                qpSetNominal(remaining);
+                qpRefreshInstallmentHint();
             }
 
             function qpPopulateCollectors(collectors) {
@@ -599,7 +718,14 @@
                     
                     const afterDiscount = Math.max(0, subtotal - discount);
                     const ppnAmount = Math.round(afterDiscount * (ppnPercent / 100));
-                    
+
+                    // Basis pratinjau live qpRecalcDiscountPreview() — subtotal
+                    // & PPN% tetap selama invoice ini terbuka, cuma discount
+                    // yang berubah saat admin mengetik di kartu.
+                    qpSubtotal = subtotal;
+                    qpPpnPercent = ppnPercent;
+                    qpOriginalDiscount = discount;
+
                     document.getElementById('qp-subtotal').textContent = 'Rp ' + Math.round(subtotal).toLocaleString('id-ID');
                     if (discount > 0) {
                         document.getElementById('qp-discount-row').classList.remove('hidden');
@@ -607,6 +733,8 @@
                     } else {
                         document.getElementById('qp-discount-row').classList.add('hidden');
                     }
+
+                    qpApplyDiscountEligibility(data, discount);
                     
                     if (ppnPercent > 0) {
                         document.getElementById('qp-ppn-row').classList.remove('hidden');
@@ -667,6 +795,7 @@
                     const totalAmount = parseFloat(data.total_amount) || 0;
                     const paidAmount = parseFloat(data.paid_amount) || 0;
                     const remainingAmountFromDb = parseFloat(data.remaining_amount) || 0;
+                    qpPaidAmount = paidAmount;
 
                     document.getElementById('qp-total').textContent = 'Rp ' + Math.round(totalAmount).toLocaleString('id-ID');
                     document.getElementById('qp-paid').textContent = 'Rp ' + Math.round(paidAmount).toLocaleString('id-ID');
@@ -705,6 +834,16 @@
             }
 
             document.getElementById('qp-amount')?.addEventListener('input', qpRefreshInstallmentHint);
+
+            document.getElementById('qp-discount-toggle')?.addEventListener('change', function (e) {
+                document.getElementById('qp-discount-card').classList.toggle('hidden', !e.target.checked);
+                qpRecalcDiscountPreview();
+            });
+
+            // Diketik di kartu diskon → Rincian Biaya (panel kiri) ikut
+            // hitung ulang live, bukan menunggu submit (permintaan user
+            // 2026-12-05: jangan disuruh hitung manual).
+            document.getElementById('qp-discount-input')?.addEventListener('input', qpRecalcDiscountPreview);
 
             document.getElementById('qp-payment-method')?.addEventListener('change', function () {
                 qpToggleMethodFields();
@@ -826,6 +965,21 @@
                 // `note` murni catatan kasir apa adanya — dropdown Alokasi
                 // yang dulu ditempelkan di depannya sudah dihapus (ADHOC-84 §4.1).
                 payload.append('note', document.getElementById('qp-note').value.trim());
+
+                // Diskon tagihan (ADHOC-351) — cuma dikirim kalau checkbox
+                // "Beri/Ubah Diskon Tagihan" dicentang (kartu terbuka) DAN
+                // field diskon diisi. Checkbox tertutup = admin tidak
+                // menyentuh diskon sama sekali, nilai lama di invoice tidak
+                // ikut terkirim ulang. Dikirim mentah (tanpa titik ribuan,
+                // sama seperti amount) — server yang menegakkan aturan
+                // (K1/K3/K8), bukan JS ini.
+                if (document.getElementById('qp-discount-toggle').checked) {
+                    const discountRaw = document.getElementById('qp-discount-input').value.trim();
+                    if (discountRaw !== '') {
+                        payload.append('discount', window.Rupiah ? window.Rupiah.polos(discountRaw) : discountRaw);
+                        payload.append('discount_reason', document.getElementById('qp-discount-reason').value.trim());
+                    }
+                }
 
                 fetch(qpPaymentStoreUrl, {
                     method: 'POST',

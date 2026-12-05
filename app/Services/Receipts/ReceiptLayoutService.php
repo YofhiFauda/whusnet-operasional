@@ -130,12 +130,14 @@ class ReceiptLayoutService
                 'summary' => [
                     'sub_total' => ['visible' => true, 'label' => 'Sub Total'],
                     'dp' => ['visible' => true, 'label' => 'DP'],
-                    // Lebih Bayar / Titip Saldo / Total: label saja. Baris
-                    // lebih bayar & titip saldo muncul mengikuti data, tidak
-                    // boleh disembunyikan — itu fakta keuangan di kertas
-                    // yang diserahkan ke pelanggan.
+                    // Lebih Bayar / Titip Saldo / Diskon / Total: label saja.
+                    // Baris-baris ini muncul mengikuti data, tidak boleh
+                    // disembunyikan — itu fakta keuangan di kertas yang
+                    // diserahkan ke pelanggan (ADHOC-351, sama alasan dengan
+                    // Lebih Bayar/Titip Saldo).
                     'lebih_bayar' => ['label' => 'Lebih Bayar'],
                     'titip_saldo' => ['label' => 'Titip Saldo'],
+                    'diskon' => ['label' => 'Diskon'],
                     'total' => ['label' => 'Total'],
                 ],
             ],

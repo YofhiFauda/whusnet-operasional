@@ -455,13 +455,25 @@ class CustomerVerificationController extends Controller
             }
 
             $pendingInitialInvoice = null;
+            // Paket Bisnis custom bulanan Rp 0 (ditagih di luar sistem, 2026-12-04)
+            // bisa bikin seluruh komponen tagihan AWAL (prorata + biaya
+            // instalasi/kabel/tiang/lain + jual modem) jatuh ke 0 sekaligus.
+            // Invoice AWAL TIDAK diterbitkan kalau totalnya 0 — beda dari
+            // tagihan BULANAN yang sudah lama punya guard ini
+            // (GenerateMonthlyInvoicesCommand), AWAL belum pernah dijaga.
+            // Tanpa guard ini, invoice Rp 0 tetap terbit status
+            // `belum_dibayar` dan nyangkut SELAMANYA — tidak ada mekanisme
+            // auto-lunas buat nominal 0, dan PaymentObserver menolak
+            // pembayaran <=0, jadi tidak akan pernah ada yang menutupnya.
+            $initialInvoiceIssued = false;
             if ($needsBusinessDevelopmentVerification) {
                 $pendingInitialInvoice = [
                     'billing' => $billing,
                     'issue_date' => $validated['issue_date'],
                 ];
-            } else {
+            } elseif ((float) $billing['total_amount'] > 0) {
                 app(InitialInvoiceService::class)->issue($customer, $service, $billing, $validated['issue_date'], auth()->id(), $modemSaleAmount);
+                $initialInvoiceIssued = true;
             }
 
             // 2. Activate Customer
@@ -544,7 +556,9 @@ class CustomerVerificationController extends Controller
                 $message .= "CID: {$cid}\n";
                 $message .= $needsBusinessDevelopmentVerification
                     ? 'Estimasi Tagihan Awal: Rp '.number_format($billing['total_amount'], 0, ',', '.')." (belum terbit)\n"
-                    : 'Tagihan Awal: Rp '.number_format($billing['total_amount'], 0, ',', '.')."\n";
+                    : ($initialInvoiceIssued
+                        ? 'Tagihan Awal: Rp '.number_format($billing['total_amount'], 0, ',', '.')."\n"
+                        : "Tagihan Awal: Rp 0 — tidak diterbitkan (ditagih di luar sistem)\n");
                 $message .= $needsBusinessDevelopmentVerification
                     ? 'Menunggu Busdev isi Biaya Instalasi & verifikasi — diverifikasi CS oleh: '.auth()->user()->name
                     : 'Diaktifkan oleh: '.auth()->user()->name;
@@ -586,14 +600,18 @@ class CustomerVerificationController extends Controller
             // dari BusinessDevelopmentVerificationController::verify() begitu BD kelar.
             if (! $needsBusinessDevelopmentVerification) {
                 $this->notifyCustomerCreatorIfDifferentActor($customer, 'Pelanggan Aktif: '.$customer->full_name,
-                    "Pelanggan {$customer->full_name} (CID {$cid}) resmi aktif, tagihan awal sudah terbit.",
+                    $initialInvoiceIssued
+                        ? "Pelanggan {$customer->full_name} (CID {$cid}) resmi aktif, tagihan awal sudah terbit."
+                        : "Pelanggan {$customer->full_name} (CID {$cid}) resmi aktif. Tagihan awal Rp 0, tidak diterbitkan (ditagih di luar sistem).",
                     NotificationType::SUCCESS
                 );
             }
 
-            return redirect()->route('verifications.queue')->with('success', $needsBusinessDevelopmentVerification
-                ? 'Verifikasi CS tersimpan. Pelanggan ini kategori Bisnis — tagihan pertama BELUM terbit, menunggu Busdev isi Biaya Instalasi & verifikasi di menu Verifikasi BD.'
-                : 'Pelanggan berhasil diaktifkan dan tagihan pertama dibuat.');
+            return redirect()->route('verifications.queue')->with('success', match (true) {
+                $needsBusinessDevelopmentVerification => 'Verifikasi CS tersimpan. Pelanggan ini kategori Bisnis — tagihan pertama BELUM terbit, menunggu Busdev isi Biaya Instalasi & verifikasi di menu Verifikasi BD.',
+                $initialInvoiceIssued => 'Pelanggan berhasil diaktifkan dan tagihan pertama dibuat.',
+                default => 'Pelanggan berhasil diaktifkan. Tagihan pertama Rp 0, tidak diterbitkan (ditagih di luar sistem).',
+            });
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Terjadi kesalahan: '.$e->getMessage());
         }

@@ -149,7 +149,11 @@ class CollectorMonthlyReportTest extends TestCase
 
         $f = $this->service()->figures('2026-08', [$branch->id])[$branch->id]['tagihan'];
 
-        $this->assertEquals(80000, $f['tagihan_terbit']);
+        // ADHOC-351 (T1) — Tagihan Terbit BRUTO (sebelum diskon), sama format
+        // Excel admin: Tagihan(100.000) − Total Pembayaran(20.000) =
+        // Piutang(80.000) persis. Nilai lama (80.000, net) membuat diskon
+        // terhitung dua kali begitu PPN/diskon dipakai beneran.
+        $this->assertEquals(100000, $f['tagihan_terbit']);
         $this->assertEquals(20000, $f['diskon']);
         $this->assertEquals(0, $f['bulanan']);
         $this->assertEquals(0, $f['dimuka']);
