@@ -302,6 +302,18 @@ class CustomerDocumentTest extends TestCase
 
         $this->createDocument($customer, $technician, 'survey');
 
+        // Review branch final (eb480d75): pelanggan ini juga dikasih foto
+        // survey beneran — buktikan galeri duplikasi Tab Berkas (ADHOC
+        // foto ODP/rumah/pemasangan/TTD/speedtest) TIDAK bocor ke user
+        // tanpa `customers.detail.documents.view`, bukan cuma daftar
+        // dokumen upload manual yang sudah dites sebelumnya.
+        Storage::fake('public');
+        Storage::disk('public')->put('survey/odp-leak-check.jpg', 'fake');
+        $customer->surveys()->create([
+            'survey_status' => 'completed',
+            'survey_photo' => 'survey/odp-leak-check.jpg',
+        ]);
+
         $response = $this->actingAs($finance)
             ->get(route('customers.show', $customer->id));
 
@@ -309,6 +321,12 @@ class CustomerDocumentTest extends TestCase
         $response->assertSee('Akses dokumen dibatasi');
         $response->assertDontSee('Foto Survey');
         $response->assertDontSee('Upload Dokumen');
+        // Header baru doang yang boleh diklaim: Tab Survey asli (pre-existing,
+        // di luar scope perubahan ini) pakai permission beda
+        // (customers.detail.survey.view) dan TETAP nampilin foto ini ke Atasan
+        // — itu bukan kebocoran dari galeri duplikasi, jangan diklaim diperbaiki
+        // di sini (lihat progress.md, "Declined to judge" di review akhir).
+        $response->assertDontSee('FOTO LAPANGAN (SURVEY & PEMASANGAN)');
     }
 
     public function test_user_without_upload_permission_cannot_upload_customer_document(): void
