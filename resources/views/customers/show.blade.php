@@ -290,7 +290,7 @@
              @section('scripts')). --}}
         <div x-data x-init="
             const hashTab = window.location.hash.slice(1);
-            if (hashTab && document.getElementById('tab-content-' + hashTab)) {
+            if (hashTab && document.getElementById('tab-content-' + hashTab) && document.getElementById('tab-btn-' + hashTab)) {
                 switchTab(hashTab);
             }
         "></div>

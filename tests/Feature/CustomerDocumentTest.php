@@ -6,6 +6,7 @@ use App\Enums\ScopeType;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\CustomerDocument;
+use App\Models\Permission;
 use App\Models\Pop;
 use App\Models\Role;
 use App\Models\User;
@@ -325,7 +326,42 @@ class CustomerDocumentTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('FOTO BUKTI SPEED TEST');
-        $response->assertSee('Belum diunggah');
+        // Review akhir (Minor #5): 1 assertSee gak buktiin SEMUA 5 kartu
+        // placeholder — cuma kartu pertama yang ketemu. 'Belum diunggah'
+        // HANYA muncul di galeri Tab Berkas kalau survey/installation kosong
+        // (Tab Survey/Pemasangan sendiri fallback ke pesan beda, "Belum Ada
+        // Data Survey/Pemasangan", bukan per-kartu) — jadi hitungannya murni
+        // milik 5 kartu Tab Berkas.
+        $this->assertSame(5, substr_count($response->getContent(), 'Belum diunggah'));
+    }
+
+    /**
+     * Review akhir (Minor #5): branch "FILE TIDAK ADA" (path kesimpan di DB
+     * tapi file beneran udah gak ada di disk) belum ada test.
+     */
+    public function test_tab_berkas_foto_file_tidak_ada_saat_path_tersimpan_tapi_file_hilang(): void
+    {
+        Storage::fake('public');
+
+        $pop = $this->createPop('DOC16');
+        $user = $this->createUserWithRole('NOC');
+        $user->pops()->attach($pop->id);
+        $this->grantPopScope($user, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-016');
+
+        // Path tersimpan di kolom, tapi filenya SENGAJA tidak pernah ditaruh
+        // di disk fake — foto_publik() harus balik null, bukan URL 404.
+        $customer->surveys()->create([
+            'survey_status' => 'completed',
+            'survey_photo' => 'survey/hilang.jpg',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('customers.show', $customer->id));
+
+        $response->assertOk();
+        $response->assertSee('Foto ODP (Survey)');
+        $response->assertSee('FILE TIDAK ADA');
+        $response->assertSee('Berkas hilang di penyimpanan');
     }
 
     public function test_customer_detail_page_has_generic_hash_tab_router(): void
@@ -397,6 +433,67 @@ class CustomerDocumentTest extends TestCase
         // — itu bukan kebocoran dari galeri duplikasi, jangan diklaim diperbaiki
         // di sini (lihat progress.md, "Declined to judge" di review akhir).
         $response->assertDontSee('FOTO LAPANGAN (SURVEY & PEMASANGAN)');
+    }
+
+    /**
+     * Review akhir (Minor #6): belum ada test yang membuktikan fallback
+     * `redirectToCustomer()` (actor tanpa `customers.detail.view`) TIDAK
+     * ikut dapat fragment `#dokumen` — fallback-nya `back()`, gak ada Tab
+     * Berkas di halaman manapun yang dia balik ke sana.
+     */
+    public function test_upload_document_oleh_role_tanpa_detail_view_redirect_back_tanpa_fragment(): void
+    {
+        Storage::fake('public');
+
+        $role = Role::create(['name' => 'Upload Only', 'code' => 'upload-only-'.uniqid(), 'is_system' => false]);
+        $role->permissions()->attach(Permission::where('code', 'customers.detail.documents.upload')->firstOrFail());
+        $uploader = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
+        $this->assertFalse($uploader->hasPermission('customers.detail.view'));
+
+        $pop = $this->createPop('DOC17');
+        $uploader->pops()->attach($pop->id);
+        $this->grantPopScope($uploader, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-017');
+
+        $referer = route('customers.index');
+
+        $this->actingAs($uploader)
+            ->from($referer)
+            ->post(route('customers.documents.store', $customer->id), [
+                'document_type' => 'fab',
+                'document_file' => UploadedFile::fake()->image('fab.jpg'),
+            ])
+            ->assertRedirect($referer);
+    }
+
+    /**
+     * Review akhir (Minor #6): upload gagal validasi (document_type kosong)
+     * lewat `$request->validate()` bawaan Laravel → `back()->withErrors()`,
+     * TIDAK pernah lewat `redirectToCustomer()` sama sekali — buktikan
+     * gak ikut kebawa fragment `#dokumen` yang gak relevan di jalur ini.
+     */
+    public function test_upload_document_gagal_validasi_redirect_back_tanpa_fragment(): void
+    {
+        Storage::fake('public');
+
+        $pop = $this->createPop('DOC18');
+        $helpdesk = $this->createUserWithRole('Helpdesk');
+        $helpdesk->pops()->attach($pop->id);
+        $this->grantPopScope($helpdesk, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-018');
+
+        $referer = route('customers.show', $customer->id);
+
+        $response = $this->actingAs($helpdesk)
+            ->from($referer)
+            ->post(route('customers.documents.store', $customer->id), [
+                'document_type' => '',
+                'document_file' => UploadedFile::fake()->image('x.jpg'),
+            ]);
+
+        $response->assertRedirect($referer);
+        $response->assertSessionHasErrors('document_type');
+        $this->assertDatabaseMissing('customer_documents', ['customer_id' => $customer->id]);
     }
 
     public function test_user_without_upload_permission_cannot_upload_customer_document(): void
