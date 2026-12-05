@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Notifications\AppNotification;
 use App\Services\CustomerBalanceService;
 use App\Services\FileUploadService;
+use App\Services\InvoiceDiscountService;
 use App\Services\PaymentService;
 use App\Services\Receipts\ReceiptPresenter;
 use App\Support\LikeSearch;
@@ -278,7 +279,15 @@ class PaymentController extends Controller
         // (aturan CLAUDE.md "target aksi/data dirender server").
         $olderUnpaidInvoices = $invoice->olderUnpaidInvoices();
 
-        return view('payments.create', compact('invoice', 'nextInstallmentNumber', 'customerBalance', 'bankAccounts', 'olderUnpaidInvoices'));
+        // Diskon tagihan saat pembayaran (ADHOC-351) — field hanya dirender
+        // kalau user berhak (K5) DAN tagihan eligible. Dihitung di sini,
+        // bukan di Blade/JS, biar Form Bayar & Modal Bayar Cepat (JSON
+        // InvoiceController::show()) selalu sepakat satu sumber.
+        $discountEligibility = auth()->user()->hasPermission('invoices.update')
+            ? app(InvoiceDiscountService::class)->eligibility($invoice)
+            : ['eligible' => false, 'reason' => null, 'periode_terkunci' => false];
+
+        return view('payments.create', compact('invoice', 'nextInstallmentNumber', 'customerBalance', 'bankAccounts', 'olderUnpaidInvoices', 'discountEligibility'));
     }
 
     /**
@@ -355,9 +364,21 @@ class PaymentController extends Controller
         if ($request->filled('use_balance_amount')) {
             $request->merge(['use_balance_amount' => RupiahInput::parse($request->input('use_balance_amount'))]);
         }
+        if ($request->filled('discount')) {
+            $request->merge(['discount' => RupiahInput::parse($request->input('discount'))]);
+        }
 
         if ((float) $request->input('amount') === 0.0 && (float) $request->input('use_balance_amount') > 0) {
             $request->merge(['payment_method' => PaymentMethod::CASH->value]);
+        }
+
+        // Diskon tagihan saat pembayaran (ADHOC-351, K5) — field ini hanya
+        // milik pemegang `invoices.update`. Request yang tetap membawanya
+        // tanpa permission ditolak di sini (403), bukan diam-diam diabaikan
+        // — kalau tidak, admin yang tidak berhak bisa "mencoba" lewat request
+        // mentah dan baru tahu gagal dari hasil, bukan dari larangan tegas.
+        if (($request->filled('discount') || $request->filled('discount_reason')) && ! auth()->user()->hasPermission('invoices.update')) {
+            abort(403, 'Anda tidak memiliki hak untuk memberi diskon tagihan.');
         }
 
         // Aturan bersama dengan update() (Edit Pembayaran, ADHOC-108) — lihat
@@ -717,6 +738,12 @@ class PaymentController extends Controller
             $rules['reason'] = 'nullable|string|max:1000';
         } else {
             $rules['idempotency_key'] = 'nullable|string|max:191';
+
+            // Diskon tagihan (ADHOC-351, K10) — SENGAJA cuma di store(), tidak
+            // di update()/Edit Pembayaran: koreksi diskon lewat tolak lalu
+            // bayar ulang, bukan field di form Edit.
+            $rules['discount'] = 'nullable|numeric|min:0';
+            $rules['discount_reason'] = 'nullable|string|max:255';
         }
 
         return $rules;

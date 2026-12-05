@@ -22,13 +22,21 @@ use Illuminate\Http\RedirectResponse;
  * Default `null` = `redirect()->back()` — aman secara universal karena actor
  * pasti baru saja berada di halaman GET terakhir (form/list) sebelum POST ini,
  * jadi otomatis halaman yang dia memang punya akses.
+ *
+ * `$fragment` (tanpa `#`) nempel ke URL `customers.show` supaya halaman
+ * mendarat langsung di tab yang relevan (dibaca router hash generik di
+ * show.blade.php), BUKAN selalu Tab Ringkasan. Cuma berlaku di jalur sukses
+ * `customers.detail.view` — fallback route tidak punya tab sama sekali,
+ * jadi $fragment diabaikan di jalur itu.
  */
 trait RedirectsToCustomer
 {
-    protected function redirectToCustomer(Customer $customer, ?string $fallbackRoute = null): RedirectResponse
+    protected function redirectToCustomer(Customer $customer, ?string $fallbackRoute = null, ?string $fragment = null): RedirectResponse
     {
         if (auth()->user()->hasPermission('customers.detail.view')) {
-            return redirect()->route('customers.show', $customer->id);
+            $url = route('customers.show', $customer->id);
+
+            return redirect()->to($fragment ? $url.'#'.$fragment : $url);
         }
 
         return $fallbackRoute ? redirect()->route($fallbackRoute) : redirect()->back();

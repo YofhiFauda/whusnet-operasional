@@ -29,6 +29,10 @@ class TopLevelLetConstBoostRedeclareTest extends TestCase
             'laporan PSB' => ['resources/views/installations/report.blade.php'],
             'laporan survey' => ['resources/views/surveys/report.blade.php'],
             'laporan maintenance' => ['resources/views/tasks/maintenance-report.blade.php'],
+            // Regresi 2026-12-05: checkbox "Beri/Ubah Diskon Tagihan" gak
+            // membuka kartu setelah pindah halaman lewat boost — `let qp…`
+            // redeclare ⇒ listener checkbox/submit gak terpasang ke DOM baru.
+            'modal bayar cepat' => ['resources/views/payments/partials/quick-payment-modal.blade.php'],
         ];
     }
 

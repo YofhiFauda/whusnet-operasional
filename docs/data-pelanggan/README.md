@@ -53,13 +53,14 @@ Urutan status pelanggan dalam alur Onboarding:
 
 ## Tab Detail Pelanggan
 
-Halaman detail menyusun informasi pelanggan dalam beberapa area operasional:
-1. Ringkasan dan identitas.
-2. Timeline workflow terperinci.
-3. Survey (termasuk foto rumah, petugas).
-4. FOP & Perangkat (ONT, OLT, Speedtest).
-5. Pemasangan (teknisi).
-6. Aktivasi & Billing.
+Halaman detail (`resources/views/customers/show.blade.php`) sekarang 15 tab:
+Ringkasan, Identitas, Alamat, POP/Cabang, Survey, Pemasangan, Perangkat,
+Paket & Layanan, Billing, Tagihan, Pembayaran, **Dokumen & Berkas**, Riwayat
+Ticketing, Riwayat Perubahan, Detail Teknis Lama. Tiap tab punya
+`tab-btn-<id>`/`tab-content-<id>` sendiri; pindah tab murni client-side
+(`switchTab()`), tidak ada reload. Redirect dari aksi tulis bisa mendarat
+langsung di tab tertentu lewat fragment URL `#<tab-id>` — lihat §12-13
+di bawah.
 
 ## Perubahan Terbaru (2026-07-21)
 
@@ -246,4 +247,49 @@ Distribusi → 4 Dokumen → 5 Layanan & Paket → 6 Referral → 7 Parameter Te
      tanpa retur stok — lihat `docs/task-teknisi/business-logic.md` §7c.
 
 Test: `tests/Feature/CustomerEditSerialNumberTest.php`, `tests/Feature/CustomerAdditionalDeviceTest.php`, `tests/Feature/CustomerEditTest.php`, `tests/Feature/CustomerRegistrationTest.php`, `tests/Feature/CustomerPindahPopResetMiniPopTest.php`, `tests/Feature/CustomerEditJaringanButuhIzinValidasiTest.php`, `tests/Feature/CustomerEditDistribusiLegacyTidakHilangTest.php`, `tests/Feature/CidSatuRumusEditModalApiTest.php`, `tests/Feature/PindahPopDitolakSelamaAdaPiutangTest.php`, `tests/Feature/EditPelangganMenampilkanDataPerangkatLamaTest.php`, `tests/Feature/CustomerDistributionEditTest.php`.
+
+## Perubahan Terbaru (2026-12-05) — Tab Dokumen & Berkas: duplikasi foto + redirect FAB
+
+1. **Duplikasi read-only foto lapangan ke Tab Berkas.** Tab "Dokumen & Berkas"
+   sekarang juga menampilkan foto ODP, foto rumah (dari survey terakhir),
+   foto pemasangan lapangan, foto TTD pelanggan (dari installation terakhir),
+   dan foto bukti speedtest (`customerTechnicalDetail`) — card
+   img+link "Lihat Full Resolusi", sama seperti di Tab Survey/Pemasangan
+   asalnya. Bukan kolom/tabel baru: sumber datanya tetap survey/installation
+   terakhir yang sama dipakai Tab Ringkasan. 3 kondisi per kartu: ada foto,
+   path tersimpan tapi file hilang di disk ("FILE TIDAK ADA"), atau belum
+   diunggah. Permission tetap `customers.detail.documents.view` (gerbang
+   seluruh tab) — pelanggan tanpa survey/installation sama sekali cukup
+   lihat placeholder "Belum diunggah" di kelima kartu, tidak crash.
+2. **Upload dokumen (FAB "Upload Dokumen Baru") redirect balik ke Tab Berkas**,
+   bukan selalu Tab Ringkasan. `RedirectsToCustomer::redirectToCustomer()`
+   terima parameter `$fragment` opsional (`?#dokumen`) yang nempel ke URL
+   `customers.show` — hanya berlaku di jalur sukses (actor punya
+   `customers.detail.view`); fallback `redirect()->back()` tidak kebawa
+   fragment karena tidak ada tab sama sekali di halaman itu. Dibaca lewat
+   router hash generik baru di `show.blade.php` (`x-init` baca
+   `window.location.hash`, panggil `switchTab()` kalau panel DAN tombol
+   tabnya ada) — pola bisa dipakai aksi tulis lain yang mau mendarat di tab
+   spesifik, tidak khusus dokumen.
+3. **Bug ditemukan & dibenahi sekaligus: Detail Pelanggan 500 kalau pelanggan
+   punya ≥ 2 baris survey atau ≥ 2 baris installation.**
+   `_survey.blade.php`/`_installation.blade.php` loop pakai relasi sebagai
+   METHOD (`$customer->surveys()->latest()->get()`) — query baru yang
+   modelnya TIDAK ikut bawa eager-load nested (`technician.role`,
+   `surveyor2`/`surveyor3`, `technician2`/`technician3`, `fop`) yang sudah
+   dipasang `CustomerController::show()`. Akses `$survey->technician` dkk di
+   baris hasil query baru itu nge-throw `LazyLoadingViolationException`
+   begitu ≥ 2 baris (riwayat revisi survey/pemasangan, bukan kasus langka).
+   Fix: kedua partial sekarang pakai PROPERTI `$customer->surveys`/
+   `$customer->installations` (koleksi yang sudah di-load),
+   `sortByDesc('id')` biar konsisten sama cara Ringkasan pilih "terbaru".
+   Ketambahan eager load `surveys.fop`/`installations.fop` yang kepakai
+   partial tapi belum ter-load sama sekali. `_installation.blade.php` juga
+   dipakai `customers.fieldwork` (`CustomerFieldworkController`) yang
+   eager-load bedanya — jadi "terbaru"-nya dihitung lokal dari properti di
+   situ, **bukan** reuse variabel `$latestInstallation` milik Detail
+   Pelanggan.
+
+Test: `tests/Feature/CustomerDocumentTest.php`,
+`tests/Feature/CustomerDetailMultiSurveyInstallationCrashTest.php`.
 

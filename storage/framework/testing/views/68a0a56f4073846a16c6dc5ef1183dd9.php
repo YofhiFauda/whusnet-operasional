@@ -169,6 +169,24 @@
  </select>
  </div>
 
+                    
+ <div id="qp-discount-block" class="hidden border border-violet-200 dark:border-violet-500/20 bg-violet-50/60 dark:bg-violet-500/10 rounded-md px-3 py-2.5 space-y-2.5">
+ <p class="text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider">Diskon Tagihan (Opsional)</p>
+ <div id="qp-discount-period-warning" class="hidden text-[10px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded px-2 py-1.5">
+                            Tagihan periode ini sudah lewat. Memberi diskon akan mengubah angka Laporan Bulanan Admin periode itu.
+ </div>
+ <div>
+ <label for="qp-discount-input" class="block text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider mb-1">Diskon Tagihan (Rp)</label>
+ <input type="text" inputmode="decimal" data-rupiah id="qp-discount-input" placeholder="0"
+ class="w-full px-3 py-2 border border-violet-200 dark:border-violet-500/30 rounded-md shadow-sm focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 text-xs font-mono text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
+ </div>
+ <div>
+ <label for="qp-discount-reason" class="block text-[10px] font-bold text-violet-700 dark:text-violet-400 uppercase tracking-wider mb-1">Alasan Diskon</label>
+ <textarea id="qp-discount-reason" rows="2" maxlength="255" placeholder="Wajib diisi kalau nominal diskon diubah"
+                                      class="w-full px-3 py-2 border border-violet-200 dark:border-violet-500/30 rounded-md shadow-sm focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800"></textarea>
+ </div>
+ </div>
+
  <div>
  <label for="qp-amount" class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">Nominal Diterima dari Pelanggan</label>
                         
@@ -319,6 +337,24 @@
                 noteLabel.textContent = isLainnya ? 'Keterangan Metode (wajib)' : 'Catatan';
 
                 document.getElementById('qp-summary-method').textContent = qpMethodLabels[method] || method;
+            }
+
+            /** Tampilkan/sembunyikan blok diskon + prefill nilai saat ini —
+             *  SATU sumber dengan payments/create.blade.php (T5): diisi
+             *  `invoice.discount` kalau > 0, nilai yang disimpan MENGGANTIKAN
+             *  (bukan menambah). Dipanggil tiap fetch invoice baru supaya
+             *  blok lama tidak "nyangkut" ke invoice yang sedang dibuka. */
+            function qpApplyDiscountEligibility(data, currentDiscount) {
+                const block = document.getElementById('qp-discount-block');
+                const input = document.getElementById('qp-discount-input');
+                const reason = document.getElementById('qp-discount-reason');
+                const warning = document.getElementById('qp-discount-period-warning');
+
+                block.classList.toggle('hidden', !data.discount_eligible);
+                warning.classList.toggle('hidden', !data.discount_period_locked);
+
+                input.value = currentDiscount > 0 ? Math.round(currentDiscount).toString() : '';
+                reason.value = data.discount_reason || '';
             }
 
             function qpPopulateCollectors(collectors) {
@@ -587,6 +623,8 @@
                     } else {
                         document.getElementById('qp-discount-row').classList.add('hidden');
                     }
+
+                    qpApplyDiscountEligibility(data, discount);
                     
                     if (ppnPercent > 0) {
                         document.getElementById('qp-ppn-row').classList.remove('hidden');
@@ -806,6 +844,19 @@
                 // `note` murni catatan kasir apa adanya — dropdown Alokasi
                 // yang dulu ditempelkan di depannya sudah dihapus (ADHOC-84 §4.1).
                 payload.append('note', document.getElementById('qp-note').value.trim());
+
+                // Diskon tagihan (ADHOC-351) — cuma dikirim kalau blok
+                // tampil (eligible) DAN field diskon diisi. Dikirim mentah
+                // (tanpa titik ribuan, sama seperti amount) — server yang
+                // menegakkan aturan (K1/K3/K8), bukan JS ini.
+                const discountBlock = document.getElementById('qp-discount-block');
+                if (!discountBlock.classList.contains('hidden')) {
+                    const discountRaw = document.getElementById('qp-discount-input').value.trim();
+                    if (discountRaw !== '') {
+                        payload.append('discount', window.Rupiah ? window.Rupiah.polos(discountRaw) : discountRaw);
+                        payload.append('discount_reason', document.getElementById('qp-discount-reason').value.trim());
+                    }
+                }
 
                 fetch(qpPaymentStoreUrl, {
                     method: 'POST',

@@ -7,7 +7,9 @@ use App\Models\CustomerDevice;
 use App\Models\InternetPackage;
 use App\Models\Pop;
 use App\Models\User;
+use Database\Seeders\PacitanRegionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Tests\TestCase;
 
@@ -100,12 +102,14 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
             '--cid-prefix' => 'K',
             '--pusat-code' => 'WHUSNET',
             '--mini-pop-code' => 'K1',
-            '--package-code' => 'NetP110',
         ], $options))->run();
     }
 
     private function makePusat(): Pop
     {
+        // Command kini wajib memakai master wilayah (tidak membuat wilayah sendiri).
+        $this->seed(PacitanRegionSeeder::class);
+
         return Pop::create([
             'code' => 'WHUSNET', 'pop_code' => 'WHUSNET', 'registration_prefix' => 'RQ',
             'cid_prefix' => 'W', 'name' => 'Pusat', 'type' => 'pusat', 'status' => 'active',
@@ -116,7 +120,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
     {
         $this->makePusat();
         InternetPackage::create([
-            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Paket Home Broadband',
             'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
             'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
         ]);
@@ -134,7 +138,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         $this->makePusat();
         $actor = User::factory()->create();
         InternetPackage::create([
-            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Paket Home Broadband',
             'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
             'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
         ]);
@@ -172,7 +176,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         $this->makePusat();
         $actor = User::factory()->create();
         InternetPackage::create([
-            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Paket Home Broadband',
             'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
             'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
         ]);
@@ -192,7 +196,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         $this->makePusat();
         $actor = User::factory()->create();
         InternetPackage::create([
-            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Paket Home Broadband',
             'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
             'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
         ]);
@@ -220,7 +224,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         $this->makePusat();
         $actor = User::factory()->create();
         InternetPackage::create([
-            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Paket Home Broadband',
             'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
             'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
         ]);
@@ -241,7 +245,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
     {
         $actor = User::factory()->create();
         InternetPackage::create([
-            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Paket Home Broadband',
             'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
             'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
         ]);
@@ -260,7 +264,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         $this->makePusat();
         $actor = User::factory()->create();
         InternetPackage::create([
-            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Home',
+            'package_code' => 'NetP110', 'name' => 'NetP110', 'category' => 'Paket Home Broadband',
             'package_group' => 'Basic', 'bandwidth_label' => '35 Mbps',
             'download_speed_mbps' => 35, 'upload_speed_mbps' => 35, 'monthly_price' => 110000,
         ]);
@@ -279,5 +283,190 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         $this->assertDatabaseCount('customers', 1);
         $this->assertDatabaseHas('customers', ['cid' => 'K1X19ARQ000001']);
         $this->assertDatabaseMissing('customers', ['cid' => 'H3X8ARQ001072']);
+    }
+
+    private function makeHomePackage(string $code, float $harga, int $speed): InternetPackage
+    {
+        return InternetPackage::create([
+            'package_code' => $code, 'name' => $code, 'category' => 'Paket Home Broadband',
+            'package_group' => 'Reguler Broadband Home Internet Only', 'bandwidth_label' => $speed.' Mbps',
+            'download_speed_mbps' => $speed, 'upload_speed_mbps' => null, 'monthly_price' => $harga,
+        ]);
+    }
+
+    #[Test]
+    public function test_paket_ditentukan_dari_harga_dan_kapasitas_bukan_satu_paket_untuk_semua_baris(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $netp110 = $this->makeHomePackage('NetP110', 110000, 35);
+        $net150b = $this->makeHomePackage('Net150B', 150000, 100);
+        $this->makeHomePackage('Net150', 150000, 45);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['NAMA' => 'didik-febriono', 'CID' => 'K1X19ARQ000001', 'TAGIHAN' => 110000, 'TOTAL TAGIHAN' => 110000, 'KAPASITAS (Mbps)' => 35]),
+            $this->baseRow(['NAMA' => 'wawan-setiarji', 'CID' => 'K1X19ARQ000002', 'TAGIHAN' => 150000, 'TOTAL TAGIHAN' => 150000, 'KAPASITAS (Mbps)' => 100]),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $this->assertSame($netp110->id, Customer::where('cid', 'K1X19ARQ000001')->first()->internet_package_id);
+        $this->assertSame($net150b->id, Customer::where('cid', 'K1X19ARQ000002')->first()->internet_package_id);
+    }
+
+    #[Test]
+    public function test_harga_tanpa_paket_katalog_dilewati_dan_tidak_ditebak(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001', 'TAGIHAN' => 999000, 'TOTAL TAGIHAN' => 999000]),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $this->assertDatabaseCount('customers', 0);
+    }
+
+    #[Test]
+    public function test_harga_ganda_dengan_speed_tidak_membedakan_dilewati_sebagai_ambigu(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('Net150', 150000, 45);
+        $this->makeHomePackage('Net150B', 150000, 60);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001', 'TAGIHAN' => 150000, 'TOTAL TAGIHAN' => 150000, 'KAPASITAS (Mbps)' => 100]),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $this->assertDatabaseCount('customers', 0);
+    }
+
+    #[Test]
+    public function test_biaya_tambahan_masuk_other_fee_dan_tidak_ikut_tagihan_bulanan(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001', 'BIAYA TAMBAHAN' => 50000]),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $service = Customer::where('cid', 'K1X19ARQ000001')->first()->customerService;
+        $this->assertSame(50000.0, (float) $service->other_fee);
+        $this->assertSame(110000.0, (float) $service->total_monthly_bill);
+    }
+
+    #[Test]
+    public function test_biaya_tambahan_nol_tidak_menulis_other_fee(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        $file = $this->writeExcelFixture([$this->baseRow(['CID' => 'K1X19ARQ000001', 'BIAYA TAMBAHAN' => 0])]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $this->assertNull(Customer::where('cid', 'K1X19ARQ000001')->first()->customerService->other_fee);
+    }
+
+    #[Test]
+    public function test_wilayah_fix_dari_config_dipakai_dan_tulisan_excel_tidak_dibuat_wilayah_baru(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001', 'DESA ATAU KELUARAHAN' => 'Sedang', 'KECAMATAN' => 'Pacitan']),
+            $this->baseRow(['CID' => 'K1X19ARQ000002', 'DESA ATAU KELUARAHAN' => 'Sidoarjo', 'KECAMATAN' => 'Pacitan']),
+        ]);
+
+        $config = $this->writeConfigFixture([
+            'wilayah_fixes' => [
+                'Pacitan|Sedang' => 'Pacitan|Sedeng',
+                'Pacitan|Sidoarjo' => 'Pacitan|Sidoharjo',
+            ],
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id, '--config' => $config]);
+
+        $this->assertSame('Sedeng', Customer::where('cid', 'K1X19ARQ000001')->first()->village->name);
+        $this->assertSame('Sidoharjo', Customer::where('cid', 'K1X19ARQ000002')->first()->village->name);
+        $this->assertDatabaseMissing('villages', ['name' => 'Sedang']);
+        $this->assertDatabaseMissing('villages', ['name' => 'Sidoarjo']);
+    }
+
+    #[Test]
+    public function test_nama_dusun_slagi_di_kolom_desa_dikoreksi_ke_desa_tanjungsari(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001', 'KECAMATAN' => 'Pacitan', 'DESA ATAU KELUARAHAN' => 'Slagi', 'DUKUH' => 'Slagi']),
+        ]);
+
+        $config = $this->writeConfigFixture([
+            'wilayah_fixes' => ['Pacitan|Slagi' => 'Pacitan|Tanjungsari'],
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id, '--config' => $config]);
+
+        $customer = Customer::where('cid', 'K1X19ARQ000001')->first();
+        $this->assertSame('Tanjungsari', $customer->village->name);
+        $this->assertDatabaseMissing('villages', ['name' => 'Slagi']);
+    }
+
+    #[Test]
+    public function test_kecamatan_atau_desa_di_luar_master_dilewati_dan_tidak_dibuatkan_wilayah(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001', 'KECAMATAN' => 'Ponorogo', 'DESA ATAU KELUARAHAN' => 'Purbosuman']),
+            $this->baseRow(['CID' => 'K1X19ARQ000002', 'KECAMATAN' => 'Pacitan', 'DESA ATAU KELUARAHAN' => 'Sedang']),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $this->assertDatabaseCount('customers', 0);
+        $this->assertDatabaseMissing('districts', ['name' => 'Ponorogo']);
+        $this->assertDatabaseMissing('villages', ['name' => 'Purbosuman']);
+        $this->assertDatabaseMissing('villages', ['name' => 'Sedang']);
+    }
+
+    #[Test]
+    public function test_biaya_tambahan_tampil_di_detail_pelanggan(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001', 'BIAYA TAMBAHAN' => 50000]),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $customer = Customer::where('cid', 'K1X19ARQ000001')->first();
+        $this->loginAsAdmin();
+
+        $this->get(route('customers.show', $customer))
+            ->assertOk()
+            ->assertSee('Biaya Lain')
+            ->assertSee('50.000');
     }
 }

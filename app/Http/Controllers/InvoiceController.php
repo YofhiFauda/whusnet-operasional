@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\Pop;
 use App\Models\User;
 use App\Services\CustomerBalanceService;
+use App\Services\InvoiceDiscountService;
 use App\Services\InvoiceWriteOffService;
 use App\Services\ManualCategoryInvoiceService;
 use App\Support\LikeSearch;
@@ -392,6 +393,17 @@ class InvoiceController extends Controller
             // informasi: tagihan LEBIH LAMA milik pelanggan yang sama yang
             // masih belum lunas. Dihitung server-side, klien cuma merender.
             $payload['older_unpaid_invoices'] = $this->olderUnpaidInvoicesFor($invoice);
+
+            // Diskon tagihan saat pembayaran (ADHOC-351) — Modal Bayar Cepat
+            // (quick-payment-modal.blade.php) membaca field ini, bukan
+            // menebak eligibility di JS. Sama persis sumber yang dipakai
+            // Form Bayar penuh (PaymentController::create()).
+            $discountEligibility = auth()->user()->hasPermission('invoices.update')
+                ? app(InvoiceDiscountService::class)->eligibility($invoice)
+                : ['eligible' => false, 'reason' => null, 'periode_terkunci' => false];
+            $payload['discount_eligible'] = $discountEligibility['eligible'];
+            $payload['discount_ineligible_reason'] = $discountEligibility['reason'];
+            $payload['discount_period_locked'] = $discountEligibility['periode_terkunci'];
 
             return response()->json($payload);
         }

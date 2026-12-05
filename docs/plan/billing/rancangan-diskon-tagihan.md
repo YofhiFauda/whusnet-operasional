@@ -1,6 +1,6 @@
 # Rancangan: Diskon Tagihan Bulanan Diberikan Saat Pembayaran (tampil di Pembayaran & Kwitansi)
 
-**Status (2026-12-03):** Rancangan — belum dikoding, belum dinomori ADHOC (usulan: ADHOC-348). K1–K4 sudah diputuskan user; K6 dijawab dari file Excel admin (§2 T1); K5, K7–K10 memakai default rekomendasi, **belum dikonfirmasi** (§6).
+**Status (2026-12-05):** **Dikoding lokal, belum commit — ADHOC-351.** K1–K10 lunas. Diskon pemasangan/instalasi (AWAL invoice) **sengaja tetap di luar lingkup** — fase terpisah, dokumen terpisah nanti. Detail implementasi & test: `docs/TASKS.md` baris ADHOC-351. Belum: Detail Tagihan/Riwayat Pembayaran tampilkan alasan+pemberi diskon (§4.8, kosmetik, belum blocking).
 
 **Pemicu (user, 2026-12-03):** "Kalau semisal admin ingin membayar bulanan pada salah satu pelanggan dengan diskon gimana? Bayar tagihan bulanan, bukan aktivasi." → "kira-kira perlu perubahan besar atau tidak jika ada diskon pada tagihan yang nantinya bisa ada di kwitansi dan pembayaran" → "buatkan rancangannya".
 
@@ -223,8 +223,11 @@ Blok baru **di atas** input Nominal, hanya dirender bila `@can`-setara permissio
 
 Modal membaca invoice dari JSON `invoices.show` dan POST ke URL dari `data-payment-store-url`. Tambahan:
 - JSON `invoices.show` menyertakan `discount_eligible`, `discount_ineligible_reason`, `discount_period_locked`, `subtotal`, `ppn`, `discount` — dihitung server dari `eligibility()` + permission user (K5), **bukan** dirakit di JS.
-- Field Diskon + Alasan + peringatan yang sama dengan §4.4, disembunyikan bila tidak eligible.
-- Ringkasan `qp-discount-row` yang sudah ada dipakai untuk menampilkan nilai baru secara live.
+- `qp-discount-section` (eligibility-gated, sama seperti sebelumnya) membungkus checkbox `qp-discount-toggle` ("Beri/Ubah Diskon Tagihan"), baris ringkas `qp-discount-summary`, dan card `qp-discount-card` (field Diskon + Alasan + peringatan periode §4.4) — biar Modal Bayar Cepat tidak penuh field diskon tiap buka tagihan.
+  - Tiap invoice baru dibuka: `qpApplyDiscountEligibility()` selalu reset checkbox ke unchecked + card ditutup (`hidden`), lalu isi `qp-discount-summary` dari `discount` invoice — `"Diskon aktif: - Rp X — <alasan>"` kalau > 0, atau `"Tidak ada diskon pada tagihan ini."` kalau 0. Field Diskon/Alasan tetap diprefill dari nilai invoice (siap dipakai begitu dicentang).
+  - Centang → listener `change` buka `qp-discount-card`; tidak dicentang → field diskon **tidak** ikut di FormData submit (payload digerbang oleh `toggle.checked`, bukan class `hidden` card) — jadi diskon lama tidak kena timpa tanpa sengaja.
+  - **Rincian Biaya (panel kiri) ikut hitung ulang LIVE** saat admin mengetik nominal diskon — `qpRecalcDiscountPreview()`, formula identik `InvoiceDiscountService::apply()` (setelah_diskon = max(0, subtotal − discount); total = setelah_diskon + ppn%), dipicu listener `input` di `qp-discount-input` + `change` di `qp-discount-toggle`. Baris Diskon, PPN, Total, Sisa Tagihan, dan field Nominal Diterima semua ikut update tanpa admin perlu hitung manual (permintaan user 2026-12-05). Server (`PaymentService::record()` → `InvoiceDiscountService::apply()`) tetap satu-satunya sumber kebenaran saat submit — ini murni pratinjau klien.
+- Perubahan ini murni markup/JS Blade — logic server (`eligibility()`, `apply()`) tidak tersentuh, diverifikasi tetap hijau oleh `ModalBayarCepatDiskonTest`.
 
 (Kalau K9 memutuskan modal tidak ikut, cukup §4.4.)
 
@@ -303,12 +306,14 @@ API tidak mengekspos `discount`; `total_amount`/`remaining_amount` yang dibaca P
 | **K2** | Periode lalu? | ✅ User | Boleh, dengan peringatan laporan bulan itu berubah |
 | **K3** | Jenis tagihan? | ✅ User | Bulanan dulu |
 | **K4** | Diisi di mana? | ✅ User | Form Pembayaran (diskon berubah tiap bulan) |
-| **K5** | Permission? | ⏳ Default | `invoices.update` yang sudah ada (cuma admin, belum terpakai); label Role Matrix → "Beri Diskon Tagihan saat Pembayaran". Alternatif: feature anak `payments.discount` |
+| **K5** | Permission? | ✅ User | `invoices.update` yang sudah ada (cuma admin, belum terpakai); label Role Matrix → "Beri Diskon Tagihan saat Pembayaran" |
 | **K6** | Rumus Laporan Bulanan? | ✅ Excel | Tagihan Terbit = bruto (§2 T1, §4.7) |
-| **K7** | Nominal / persen? | ⏳ Default | Nominal saja |
-| **K8** | Batas maksimal / approval? | ⏳ Default | Tidak ada batas, cukup alasan + audit; diskon 100% ditolak (pakai ADHOC-87) |
-| **K9** | Modal Bayar Cepat ikut? Diskon saat pembayaran ditolak? | ⏳ Default | Modal ikut (§4.5); diskon tetap melekat saat pembayaran ditolak (§4.9) |
-| **K10** | Edit Pembayaran bisa ubah diskon? | ⏳ Default | Tidak — tolak lalu bayar ulang |
+| **K7** | Nominal / persen? | ✅ User | Nominal saja |
+| **K8** | Batas maksimal / approval? | ✅ User | Tidak ada batas, cukup alasan + audit; diskon 100% ditolak (pakai ADHOC-87) |
+| **K9** | Modal Bayar Cepat ikut? Diskon saat pembayaran ditolak? | ✅ User | Modal ikut (§4.5); diskon tetap melekat saat pembayaran ditolak (§4.9) |
+| **K10** | Edit Pembayaran bisa ubah diskon? | ✅ User | Tidak — tolak lalu bayar ulang |
+
+**Di luar lingkup (keputusan 2026-12-05):** diskon pemasangan/instalasi (Tagihan AWAL) — tetap fase terpisah, bukan bagian task ini. Lihat §3 "Tidak masuk".
 
 ---
 

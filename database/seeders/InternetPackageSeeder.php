@@ -88,6 +88,13 @@ class InternetPackageSeeder extends Seeder
             $this->businessBroadband('NetSo500', '500 Mbps 1:4', 500, 4, 3200000, ['Unlimited', '2 AP & 1 Router'], '2 Public Static', 2500000, 2),
             $this->businessBroadband('NetSo1G', '1 Gbps 1:4', 1000, 4, 5900000, ['Unlimited', '3 AP & 1 Router'], '2 Public Static', 2500000, 3),
 
+            // Net1200/Net1400 dipindah dari Home ke Bisnis Broadband (keputusan
+            // user 2026-12-04) — kode & harga tetap, detail bisnis (contention
+            // ratio, IP, biaya instalasi) belum dikonfirmasi jadi dibiarkan null
+            // lewat package() langsung, bukan businessBroadband().
+            $this->package('Net1200', 'Paket Bisnis Broadband', 'Bisnis Broadband 1:4 & 1:8', '400 Mbps', 400, 1200000),
+            $this->package('Net1400', 'Paket Bisnis Broadband', 'Bisnis Broadband 1:4 & 1:8', '400 Mbps', 400, 1400000),
+
             $this->sme('NetBLite25', 'Up To 35 Mbps', 35, 200000, ['Login Portal', 'Bandwidth Management', '1 AP Wifi6'], 5, 150000, 1),
             $this->sme('NetBLite55', 'Up To 55 Mbps', 55, 250000, ['Login Portal', 'Bandwidth Management', '1 AP Wifi6'], 7, 150000, 1),
             $this->sme('NetBLite110', 'Up To 110 Mbps', 110, 390000, ['Login Portal', 'Bandwidth Management', '1 AP Wifi6 + 1 AP Wifi5'], 15, 250000, 2),
@@ -192,8 +199,6 @@ class InternetPackageSeeder extends Seeder
             $this->home('Net210', 'Reguler Broadband Home Internet Only', '75 Mbps', 75, 210900, null, [], null, null, 'Gratis', ''),
             $this->home('Net220', 'Reguler Broadband Home Internet Only', '110 Mbps', 110, 225000, null, [], null, null, 'Gratis', ''),
             $this->home('Net220B', 'Reguler Broadband Home Internet Only', '110 Mbps', 110, 225000, null, [], null, null, 'Gratis', ''),
-            $this->home('Net1200', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 1200000, null, [], null, null, 'Gratis', ''),
-            $this->home('Net1400', 'Reguler Broadband Home Internet Only', '400 Mbps', 400, 1400000, null, [], null, null, 'Gratis', ''),
         ];
     }
 

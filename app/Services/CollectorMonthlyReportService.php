@@ -255,7 +255,7 @@ class CollectorMonthlyReportService
             ->where('i.invoice_type', InvoiceType::BULANAN->value)
             ->where('i.invoice_status', '!=', InvoiceStatus::BATAL->value)
             ->whereIn('i.pop_id', $popIds)
-            ->get(['i.pop_id', 'i.customer_id', 'i.total_amount', 'i.discount', 'p.cash_paid', 'p.saldo_paid']);
+            ->get(['i.pop_id', 'i.customer_id', 'i.total_amount', 'i.discount', 'i.subtotal', 'i.ppn', 'p.cash_paid', 'p.saldo_paid']);
 
         $customers = [];
 
@@ -269,8 +269,8 @@ class CollectorMonthlyReportService
             $paid = Money::add($cashPaid, $saldoPaid);
             $remaining = Money::atLeastZero(Money::sub($row->total_amount, $paid));
 
-            $t['tagihan_terbit'] = Money::add($t['tagihan_terbit'], $row->total_amount);
-            $t['diskon'] = Money::add($t['diskon'], $row->discount ?? 0);
+            $t['tagihan_terbit'] = Money::add($t['tagihan_terbit'], $this->brutoTagihan($row->subtotal, $row->ppn));
+            $t['diskon'] = Money::add($t['diskon'], $this->brutoDiskon($row->discount ?? 0, $row->ppn));
             $t['bulanan'] = Money::add($t['bulanan'], $cashPaid);
             $t['dimuka'] = Money::add($t['dimuka'], $saldoPaid);
             $t['piutang'] = Money::add($t['piutang'], $remaining);
@@ -689,6 +689,35 @@ class CollectorMonthlyReportService
      * @param  list<int>  $popIds
      * @return QueryBuilder
      */
+    /**
+     * `tagihan_terbit` BRUTO (sebelum diskon) — T1 (ADHOC-351,
+     * docs/plan/billing/rancangan-diskon-tagihan.md §2 T1, §4.7). Format
+     * Excel admin (`LAPORAN ADMIN COLLECTOR 2026_DIAH.xlsx`) menjumlah
+     * `Total Pembayaran = Dimuka + Diskon + Bulanan` lalu `Piutang = Tagihan
+     * − Total Pembayaran` — kalau `Tagihan` dibaca NET (sudah dipotong
+     * diskon, seperti kode lama), diskon terhitung dua kali dan Total
+     * Pembayaran bisa melebihi Tagihan Terbit.
+     *
+     * Bruto didefinisikan dari `subtotal` (bukan `total_amount + discount`,
+     * yang hanya benar kalau PPN = 0): PPN tetap dihitung di atas subtotal
+     * PENUH, jadi `subtotal × (1 + ppn%)`.
+     */
+    private function brutoTagihan(mixed $subtotal, mixed $ppn): float
+    {
+        return Money::of(((float) $subtotal) * (1 + ((float) $ppn) / 100));
+    }
+
+    /**
+     * Kolom `diskon` laporan BUKAN `invoices.discount` mentah kalau PPN > 0
+     * — PPN ikut turun bersama diskon, jadi kolom ini harus `discount × (1 +
+     * ppn%)` supaya `Tagihan Terbit (bruto) − Diskon = total_amount` tetap
+     * persis, sama seperti `brutoTagihan()`.
+     */
+    private function brutoDiskon(mixed $discount, mixed $ppn): float
+    {
+        return Money::of(((float) $discount) * (1 + ((float) $ppn) / 100));
+    }
+
     private function tagihanRowsQuery(array $popIds, string $period, string $nextStart)
     {
         return DB::table('invoices as i')
@@ -699,7 +728,7 @@ class CollectorMonthlyReportService
             ->where('i.invoice_status', '!=', InvoiceStatus::BATAL->value)
             ->whereIn('i.pop_id', $popIds)
             ->select([
-                'i.invoice_number', 'i.total_amount', 'i.discount',
+                'i.invoice_number', 'i.total_amount', 'i.discount', 'i.subtotal', 'i.ppn',
                 'c.full_name', 'c.customer_code', 'c.cid',
                 'p.cash_paid', 'p.saldo_paid',
             ]);
@@ -752,10 +781,10 @@ class CollectorMonthlyReportService
 
         return match ($column) {
             'tagihan_terbit' => $rows
-                ->map(fn ($r) => $this->row($r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number, null, (float) $r->total_amount, 'Tagihan bulanan periode ini'))
+                ->map(fn ($r) => $this->row($r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number, null, $this->brutoTagihan($r->subtotal, $r->ppn), 'Tagihan bulanan periode ini (bruto, sebelum diskon)'))
                 ->all(),
             'diskon' => $rows->filter(fn ($r) => (float) $r->discount > 0)
-                ->map(fn ($r) => $this->row($r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number, null, (float) $r->discount, 'Diskon tagihan'))
+                ->map(fn ($r) => $this->row($r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number, null, $this->brutoDiskon($r->discount, $r->ppn), 'Diskon tagihan'))
                 ->values()->all(),
             'piutang' => $rows
                 ->map(fn ($r) => [$r, Money::atLeastZero(Money::sub($r->total_amount, Money::add($r->cash_paid ?? 0, $r->saldo_paid ?? 0)))])

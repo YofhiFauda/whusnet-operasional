@@ -512,7 +512,10 @@ command:
   },
   "exclude_names": [
     "nama-persis-yang-bukan-pelanggan-cabang-ini"
-  ]
+  ],
+  "wilayah_fixes": {
+    "kecamatan-persis-excel|desa-persis-excel": "kecamatan-benar|desa-benar"
+  }
 }
 ```
 
@@ -544,7 +547,7 @@ dilengkapi).
 docker compose exec -u www-data app php artisan app:customer-onboard-verifikasi-excel \
   "docs/database/excel/paket-internet/LAPORAN_VERIFIKASI_Pacitan.xlsx" \
   --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --mini-pop-code=K1 \
-  --package-code=NetP110 --config=docs/database/excel/pacitan-nov2026-config.json
+  --config=docs/database/excel/pacitan-nov2026-config.json
 
 # 2. Cari user id pelaku (dicatat sebagai created_by)
 docker compose exec -u www-data app php artisan tinker --execute \
@@ -554,9 +557,13 @@ docker compose exec -u www-data app php artisan tinker --execute \
 docker compose exec -u www-data app php artisan app:customer-onboard-verifikasi-excel \
   "docs/database/excel/paket-internet/LAPORAN_VERIFIKASI_Pacitan.xlsx" \
   --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --mini-pop-code=K1 \
-  --package-code=NetP110 --config=docs/database/excel/pacitan-nov2026-config.json \
+  --config=docs/database/excel/pacitan-nov2026-config.json \
   --apply --actor-id=<id>
 ```
+
+Paket tidak lagi dipilih lewat opsi: tiap baris dicocokkan ke katalog Home
+lewat harga (TAGIHAN) + KAPASITAS. Baris yang harganya tidak ada di katalog
+atau ambigu muncul di tabel "Dilewati" — bukan ditebak.
 
 `--pop-code`/`--cid-prefix`/`--mini-pop-code` hanya dipakai kalau Cabang/Mini
 POP-nya belum ada — kalau sudah ada (nama Cabang ketemu persis via
@@ -564,10 +571,29 @@ POP-nya belum ada — kalau sudah ada (nama Cabang ketemu persis via
 memakainya, opsi itu diabaikan.
 
 **Catatan data yang sengaja tidak dipetakan**: kolom `TANGGAL LAHIR` tidak
-dipetakan — Customer belum punya kolom `birth_date` di sistem. Kolom
-`KECAMATAN`/`DESA` dibuat sebagai master wilayah baru **apa adanya** sesuai
-tulisan Excel, walau isinya kadang tidak konsisten dengan `ALAMAT` (keputusan
-user 2026-11-26, bukan tugas command menebak wilayah yang benar).
+dipetakan — Customer belum punya kolom `birth_date` di sistem.
+
+**Wilayah harus sudah ada di Master Wilayah (tidak dibuat command).** Kolom
+`KECAMATAN` + `DESA ATAU KELUARAHAN` dicocokkan ke tabel `cities`/`districts`/
+`villages` lewat nama. Baris yang kecamatan/desanya tidak ada di master masuk
+tabel "Dilewati", tidak dibuatkan wilayah baru. Untuk Pacitan, master diisi
+dulu dengan seeder (sumber Permendagri 137/2017 + kode pos per desa):
+
+```bash
+docker compose exec -u www-data app php artisan db:seed --class=PacitanRegionSeeder
+```
+
+Ejaan Excel yang salah dikoreksi lewat `wilayah_fixes` di config (format
+`"Kecamatan|Desa asal": "Kecamatan|Desa tujuan"`; kabupaten tidak ikut dan
+sisi kiri harus persis tulisan kolom `KECAMATAN` + `DESA ATAU KELUARAHAN` di
+Excel). Koreksi hanya berlaku pada baris itu, tidak mengubah master.
+
+`wilayah_fixes` Pacitan (`pacitan-nov2026-config.json`) berisi 6 koreksi:
+`Pacitan|Sedang`→`Pacitan|Sedeng`, `Pacitan|Sidoarjo`→`Pacitan|Sidoharjo`,
+`Ponorogo|Purbosuman`→`Pacitan|Sedeng`, `Tegalombo|Pucangsewu`→`Pacitan|Pucangsewu`,
+`Tegalombo|Sidoharjo`→`Pacitan|Sidoharjo`, dan `Pacitan|Slagi`→`Pacitan|Tanjungsari`
+(Slagi adalah dusun di Desa Tanjungsari, bukan desa). Dry-run belum dijalankan
+terhadap Excel asli setelah perubahan ini.
 
 ---
 

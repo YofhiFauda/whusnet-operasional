@@ -8,7 +8,7 @@
     $blockLabels = \App\Services\Receipts\ReceiptLayoutService::BLOCK_LABELS;
     $requiredColumns = \App\Services\Receipts\ReceiptLayoutService::REQUIRED_COLUMNS;
     $columnNames = ['no' => 'No', 'keterangan' => 'Keterangan', 'paket' => 'Paket', 'harga' => 'Harga', 'total' => 'Total'];
-    $summaryNames = ['sub_total' => 'Sub Total', 'dp' => 'DP', 'lebih_bayar' => 'Lebih Bayar', 'titip_saldo' => 'Titip Saldo', 'total' => 'Total'];
+    $summaryNames = ['sub_total' => 'Sub Total', 'dp' => 'DP', 'lebih_bayar' => 'Lebih Bayar', 'titip_saldo' => 'Titip Saldo', 'diskon' => 'Diskon', 'total' => 'Total'];
 
     // old() dulu (gagal validasi tetap menampilkan isian terakhir), lalu
     // nilai tersimpan. Checkbox: old() berisi "0"/"1".

@@ -253,8 +253,17 @@
                          border numpuk jadi kelihatan tebal (feedback 2026-09-23). --}}
                     @php
                         $kwSummaryRows = [];
+                        // Diskon (ADHOC-351) — kalau tampil, Sub Total jadi
+                        // BRUTO (harga_tagihan) supaya Sub Total − Diskon =
+                        // Total persis; diskon 0/cicilan belum lunas →
+                        // $kwitansi['diskon'] null, Sub Total tetap seperti
+                        // sebelumnya (nominal dibayar) — kwitansi identik,
+                        // test regresi.
                         if ($kwSummary['sub_total']['visible']) {
-                            $kwSummaryRows[] = [$kwSummary['sub_total']['label'], $kwitansi['dibayar'], false];
+                            $kwSummaryRows[] = [$kwSummary['sub_total']['label'], $kwitansi['diskon'] ? $kwitansi['harga_tagihan'] : $kwitansi['dibayar'], false];
+                        }
+                        if ($kwitansi['diskon']) {
+                            $kwSummaryRows[] = [$kwSummary['diskon']['label'], $kwitansi['diskon'], false];
                         }
                         if ($kwSummary['dp']['visible']) {
                             $kwSummaryRows[] = [$kwSummary['dp']['label'], $kwitansi['invoice']['ada'] ? $kwitansi['invoice']['sisa'] : '-', false];
