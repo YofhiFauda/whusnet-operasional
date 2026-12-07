@@ -354,6 +354,23 @@ return [
             ActionCode::DEPOSIT->value,
         ],
 
+        // Worksheet Agent — halaman KOLEKTOR atas agent-agentnya
+        // (docs/plan/kolektor/rancangan-agent-penagih.md §8).
+        'agent_worksheet' => [
+            ActionCode::VIEW->value,
+            // Assign / lepas pelanggan ke agent. Admin juga dapat — cadangan
+            // kalau kolektornya bingung mengoperasikan (keputusan user U5).
+            ActionCode::ASSIGN->value,
+            // Kolektor menghitung uang fisik setoran agent. Siapa yang boleh
+            // memverifikasi setoran MANA ditegakkan CollectorDepositService,
+            // bukan permission ini.
+            ActionCode::VALIDATE->value,
+            // Hapus buku kurang setor AGENT — admin + Owner (keputusan user
+            // 2026-12-07), SENGAJA tidak untuk kolektor: yang menemukan
+            // selisih tak boleh sekaligus menutup kerugiannya.
+            ActionCode::APPROVE->value,
+        ],
+
         // Setoran Kas Admin — uang kolektor yang sudah diverifikasi + tunai
         // yang diterima di loket, diteruskan ke owner/bank.
         // docs/plan/kolektor/analisa-setoran-kas-admin.md §4.5.
@@ -1059,6 +1076,10 @@ return [
         'collector_worksheet.print' => 'Cetak Kwitansi Pembayaran (ber-QR)',
         'collector_worksheet.upload' => 'Upload & Cocokkan Kwitansi',
         'collector_worksheet.deposit' => 'Setor Atas Nama Kolektor (kolektor tidak bisa akses)',
+        'agent_worksheet.view' => 'Akses Halaman Worksheet Agent (Kolektor)',
+        'agent_worksheet.assign' => 'Assign / Lepas Pelanggan ke Agent',
+        'agent_worksheet.validate' => 'Verifikasi Setoran Agent',
+        'agent_worksheet.approve' => 'Hapus Buku Selisih Setoran Agent',
         'cash_deposit.view' => 'Akses Halaman Setoran Kas (Admin)',
         'cash_deposit.create' => 'Menyetorkan Kas ke Owner / Bank',
         'cash_deposit.validate' => 'Periksa & Tutup Setoran Kas Admin',

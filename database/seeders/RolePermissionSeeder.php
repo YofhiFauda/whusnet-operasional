@@ -141,6 +141,9 @@ class RolePermissionSeeder extends Seeder
                 'collector_payment_report.view',
                 'collector_report.export',
                 'collector_report.view',
+                'agent_worksheet.approve', // Hapus buku kurang setor agent — admin + Owner (2026-12-07)
+                'agent_worksheet.assign', // Cadangan assign pelanggan ke agent kalau kolektor kesulitan
+                'agent_worksheet.view',
                 'collector_worksheet.approve',
                 'collector_worksheet.assign',
                 'collector_worksheet.deposit',
@@ -782,6 +785,8 @@ class RolePermissionSeeder extends Seeder
                 'collector_payment_report.view',
                 'collector_report.export',
                 'collector_report.view',
+                'agent_worksheet.assign', // Cadangan assign pelanggan ke agent DALAM scope POP-nya; TANPA approve (hapus buku = admin + Owner)
+                'agent_worksheet.view',
                 'collector_worksheet.assign',
                 'collector_worksheet.deposit', // Setor atas nama kolektor yang tak bisa akses aplikasinya
                 'collector_worksheet.print',
@@ -868,7 +873,23 @@ class RolePermissionSeeder extends Seeder
                 'warehouse_transfer.view',
             ],
 
+            // Agent penagih di bawah kolektor (2026-12-07): Worklist sama
+            // dengan kolektor, setor ke KOLEKTOR INDUK-nya (bukan admin) —
+            // tujuan setor ditentukan CollectorDepositService, bukan permission.
+            // docs/plan/kolektor/rancangan-agent-penagih.md §6.1.
+            'agent' => [
+                'kolektor.deposit',
+                'kolektor.pay',
+                'kolektor.qr.pay',
+                'kolektor.view',
+                'kolektor.visit',
+                'qr_scan.view',
+            ],
+
             'kolektor' => [
+                'agent_worksheet.assign', // Bagi pelanggannya ke agent-agentnya sendiri
+                'agent_worksheet.validate', // Hitung uang fisik setoran agent; TANPA approve (hapus buku)
+                'agent_worksheet.view',
                 'kolektor.deposit',
                 'kolektor.pay',
                 'kolektor.qr.pay', // Catat pembayaran via QR → Portal (2026-08-29) — permission TERPISAH dari kolektor.pay, lihat QrFeatureSeeder
