@@ -1,7 +1,7 @@
 # Rancangan — Agent Penagih di Bawah Kolektor
 
 **Tanggal:** 2026-12-07
-**Status:** rancangan **disetujui user 2026-12-07**. **Fase 1–2 dikoding 2026-12-07** (commit lokal di `dev`, belum push; plan `plan-agent-penagih-fase-1-2.md`). Fase 3 (undo) & Fase 4 (Setoran Kas, laporan) belum.
+**Status:** rancangan **disetujui user 2026-12-07**. **Fase 1–3 dikoding 2026-12-07** (commit lokal di `dev`, belum push; plan `plan-agent-penagih-fase-1-2.md`, `plan-agent-penagih-fase-3.md`). Fase 3: kwitansi **tidak** mengunci unverify (keputusan user). Fase 4 (Setoran Kas, laporan) belum.
 **Pemicu:** permintaan user — *"Admin memerintahkan para kolektornya untuk melakukan penagihan … kolektor mempunyai banyak agent yang menagih uang kepada pelanggan yang dikelola kolektor tersebut, Agent lapor ke Kolektor, Kolektor setor ke Admin, Admin cross check nominal dan pelanggannya, salah input bisa di-undo. Lalu Admin menyerahkan ke Setoran Kas."*
 
 Konteks modul yang wajib dibaca dulu: [`docs/kolektor/README.md`](../../kolektor/README.md), [`business-logic.md`](../../kolektor/business-logic.md), [`database-schema.md`](../../kolektor/database-schema.md), [`analisa-setoran-kas-admin.md`](analisa-setoran-kas-admin.md).

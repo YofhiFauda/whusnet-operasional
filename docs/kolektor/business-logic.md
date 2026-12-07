@@ -204,11 +204,33 @@ Titik di mana kerugian diakui. Owner saja, wajib beralasan, dan tetap tunduk pad
 |---|---|---|
 | Belum masuk setoran | ya | saldo turun sendiri |
 | Setoran `menunggu_verifikasi` | ya | total setoran ikut berubah — makanya yang disimpan relasi, bukan angka |
-| Setoran **sudah terverifikasi** (termasuk `lebih_setor`, `selisih`, `selisih_lunas`, `dihapus_buku`) | **tidak** | ditolak di `PaymentController::reject()` |
+| Setoran **sudah terverifikasi** (termasuk `lebih_setor`, `selisih`, `selisih_lunas`, `dihapus_buku`) | **tidak** | ditolak `PaymentRejectionService::assertRejectable()` |
 
 Alasannya bukan teknis: setoran terverifikasi adalah dokumen serah-terima uang yang disepakati dua pihak. Mengubahnya belakangan berarti jejak uang bisa dihapus diam-diam. Koreksi yang benar = pembayaran pembalik yang menerbitkan Kurang/Lebih Setor baru; setoran lama tak pernah disentuh.
 
 Implementasinya bersandar pada `DepositStatus::isVerified()` (`!== MENUNGGU_VERIFIKASI`), jadi status baru apa pun otomatis ikut terkunci.
+
+Aturan ini tinggal di **`PaymentRejectionService`** (dipindah dari `PaymentController::reject()`, Fase 10/3) dan dipakai dua jalur: admin di halaman Pembayaran (gerbang POP), dan **kolektor** untuk pembayaran agent anaknya (`POST /agent-worksheet/{agent}/payments/{payment}/reject`, tab "Sudah Bayar"; pembayaran wajib `collected_by = agent`, kolektor wajib induknya — selain itu 404). Notifikasi ke kolektor/agent menaut ke Worklist, bukan halaman Pembayaran yang tak bisa mereka buka.
+
+### Batalkan verifikasi setoran (Fase 10/3, mencabut sebagian "final")
+
+Keputusan lama "setoran terverifikasi = dokumen final" **direvisi**: final dimulai begitu uangnya **pindah tangan lagi**, bukan saat dihitung. Sebelum itu uangnya masih di tangan verifikator, jadi membetulkan salah ketik tidak menghapus jejak siapa pun — audit `verifikasi_dibatalkan` (dengan nilai lama), notifikasi penyetor, dan realtime tetap ada.
+
+`CollectorDepositService::unverify()` — dua tingkat (agent → kolektor, kolektor → admin), setoran kembali `menunggu_verifikasi` lalu dihitung ulang. Aturan di model (`CollectorDeposit::unverifyBlocker()` / `unverifyActorBlocker()`), dipakai service **dan** tampilan tombol:
+
+| Syarat | Kalau dilanggar |
+|---|---|
+| Status `terverifikasi` / `selisih` / `lebih_setor` | `selisih_lunas` & `dihapus_buku` dibuka dari tempat lain dulu |
+| `settled_amount = 0` | batalkan setoran pelunasnya dulu |
+| Setoran agent belum diteruskan (`forwarded_deposit_id` NULL) | batalkan dari tingkat atas dulu |
+| Setoran ke admin belum masuk Setoran Kas (`cash_deposit_id` NULL) | final |
+| Pelaku = verifikator, atau pemegang `collector_worksheet.validate` (admin lain, Owner) — lolos guard POP | kolektor lain / admin cabang lain ditolak |
+| Pelaku ≠ penyetor | kolektor tak bisa menghapus catatan kurang setor miliknya |
+| Alasan wajib | |
+
+Pelunasan yang dibawa setoran itu ikut dibalik di transaksi yang sama: `settled_amount` setoran lama berkurang, `selisih_lunas` kembali `selisih` (kurang setor lama muncul lagi — memang benar). Kalau setoran yang dilunasi sudah dihapus buku, pembatalan ditolak.
+
+**Kwitansi tidak mengunci pembatalan** (keputusan user 2026-12-07): kwitansi menyatakan pelanggan sudah bayar; pembatalan verifikasi hanya membuka ulang hitungan uang antar-penagih — pembayarannya tetap sah.
 
 ---
 
