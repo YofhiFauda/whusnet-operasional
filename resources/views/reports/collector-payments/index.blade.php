@@ -34,7 +34,7 @@
                 <select id="collector_id" name="collector_id" class="w-full rounded-md border-slate-300 dark:border-slate-600 text-sm">
                     <option value="">Semua Kolektor</option>
                     @foreach($collectors as $collector)
-                        <option value="{{ $collector->id }}" @selected((int) $collectorId === (int) $collector->id)>{{ $collector->name }}</option>
+                        <option value="{{ $collector->id }}" @selected((int) $collectorId === (int) $collector->id)>{{ $collector->name }}{{ $collector->parentCollector ? ' (agent '.$collector->parentCollector->name.')' : '' }}</option>
                     @endforeach
                 </select>
             </div>
@@ -115,8 +115,13 @@
                                 <td class="py-2.5 px-4 whitespace-nowrap">
                                     @if($payment->collected_by_role === \App\Enums\CollectorRole::TEKNISI->value)
                                         <span class="inline-flex px-1.5 py-0.5 mr-1 text-[10px] font-bold rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">Teknisi</span>
+                                    @elseif($payment->collector?->parentCollector)
+                                        <span class="inline-flex px-1.5 py-0.5 mr-1 text-[10px] font-bold rounded border bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/10 dark:text-sky-400 dark:border-sky-500/20">Agent</span>
                                     @endif
                                     {{ $payment->collector?->name ?? '-' }}
+                                    @if($payment->collector?->parentCollector)
+                                        <div class="text-[11px] text-slate-400">induk: {{ $payment->collector->parentCollector->name }}</div>
+                                    @endif
                                 </td>
                                 <td class="py-2.5 px-4 font-mono text-xs">{{ $customer?->cid ?? $customer?->customer_code ?? '-' }}</td>
                                 <td class="py-2.5 px-4 font-medium text-slate-900 dark:text-slate-100">{{ $customer?->full_name ?? '-' }}</td>

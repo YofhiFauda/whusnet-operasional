@@ -37,10 +37,18 @@ class CollectorPaymentReportService
 
         $payments = Payment::query()
             ->applyUserScope($viewer)
-            ->with(['customer', 'collector', 'invoice:id,billing_period,total_amount'])
+            ->with(['customer', 'collector.parentCollector:id,name', 'invoice:id,billing_period,total_amount'])
             ->where('payment_status', PaymentStatus::VALID->value)
             // Hanya uang yang ditagih lapangan; `collected_by` null = bayar di kantor.
-            ->when($collectorId, fn ($q) => $q->where('collected_by', $collectorId), fn ($q) => $q->whereNotNull('collected_by'))
+            // Filter kolektor ikut membawa pembayaran agent-nya (rancangan-agent-
+            // penagih Fase 4): uang agent disetor ke kolektor itu, jadi rekap
+            // "berapa yang lewat kolektor X" tanpa agent-nya tidak utuh. Memilih
+            // agent sendiri = hanya pembayaran agent itu.
+            ->when(
+                $collectorId,
+                fn ($q) => $q->whereIn('collected_by', User::query()->whereKey($collectorId)->orWhere('parent_collector_id', $collectorId)->select('id')),
+                fn ($q) => $q->whereNotNull('collected_by')
+            )
             // Sumber pencatat (ADHOC-122): kolektor atau teknisi. Null = semua.
             ->when($source, fn ($q) => $q->where('collected_by_role', $source))
             ->when($method, fn ($q) => $q->where('payment_method', $method))

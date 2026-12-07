@@ -88,6 +88,10 @@ class CashDepositController extends Controller
                 // tak satu pun angka di bawah ini disimpan.
                 'collectorDeposits.collector:id,name',
                 'collectorDeposits.payments.customer:id,full_name',
+                // Setoran agent yang diteruskan kolektor (rancangan-agent-penagih
+                // §6.3, U8): Kolektor → Agent → Pelanggan → nominal.
+                'collectorDeposits.forwardedAgentDeposits.collector:id,name',
+                'collectorDeposits.forwardedAgentDeposits.payments.customer:id,full_name',
                 'manualPayments.customer:id,full_name',
                 'manualPayments.receiver:id,name',
             ])
