@@ -162,18 +162,38 @@ class CollectorDeposit extends Model
      */
     public function computedAmount(): float
     {
+        // Setoran kolektor ke admin bisa MEMBAWA setoran agent yang sudah ia
+        // hitung (rancangan-agent-penagih.md §5.3). Yang ikut adalah uang
+        // FISIK yang diterima kolektor, bukan angka tercatat agent — kurang
+        // setor agent tetap kewajiban agent, tak boleh muncul lagi sebagai
+        // "selisih" kolektor di meja admin.
+        $fromAgents = Money::sum(
+            $this->forwardedAgentDeposits()->get()->map(fn (CollectorDeposit $deposit) => $deposit->physicalReceivedAmount())
+        );
+
         // Payment::physicalAmount() (ADHOC-92 G4, koreksi 2026-09-24) —
         // sebelumnya cuma sum('amount'), jadi overpay tunai yang ditagih
         // kolektor (uang fisik beneran ada) tidak ikut computedAmount(),
         // membuat declared_amount (hasil hitung fisik verifier) selalu
         // tampak "Lebih Setor" palsu sebesar overpay itu — padahal kolektor
         // menyetor persis apa yang dia pegang.
-        return Money::sum(
+        return Money::add($fromAgents, Money::sum(
             $this->payments()
                 ->where('payment_status', PaymentStatus::VALID->value)
                 ->get()
                 ->map(fn (Payment $p) => $p->physicalAmount())
-        );
+        ));
+    }
+
+    /**
+     * Uang fisik yang diterima PENERIMA setoran ini (kolektor induk untuk
+     * setoran agent). Rumusnya sama dengan cashReceivedByOffice(): lebih
+     * setor dikembalikan saat itu juga, jadi tak ikut dipegang penerima.
+     * Nama terpisah supaya pemanggil di jalur agent tak membaca "office".
+     */
+    public function physicalReceivedAmount(): float
+    {
+        return $this->cashReceivedByOffice();
     }
 
     /**

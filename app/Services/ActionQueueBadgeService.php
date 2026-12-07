@@ -46,7 +46,9 @@ class ActionQueueBadgeService
     /** @return Builder<CollectorDeposit> */
     public function collectorDeposits(User $user): Builder
     {
+        // Antrian ADMIN: setoran agent dihitung kolektor induknya, bukan admin.
         $query = CollectorDeposit::query()
+            ->toAdmin()
             ->where('status', DepositStatus::MENUNGGU_VERIFIKASI->value)
             ->where('collector_id', '!=', $user->id);
 

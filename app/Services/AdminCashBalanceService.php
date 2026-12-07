@@ -53,6 +53,11 @@ class AdminCashBalanceService
     public function unsettledCollectorDepositsQuery(User $admin): Builder
     {
         return CollectorDeposit::query()
+            // Setoran agent juga ber-`verified_by` (kolektor penghitungnya),
+            // tapi uangnya milik KOLEKTOR, bukan kas kantor. Tanpa `toAdmin()`
+            // kolektor yang kebetulan juga menyetor kas (atau role rangkap)
+            // ditagih Setoran Kas atas uang yang belum sampai kantor.
+            ->toAdmin()
             ->where('verified_by', $admin->id)
             ->whereNull('cash_deposit_id')
             ->whereIn('status', $this->statusSetoranSudahDiterima());
@@ -213,6 +218,7 @@ class AdminCashBalanceService
     public function popFootprint(User $admin): array
     {
         $dariSetoranKolektor = CollectorDeposit::query()
+            ->toAdmin()
             ->where('verified_by', $admin->id)
             ->distinct()
             ->pluck('pop_id');

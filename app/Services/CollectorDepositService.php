@@ -73,7 +73,16 @@ class CollectorDepositService
                 ->lockForUpdate()
                 ->get();
 
-            if ($payments->isEmpty()) {
+            // Kolektor ikut menyetor uang setoran agent yang sudah ia hitung
+            // (rancangan §5.3). Dikunci di transaksi yang sama supaya satu
+            // setoran agent tak bisa tertaut ke dua setoran kolektor.
+            $agentDeposits = $this->balance->unforwardedAgentDepositsQuery($collector)
+                ->lockForUpdate()
+                ->get();
+
+            // Kolektor yang seluruh pelanggannya dipegang agent tak punya
+            // pembayaran sendiri — dia tetap harus bisa menyetor.
+            if ($payments->isEmpty() && $agentDeposits->isEmpty()) {
                 throw new RuntimeException('Tidak ada pembayaran yang belum disetorkan. Saldo Anda sedang kosong.');
             }
 
@@ -85,7 +94,7 @@ class CollectorDepositService
                 'recipient_id' => $collector->isAgent() ? $collector->parent_collector_id : null,
                 // POP representatif buat listing. Otorisasi verifikasi tidak
                 // bersandar ke kolom ini — lihat assertVerifierCanSeeAllPayments().
-                'pop_id' => $payments->first()->pop_id,
+                'pop_id' => $payments->first()?->pop_id ?? $agentDeposits->first()?->pop_id,
                 'status' => DepositStatus::MENUNGGU_VERIFIKASI->value,
                 'submitted_at' => now(),
                 'idempotency_key' => $idempotencyKey,
@@ -95,12 +104,22 @@ class CollectorDepositService
                 'collector_deposit_id' => $deposit->id,
             ]);
 
+            if ($agentDeposits->isNotEmpty()) {
+                CollectorDeposit::whereIn('id', $agentDeposits->pluck('id'))->update([
+                    'forwarded_deposit_id' => $deposit->id,
+                ]);
+            }
+
             // Payment::physicalAmount() (ADHOC-92 G4) — konsisten dengan
             // CollectorDeposit::computedAmount() yang menentukan `difference`.
-            $totalTercatat = round(Money::sum($payments->map(fn (Payment $p) => $p->physicalAmount())), 2);
+            $totalTercatat = round(Money::add(
+                Money::sum($payments->map(fn (Payment $p) => $p->physicalAmount())),
+                Money::sum($agentDeposits->map(fn (CollectorDeposit $d) => $d->physicalReceivedAmount())),
+            ), 2);
 
             $this->audit($deposit, $actor, 'disetorkan', array_filter([
                 'jumlah_pembayaran' => $payments->count(),
+                'setoran_agent_diteruskan' => $agentDeposits->isNotEmpty() ? $agentDeposits->pluck('deposit_number')->all() : null,
                 'total_tercatat' => $totalTercatat,
                 // Cuma ditulis kalau memang beda — jangan bikin baris audit
                 // normal (kolektor setor sendiri) jadi berisik dengan field
@@ -425,8 +444,15 @@ class CollectorDepositService
      */
     private function assertVerifierCanSeeAllPayments(CollectorDeposit $deposit, User $verifier): void
     {
-        $total = $deposit->payments()->count();
-        $visible = $deposit->payments()->applyUserScope($verifier)->count();
+        // Termasuk pembayaran di dalam setoran agent yang DITERUSKAN lewat
+        // setoran ini — tanpa itu, setoran kolektor yang isinya cuma setoran
+        // agent lolos guard dengan 0 = 0, dan admin cabang mana pun bisa
+        // menghitungnya.
+        $depositIds = $deposit->forwardedAgentDeposits()->pluck('id')->push($deposit->id);
+        $payments = fn () => Payment::query()->whereIn('collector_deposit_id', $depositIds);
+
+        $total = $payments()->count();
+        $visible = $payments()->applyUserScope($verifier)->count();
 
         if ($total !== $visible) {
             throw new RuntimeException('Setoran ini memuat pembayaran di luar scope POP Anda. Verifikasi harus dilakukan admin yang membawahi seluruh POP-nya.');
