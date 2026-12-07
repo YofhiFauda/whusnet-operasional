@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CollectorRole;
-use App\Enums\DepositStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\NotificationType;
 use App\Enums\PaymentStatus;
@@ -501,9 +500,9 @@ class CollectorWorksheetController extends Controller
         // urusan pelanggan.
         $receiptCandidates = Payment::query()
             ->applyUserScope()
-            ->where('collected_by', $collector->id)
             ->where('payment_status', PaymentStatus::VALID->value)
-            ->whereHas('collectorDeposit', fn ($q) => $q->where('status', '!=', DepositStatus::MENUNGGU_VERIFIKASI->value))
+            // Aturan bersama dengan endpoint cetak — termasuk tagihan agent.
+            ->receiptPrintableFor($collector)
             ->whereDoesntHave('receipts')
             ->with('customer:id,full_name')
             ->orderByDesc('id')

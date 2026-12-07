@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DepositStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentPeriodType;
 use App\Enums\PaymentStatus;
@@ -9,6 +10,7 @@ use App\Services\NumberSequenceService;
 use App\Support\BookPeriod;
 use App\Support\Money;
 use App\Traits\HasPopScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -107,6 +109,37 @@ class Payment extends Model
         static::deleted(function (Payment $payment): void {
             $payment->writeAuditLog('delete', $payment->auditPayload(), null);
         });
+    }
+
+    /**
+     * Pembayaran yang kwitansinya boleh dicetak dari halaman kolektor
+     * `$collector` — SATU aturan untuk daftar kandidat (Worksheet) dan endpoint
+     * cetak, supaya keduanya tak pernah menyimpang.
+     *
+     * Kwitansi = dokumen KANTOR: terbit sesudah uangnya diperiksa kantor.
+     *  - Tagihan kolektor sendiri: setorannya sudah selesai dihitung admin.
+     *  - Tagihan AGENT kolektor ini: "dihitung kolektor" BELUM cukup — uang
+     *    itu baru sampai kantor lewat setoran kolektor yang meneruskannya,
+     *    jadi yang dicek adalah setoran PENERUS (rancangan-agent-penagih §6.6).
+     *    Patokannya `recipient_id`, bukan agent kolektor hari ini: agent yang
+     *    belakangan pindah induk tak boleh membawa kwitansi lamanya ikut pindah.
+     *
+     * `payment_status` VALID tetap disaring pemanggil (aturan lama).
+     *
+     * @param  Builder<Payment>  $query
+     * @return Builder<Payment>
+     */
+    public function scopeReceiptPrintableFor(Builder $query, User $collector): Builder
+    {
+        $checked = fn ($q) => $q->where('status', '!=', DepositStatus::MENUNGGU_VERIFIKASI->value);
+
+        return $query->where(fn (Builder $outer) => $outer
+            ->where(fn (Builder $own) => $own
+                ->where('collected_by', $collector->id)
+                ->whereHas('collectorDeposit', $checked))
+            ->orWhereHas('collectorDeposit', fn ($agentDeposit) => $agentDeposit
+                ->where('recipient_id', $collector->id)
+                ->whereHas('forwardedDeposit', $checked)));
     }
 
     /**
