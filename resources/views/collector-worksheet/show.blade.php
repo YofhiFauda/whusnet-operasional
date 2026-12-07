@@ -394,6 +394,58 @@
                                 </div>
                             @endif
 
+                            {{-- Rincian per SUMBER (rancangan-agent-penagih §6.5): setoran kolektor
+                                 yang membawa setoran agent dipecah — tagihan sendiri vs tiap agent,
+                                 sampai nama pelanggan. Nominal agent = uang fisik yang diterima
+                                 kolektor; kurang setor agent tetap kewajiban AGENT, ditampilkan di
+                                 sini supaya admin tahu kenapa angkanya lebih kecil dari catatan agent. --}}
+                            @if ($deposit->forwardedAgentDeposits->isNotEmpty())
+                                @php
+                                    $ownPayments = $deposit->payments->where('payment_status', \App\Enums\PaymentStatus::VALID);
+                                    $rp = fn ($n) => 'Rp'.number_format((float) $n, 0, ',', '.');
+                                @endphp
+                                <div class="px-4 pb-3 pt-2.5 border-t border-border space-y-1.5 text-xs">
+                                    <div class="text-[11px] font-semibold text-text-muted uppercase tracking-wider">Rincian Sumber</div>
+                                    <details class="rounded-lg border border-border px-3 py-2">
+                                        <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2">
+                                            <span class="font-semibold text-text-main">Tagihan sendiri — {{ $ownPayments->pluck('customer_id')->unique()->count() }} pelanggan</span>
+                                            <span class="font-mono tabular-nums">{{ $rp(\App\Support\Money::sum($ownPayments->map(fn ($p) => $p->physicalAmount()))) }}</span>
+                                        </summary>
+                                        <ul class="mt-2 space-y-0.5 text-text-muted">
+                                            @forelse ($ownPayments as $payment)
+                                                <li class="flex justify-between gap-2"><span>{{ $payment->customer->full_name ?? '—' }}</span><span class="font-mono">{{ $rp($payment->physicalAmount()) }}</span></li>
+                                            @empty
+                                                <li>Tidak ada tagihan sendiri di setoran ini.</li>
+                                            @endforelse
+                                        </ul>
+                                    </details>
+                                    @foreach ($deposit->forwardedAgentDeposits as $agentDeposit)
+                                        @php $agentDifference = (float) $agentDeposit->difference; @endphp
+                                        <details class="rounded-lg border border-border px-3 py-2">
+                                            <summary class="cursor-pointer flex flex-wrap items-center justify-between gap-2">
+                                                <span class="font-semibold text-text-main">
+                                                    {{ $agentDeposit->collector->name ?? 'Agent' }} ({{ $agentDeposit->deposit_number }}) — {{ $agentDeposit->payments->pluck('customer_id')->unique()->count() }} pelanggan
+                                                    @if ($agentDifference < 0)
+                                                        <span class="ml-1 px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] font-semibold">Kurang setor {{ $rp(abs($agentDifference)) }}</span>
+                                                    @elseif ($agentDifference > 0)
+                                                        <span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-400 text-[10px] font-semibold">Lebih setor {{ $rp($agentDifference) }}</span>
+                                                    @endif
+                                                </span>
+                                                <span class="font-mono tabular-nums">{{ $rp($agentDeposit->physicalReceivedAmount()) }}</span>
+                                            </summary>
+                                            <ul class="mt-2 space-y-0.5 text-text-muted">
+                                                @foreach ($agentDeposit->payments as $payment)
+                                                    <li class="flex justify-between gap-2"><span>{{ $payment->customer->full_name ?? '—' }}</span><span class="font-mono">{{ $rp($payment->physicalAmount()) }}</span></li>
+                                                @endforeach
+                                            </ul>
+                                            @if ($agentDeposit->note)
+                                                <div class="mt-1.5 text-[11px] italic text-text-muted">Catatan kolektor: {{ $agentDeposit->note }}</div>
+                                            @endif
+                                        </details>
+                                    @endforeach
+                                </div>
+                            @endif
+
                             {{-- Rincian pelanggan selalu tampil, tanpa syarat status/verifikasi —
                                  justru ini yang dicek admin SAAT memeriksa setoran, bukan sesudahnya.
                                  Cetak kwitansi (di dalamnya) tetap terkunci ke yang sudah diperiksa. --}}

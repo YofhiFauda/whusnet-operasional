@@ -530,7 +530,12 @@ class CollectorWorksheetController extends Controller
         // tak pernah ditarik.
         $deposits = CollectorDeposit::query()
             ->where('collector_id', $collector->id)
-            ->with(['payments.customer:id,full_name', 'verifier', 'settlesDeposit'])
+            // `forwardedAgentDeposits.*` — rincian per sumber: setoran
+            // kolektor bisa membawa setoran agent (rancangan-agent-penagih §6.5).
+            ->with([
+                'payments.customer:id,full_name', 'verifier', 'settlesDeposit',
+                'forwardedAgentDeposits.payments.customer:id,full_name', 'forwardedAgentDeposits.collector:id,name',
+            ])
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
             ->paginate(25, ['*'], 'deposit_page')
