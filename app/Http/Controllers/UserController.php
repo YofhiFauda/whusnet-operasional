@@ -4,18 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Enums\ScopeType;
 use App\Enums\UserStatus;
+use App\Models\Agent;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Permission;
 use App\Models\Pop;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\AgentAssignmentService;
 use App\Services\CollectorBalanceService;
 use App\Services\EffectiveAccessService;
 use App\Services\RoleAssignmentFeatureService;
 use App\Services\UserScopeManagementService;
 use App\Support\LikeSearch;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -104,8 +107,9 @@ class UserController extends Controller
     {
         $roles = Role::orderBy('name')->get();
         $popTree = $this->buildPopTree();
+        [$collectors, $referralAgents] = $this->agentFormOptions(null);
 
-        return view('users.create', compact('roles', 'popTree'));
+        return view('users.create', compact('roles', 'popTree', 'collectors', 'referralAgents'));
     }
 
     public function store(Request $request, UserScopeManagementService $scopeService)
@@ -120,6 +124,8 @@ class UserController extends Controller
             'pop_ids' => ['nullable', 'array'],
             'pop_ids.*' => ['exists:pops,id'],
             'is_pengajuan_barang_approver' => ['nullable', 'boolean'],
+            'parent_collector_id' => ['nullable', 'integer', 'exists:users,id'],
+            'referral_agent_id' => ['nullable', 'integer', 'exists:agents,id'],
             'password' => ['required', Password::min(8)->mixedCase()->numbers()->symbols(), 'confirmed'],
         ], [
             'name.required' => 'Nama user wajib diisi.',
@@ -168,6 +174,8 @@ class UserController extends Controller
                     $validator->errors()->add('role_id', $this->grantRoleDeniedMessage($targetRole));
                 }
             }
+
+            $this->validateAgentFields($validator, $request, null);
         });
 
         $validated = $validator->validate();
@@ -179,10 +187,12 @@ class UserController extends Controller
             'status' => $validated['status'],
             'role_id' => $validated['role_id'],
             'is_pengajuan_barang_approver' => $request->boolean('is_pengajuan_barang_approver'),
+            'parent_collector_id' => $this->parentCollectorIdFor($validated),
             'password' => Hash::make($validated['password']),
         ]);
 
         $scopeService->syncUserRoleScope($user, $validated['scope_type'], $validated['pop_ids'] ?? []);
+        $this->linkReferralAgent($user, $validated);
 
         AuditLog::create([
             'user_id' => auth()->id(),
@@ -203,8 +213,9 @@ class UserController extends Controller
     {
         $roles = Role::orderBy('name')->get();
         $popTree = $this->buildPopTree();
+        [$collectors, $referralAgents] = $this->agentFormOptions($user);
 
-        return view('users.edit', compact('user', 'roles', 'popTree'));
+        return view('users.edit', compact('user', 'roles', 'popTree', 'collectors', 'referralAgents'));
     }
 
     public function update(Request $request, User $user, UserScopeManagementService $scopeService)
@@ -219,6 +230,8 @@ class UserController extends Controller
             'pop_ids' => ['nullable', 'array'],
             'pop_ids.*' => ['exists:pops,id'],
             'is_pengajuan_barang_approver' => ['nullable', 'boolean'],
+            'parent_collector_id' => ['nullable', 'integer', 'exists:users,id'],
+            'referral_agent_id' => ['nullable', 'integer', 'exists:agents,id'],
             'password' => ['nullable', Password::min(8)->mixedCase()->numbers()->symbols(), 'confirmed'],
         ], [
             'name.required' => 'Nama user wajib diisi.',
@@ -299,8 +312,24 @@ class UserController extends Controller
             // nullOnDelete, tak ada cascade otomatis kalau statusnya berubah,
             // jadi worklist-nya akan tampak "lenyap" tanpa jejak kalau ini
             // tak ditahan di sini. Reassign dulu lewat layar "Atur Kolektor".
+            $this->validateAgentFields($validator, $request, $user);
+
+            // Kolektor yang masih membawahi agent aktif tak boleh lenyap:
+            // agent-agent itu kehilangan satu-satunya tujuan setor.
             if ($request->status === UserStatus::INACTIVE->value && $user->hasRole('kolektor')) {
-                $assignedCount = Customer::where('collector_id', $user->id)->count();
+                $activeAgents = $user->agents()->where('status', UserStatus::ACTIVE->value)->count();
+                if ($activeAgents > 0) {
+                    $validator->errors()->add(
+                        'status',
+                        "Kolektor ini masih membawahi {$activeAgents} agent aktif. Pindahkan induk agent-agent itu dulu sebelum menonaktifkan."
+                    );
+                }
+            }
+
+            // Guard uang yang sama berlaku untuk agent: dia memegang kas
+            // seperti kolektor, hanya tujuan setornya yang berbeda.
+            if ($request->status === UserStatus::INACTIVE->value && $user->isFieldCollector()) {
+                $assignedCount = Customer::where($user->isAgent() ? 'collecting_agent_id' : 'collector_id', $user->id)->count();
                 if ($assignedCount > 0) {
                     $validator->errors()->add(
                         'status',
@@ -345,14 +374,24 @@ class UserController extends Controller
             'status' => $validated['status'],
             'role_id' => $validated['role_id'],
             'is_pengajuan_barang_approver' => $request->boolean('is_pengajuan_barang_approver'),
+            'parent_collector_id' => $this->parentCollectorIdFor($validated),
         ]);
 
         if (! empty($validated['password'])) {
             $user->password = Hash::make($validated['password']);
         }
 
+        // Ganti induk (sudah lolos parentChangeBlocker) ⇒ pelanggan agent
+        // dilepas: pelanggan itu milik kolektor LAMA.
+        $parentChanged = $user->isDirty('parent_collector_id') && $user->getOriginal('parent_collector_id') !== null;
+
         $user->save();
         $scopeService->syncUserRoleScope($user, $validated['scope_type'], $validated['pop_ids'] ?? []);
+        $this->linkReferralAgent($user, $validated);
+
+        if ($parentChanged) {
+            app(AgentAssignmentService::class)->releaseAll($user);
+        }
 
         AuditLog::create([
             'user_id' => auth()->id(),
@@ -368,6 +407,89 @@ class UserController extends Controller
         ]);
 
         return redirect()->route('users.index')->with('success', 'User berhasil diperbarui.');
+    }
+
+    /**
+     * Field khusus role `agent` (rancangan-agent-penagih.md §5.1):
+     * kolektor induk wajib & harus kolektor aktif; master referral tak boleh
+     * dipakai dua akun; induk tak boleh diganti selama agent memegang uang.
+     */
+    private function validateAgentFields(\Illuminate\Validation\Validator $validator, Request $request, ?User $user): void
+    {
+        $role = $request->role_id ? Role::find($request->role_id) : null;
+        if ($role?->code !== 'agent') {
+            return;
+        }
+
+        if (! $request->parent_collector_id) {
+            $validator->errors()->add('parent_collector_id', 'Agent wajib punya kolektor induk — ke kolektor itulah dia menyetor.');
+
+            return;
+        }
+
+        $parent = User::find($request->parent_collector_id);
+        if (! $parent || ! $parent->hasRole('kolektor') || $parent->status !== UserStatus::ACTIVE) {
+            $validator->errors()->add('parent_collector_id', 'Kolektor induk harus user aktif ber-role Kolektor.');
+        }
+
+        if ($request->referral_agent_id) {
+            $linkedTo = Agent::whereKey($request->referral_agent_id)->value('user_id');
+            if ($linkedTo !== null && (int) $linkedTo !== $user?->id) {
+                $validator->errors()->add('referral_agent_id', 'Data agent referral ini sudah tertaut ke akun lain.');
+            }
+        }
+
+        if ($user && $user->getOriginal('parent_collector_id') !== null
+            && (int) $user->parent_collector_id !== (int) $request->parent_collector_id) {
+            $blocker = app(AgentAssignmentService::class)->parentChangeBlocker($user);
+            if ($blocker) {
+                $validator->errors()->add('parent_collector_id', $blocker.' Selesaikan dulu sebelum memindah kolektor induk.');
+            }
+        }
+    }
+
+    /**
+     * Pilihan dropdown khusus role agent: kolektor aktif (calon induk) dan
+     * master referral yang belum tertaut ke akun lain.
+     *
+     * @return array{0: Collection, 1: Collection}
+     */
+    private function agentFormOptions(?User $user): array
+    {
+        $collectors = User::whereHas('role', fn ($q) => $q->where('code', 'kolektor'))
+            ->where('status', UserStatus::ACTIVE->value)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $referralAgents = Agent::query()
+            ->where(fn ($q) => $q->whereNull('user_id')->when($user, fn ($q) => $q->orWhere('user_id', $user->id)))
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'user_id']);
+
+        return [$collectors, $referralAgents];
+    }
+
+    /** Induk hanya disimpan untuk role agent; role lain selalu NULL. */
+    private function parentCollectorIdFor(array $validated): ?int
+    {
+        $isAgent = Role::whereKey($validated['role_id'])->value('code') === 'agent';
+
+        return $isAgent ? (int) $validated['parent_collector_id'] : null;
+    }
+
+    /**
+     * Tautkan master referral BD ke akun ini (satu orang, satu identitas).
+     * Tautan lama akun ini ke master lain dilepas supaya relasi tetap 1:1.
+     */
+    private function linkReferralAgent(User $user, array $validated): void
+    {
+        $referralId = $validated['referral_agent_id'] ?? null;
+        if (! $referralId || ! $user->isAgent()) {
+            return;
+        }
+
+        Agent::where('user_id', $user->id)->whereKeyNot($referralId)->update(['user_id' => null]);
+        Agent::whereKey($referralId)->update(['user_id' => $user->id]);
     }
 
     public function previewAccess(Request $request)

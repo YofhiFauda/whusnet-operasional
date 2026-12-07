@@ -85,6 +85,39 @@
         @error('is_pengajuan_barang_approver')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
     </div>
 
+    {{--
+        Khusus role Agent (rancangan-agent-penagih.md §5.1): kolektor induk =
+        tujuan setor agent; master referral = orang yang sama di daftar Agent
+        BD. Ditampilkan/disembunyikan JS di bawah (sama pola approver FOP);
+        server tetap mengosongkan induk untuk role selain agent.
+    --}}
+    <div id="agent_fields_container" class="col-span-1 md:col-span-2 grid gap-4 md:grid-cols-2" style="display:none">
+        <div>
+            <label for="parent_collector_id" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Kolektor Induk</label>
+            <select id="parent_collector_id" name="parent_collector_id"
+                    class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                <option value="">Pilih Kolektor</option>
+                @foreach($collectors as $collector)
+                    <option value="{{ $collector->id }}" @selected((string) old('parent_collector_id', $user->parent_collector_id ?? '') === (string) $collector->id)>{{ $collector->name }}</option>
+                @endforeach
+            </select>
+            <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Agent menyetor hasil tagihan ke kolektor ini.</p>
+            @error('parent_collector_id')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+        </div>
+        <div>
+            <label for="referral_agent_id" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Data Agent Referral (opsional)</label>
+            <select id="referral_agent_id" name="referral_agent_id"
+                    class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
+                <option value="">Tidak ditautkan</option>
+                @foreach($referralAgents as $referral)
+                    <option value="{{ $referral->id }}" @selected((string) old('referral_agent_id', $isEdit && (int) $referral->user_id === $user->id ? $referral->id : '') === (string) $referral->id)>{{ $referral->code }} — {{ $referral->name }}</option>
+                @endforeach
+            </select>
+            <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Orang yang sama di daftar Agent referral Business Development.</p>
+            @error('referral_agent_id')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
+        </div>
+    </div>
+
     <div class="col-span-1 md:col-span-2 grid gap-4 md:grid-cols-2 pt-2 border-t border-slate-100 dark:border-slate-700/60"
          x-data="{
              showPassword: false,
@@ -375,6 +408,11 @@ window.onPageReady(function () {
 
         if (approverContainer) {
             approverContainer.style.display = roleCode === 'fop' ? 'block' : 'none';
+        }
+
+        const agentContainer = document.getElementById('agent_fields_container');
+        if (agentContainer) {
+            agentContainer.style.display = roleCode === 'agent' ? 'grid' : 'none';
         }
     }
 

@@ -8,6 +8,7 @@ use App\Models\CustomerAddress;
 use App\Models\CustomerService;
 use App\Models\InternetPackage;
 use App\Models\Invoice;
+use App\Models\Payment;
 use App\Models\Pop;
 use App\Models\Role;
 use App\Models\User;
@@ -137,6 +138,27 @@ trait BuildsAgentScenario
             'paid_amount' => 0,
             'remaining_amount' => $total,
             'invoice_status' => 'belum_dibayar',
+        ]);
+    }
+
+    /**
+     * Pembayaran tunai yang ditagih `$collector`, ditanam langsung — untuk
+     * test yang cuma butuh "penagih ini memegang uang", bukan jalur bayarnya.
+     */
+    protected function makeCollectedPayment(User $collector, Invoice $invoice, float $amount): Payment
+    {
+        return Payment::create([
+            'payment_number' => 'PAY-'.$invoice->invoice_number.'-'.$collector->id,
+            'invoice_id' => $invoice->id,
+            'customer_id' => $invoice->customer_id,
+            'pop_id' => $invoice->pop_id,
+            'payment_date' => now()->toDateString(),
+            'collected_date' => now()->toDateString(),
+            'payment_method' => 'cash',
+            'amount' => $amount,
+            'received_by' => $collector->id,
+            'collected_by' => $collector->id,
+            'payment_status' => 'valid',
         ]);
     }
 

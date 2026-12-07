@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Enums\DepositStatus;
 use App\Enums\NotificationType;
+use App\Models\CollectorDeposit;
 use App\Models\Customer;
 use App\Models\User;
 use App\Notifications\AppNotification;
@@ -90,6 +92,47 @@ class AgentAssignmentService
         $customer->update(['collecting_agent_id' => null]);
 
         $this->notifyAgent($agent, false, collect([$customer]));
+    }
+
+    /**
+     * Alasan agent BELUM boleh pindah kolektor induk, atau null kalau boleh.
+     *
+     * Selama agent masih memegang uang — saldo belum disetor, setoran yang
+     * belum diverifikasi induk lama, atau setoran terverifikasi yang belum
+     * diteruskan induk lama ke admin — mengganti induk membuat uang itu
+     * mendarat di kolektor yang salah (rancangan-agent-penagih.md §10.3).
+     */
+    public function parentChangeBlocker(User $agent): ?string
+    {
+        $balance = app(CollectorBalanceService::class)->balance($agent);
+        if ($balance > 0) {
+            return 'Agent ini masih memegang saldo Rp'.number_format($balance, 0, ',', '.').' yang belum disetor ke kolektor induknya.';
+        }
+
+        $openDeposits = CollectorDeposit::query()
+            ->fromAgents()
+            ->where('collector_id', $agent->id)
+            ->where(fn ($q) => $q
+                ->where('status', DepositStatus::MENUNGGU_VERIFIKASI->value)
+                ->orWhereNull('forwarded_deposit_id'))
+            ->exists();
+
+        if ($openDeposits) {
+            return 'Setoran agent ini belum selesai diverifikasi atau belum diteruskan kolektor induknya ke admin.';
+        }
+
+        return null;
+    }
+
+    /**
+     * Lepas seluruh pelanggan agent — dipakai saat induknya berganti:
+     * pelanggan itu milik kolektor LAMA, bukan kolektor baru.
+     */
+    public function releaseAll(User $agent): int
+    {
+        return Customer::where('collecting_agent_id', $agent->id)->get()
+            ->each(fn (Customer $customer) => $customer->update(['collecting_agent_id' => null]))
+            ->count();
     }
 
     /**
