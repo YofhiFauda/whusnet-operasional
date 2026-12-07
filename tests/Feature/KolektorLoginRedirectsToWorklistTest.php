@@ -42,8 +42,11 @@ class KolektorLoginRedirectsToWorklistTest extends TestCase
         // `tickets.qr.create` (lapor komplain via QR, 2026-08-29 — kolektor
         // ketemu pelanggan langsung di lapangan) — tapi TETAP gak ada satu
         // pun yang membuka halaman lain (dashboard.view/customers.view/dst).
+        // `agent_worksheet.*` (2026-12-07) membuka Worksheet Agent miliknya
+        // sendiri — bukan dashboard, jadi tujuan login tetap Worklist.
         $this->assertEqualsCanonicalizing(
-            ['kolektor.view', 'kolektor.pay', 'kolektor.deposit', 'kolektor.visit', 'qr_scan.view', 'kolektor.qr.pay', 'tickets.qr.create'],
+            ['kolektor.view', 'kolektor.pay', 'kolektor.deposit', 'kolektor.visit', 'qr_scan.view', 'kolektor.qr.pay', 'tickets.qr.create',
+                'agent_worksheet.view', 'agent_worksheet.assign', 'agent_worksheet.validate'],
             $kolektor->role->permissions()->pluck('code')->toArray()
         );
 

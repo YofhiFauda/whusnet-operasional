@@ -198,6 +198,31 @@
                                         </div>
                                     @endforeach
                                 </div>
+
+                                {{-- Setoran agent yang ikut diteruskan kolektor ini. Nominalnya
+                                     uang fisik yang diterima kolektor (bukan tercatat) — angka
+                                     yang sama yang masuk saldo kolektor. --}}
+                                @foreach ($setoranKolektor->forwardedAgentDeposits as $setoranAgent)
+                                    <div class="mt-2 ml-3 pl-3 border-l-2 border-slate-200 dark:border-slate-700">
+                                        <div class="flex items-center justify-between gap-2 mb-1">
+                                            <div class="min-w-0 truncate">
+                                                <span class="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300">{{ $setoranAgent->deposit_number }}</span>
+                                                <span class="text-[11px] text-slate-500 dark:text-slate-400 ml-1">Agent {{ $setoranAgent->collector->name ?? '—' }}</span>
+                                            </div>
+                                            <span class="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300 shrink-0">
+                                                Rp {{ number_format($setoranAgent->physicalReceivedAmount(), 0, ',', '.') }}
+                                            </span>
+                                        </div>
+                                        <div class="space-y-1">
+                                            @foreach ($setoranAgent->payments as $payment)
+                                                <div class="flex items-center justify-between gap-2 text-[11px] py-1 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-900/40">
+                                                    <span class="truncate text-slate-600 dark:text-slate-300">{{ $payment->customer->full_name ?? '—' }}</span>
+                                                    <span class="font-mono text-slate-600 dark:text-slate-300 shrink-0">Rp {{ number_format((float) $payment->amount, 0, ',', '.') }}</span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endforeach
                             </div>
                         @empty
                         @endforelse

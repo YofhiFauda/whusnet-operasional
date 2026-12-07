@@ -51,10 +51,13 @@
          boleh membuka modal Tambah Titik — errornya tampil lewat toast. --}}
     showCreateModal: @js($errors->any() && !old('_method') && old('device_type') !== null),
     createType: @js(old('device_type', '')),
-    createPopId: @js(old('anchor_pop_id', '')),
+    createPopId: @js(old('anchor_pop_id', $nodes->firstWhere('id', (int) old('parent_id'))?->anchor_pop_id ?? '')),
     createDeviceId: @js(old('device_id', '')),
     createSlotId: @js(old('slot_id', '')),
     createPonId: @js(old('parent_id', '')),
+    createRakId: @js(in_array(old("device_type"), ["olt_chassis", "switch_mini_pop"], true) ? old("parent_id", "") : ""),
+    {{-- Rak dalam scope (dirender server): OLT boleh digantung di Rak pada Mini POP yang sama. --}}
+    creationRaks: @js($nodes->filter(fn ($n) => $n->nodeType?->code === "rak")->map(fn ($n) => ["id" => $n->id, "code" => $n->code, "name" => $n->name, "pop_id" => $n->anchor_pop_id])->values()),
     creationPops: @js($pops->map(fn ($pop) => ['id' => $pop->id, 'name' => $pop->name, 'type' => $pop->type, 'cabang_id' => \App\Models\Pop::resolveCabangId($pop->id)])->values()),
     nodeTypeIds: @js($nodeTypes->pluck('id', 'code')),
     {{-- `has_ports` DB mentah cuma separuh cerita — tipe yang juga `InfrastructureSlotKind`
@@ -348,8 +351,8 @@
 
             {{-- Inspector Slot/PON (putaran UI 2): SATU blok generik untuk posisi
                  yang dipilih — bukan satu blok per posisi (posisi tidak dimuat ke
-                 $nodes, fix C2). Header diisi dari data pilihan (JSON children /
-                 tombol "Kelola" / `selectedPosition`) lewat x-text saja; isi panel
+                 $nodes, fix C2). Isi (termasuk header) diambil per pilihan (JSON children /
+                 tombol "Kelola" / `selectedPosition`); panel
                  "Manajemen Node — Slot/PON" diambil dari `panel_url` yang dirender
                  server. Token permintaan di `nodePanel()` mencegah respons pilihan
                  lama (klik cepat A lalu B) tampil di bawah header B. --}}
@@ -357,34 +360,17 @@
                  id="inspector-position" data-position-inspector
                  x-data="nodePanel()"
                  x-effect="load(selectedPosition && selectedPosition.id === selectedNodeId ? selectedPosition.panel_url : null)">
-                <div class="px-4 sm:px-6 py-3.5 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface-muted/40">
-                    <div class="flex items-center flex-wrap gap-1.5 text-xs text-text-muted min-w-0">
-                        <button type="button" @click="activeMobileTab = 'tree'"
-                                class="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface border border-border text-xs font-semibold text-text-main hover:bg-surface-muted shadow-2xs mr-1 cursor-pointer shrink-0">
-                            <span>Pohon</span>
-                        </button>
-                        <span class="font-mono text-text-secondary" data-position-path x-text="selectedPosition ? selectedPosition.path : ''"></span>
-                    </div>
-                    <a :href="selectedPosition ? selectedPosition.url : '#'"
-                       class="inline-flex items-center justify-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:bg-surface-muted shadow-2xs">Buka Detail &rarr;</a>
+                <button type="button" @click="activeMobileTab = 'tree'"
+                        class="lg:hidden m-3 mb-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface border border-border text-xs font-semibold text-text-main hover:bg-surface-muted shadow-2xs cursor-pointer">
+                    <span>Pohon</span>
+                </button>
+                <p x-show="loading" class="m-4 rounded-lg border border-dashed border-border bg-surface-muted/40 p-4 text-xs text-text-muted">Memuat…</p>
+                <div x-show="failed" class="m-4 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs text-rose-700 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+                    <span>Gagal memuat panel.</span>
+                    <button type="button" @click="retry()" class="rounded-lg border border-rose-300 dark:border-rose-800 bg-surface px-3 py-1 font-semibold cursor-pointer">Coba lagi</button>
                 </div>
-                <div class="p-4 sm:p-6 space-y-4">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wider border bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-200 dark:border-amber-800"
-                              x-text="selectedPosition ? lazyTreeBadge(selectedPosition.type) : ''"></span>
-                        <h2 class="text-xl font-bold font-mono text-text-main tracking-tight" x-text="selectedPosition ? selectedPosition.label : ''"></h2>
-                    </div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-text-main flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-sky-600"></span>
-                        <span x-text="'Manajemen Node — ' + (selectedPosition && ['olt_pon'].includes(selectedPosition.type) ? 'PON' : 'Slot')"></span>
-                    </h3>
-                    <p x-show="loading" class="rounded-lg border border-dashed border-border bg-surface-muted/40 p-4 text-xs text-text-muted">Memuat…</p>
-                    <div x-show="failed" class="rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs text-rose-700 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
-                        <span>Gagal memuat panel.</span>
-                        <button type="button" @click="retry()" class="rounded-lg border border-rose-300 dark:border-rose-800 bg-surface px-3 py-1 font-semibold cursor-pointer">Coba lagi</button>
-                    </div>
-                    <div x-ref="body" x-show="loadedUrl" @click="handlePanelClick($event)"></div>
-                </div>
+                {{-- Header (breadcrumb, aksi, identitas) ikut dirender server di dalam panel. --}}
+                <div x-ref="body" x-show="loadedUrl" @click="handlePanelClick($event)"></div>
             </div>
         </section>
     </div>
@@ -428,7 +414,9 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div class="space-y-1">
                         <label class="text-xs font-bold text-text-secondary">Kode Node</label>
-                        <input type="text" name="code" x-model="editModal.code" required
+                        {{-- Kode Slot/PON diturunkan dari induk (server mengabaikannya).
+                             `!!` wajib: `:readonly="undefined"` dianggap true oleh Alpine. --}}
+                        <input type="text" name="code" x-model="editModal.code" required :readonly="!!editModal.derived" :class="editModal.derived && 'opacity-60'"
                                class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs font-mono uppercase focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
                     </div>
 
@@ -440,6 +428,12 @@
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="space-y-1" x-show="editModal.nodeTypeId === nodeTypeIds.rak">
+                        <label class="text-xs font-bold text-text-secondary">Kapasitas (keterangan)</label>
+                        <input type="text" name="capacity_note" x-model="editModal.capacityNote" maxlength="100" placeholder="Contoh: 42U" :disabled="editModal.nodeTypeId !== nodeTypeIds.rak"
+                               class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
+                    </div>
+
                     <div class="space-y-1">
                         <label class="text-xs font-bold text-text-secondary">Status Operasional</label>
                         <select name="status" x-model="editModal.status"
@@ -978,6 +972,8 @@ function networkNodeManager(config) {
         showCreateModal: config.showCreateModal,
         createType: config.createType,
         createPopId: String(config.createPopId || ''),
+        createRakId: String(config.createRakId || ""),
+        creationRaks: config.creationRaks || [],
         createDeviceId: String(config.createDeviceId || ''),
         createSlotId: String(config.createSlotId || ''),
         createPonId: String(config.createPonId || ''),
@@ -1041,8 +1037,19 @@ function networkNodeManager(config) {
         },
 
         get allowedCreationPops() {
-            const allowed = this.createType === 'server' ? ['pusat'] : this.createType === 'switch_mini_pop' ? ['mini_pop'] : ['cabang', 'mini_pop'];
+            const allowed = this.createType === 'server' ? ['pusat'] : this.createType === "switch_mini_pop" ? ["mini_pop"] : this.createType === "rak" ? ["mini_pop"] : ["cabang", "mini_pop"];
             return this.creationPops.filter(pop => allowed.includes(pop.type));
+        },
+
+        // Switch selalu di Rak; OLT hanya kalau POP-nya Mini POP (Cabang langsung).
+        get needsRak() {
+            if (this.createType === "switch_mini_pop") return true;
+            if (this.createType !== "olt_chassis") return false;
+            return this.creationPops.some(pop => String(pop.id) === String(this.createPopId) && pop.type === "mini_pop");
+        },
+
+        get availableRaks() {
+            return this.creationRaks.filter(rak => String(rak.pop_id) === String(this.createPopId));
         },
 
         selectedCreateDevice() {
@@ -1077,6 +1084,7 @@ function networkNodeManager(config) {
         chooseCreateType(type) {
             this.createType = type;
             this.createPopId = '';
+            this.createRakId = "";
             this.createDeviceId = '';
             this.createSlotId = '';
             this.createPonId = '';
@@ -1091,15 +1099,24 @@ function networkNodeManager(config) {
         openAddChildModal(parentId, parentCode, parentName) {
             const parent = this.hierarchyItems['node:' + parentId];
             this.openCreateModalRoot();
+            // Sub-Node dari Rak = OLT di Rak itu (satu-satunya anak yang diizinkan aturan tipe).
+            const rak = this.creationRaks.find(item => String(item.id) === String(parentId));
+            if (rak) {
+                this.createType = "olt_chassis";
+                this.createPopId = String(rak.pop_id || "");
+                this.createRakId = String(rak.id);
+                return;
+            }
             if (parent && parent.store_slot_url) {
                 this.createType = 'slot';
                 this.createDeviceId = String(parentId);
             }
         },
 
-        openEditModal(id, code, name, nodeTypeId, status, address, village, district, city, lat, lng) {
+        openEditModal(id, code, name, nodeTypeId, status, address, village, district, city, lat, lng, capacityNote) {
             this.editModal = {
                 open: true,
+                capacityNote: capacityNote || "",
                 id: id,
                 code: code,
                 name: name,
@@ -1311,6 +1328,13 @@ function networkNodeManager(config) {
         },
 
         handlePanelClick(event) {
+            // Edit Detail Slot/PON: data dari server, modal sama dengan OLT.
+            const edit = event.target.closest('[data-edit-node]');
+            if (edit) {
+                this.openEditModal(...JSON.parse(edit.dataset.editNode));
+                this.editModal.derived = true;
+                return;
+            }
             const odp = event.target.closest('[data-select-odp]');
             if (odp) {
                 event.preventDefault();

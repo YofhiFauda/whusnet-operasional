@@ -11,6 +11,7 @@
 | `2026_08_08_102435_add_collector_deposit_id_to_payments_table.php` | **`payments.collector_deposit_id`** — penanda sudah disetorkan | Fase 2 |
 | `2026_08_08_112259_create_collector_visits_table.php` | **Tabel `collector_visits`** — catatan kunjungan | Fase 3 |
 | `2026_08_08_144022_create_payment_receipts_table.php` | **Tabel `payment_receipts`** — arsip kwitansi | Fase 4 |
+| `2026_12_08_100000_add_agent_hierarchy_columns.php` | Hirarki agent: `users.parent_collector_id`, `agents.user_id`, `customers.collecting_agent_id`, `collector_deposits.recipient_id` + `forwarded_deposit_id` | Fase 10 |
 
 Fase 1 **tidak menambah migrasi** — isinya pemisahan halaman, permission baru (lahir dari `features × actions`, bukan migration), dan config `billing.collector_due_window_days`.
 
@@ -39,6 +40,8 @@ Satu sesi serah-terima uang fisik kolektor → admin.
 | `verified_by` / `verified_at` | FK `users` nullable / timestamp nullable | |
 | `written_off_by` / `written_off_at` / `write_off_reason` | FK `users` nullable / timestamp / text | hapus buku Owner |
 | `idempotency_key` | string, nullable, **unique** | cegah setoran dobel |
+| `recipient_id` | FK `users`, nullable, nullOnDelete | **Fase 10.** `NULL` = setoran ke admin; terisi = setoran **agent** ke kolektor induk (penerima & satu-satunya penghitung) |
+| `forwarded_deposit_id` | FK self, nullable, **restrictOnDelete** | **Fase 10.** Setoran kolektor ke admin yang meneruskan uang setoran agent ini. `NULL` + status ≠ menunggu = uang masih di tangan kolektor |
 | `timestamps` | | |
 
 Index tambahan: `(collector_id, status)`.
@@ -183,6 +186,19 @@ Berkas bisa mendarat sebelum diketahui milik siapa. Menolak menyimpan baris tanp
 | Kolom | Catatan |
 |---|---|
 | `collector_id` | rute permanen tapi **reassignable**. Tiga guard ditegakkan di aplikasi, bukan di migration: target ber-role `kolektor`, POP pelanggan ⊆ scope kolektor, kolektor bermuatan/bersaldo tak boleh dinonaktifkan |
+| `collecting_agent_id` | **Fase 10.** FK `users`, nullable, nullOnDelete — agent yang menagih pelanggan ini. Selalu anak `collector_id`; dilepas otomatis saat kolektor/cabang berubah (`CustomerObserver`) |
+
+### `users` (Fase 10)
+
+| Kolom | Catatan |
+|---|---|
+| `parent_collector_id` | FK `users`, nullable, **restrictOnDelete** — kolektor induk akun ber-role `agent`. Hanya diisi untuk role agent |
+
+### `agents` (Fase 10)
+
+| Kolom | Catatan |
+|---|---|
+| `user_id` | FK `users`, nullable, **unique**, nullOnDelete — tautan 1:1 master agent BD (daftar referral) ke akun agent yang menagih. Master agent tetap berfungsi sebagai daftar referral |
 
 ---
 

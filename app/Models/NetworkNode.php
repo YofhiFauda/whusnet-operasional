@@ -178,6 +178,36 @@ class NetworkNode extends Model
      *
      * @return BelongsTo<Pop, $this>
      */
+    /**
+     * Perangkat yang "berada di" POP: ditambatkan langsung, ATAU di dalam Rak
+     * yang ditambatkan ke POP itu (Mini POP → Rak → OLT/Switch). Semua query
+     * "OLT/Switch milik POP ini" wajib lewat sini — `where('anchor_pop_id')`
+     * polos membuat perangkat di dalam Rak hilang dari dropdown & laporan.
+     *
+     * @param  Builder<NetworkNode>  $query
+     * @param  list<int>  $popIds
+     */
+    public function scopePlacedAtPops(Builder $query, array $popIds): Builder
+    {
+        return $query->where(fn (Builder $match) => $match
+            ->whereIn($this->qualifyColumn('anchor_pop_id'), $popIds)
+            ->orWhereHas('parent', fn (Builder $rak) => $rak
+                ->whereIn('anchor_pop_id', $popIds)
+                ->whereHas('nodeType', fn (Builder $type) => $type->where('code', 'rak'))));
+    }
+
+    /** Versi satu node dari `scopePlacedAtPops()`. */
+    public function placementPopId(): ?int
+    {
+        if ($this->anchor_pop_id !== null) {
+            return (int) $this->anchor_pop_id;
+        }
+
+        $parent = $this->parent()->with('nodeType')->first();
+
+        return $parent?->nodeType?->code === 'rak' && $parent->anchor_pop_id !== null ? (int) $parent->anchor_pop_id : null;
+    }
+
     public function anchorPop(): BelongsTo
     {
         return $this->belongsTo(Pop::class, 'anchor_pop_id');

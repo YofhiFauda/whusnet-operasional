@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\DepositStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ReceiptStatus;
 use App\Models\Payment;
@@ -76,12 +75,12 @@ class PaymentReceiptController extends Controller
         $payments = Payment::query()
             ->applyUserScope()
             ->whereIn('id', $validated['payment_ids'])
-            ->where('collected_by', $collector->id)
             ->where('payment_status', PaymentStatus::VALID->value)
             // Uangnya harus sudah sampai kantor DAN diperiksa. Selama setoran
             // masih `menunggu_verifikasi`, uangnya secara resmi belum dihitung
-            // siapa pun — kantor belum punya dasar menerbitkan bukti.
-            ->whereHas('collectorDeposit', fn ($q) => $q->where('status', '!=', DepositStatus::MENUNGGU_VERIFIKASI->value))
+            // siapa pun — kantor belum punya dasar menerbitkan bukti. Termasuk
+            // tagihan agent kolektor ini (Payment::scopeReceiptPrintableFor()).
+            ->receiptPrintableFor($collector)
             ->with(['customer', 'invoice.internetPackage', 'pop', 'receiver', 'collector'])
             ->orderBy('payment_number')
             ->get();

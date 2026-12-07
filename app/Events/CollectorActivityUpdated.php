@@ -53,10 +53,18 @@ class CollectorActivityUpdated implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
-        return [
+        $channels = [
             new PrivateChannel('collector-activity.'.$this->popId),
             new PrivateChannel('App.Models.User.'.$this->collector->id),
         ];
+
+        // Aktivitas agent ikut dikabarkan ke kolektor induknya — dialah yang
+        // memantau Worksheet Agent (rancangan-agent-penagih.md §6.2).
+        if ($this->collector->parent_collector_id) {
+            $channels[] = new PrivateChannel('App.Models.User.'.$this->collector->parent_collector_id);
+        }
+
+        return $channels;
     }
 
     public function broadcastAs(): string

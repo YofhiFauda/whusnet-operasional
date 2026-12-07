@@ -12,6 +12,7 @@ use App\Models\City;
 use App\Models\Customer;
 use App\Models\InternetPackage;
 use App\Models\InventorySerialSale;
+use App\Models\RegistrationCancelCategory;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\AppNotification;
@@ -621,9 +622,11 @@ class CustomerVerificationController extends Controller
     {
         abort_unless(auth()->user()->hasPermission('customers.detail.installation.validate'), 403);
 
+        $cancelCategory = RegistrationCancelCategory::rejectValidation();
         $request->validate([
             'reason' => 'required|string|max:255',
-        ]);
+            ...$cancelCategory['rules'],
+        ], $cancelCategory['messages']);
 
         // Tahap ditentukan dari status SEBELUM transition (transition di bawah
         // mengubah customer->status jadi 'rejected', jadi harus direkam duluan).
@@ -634,6 +637,8 @@ class CustomerVerificationController extends Controller
         try {
             DB::beginTransaction();
 
+            // Ikut tersimpan di save() milik transition() — satu tulis, satu transaksi.
+            $customer->cancel_category_id = (int) $request->input('cancel_category_id');
             $workflowService->transition($customer, WorkflowTransition::REJECTED, 'Ditolak: '.$request->reason);
 
             // Otomatis tolak (reject) Task Survey atau Pemasangan yang terkait,

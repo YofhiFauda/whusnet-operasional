@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BillingSegment;
 use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\Pop;
@@ -20,8 +21,12 @@ class InvoiceReportController extends Controller
     {
         $user = auth()->user();
 
-        // Pengecekan permission: harus punya salah satu
-        if (! $user->hasPermission('reports.view')) {
+        // Satu controller, dua pintu: `/reports/invoices` (Home) dan
+        // `/business-development/reports/invoices` (Bisnis). Segmen dibaca
+        // dari route, permission ikut segmen (BillingSegment).
+        $segment = BillingSegment::fromRoute($request);
+
+        if (! $user->hasPermission($segment->permission('reports.view'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -46,7 +51,8 @@ class InvoiceReportController extends Controller
 
         // Base query
         $query = Invoice::with(['customer', 'pop', 'internetPackage'])
-            ->applyUserScope();
+            ->applyUserScope()
+            ->segment($segment);
 
         // Menerapkan filters
         if ($popId !== '') {
@@ -107,7 +113,8 @@ class InvoiceReportController extends Controller
             'totalAmountSum',
             'totalPaidSum',
             'totalTunggakanSum',
-            'allowedStatuses'
+            'allowedStatuses',
+            'segment'
         ));
     }
 
@@ -120,7 +127,7 @@ class InvoiceReportController extends Controller
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="laporan-tagihan-'.now()->format('YmdHis').'.csv"',
+            'Content-Disposition' => 'attachment; filename="'.$this->filePrefix($request).now()->format('YmdHis').'.csv"',
             'Pragma' => 'no-cache',
             'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
             'Expires' => '0',
@@ -169,8 +176,19 @@ class InvoiceReportController extends Controller
             ))->all());
         });
 
-        return response()->download($path, 'laporan-tagihan-'.now()->format('Ymd-His').'.xlsx')
+        return response()->download($path, $this->filePrefix($request).now()->format('Ymd-His').'.xlsx')
             ->deleteFileAfterSend();
+    }
+
+    /**
+     * Nama file unduhan membawa segmen, supaya file Home & Bisnis tidak
+     * tertukar di folder Download admin.
+     */
+    private function filePrefix(Request $request): string
+    {
+        return BillingSegment::fromRoute($request) === BillingSegment::BISNIS
+            ? 'laporan-tagihan-bisnis-'
+            : 'laporan-tagihan-';
     }
 
     /**
@@ -179,8 +197,11 @@ class InvoiceReportController extends Controller
     private function exportQuery(Request $request)
     {
         $user = auth()->user();
+        $segment = BillingSegment::fromRoute($request);
 
-        if (! $user->hasPermission('reports.view')) {
+        // Home tetap `reports.view` (perilaku lama, tidak diubah di sini);
+        // Bisnis memisahkan lihat dan unduh (`business_report.export`).
+        if (! $user->hasPermission($segment->permission('reports.view', 'export'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -200,7 +221,8 @@ class InvoiceReportController extends Controller
         }
 
         $query = Invoice::with(['customer', 'pop', 'internetPackage'])
-            ->applyUserScope();
+            ->applyUserScope()
+            ->segment($segment);
 
         if ($popId !== '') {
             $query->where('pop_id', $popId);

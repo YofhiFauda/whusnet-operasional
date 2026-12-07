@@ -382,10 +382,15 @@ class NetworkNodeMoveTest extends TestCase
 
         $actor = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
 
-        app(NetworkNodeService::class)->move($olt, null, $miniPopB, $actor);
+        // OLT di Mini POP wajib di Rak: pindah = pindah ke Rak di Mini POP tujuan.
+        $rak = NetworkNode::factory()->create([
+            'node_type_id' => NetworkNodeType::where('code', 'rak')->firstOrFail()->id,
+            'anchor_pop_id' => $miniPopB->id,
+        ]);
+        app(NetworkNodeService::class)->move($olt, $rak, null, $actor);
 
         $olt->refresh();
-        $this->assertSame($miniPopB->id, $olt->anchor_pop_id);
+        $this->assertSame($miniPopB->id, $olt->placementPopId());
         // Slot/PON sendiri tidak disentuh — parent_id-nya tetap merujuk ke
         // OLT yang sama, resolvePop() yang menghitung ulang rantai induk.
         $this->assertSame($slot->id, $pon->fresh()->parent_id);

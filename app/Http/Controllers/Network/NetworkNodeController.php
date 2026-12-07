@@ -425,6 +425,10 @@ class NetworkNodeController extends Controller
             'code' => ['required', 'string', 'max:50', Rule::unique('network_nodes', 'code')],
             'name' => ['required', 'string', 'max:150'],
             'capacity' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            // Kapasitas Rak = teks deskripsi saja ("42U"), disimpan di `notes`.
+            // SENGAJA bukan kolom `capacity`: kolom itu dihitung & divalidasi
+            // (slot/port) dan ikut laporan; keterangan Rak tidak boleh ikut.
+            'capacity_note' => ['nullable', 'string', 'max:100'],
             ...$this->locationRules(),
         ]);
 
@@ -492,7 +496,8 @@ class NetworkNodeController extends Controller
                 'node_type_id' => $nodeType->id,
                 'code' => $validated['code'],
                 'name' => trim($validated['name']),
-                'capacity' => $hasLegacyPorts ? null : ($validated['capacity'] ?? null),
+                'capacity' => $hasLegacyPorts || $nodeType->code === 'rak' ? null : ($validated['capacity'] ?? null),
+                'notes' => $nodeType->code === 'rak' ? ($validated['capacity_note'] ?? null) : null,
                 'status' => 'active',
                 ...array_intersect_key($validated, array_flip(['address', 'village', 'district', 'city', 'latitude', 'longitude'])),
             ]);
@@ -886,8 +891,17 @@ class NetworkNodeController extends Controller
             'node_type_id' => ['sometimes', 'required', 'integer', Rule::exists('network_node_types', 'id')],
             'name' => ['required', 'string', 'max:150'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
+            'capacity_note' => ['sometimes', 'nullable', 'string', 'max:100'],
             ...$this->locationRules(),
         ]);
+
+        // Hanya Rak yang punya keterangan kapasitas (disimpan di `notes`).
+        if (array_key_exists('capacity_note', $validated)) {
+            if ($node->nodeType?->code === 'rak') {
+                $validated['notes'] = $validated['capacity_note'];
+            }
+            unset($validated['capacity_note']);
+        }
 
         $typeChanged = isset($validated['node_type_id']) && (int) $validated['node_type_id'] !== $node->node_type_id;
         $codeChanged = isset($validated['code']) && $validated['code'] !== $node->code;
@@ -942,16 +956,42 @@ class NetworkNodeController extends Controller
     public function destroy(NetworkNode $node, MasterRecordRemovalService $removal): RedirectResponse
     {
         $this->authorizeNodeScope($node);
+
+        // Slot/PON/Port Switch yang masih punya isi (PON di Slot, ODP di PON)
+        // TIDAK dinonaktifkan diam-diam: "nonaktif" tidak punya arti untuk
+        // posisi, barisnya tetap tampil dan user mengira Hapus tidak
+        // berfungsi. Minta isinya dibereskan dulu; posisi kosong yang hanya
+        // punya jejak riwayat tetap jatuh ke jalur hapus-atau-nonaktifkan.
+        $node->loadMissing('nodeType');
+        if ($node->isPosition() && $node->children()->exists()) {
+            $kind = $node->isSlot() ? 'PON/Port' : 'ODP';
+
+            // Flash `error` (bukan ValidationException): toast global hanya
+            // menampilkan session('error'), dan halaman tujuan tidak punya
+            // slot untuk $errors.
+            return redirect()->route('network.nodes.index', ['node' => $node->id])->with(
+                'error',
+                "{$node->displayName()} masih memiliki {$kind} di dalamnya. Hapus atau pindahkan dulu isinya sebelum menghapus."
+            );
+        }
+        $parentId = $node->isPosition() ? $node->parent_id : null;
+
         $deleted = DB::transaction(function () use ($node, $removal): bool {
             $lockedNode = NetworkNode::query()->whereKey($node->id)->lockForUpdate()->firstOrFail();
             $oldValues = $lockedNode->only(['code', 'name', 'node_type_id', 'status']);
-            $deleted = $removal->remove($lockedNode, ['status' => 'inactive']);
+            // `network_node_action_views` = penanda "sudah dilihat" per user, dibuat
+            // otomatis tiap node dibuka di halaman Detail (`markSeen`). Dihitung
+            // sebagai relasi, SEMUA node yang pernah dibuka jadi tak bisa dihapus
+            // ("dinonaktifkan" saja). Bukan riwayat; hilang lewat cascade FK-nya.
+            $deleted = $removal->remove($lockedNode, ['status' => 'inactive'], ['network_node_action_views']);
             AuditLog::log($lockedNode, $deleted ? 'delete' : 'deactivate', $oldValues, $deleted ? null : $lockedNode->only(['code', 'name', 'node_type_id', 'status']));
 
             return $deleted;
         });
 
-        return redirect()->route('network.nodes.index')->with(
+        // Posisi yang dihapus: kembali ke induknya di Master Node supaya kerja
+        // beruntun (hapus beberapa Slot/PON) tidak memutus pilihan pohon.
+        return redirect()->route('network.nodes.index', $parentId ? ['node' => $parentId] : [])->with(
             'success',
             $deleted ? 'Node kosong berhasil dihapus.' : 'Node memiliki relasi dan telah dinonaktifkan.'
         );

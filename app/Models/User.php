@@ -11,14 +11,16 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Cache;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 
-#[Fillable(['name', 'email', 'password', 'phone', 'status', 'role_id', 'is_pengajuan_barang_approver'])]
+#[Fillable(['name', 'email', 'password', 'phone', 'status', 'role_id', 'parent_collector_id', 'is_pengajuan_barang_approver'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -143,6 +145,52 @@ class User extends Authenticatable
     public function isPicGudangOf(Pop $pop): bool
     {
         return $this->picGudangPops()->whereKey($pop->id)->exists();
+    }
+
+    /**
+     * Kolektor induk agent ini (rancangan-agent-penagih.md §5.1). Satu agent
+     * satu induk — kalau dua, tak jelas ke kolektor mana dia harus setor.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function parentCollector(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'parent_collector_id');
+    }
+
+    /**
+     * Agent-agent anak kolektor ini.
+     *
+     * @return HasMany<User, $this>
+     */
+    public function agents(): HasMany
+    {
+        return $this->hasMany(User::class, 'parent_collector_id');
+    }
+
+    /**
+     * Master referral BD milik orang yang sama (`agents.user_id`).
+     *
+     * @return HasOne<Agent, $this>
+     */
+    public function agentProfile(): HasOne
+    {
+        return $this->hasOne(Agent::class, 'user_id');
+    }
+
+    public function isAgent(): bool
+    {
+        return $this->hasRole('agent');
+    }
+
+    /**
+     * Penagih lapangan yang memakai Worklist: kolektor atau agent. Halaman
+     * ADMIN untuk kolektor (Worksheet, cetak kwitansi, bayar mewakili) tetap
+     * memakai `hasRole('kolektor')` — agent tak punya halaman admin sendiri.
+     */
+    public function isFieldCollector(): bool
+    {
+        return $this->hasRole(['kolektor', 'agent']);
     }
 
     /**

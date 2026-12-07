@@ -37,10 +37,28 @@ class CollectorPaymentReportService
 
         $payments = Payment::query()
             ->applyUserScope($viewer)
-            ->with(['customer', 'collector', 'invoice:id,billing_period,total_amount'])
+            ->with(['customer', 'collector.parentCollector:id,name', 'collectorDeposit.recipient:id,name', 'invoice:id,billing_period,total_amount'])
             ->where('payment_status', PaymentStatus::VALID->value)
             // Hanya uang yang ditagih lapangan; `collected_by` null = bayar di kantor.
-            ->when($collectorId, fn ($q) => $q->where('collected_by', $collectorId), fn ($q) => $q->whereNotNull('collected_by'))
+            // Filter kolektor ikut membawa pembayaran agent-nya (rancangan-agent-
+            // penagih Fase 4): uang agent disetor ke kolektor itu, jadi rekap
+            // "berapa yang lewat kolektor X" tanpa agent-nya tidak utuh. Memilih
+            // agent sendiri = hanya pembayaran agent itu.
+            //
+            // Induk dibaca dari SETORAN (`collector_deposits.recipient_id`, snapshot
+            // saat agent menyetor), bukan `parent_collector_id` sekarang — agent
+            // yang pindah kolektor tak boleh menyeret riwayatnya ke kolektor baru.
+            // Yang belum disetor masih dipegang agent, jadi ikut induknya sekarang.
+            ->when(
+                $collectorId,
+                fn ($q) => $q->where(fn ($own) => $own
+                    ->where('collected_by', $collectorId)
+                    ->orWhereHas('collectorDeposit', fn ($d) => $d->where('recipient_id', $collectorId))
+                    ->orWhere(fn ($held) => $held
+                        ->whereNull('collector_deposit_id')
+                        ->whereIn('collected_by', User::query()->where('parent_collector_id', $collectorId)->select('id')))),
+                fn ($q) => $q->whereNotNull('collected_by')
+            )
             // Sumber pencatat (ADHOC-122): kolektor atau teknisi. Null = semua.
             ->when($source, fn ($q) => $q->where('collected_by_role', $source))
             ->when($method, fn ($q) => $q->where('payment_method', $method))

@@ -152,6 +152,30 @@ class InfrastructurePositionController extends Controller
         return $this->redirectToNodeContext($request, redirect()->route('network.infrastructure-slots.show', $slot)->with('success', 'Kapasitas slot diperbarui.'));
     }
 
+    /**
+     * Edit satu form Slot/PON/Port Switch (nomor + kapasitas + Red Zone).
+     * `{position}` = NetworkNode bertipe Slot atau Port; tipe diverifikasi
+     * manual, scope POP lewat rantai lokasi (resolver).
+     */
+    public function updatePosition(Request $request, NetworkNode $position, InfrastructurePositionService $positions): RedirectResponse
+    {
+        abort_unless($position->isPosition(), 404);
+        $this->authorizeLocation($position->isSlot() ? $this->resolver->forSlot($position) : $this->resolver->forPort($position));
+
+        $hasCapacity = $position->isSlot() || $position->isPon();
+        $validated = $request->validate([
+            'number' => ['required', 'integer', 'min:1', 'max:999'],
+            'capacity' => [$hasCapacity ? 'required' : 'prohibited', 'integer', 'min:1', $position->isSlot() ? 'max:9999' : 'max:100000'],
+            'red_zone_threshold' => [$position->isPon() ? 'required' : 'prohibited', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $positions->updatePosition($position, $validated, $request->user());
+
+        $route = $position->isSlot() ? 'network.infrastructure-slots.show' : 'network.infrastructure-ports.show';
+
+        return $this->redirectToNodeContext($request, redirect()->route($route, $position)->with('success', $position->refresh()->displayName().' diperbarui.'));
+    }
+
     public function storePort(Request $request, NetworkNode $slot, InfrastructurePositionService $positions): RedirectResponse
     {
         abort_unless($slot->isSlot(), 404);

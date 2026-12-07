@@ -507,6 +507,8 @@ class AppServiceProvider extends ServiceProvider
                 ->with('badge_return_receive_count', $user ? $queues->pendingReturnReceipts($user)->count() : 0)
                 ->with('badge_return_pusat_count', $user ? $queues->pendingPusatReturns($user)->count() : 0)
                 ->with('badge_collector_deposit_count', $user ? $queues->collectorDeposits($user)->count() : 0)
+                // Hanya kolektor yang punya agent — role lain tak menjalankan query ini.
+                ->with('badge_agent_deposit_count', $user?->hasRole('kolektor') ? $queues->agentDeposits($user)->count() : 0)
                 ->with('badge_cash_deposit_count', $user ? $queues->cashDeposits($user)->count() : 0)
                 // Dicek permission dulu supaya role tanpa hak review tidak
                 // menjalankan query bersarang ini di setiap halaman.

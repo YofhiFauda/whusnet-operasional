@@ -144,7 +144,7 @@
 
                             @can('customers.detail.survey.reject')
                                 <button type="button"
-                                        onclick="openCancelSurveyModal('{{ route('customers.survey.cancel', $customer) }}', '{{ addslashes($customer->full_name) }}')"
+                                        onclick="openCancelSurveyModal('{{ route('customers.survey.cancel', $customer) }}', '{{ addslashes($customer->full_name) }}', {{ $customer->id }})"
                                         class="text-[11px] font-bold uppercase tracking-wider py-1.5 px-3 rounded shadow-xs transition-colors cursor-pointer text-white"
                                         style="background:var(--color-error)">
                                     Batalkan
@@ -257,7 +257,7 @@
 
                         @can('customers.detail.survey.reject')
                             <button type="button"
-                                    onclick="openCancelSurveyModal('{{ route('customers.survey.cancel', $customer) }}', '{{ addslashes($customer->full_name) }}')"
+                                    onclick="openCancelSurveyModal('{{ route('customers.survey.cancel', $customer) }}', '{{ addslashes($customer->full_name) }}', {{ $customer->id }})"
                                     class="text-xs font-semibold py-1.5 px-3 rounded-md shadow-xs transition-colors cursor-pointer text-white"
                                     style="background:var(--color-error)">
                                 Batalkan
@@ -283,17 +283,35 @@
 </div>
 
 @can('customers.detail.survey.reject')
-<div id="cancel-survey-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+{{-- Server menolak isian (mis. Kategori Cancel baru dinonaktifkan) → back() ke
+     sini; modal dibuka lagi supaya error & isian tidak hilang di modal tertutup.
+     Pelanggannya diambil dari antrean yang sedang tampil (sudah ter-scope POP),
+     action tetap dari route() — bukan dirakit klien. --}}
+@php
+    $cancelReopenCustomer = $errors->any() && old('_reject_form') === 'survey_cancel'
+        ? $customers->firstWhere('id', (int) old('_reject_customer'))
+        : null;
+@endphp
+<div id="cancel-survey-modal" class="{{ $cancelReopenCustomer ? '' : 'hidden' }} fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
     <div class="bg-surface border border-border rounded-lg shadow-lg w-full max-w-md p-5">
         <h4 class="text-sm font-bold text-text-main mb-1">Batalkan Survey — Tidak Layak Pasang</h4>
         <p class="text-xs text-text-muted mb-4">
-            Survey <strong id="cancel-survey-modal-name"></strong> akan diubah statusnya menjadi <strong>ditolak</strong>
+            Survey <strong id="cancel-survey-modal-name">{{ $cancelReopenCustomer?->full_name }}</strong> akan diubah statusnya menjadi <strong>ditolak</strong>
             dan tidak bisa lanjut ke tahap pemasangan. Tindakan ini tidak bisa dibatalkan.
         </p>
-        <form id="cancel-survey-modal-form" method="POST">
+        <form id="cancel-survey-modal-form" method="POST" @if($cancelReopenCustomer) action="{{ route('customers.survey.cancel', $cancelReopenCustomer) }}" @endif>
             @csrf
+            <input type="hidden" name="_reject_form" value="survey_cancel">
+            <input type="hidden" name="_reject_customer" id="cancel-survey-modal-customer" value="{{ $cancelReopenCustomer?->id }}">
+            <div class="mb-3">
+                <x-cancel-category-select id="survey_queue_cancel_category_id"
+                    class="w-full text-xs border border-border rounded-md px-3 py-2 bg-background text-text-main focus:outline-none focus:border-error focus:ring-1 focus:ring-error" />
+            </div>
             <label class="block text-xs font-semibold text-text-secondary mb-1">Alasan <span class="text-error">*</span></label>
-            <textarea name="reason" rows="3" required class="w-full text-xs border border-border rounded-md px-3 py-2 mb-4 bg-background text-text-main focus:outline-none focus:border-error focus:ring-1 focus:ring-error" placeholder="Contoh: Alamat tidak ditemukan, lokasi di luar jangkauan ODP, pelanggan menolak, dll."></textarea>
+            <textarea name="reason" rows="3" required class="w-full text-xs border border-border rounded-md px-3 py-2 mb-4 bg-background text-text-main focus:outline-none focus:border-error focus:ring-1 focus:ring-error" placeholder="Contoh: Alamat tidak ditemukan, lokasi di luar jangkauan ODP, pelanggan menolak, dll.">{{ $cancelReopenCustomer ? old('reason') : '' }}</textarea>
+            @if($cancelReopenCustomer)
+                @error('reason')<p class="-mt-3 mb-3 text-xs text-rose-600 font-semibold">{{ $message }}</p>@enderror
+            @endif
             <div class="flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('cancel-survey-modal').classList.add('hidden')" class="btn-secondary text-xs px-3 py-1.5 cursor-pointer">Batal</button>
                 <button type="submit" class="text-xs px-3 py-1.5 rounded-md font-semibold text-white cursor-pointer shadow-xs" style="background:var(--color-error);">Ya, Batalkan Survey</button>
@@ -303,8 +321,14 @@
 </div>
 
 <script>
-    function openCancelSurveyModal(actionUrl, customerName) {
-        document.getElementById('cancel-survey-modal-form').setAttribute('action', actionUrl);
+    function openCancelSurveyModal(actionUrl, customerName, customerId) {
+        const form = document.getElementById('cancel-survey-modal-form');
+        form.setAttribute('action', actionUrl);
+        // Dibuka dari tombol = mulai bersih, termasuk sisa isian yang dipulihkan
+        // server dari percobaan sebelumnya (bisa milik pelanggan lain).
+        form.querySelector('[name=reason]').value = '';
+        form.querySelector('[name=cancel_category_id]').value = '';
+        document.getElementById('cancel-survey-modal-customer').value = customerId ?? '';
         document.getElementById('cancel-survey-modal-name').textContent = customerName;
         document.getElementById('cancel-survey-modal').classList.remove('hidden');
     }

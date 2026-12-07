@@ -1,9 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Bulanan Admin - Whusnet Operasional')
-@section('page_title', 'Laporan Bulanan Admin')
+{{-- Satu view untuk dua segmen (Home `/reports/collector-monthly`, Bisnis
+     `/business-development/reports/collector-monthly`). Semua URL lewat
+     $segment->routeName() / URL dari controller. --}}
+@section('title', 'Laporan Bulanan Admin '.$segment->label().' - Whusnet Operasional')
+@section('page_title', 'Laporan Bulanan Admin '.$segment->label())
 
 @section('content')
+@include('reports._segment-tabs', ['suffix' => 'collector-monthly.index', 'homePermission' => 'collector_report.view'])
 @php
     use App\Services\CollectorMonthlyReportService as Report;
 
@@ -25,7 +29,7 @@
 <div class="space-y-6">
     {{-- Filter --}}
     <div class="{{ $card }} p-5">
-        <form method="GET" action="{{ route('reports.collector-monthly.index') }}" class="flex flex-col md:flex-row md:items-end gap-4">
+        <form method="GET" action="{{ route($segment->routeName('collector-monthly.index')) }}" class="flex flex-col md:flex-row md:items-end gap-4">
             <div>
                 <label for="period" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Periode</label>
                 <input type="month" id="period" name="period" value="{{ $period }}" class="rounded-md border-slate-300 dark:border-slate-600 text-sm">
@@ -42,7 +46,7 @@
             <div class="flex gap-2">
                 <button type="submit" class="px-4 py-2 text-sm font-semibold rounded-md bg-sky-600 hover:bg-sky-700 text-white transition-colors">Tampilkan</button>
                 @if($canExport)
-                    <a href="{{ route('reports.collector-monthly.export', array_filter(['period' => $period, 'pop_id' => $popId])) }}" hx-boost="false" class="px-4 py-2 text-sm font-semibold rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">Export Excel</a>
+                    <a href="{{ route($segment->routeName('collector-monthly.export'), array_filter(['period' => $period, 'pop_id' => $popId])) }}" hx-boost="false" class="px-4 py-2 text-sm font-semibold rounded-md border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">Export Excel</a>
                 @endif
             </div>
         </form>

@@ -104,7 +104,7 @@ $functionalCategories = [
         'badge' => 'bg-fuchsia-50 dark:bg-fuchsia-950/50 text-fuchsia-700 dark:text-fuchsia-400 border-fuchsia-200 dark:border-fuchsia-800',
         'features' => [
             'customer_acquisitions', 'agents', 'package_restrictions', 'sales_omset_dashboard', 'business_customers',
-            'business_development_verification',
+            'business_development_verification', 'business_report',
         ],
     ],
     'group_system' => [
@@ -171,6 +171,7 @@ $featureMeta = [
     'agents' => ['name' => 'Master Agent', 'desc' => 'Kelola data mitra Agent (bukan akun login) yang dipakai saat mendaftarkan pelanggan atas nama Agent.'],
     'package_restrictions' => ['name' => 'Restriksi Paket per Role', 'desc' => 'Atur daftar paket internet yang boleh dipilih role bertanda "Batasi pilihan paket internet" (mis. Sales, Teknisi).'],
     'business_customers' => ['name' => 'List Pelanggan Bisnis', 'desc' => 'Daftar pelanggan kategori paket Bisnis: harga paket, alat yang ditinggalkan, biaya instalasi & tanggal aktivasi (read-only).'],
+    'business_report' => ['name' => 'Laporan Bisnis', 'desc' => 'Laporan Tagihan, Pembayaran & Bulanan Admin khusus tagihan paket Bisnis — template sama dengan menu Laporan, data terpisah. Tetap dibatasi POP scope.'],
     'sales_omset_dashboard' => ['name' => 'Dashboard Omset Sales', 'desc' => 'Pantau omset (Biaya Langganan − PPN 11%) per Sales, per periode bulan.'],
 ];
 
@@ -416,6 +417,8 @@ $permissionDescMap = [
     'package_restrictions.view' => 'Buka halaman Restriksi Paket: lihat daftar paket yang diizinkan untuk role restricted.',
     'package_restrictions.update' => 'Ubah daftar paket yang diizinkan untuk role bertanda "Batasi pilihan paket internet".',
     'business_customers.view' => 'Buka List Pelanggan Bisnis: daftar pelanggan paket Bisnis beserta harga, alat, biaya instalasi & tanggal aktivasi.',
+    'business_report.view' => 'Buka Laporan Tagihan, Pembayaran & Bulanan Admin Bisnis (tagihan paket Bisnis saja, dalam POP scope).',
+    'business_report.export' => 'Unduh Laporan Bisnis ke CSV/Excel, termasuk rincian sel Laporan Bulanan Admin Bisnis.',
     'sales_omset_dashboard.view' => 'Buka Dashboard Omset Sales: agregasi omset per Sales, per periode bulan, dengan rincian per pelanggan.',
 ];
 

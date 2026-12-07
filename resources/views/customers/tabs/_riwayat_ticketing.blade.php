@@ -1,6 +1,6 @@
 <div class="space-y-6">
     <!-- Header Summary -->
-    <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-5 bg-slate-50/70 dark:bg-slate-900/40 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-5 bg-slate-50/70 dark:bg-slate-900/40 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <div class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-lg bg-teal-100 text-teal-600 flex items-center justify-center font-bold text-sm">
@@ -28,19 +28,19 @@
         @endphp
 
         <div class="flex items-center gap-3 shrink-0">
-            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-3.5 py-2 text-center">
-                <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Total Tiket</span>
+            <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-center">
+                <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Total Tiket</span>
                 <span class="text-base font-extrabold text-slate-900 dark:text-slate-100">{{ $totalTickets }}</span>
             </div>
-            <div class="bg-emerald-50/10 border border-emerald-500/30 rounded-lg px-3.5 py-2 text-center">
-                <span class="block text-[10px] font-bold text-emerald-500 uppercase">Selesai</span>
+            <div class="bg-emerald-50/10 border border-emerald-500/30 rounded-xl px-3.5 py-2 text-center">
+                <span class="block text-[11px] font-bold text-emerald-500">Selesai</span>
                 <span class="text-base font-extrabold text-emerald-500">{{ $completedTickets }}</span>
             </div>
         </div>
     </div>
 
     @if($totalTickets === 0)
-        <div class="py-12 text-center text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/30">
+        <div class="py-12 text-center text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-900/30">
             <svg class="mx-auto h-12 w-12 text-slate-300 dark:text-slate-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" />
             </svg>
@@ -66,20 +66,20 @@
                     if(empty($assignedTeam)) $assignedTeam = 'Belum ditugaskan';
                 @endphp
 
-                <div class="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-all hover:border-slate-300 dark:border-slate-600">
+                <div class="border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 overflow-hidden transition-all hover:border-slate-300 dark:border-slate-600">
                     <!-- Ticket Header / Clickable Bar -->
                     <div onclick="toggleTicketHistory('{{ $uniqueId }}')" class="p-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:bg-slate-900/50 transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3 select-none">
                         <div class="flex items-start md:items-center gap-3.5">
                             <!-- Icon & Number -->
-                            <div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center shrink-0 text-slate-700 dark:text-slate-300 font-mono text-[11px] font-bold">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center shrink-0 text-slate-700 dark:text-slate-300 font-mono text-[11px] font-bold">
                                 <svg class="w-4 h-4 mb-0.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
                             </div>
 
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="font-mono font-bold text-xs text-sky-700">{{ $task->task_number }}</span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold border {{ $typeBadge }}">{{ strtoupper($typeLabel) }}</span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold border {{ $statusBadge }}">{{ $statusLabel }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold border {{ $typeBadge }}">{{ strtoupper($typeLabel) }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ $statusBadge }}">{{ $statusLabel }}</span>
                                 </div>
                                 <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1">{{ $task->title }}</h4>
                                 @if($task->description)
@@ -90,9 +90,9 @@
 
                         <div class="flex items-center justify-between md:justify-end gap-6 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200 dark:border-slate-700 text-xs">
                             <div class="text-right">
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 font-medium">Petugas Lapangan</span>
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">Petugas Lapangan</span>
                                 <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $assignedTeam }}</span>
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                                     {{ $task->created_at ? \Carbon\Carbon::parse($task->created_at)->translatedFormat('d M Y') : '-' }}
                                 </span>
                             </div>
@@ -109,30 +109,30 @@
                     <!-- Expandable Detail & Timeline -->
                     <div id="{{ $uniqueId }}" class="hidden border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 p-5 space-y-6">
                         <!-- Task Metadata Panel -->
-                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
                             <div>
-                                <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Dibuat Oleh</span>
+                                <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Dibuat Oleh</span>
                                 <span class="font-bold text-slate-900 dark:text-slate-100">{{ $task->creator ? $task->creator->name : 'System' }}</span>
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400">{{ $task->created_at ? \Carbon\Carbon::parse($task->created_at)->translatedFormat('d M Y, H:i') : '-' }} WIB</span>
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400">{{ $task->created_at ? \Carbon\Carbon::parse($task->created_at)->translatedFormat('d M Y, H:i') : '-' }} WIB</span>
                             </div>
                             <div>
-                                <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Jadwal / Terjadwal</span>
+                                <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Jadwal / Terjadwal</span>
                                 <span class="font-bold text-slate-900 dark:text-slate-100">{{ $task->scheduled_at ? \Carbon\Carbon::parse($task->scheduled_at)->translatedFormat('d M Y, H:i') : 'Belum Dijadwalkan' }}</span>
                             </div>
                             <div>
-                                <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">FOP Reviewer</span>
+                                <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">FOP Reviewer</span>
                                 <span class="font-bold text-slate-900 dark:text-slate-100">{{ $task->fop ? $task->fop->name : '-' }}</span>
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400">Status: {{ strtoupper($task->fop_review_status ?? 'PENDING') }}</span>
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400">Status: {{ strtoupper($task->fop_review_status ?? 'PENDING') }}</span>
                             </div>
                             <div>
-                                <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">Target SLA</span>
+                                <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Target SLA</span>
                                 <span class="font-bold text-slate-900 dark:text-slate-100">{{ $task->sla_minutes ? $task->sla_minutes . ' Menit' : '-' }}</span>
                             </div>
                         </div>
 
                         <!-- Step-by-Step Ticket Audit History -->
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-lg border border-slate-200 dark:border-slate-700">
-                            <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider mb-4 pb-2 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700">
+                            <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 mb-4 pb-2 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
                                 <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 Riwayat Log Penanganan Tiket Ini
                             </h5>
@@ -141,7 +141,7 @@
                                 <div class="relative pl-5 border-l-2 border-sky-200 dark:border-sky-800 space-y-4 ml-1">
                                     @foreach($task->auditLogs as $alog)
                                         <div class="relative">
-                                            <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-sky-600 border-2 border-white dark:border-slate-800 shadow-sm"></div>
+                                            <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-sky-600 border-2 border-white dark:border-slate-800"></div>
                                             <div class="text-xs">
                                                 <div class="flex items-center justify-between gap-2">
                                                     <span class="font-bold text-slate-900 dark:text-slate-100">
@@ -247,22 +247,22 @@
                         : null;
                 @endphp
 
-                <div class="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-all hover:border-slate-300 dark:border-slate-600">
+                <div class="border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 overflow-hidden transition-all hover:border-slate-300 dark:border-slate-600">
                     <div onclick="toggleTicketHistory('{{ $uniqueId }}')" class="p-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:bg-slate-900/50 transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3 select-none">
                         <div class="flex items-start md:items-center gap-3.5">
-                            <div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center shrink-0 {{ $isFop ? 'text-teal-600' : 'text-amber-600' }} font-mono text-[11px] font-bold">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center shrink-0 {{ $isFop ? 'text-teal-600' : 'text-amber-600' }} font-mono text-[11px] font-bold">
                                 <svg class="w-4 h-4 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                             </div>
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
                                     @if($isFop)
                                         <span class="font-mono font-bold text-xs text-teal-600">{{ $ticket->fopTask?->task_number ?? $ticket->ticket_number }}</span>
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold border bg-teal-50/10 text-teal-500 border-teal-500/20">TICKET FOP</span>
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-bold border bg-teal-50/10 text-teal-500 border-teal-500/20">TICKET FOP</span>
                                     @else
                                         <span class="font-mono font-bold text-xs text-amber-600">{{ $ticket->ticket_number }}</span>
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold border bg-amber-50/10 text-amber-600 border-amber-500/20">TICKET {{ strtoupper($ticket->handler->label()) }}</span>
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-bold border bg-amber-50/10 text-amber-600 border-amber-500/20">TICKET {{ strtoupper($ticket->handler->label()) }}</span>
                                     @endif
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold border {{ $ticket->statusBadgeClasses() }}">{{ strtoupper($ticket->statusLabel()) }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ $ticket->statusBadgeClasses() }}">{{ strtoupper($ticket->statusLabel()) }}</span>
                                 </div>
                                 <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1">{{ $typeLabel }} — {{ $ticket->detail_keluhan ?? 'Tiket Pelanggan' }}</h4>
                                 @if(!$isFop && $ticket->catatan_teknis)
@@ -273,9 +273,9 @@
 
                         <div class="flex items-center justify-between md:justify-end gap-6 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200 dark:border-slate-700 text-xs">
                             <div class="text-right">
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 font-medium">{{ $isFop ? 'Teknisi Ditugaskan' : 'Ditangani Oleh' }}</span>
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ $isFop ? 'Teknisi Ditugaskan' : 'Ditangani Oleh' }}</span>
                                 <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $isFop ? $assignedTeam : $ticket->handler->label() }}</span>
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                                     {{ $ticket->created_at ? \Carbon\Carbon::parse($ticket->created_at)->translatedFormat('d M Y') : '-' }}
                                 </span>
                             </div>
@@ -290,8 +290,8 @@
                     </div>
 
                     <div id="{{ $uniqueId }}" class="hidden border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 p-5 space-y-4">
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-lg border border-slate-200 dark:border-slate-700">
-                            <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider mb-4 pb-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700">
+                            <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 mb-4 pb-2 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
                                 <span class="flex items-center gap-2">
                                     <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                     {{ $isFop ? 'Riwayat Penanganan Ticket FOP' : 'Riwayat Penanganan Ticket ' . $ticket->handler->label() }}
@@ -366,17 +366,17 @@
                     if(empty($assignedTeam)) $assignedTeam = 'Belum ditugaskan';
                 @endphp
 
-                <div class="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-all hover:border-slate-300 dark:border-slate-600">
+                <div class="border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 overflow-hidden transition-all hover:border-slate-300 dark:border-slate-600">
                     <div onclick="toggleTicketHistory('{{ $uniqueId }}')" class="p-4 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:bg-slate-900/50 transition-colors cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-3 select-none">
                         <div class="flex items-start md:items-center gap-3.5">
-                            <div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center shrink-0 text-teal-600 font-mono text-[11px] font-bold">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 flex flex-col items-center justify-center shrink-0 text-teal-600 font-mono text-[11px] font-bold">
                                 <svg class="w-4 h-4 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                             </div>
                             <div>
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="font-mono font-bold text-xs text-teal-600">{{ $ftask->task_number ?? ('FOP-TSK-' . $ftask->id) }}</span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold border bg-teal-50/10 text-teal-500 border-teal-500/20">FOP FIELD TASK</span>
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-semibold border {{ $statusBadge }}">{{ strtoupper($statusStr) }}</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold border bg-teal-50/10 text-teal-500 border-teal-500/20">FOP FIELD TASK</span>
+                                    <span class="px-2 py-0.5 rounded text-[11px] font-semibold border {{ $statusBadge }}">{{ strtoupper($statusStr) }}</span>
                                 </div>
                                 <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1">{{ $ftask->issue ?? $ftask->tugas ?? 'Tugas Lapangan' }}</h4>
                                 @if($ftask->notes)
@@ -387,9 +387,9 @@
 
                         <div class="flex items-center justify-between md:justify-end gap-6 border-t md:border-t-0 pt-3 md:pt-0 border-slate-200 dark:border-slate-700 text-xs">
                             <div class="text-right">
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 font-medium">Teknisi Ditugaskan</span>
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">Teknisi Ditugaskan</span>
                                 <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $assignedTeam }}</span>
-                                <span class="block text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                                     {{ $ftask->task_date ? \Carbon\Carbon::parse($ftask->task_date)->translatedFormat('d M Y') : '-' }}
                                 </span>
                             </div>
@@ -404,8 +404,8 @@
                     </div>
 
                     <div id="{{ $uniqueId }}" class="hidden border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 p-5 space-y-4">
-                        <div class="bg-white dark:bg-slate-800 p-5 rounded-lg border border-slate-200 dark:border-slate-700">
-                            <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider mb-4 pb-2 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
+                        <div class="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700">
+                            <h5 class="text-xs font-bold text-slate-900 dark:text-slate-100 mb-4 pb-2 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
                                 <svg class="w-4 h-4 text-sky-600 dark:text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                                 Riwayat Pengerjaan Tugas Lapangan
                             </h5>

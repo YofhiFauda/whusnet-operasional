@@ -113,10 +113,10 @@ Broadcast realtime (`TicketQueueUpdated`, § 13) TETAP ada di semua 5 aksi — d
 
 Dua guard yang berlaku ke hampir semua aksi:
 
-- **`assertActorOwnsTicket()`** — aktor harus punya salah satu role dari `holderRoles()` (§ 3). Full-access (owner/admin) dibebaskan.
+- **`assertActorOwnsTicket()`** — aktor harus lolos `Ticket::canBeHandledBy()`: role ada di `holderRoles()` (§ 3), full-access, atau punya `tickets.act_any` selama tiket belum di FOP (bawaan: role `noc`). Berlaku juga untuk tambah pelanggan terdampak (tiket batch).
 - **`assertTicketStillOpen()`** — tolak kalau `handler=FOP` ("udah di FOP, lihat Task FOP"), `status=CLOSED`, atau `status=CANCELLED`.
 
-**Semua aksi lewat `assertActorOwnsTicket()`** yang membaca `Ticket::holderRoles()` — tidak ada aksi yang mengecek role secara langsung lagi (dulu `onCheckNoc()` melakukan itu karena Oncheck khusus NOC).
+**Semua aksi lewat `assertActorOwnsTicket()`** yang membaca `Ticket::canBeHandledBy()` — tidak ada aksi yang mengecek role secara langsung lagi (dulu `onCheckNoc()` melakukan itu karena Oncheck khusus NOC).
 
 **Kenapa `reason` wajib khusus Batalkan:** membatalkan keluhan pelanggan itu keputusan yang menutup jalur, beda dari menyelesaikan (yang hasilnya terbukti dari kondisi layanan). Tanpa alasan tertulis, audit gak punya apa-apa buat ditelusuri.
 

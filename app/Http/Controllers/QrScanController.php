@@ -235,7 +235,8 @@ class QrScanController extends Controller
         // Syarat ganda `kolektor.pay` + `kolektor.qr.pay`, sama dengan jalur Portal
         // (RecordsCollectorBatch::assertStaffPortalAuthorized). Mencabut salah satu
         // harus menutup pembayaran lewat QR juga.
-        $canKolektorRole = $user->hasRole('kolektor') && $this->canPayViaQr($user);
+        // Agent ikut jalur kolektor (Worklist) — rancangan-agent-penagih.md §6.1.
+        $canKolektorRole = $user->isFieldCollector() && $this->canPayViaQr($user);
 
         $kolektorEligible = $canKolektorRole && $this->worklist->dueInvoices($user, $user)
             ->whereHas('customer', fn ($q) => $q->where('customers.id', $customer->id))
@@ -308,7 +309,7 @@ class QrScanController extends Controller
     {
         // Identitas struktural menentukan jalur: pemegang role kolektor → jalur
         // kolektor (worklist), selain itu teknisi → jalur teknisi (ADHOC-122).
-        $isKolektor = $user->hasRole('kolektor');
+        $isKolektor = $user->isFieldCollector();
 
         $purpose = $isKolektor ? StaffPortalTokenService::PURPOSE_KOLEKTOR : StaffPortalTokenService::PURPOSE_TEKNISI;
         $portalPath = $isKolektor ? '/staff/kolektor' : '/staff/teknisi';

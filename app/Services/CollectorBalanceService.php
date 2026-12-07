@@ -61,9 +61,39 @@ class CollectorBalanceService
      */
     public function balance(User $collector): float
     {
-        return Money::sum(
+        $own = Money::sum(
             $this->unsettledPaymentsQuery($collector)->get()->map(fn (Payment $p) => $p->physicalAmount())
         );
+
+        // Uang setoran agent yang sudah dihitung kolektor = uang di tangan
+        // kolektor, wajib ikut disetor ke admin (rancangan §5.3). Agent tak
+        // punya agent, jadi untuk agent bagian ini selalu nol.
+        $fromAgents = Money::sum(
+            $this->unforwardedAgentDepositsQuery($collector)->get()
+                ->map(fn (CollectorDeposit $deposit) => $deposit->physicalReceivedAmount())
+        );
+
+        return Money::add($own, $fromAgents);
+    }
+
+    /**
+     * Setoran agent yang sudah dihitung `$collector` tapi uangnya belum ia
+     * teruskan ke admin.
+     *
+     * Status ≠ MENUNGGU_VERIFIKASI, SEMUA status selesai ikut — termasuk
+     * DIHAPUS_BUKU: hapus buku menutup kekurangan agent, tapi uang yang
+     * memang diterima kolektor tetap ada di tangannya. Kalau status itu
+     * dikecualikan, uangnya lenyap dari saldo kolektor tanpa jejak.
+     *
+     * @return Builder<CollectorDeposit>
+     */
+    public function unforwardedAgentDepositsQuery(User $collector): Builder
+    {
+        return CollectorDeposit::query()
+            ->fromAgents()
+            ->where('recipient_id', $collector->id)
+            ->where('status', '!=', DepositStatus::MENUNGGU_VERIFIKASI->value)
+            ->whereNull('forwarded_deposit_id');
     }
 
     /**
@@ -205,7 +235,8 @@ class CollectorBalanceService
     public function popFootprint(User $collector): array
     {
         $fromCustomers = Customer::query()
-            ->where('collector_id', $collector->id)
+            // Agent memegang pelanggan lewat `collecting_agent_id`.
+            ->where($collector->isAgent() ? 'collecting_agent_id' : 'collector_id', $collector->id)
             ->distinct()
             ->pluck('pop_id');
 

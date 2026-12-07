@@ -94,7 +94,7 @@ class FopTaskInfrastructureScopeService
         }
 
         $device = NetworkNode::query()->with('nodeType')->find($values['scope_device_id']);
-        if ($device === null || $device->anchor_pop_id !== $miniPop->id
+        if ($device === null || $device->placementPopId() !== $miniPop->id
             || InfrastructureSlotKind::forDeviceTypeCode($device->nodeType?->code) === null) {
             $this->fail('scope_device_id', 'Perangkat harus OLT atau Switch di Mini POP terpilih.');
         }

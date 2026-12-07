@@ -1,14 +1,16 @@
 # Design.md — WHUSNET Operasional
-## ISP Billing Enterprise & Warehouse Logistics · Clean, Minimalist & Modern UI
+## ISP Billing Enterprise & Warehouse Logistics · Calm, Friendly & Modern UI
 
 **Project:** WHUSNET Operasional (Billing, Pelanggan, Jaringan & Logistik Pergudangan)  
 **Stack:** Laravel · Blade · Tailwind CSS v4 · Alpine.js · Laravel Reverb  
 **Design System Base:** Design-System-Enterprise-Grade-v4  
 **Design Theme:** Modern Sky Blue & Slate Neutral (Light & Dark)  
-**Version:** `v2.5.0`  
+**Version:** `v2.6.0`  
 **Status:** Primary UI/UX Design Specification — sumber tunggal untuk seluruh modul Operasional & Gudang  
-**Last Updated:** 2026-09-08  
-**Core Directive:** Single Panel Architecture (Card Budget = 1), 8px Radius (`rounded-lg`), Solid Sky Blue, JetBrains Mono, Naked Headers & Filters
+**Last Updated:** 2026-12-05  
+**Core Directive:** Single Panel Architecture (Card Budget = 1), Radius dua skala (8px kontrol, 12px panel), Solid Sky Blue, Sentence case label, JetBrains Mono hanya untuk kode teknis, Header & Filter ringan (tanpa kotak tebal)
+
+> **Changelog v2.6.0 (2026-12-05) — revisi "santai".** Panduan v2.5.0 benar soal struktur, tetapi aturannya terlalu mekanis sehingga halaman terasa kaku: label serba KAPITAL, radius satu skala 8px, mono untuk semua angka, tabel default 11px, dan header/filter harus telanjang sama sekali. v2.6.0 melonggarkan **gaya** (label, radius, font angka, kepadatan default, bentuk header/filter) dan **tidak** mengubah **struktur** (card budget, flat summary strip, read-only status di tabel, larangan gradien, larangan double card, aturan RBAC/POP, aksesibilitas, dark mode).
 
 ---
 
@@ -134,12 +136,15 @@ Halaman: Dashboard, Laporan Keuangan
 
 ### Aturan Universal (Berlaku Semua Tipe)
 
-1. **Page Header selalu naked** — tidak pernah dibungkus card.
-   Title, breadcrumb, subtitle, dan action buttons langsung di atas
-   konten tanpa background/border.
+1. **Page Header tidak dibungkus card** — title, breadcrumb, subtitle,
+   dan action buttons langsung di atas konten tanpa background/border
+   tebal. Boleh diberi jarak lega; tidak perlu garis pemisah.
 
-2. **Filter bar selalu naked** — search input dan dropdown filter
-   tidak punya card wrapper. Mereka langsung di background halaman.
+2. **Filter bar tidak dibungkus card tersendiri** — search input dan
+   dropdown filter tidak punya card wrapper sendiri. Pilihan (v2.6.0):
+   (a) langsung di background halaman, atau (b) menjadi baris pertama
+   di dalam table panel, dipisah divider tipis. Keduanya tetap dihitung
+   sebagai card budget 1 (tidak menambah card).
 
 3. **Summary/KPI strip di Type A adalah flat bar** — bukan grid card.
    Gunakan divider vertikal antar kolom, bukan card per KPI.
@@ -244,19 +249,19 @@ AI yang menghasilkan salah satu pattern ini harus di-regenerate.
 <!-- BENAR — flat summary strip dengan divider -->
 <div class="summary-strip">
   <div class="summary-col">
-    <span class="summary-label">BELUM DIBAYAR</span>
+    <span class="summary-label">Belum dibayar</span>
     <span class="summary-value">87</span>
   </div>
   <div class="summary-col">
-    <span class="summary-label">OVERDUE</span>
+    <span class="summary-label">Overdue</span>
     <span class="summary-value error">15</span>
   </div>
   <div class="summary-col">
-    <span class="summary-label">LUNAS HARI INI</span>
+    <span class="summary-label">Lunas hari ini</span>
     <span class="summary-value success">23</span>
   </div>
   <div class="summary-col">
-    <span class="summary-label">TOTAL BULAN INI</span>
+    <span class="summary-label">Total bulan ini</span>
     <span class="summary-value">Rp 127.5jt</span>
   </div>
 </div>
@@ -264,23 +269,26 @@ AI yang menghasilkan salah satu pattern ini harus di-regenerate.
 
 ### ❌ DILARANG: Radius campur-campur
 
-Satu skala radius untuk seluruh aplikasi. Panel, card, tombol, input, select,
-dan modal semuanya **8px** (`rounded-lg`). Pengecualian hanya dua:
+Radius memakai **dua skala** (v2.6.0), bukan satu:
 
-| Elemen | Radius | Alasan |
-|---|---|---|
-| Panel, card, modal, tombol, select | `8px` | Skala dasar |
-| Search input, badge, pill, chip | `9999px` | Bentuk pill memang disengaja |
-| Avatar kotak, icon box | `8px` | Ikut skala dasar |
+| Elemen | Radius | Token | Alasan |
+|---|---|---|---|
+| Tombol, input, select, icon box, avatar kotak | `8px` | `rounded-lg` | Skala kontrol |
+| Panel utama (table panel, detail panel), modal | `12px` | `rounded-xl` | Skala panel, lebih lembut |
+| Search input, badge, pill, chip | `9999px` | `rounded-full` | Bentuk pill memang disengaja |
+
+Aturan: dalam satu layar **maksimal dua** nilai radius non-pill (8px dan 12px).
+Tidak boleh 16px (`rounded-2xl`) ke atas untuk elemen non-modal.
 
 ```html
-<!-- SALAH — tiga radius berbeda dalam satu layar -->
-<div class="rounded-2xl">   <!-- 16px panel -->
-  <button class="rounded-xl">  <!-- 12px tombol -->
-    <select class="rounded-lg">  <!-- 8px select -->
+<!-- SALAH — empat radius berbeda dalam satu layar -->
+<div class="rounded-3xl">   <!-- 24px panel -->
+  <button class="rounded-2xl">  <!-- 16px tombol -->
+    <select class="rounded-md">  <!-- 6px select -->
 
-<!-- BENAR — satu skala -->
-<div class="rounded-lg"><button class="rounded-lg"><select class="rounded-lg">
+<!-- BENAR — panel 12px, kontrol 8px -->
+<div class="rounded-xl">
+  <button class="rounded-lg"><select class="rounded-lg">
 ```
 
 ### ❌ DILARANG: Gradient sebagai warna elemen
@@ -390,15 +398,13 @@ KPI summary untuk halaman list (Tagihan, Pembayaran, POP, dll):
 
 .summary-label {
   font-family: var(--font-ui);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 12px;              /* v2.6.0: naik dari 10px, sentence case */
+  font-weight: 500;
   color: var(--color-text-muted);
 }
 
 .summary-value {
-  font-family: var(--font-data);
+  font-family: var(--font-ui);  /* v2.6.0: rupiah & angka pakai Inter + tabular-nums */
   font-size: 18px;
   font-weight: 600;
   color: var(--color-text-main);
@@ -583,8 +589,8 @@ UNIVERSAL PROHIBITIONS:
 4. Double card (card dalam card) = DILARANG di semua tipe
 5. Tab content tidak punya card sendiri — ada di dalam panel yang sama dengan tabs
 6. Warna warning/error/success hanya pada badge/teks — bukan background section
-7. Section titles = 10px Inter uppercase #707881 — bukan heading besar
-8. Satu skala radius: 8px (rounded-lg). Tidak ada gradient untuk tombol/logo/badge.
+7. Section titles = 12px Inter 600 sentence case, warna muted — bukan heading besar dan bukan KAPITAL
+8. Radius dua skala: 8px (kontrol) dan 12px (panel). Tidak ada gradient untuk tombol/logo/badge.
 9. Status di baris tabel = badge BACA-SAJA. Tidak ada toggle/switch pengubah
    status layanan. Aksi destruktif lewat dropdown [···] + modal konfirmasi.
 
@@ -602,8 +608,8 @@ OPERATOR ERGONOMICS (halaman list, §6.10):
 - Paginasi nyata + Per Page 10/25/50/100, default 25
 
 TYPOGRAPHY (non-negotiable):
-- Inter: semua teks UI, navigasi, label, tombol, deskripsi
-- JetBrains Mono: CID, IP, MAC, timestamp, currency, invoice number, uptime
+- Inter: semua teks UI, navigasi, label, tombol, deskripsi, dan nominal rupiah (`tabular-nums`)
+- JetBrains Mono: CID, IP, MAC, timestamp log, nomor invoice, uptime
 - font-mono WAJIB di-remap ke JetBrains Mono di tailwind.config
 
 DARK MODE (non-negotiable):
@@ -642,12 +648,22 @@ Seluruh nilai di dokumen ini mengacu pada token dari Design System Enterprise Gr
 | `--color-error` | `#EF4444` | `#F87171` | Overdue, Kritis, Gagal, LOS |
 | `--color-purple` | `#7C3AED` | `#A78BFA` | Isolir, Admin Suspend |
 
+### 2.1a Radius Token (v2.6.0)
+
+| Token | Nilai | Tailwind | Dipakai untuk |
+|---|---:|---|---|
+| `--radius-sm` | `4px` | `rounded-sm` | Kotak kecil, checkbox |
+| `--radius-md` | `8px` | `rounded-lg` | Tombol, input, select, icon box, avatar kotak |
+| `--radius-lg` | `10px` | `rounded-[10px]` | Chip/tab internal (opsional) |
+| `--radius-xl` | `12px` | `rounded-xl` | Panel utama (table/detail), modal |
+| `--radius-full` | `9999px` | `rounded-full` | Search, badge, pill, chip status |
+
 ### 2.2 Tipografi (Quick Reference)
 
 | Font | Digunakan untuk |
 |---|---|
-| **Inter** | Semua teks UI: heading, label, tombol, deskripsi, navigasi |
-| **JetBrains Mono** | ID Pelanggan, Nomor Invoice, Rupiah, IP/MAC, timestamp log |
+| **Inter** | Semua teks UI: heading, label, tombol, deskripsi, navigasi, **nominal rupiah** (wajib `tabular-nums`) |
+| **JetBrains Mono** | Kode teknis saja: ID Pelanggan (CID), Nomor Invoice, IP/MAC, timestamp log, uptime |
 
 ```css
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
@@ -1328,7 +1344,7 @@ Halaman ini menggunakan pendekatan **"borderless document"** — bukan kumpulan 
 - **Satu permukaan putih bersih** sebagai kanvas utama. Tidak ada card-dalam-card atau border box di setiap blok informasi.
 - **Divider horizontal tipis** (`1px solid var(--color-border)`) sebagai satu-satunya pembatas antar section.
 - **Card hanya digunakan untuk 2 hal**: (1) Metric Strip layanan aktif di atas tab, dan (2) Payment History rows — karena keduanya adalah "benda" yang perlu diklik/diaksi.
-- **Section title** pakai uppercase tracking kecil, muted — bukan heading besar.
+- **Section title** pakai sentence case 12px, muted — bukan heading besar dan bukan KAPITAL (v2.6.0).
 - **Whitespace adalah pembatas**, bukan garis.
 
 #### Layout Wireframe
@@ -1409,7 +1425,7 @@ Metric strip adalah satu card tunggal yang dibagi secara horizontal menjadi kolo
 Aturan metric strip:
 - Background: `var(--color-surface)`, border: `1px solid var(--color-border)`, radius: `var(--radius-md)`
 - Setiap kolom dipisah divider vertikal `1px solid var(--color-border)`
-- Label: uppercase `11px`, `font-weight: 600`, `color-text-muted`, letter-spacing `0.07em`
+- Label: sentence case `12px`, `font-weight: 500`, `color-text-muted` (v2.6.0)
 - Value: sesuai tipe data (lihat §2.2)
 - Kolom BILLING: jika UNPAID, value `Rp 250.000` warna `--color-warning`, badge `UNPAID` di bawahnya
 
@@ -1452,7 +1468,7 @@ Dua kolom tanpa border card. Konten dibaca sebagai satu dokumen.
 
 ```
 Kolom Kiri (5/12):
-  INFORMASI PELANGGAN            ← section-title (uppercase, muted, 11px)
+  Informasi pelanggan            ← section-title (sentence case, muted, 12px)
 
   Nama Lengkap                   Budi Santoso
   ─────────────────────────────────────────────
@@ -1470,7 +1486,7 @@ Kolom Kiri (5/12):
   (space 32px)
 
 
-  TIMELINE REGISTRASI            ← section-title
+  Timeline registrasi            ← section-title
 
   ● 12 Jan   ● 13 Jan   ● 15 Jan   ◉ 15 Jan
   Registrasi  Survey     Instalasi   Aktif
@@ -1478,7 +1494,7 @@ Kolom Kiri (5/12):
 
 
 Kolom Kanan (7/12), dibatasi border-left tipis:
-  DETAIL TEKNIS                  ← section-title          [Restart Session →]
+  Detail teknis                  ← section-title          [Restart Session →]
 
   MAC Address                    A4:C3:F0:B2:11:22
   Perangkat OLT                  OLT-Madiun-01 (Port 4/12)
@@ -1488,7 +1504,7 @@ Kolom Kanan (7/12), dibatasi border-left tipis:
   (space 32px)
 
 
-  RIWAYAT PEMBAYARAN             ← section-title          [Invoice History →]
+  Riwayat pembayaran             ← section-title          [Invoice History →]
 
   ✓  Mei 2026                                  Rp 250.000
   ─────────────────────────────────────────────
@@ -1576,10 +1592,8 @@ Langsung di bawah dua kolom, dipisah divider horizontal:
 
 .metric-strip-label {
   font-family: var(--font-ui);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--color-text-muted);
 }
 
@@ -1637,13 +1651,11 @@ Langsung di bawah dua kolom, dipisah divider horizontal:
   gap: var(--space-8);
 }
 
-/* ── Section Title ── */
+/* ── Section Title (v2.6.0: sentence case, 12px) ── */
 .detail-section-title {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--color-text-muted);
   margin-bottom: var(--space-4);
   display: flex;
@@ -1779,10 +1791,8 @@ Langsung di bawah dua kolom, dipisah divider horizontal:
 
 .traffic-chart-title {
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--color-text-muted);
   display: flex;
   align-items: center;
@@ -2174,7 +2184,7 @@ tambahan di dalam panel ini.
 .customer-panel {
   background: var(--color-surface);       /* #FFFFFF */
   border: 1px solid var(--color-border);  /* #E2E8F0 */
-  border-radius: var(--radius-md);        /* 8px — BUKAN 16px */
+  border-radius: var(--radius-xl);        /* 12px (v2.6.0) — BUKAN 16px ke atas */
   overflow: hidden;
   margin-bottom: 0;
 }
@@ -2398,21 +2408,20 @@ salah satu pattern di bawah ini, output harus ditolak dan di-regenerate.
 
 ---
 
-## 6.9 Section Title Specification (label-caps)
+## 6.9 Section Title Specification
 
 Section title di dalam halaman detail BUKAN heading. Ini adalah label
 navigasi kecil yang membantu scan, bukan pembagi konten yang membutuhkan
-visual weight besar.
+visual weight besar. (v2.6.0: dari "label-caps" KAPITAL menjadi sentence
+case agar tidak terasa berteriak; ukuran naik ke 12px agar terbaca.)
 
 ### Spesifikasi Tepat
 
 ```css
 .detail-section-title {
-  /* Ukuran — harus kecil, bukan h3 */
-  font-size: 10px;              /* BUKAN 12px, 14px, atau 16px */
+  /* Ukuran — kecil tapi terbaca, bukan h3 */
+  font-size: 12px;              /* BUKAN 14px atau 16px ke atas */
   font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   font-family: var(--font-ui); /* Inter */
 
   /* Warna — muted, bukan bold */
@@ -2438,10 +2447,8 @@ visual weight besar.
 /* Link aksi di kanan (misal: "Invoice History →", "Restart Session") */
 .detail-section-title a,
 .detail-section-title button.ghost {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--color-primary);
   text-decoration: none;
   background: none;
@@ -2455,7 +2462,7 @@ visual weight besar.
 
 ```
 ✅ BENAR:
-  [icon] INFORMASI PELANGGAN                    (10px, uppercase, muted gray)
+  [icon] Informasi pelanggan                    (12px, sentence case, muted gray)
   ──────────────────────────────────
   Nama Lengkap    Budi Santoso
   ...
@@ -2571,11 +2578,13 @@ tempo — apalagi di monitor resolusi rendah.
 
 | Mode | Font sel | Padding vertikal | Untuk |
 |---|---:|---:|---|
-| **Longgar** (default) | `13px` | `16px` | Kerja harian, shift panjang |
-| Rapat | `11px` | `10px` | Menyapu banyak baris sekaligus |
+| **Longgar** (default) | `14px` | `16px` | Kerja harian, shift panjang |
+| Rapat | `12px` | `10px` | Menyapu banyak baris sekaligus |
 
 **Default wajib Longgar.** Rapat adalah opt-in, bukan sebaliknya —
 kenyamanan mata adalah kondisi normal, kepadatan adalah pengecualian.
+(v2.6.0: default naik dari 13px ke 14px; mode Rapat naik dari 11px ke 12px.
+Di bawah 12px tidak boleh dipakai untuk data apa pun.)
 
 Pilihan disimpan di `localStorage` dan dipulihkan saat halaman dibuka.
 
@@ -2583,9 +2592,9 @@ Implementasi memakai CSS custom property pada selektor **ID**, bukan utility
 per-sel:
 
 ```css
-#customerTable          { --cell-py: 16px; --cell-fs: 13px; --cell-sub-fs: 11px; }
+#customerTable          { --cell-py: 16px; --cell-fs: 14px; --cell-sub-fs: 12px; }
 html.density-compact
-#customerTable          { --cell-py: 10px; --cell-fs: 11px; --cell-sub-fs: 10px; }
+#customerTable          { --cell-py: 10px; --cell-fs: 12px; --cell-sub-fs: 11px; }
 
 #customerTable tbody td { padding-block: var(--cell-py); font-size: var(--cell-fs); }
 #customerTable tbody
@@ -2841,7 +2850,7 @@ Modul Gudang mengelola seluruh aset fisik ISP: penerimaan barang dari vendor (In
 2. **Naked Filter Bar:** Halaman stok dan riwayat menggunakan filter telanjang (tanpa background card putih tebal).
 3. **JetBrains Mono Wajib untuk Nilai Teknis:** Kode SKU barang, Nomor Serial (SN), MAC Address, No. Surat Jalan, dan Kode Batch wajib menggunakan `font-mono` (`JetBrains Mono`, 12px/13px, `tabular-nums`).
 4. **Solid Sky Blue (No Gradients):** Tombol aksi utama, tombol scanner, dan highlight interaktif menggunakan warna solid `bg-sky-600 hover:bg-sky-700` (`#0284C7`). Dilarang memakai gradien ungu-indigo (`from-violet-600 to-indigo-600`).
-5. **Radius Konsisten 8px (`rounded-lg`):** Seluruh input, tombol, badge, panel, dan modal menggunakan `rounded-lg` (8px). Dilarang memakai `rounded-2xl` (16px) yang merusak estetika enterprise.
+5. **Radius Dua Skala (v2.6.0):** Input, tombol, select menggunakan `rounded-lg` (8px); panel dan modal menggunakan `rounded-xl` (12px). Badge & search memakai pill. Dilarang memakai `rounded-2xl` ke atas untuk elemen non-modal.
 
 ---
 
@@ -3718,7 +3727,7 @@ Urutan implementasi yang disarankan berdasarkan nilai bisnis:
 
 ### ✅ DO — Lakukan Ini
 
-- Gunakan `JetBrains Mono` untuk semua angka, ID, IP, MAC, timestamp.
+- Gunakan `JetBrains Mono` untuk kode teknis: CID, IP, MAC, timestamp log, nomor invoice. Rupiah pakai Inter + `tabular-nums`.
 - Gunakan badge berwarna + teks untuk setiap status, jangan hanya dot/icon.
 - Tampilkan skeleton loading saat data sedang dimuat dari server.
 - Konfirmasi modal untuk semua aksi destruktif (isolir, terminasi, hapus).
@@ -3736,7 +3745,7 @@ Urutan implementasi yang disarankan berdasarkan nilai bisnis:
 - Jangan gunakan warna merah untuk hal yang bukan error/kritis.
 - Jangan nested card lebih dari 1 level.
 - Jangan tampilkan error state saat loading state masih aktif.
-- Jangan gunakan font Inter untuk nilai rupiah, IP, atau ID.
+- Jangan gunakan font Inter untuk IP, MAC, atau CID. (Rupiah boleh Inter dengan `tabular-nums`.)
 - Jangan andalkan `font-mono` default OS — remap ke JetBrains Mono di tailwind.config.
 - Jangan pakai warna aksen selain Sky Blue (`skybrand`) untuk elemen interaktif.
 - Jangan buat 4 card KPI terpisah di halaman list — pakai flat summary strip.
@@ -3750,7 +3759,8 @@ Urutan implementasi yang disarankan berdasarkan nilai bisnis:
 - Jangan pasang deret tombol paginasi hardcoded yang tidak terhubung data.
 - Jangan sembunyikan pintasan hanya di panel bantuan.
 - Jangan pakai gradient untuk tombol, logo, atau badge.
-- Jangan campur radius (16px / 12px / 8px) dalam satu layar.
+- Jangan campur radius di luar dua skala (8px kontrol, 12px panel) dalam satu layar.
+- Jangan tulis label section atau header kolom dengan KAPITAL semua (kecuali kode pendek seperti `CID`, `MAC`, `IP`).
 - Jangan isi zona tengah topbar dengan elemen dekoratif — itu milik global search.
 - Jangan tulis label grup sidebar di breadcrumb; pakai label item.
 - Jangan beri sub-item aktif bobot visual lebih besar dari menu induknya.
@@ -3777,8 +3787,8 @@ CRITICAL RULES — NEVER VIOLATE:
 3. NO BILLING CARD IN OVERVIEW: Status dan jumlah tagihan hanya ada di 
    metric strip. Tidak ada card billing, tidak ada tombol Bayar di Overview.
 
-4. SECTION TITLES ARE 10PX: Label section (INFORMASI PELANGGAN, DETAIL 
-   TEKNIS, dll) adalah 10px uppercase Inter 600 #707881. Bukan heading.
+4. SECTION TITLES ARE 12PX: Label section (Informasi pelanggan, Detail 
+   teknis, dll) adalah 12px sentence case Inter 600 #707881. Bukan heading.
 
 5. METRIC STRIP IS FLAT: Metric strip adalah baris flat dengan divider 
    vertikal. Bukan 5-6 card terpisah. Satu border wraps semua kolom.
@@ -3799,8 +3809,9 @@ CRITICAL RULES — NEVER VIOLATE:
    CSS variable / token Tailwind — tidak ada hex hardcode di markup.
 
 10. JETBRAINS MONO IS THE DEFAULT MONO: font-mono harus di-remap ke
-    JetBrains Mono di tailwind.config. CID, invoice, rupiah, IP, MAC,
-    dan timestamp TIDAK BOLEH pakai Inter maupun monospace bawaan OS.
+    JetBrains Mono di tailwind.config. CID, invoice, IP, MAC, dan
+    timestamp TIDAK BOLEH pakai Inter maupun monospace bawaan OS.
+    Rupiah memakai Inter dengan tabular-nums (v2.6.0).
 
 11. TYPE A KPI IS A FLAT STRIP: Halaman list (Pelanggan, Tagihan,
     Pembayaran, POP, Audit Log) punya card budget = 1 (table panel).

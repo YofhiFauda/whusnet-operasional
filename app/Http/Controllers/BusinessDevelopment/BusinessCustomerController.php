@@ -68,7 +68,7 @@ class BusinessCustomerController extends Controller
         }
 
         $businessCategories = PackageCategory::query()
-            ->whereNotNull('installation_fee_approval_role_id')
+            ->bisnis()
             ->ordered()
             ->pluck('name');
 

@@ -1495,9 +1495,13 @@
     </div>
 </div>
 
-{{-- MODAL TOLAK (FINAL, TERMINAL — PELANGGAN HARUS DAFTAR ULANG) --}}
-<div id="rejectModal" class="fixed inset-0 z-[100] flex items-center justify-center hidden bg-black/50 backdrop-blur-sm transition-opacity opacity-0 duration-300">
-    <div class="bg-surface rounded-xl border border-border shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-300">
+{{-- MODAL TOLAK (FINAL, TERMINAL — PELANGGAN HARUS DAFTAR ULANG)
+     Server menolak isian → back() ke halaman ini; modal dibuka lagi (bukan
+     tertutup dengan error tersembunyi). Penanda `_reject_form` membedakan dari
+     error form lain di halaman ini (mis. modal Revisi yang juga pakai `reason`). --}}
+@php $rejectReopen = $errors->any() && old('_reject_form') === 'verification_reject'; @endphp
+<div id="rejectModal" class="fixed inset-0 z-[100] flex items-center justify-center {{ $rejectReopen ? '' : 'hidden opacity-0' }} bg-black/50 backdrop-blur-sm transition-opacity duration-300">
+    <div class="bg-surface rounded-xl border border-border shadow-2xl w-full max-w-md overflow-hidden transform {{ $rejectReopen ? '' : 'scale-95' }} transition-transform duration-300">
         <div class="flex justify-between items-center px-6 py-4 border-b border-border bg-error-bg">
             <h3 class="text-lg font-bold text-error">Tolak Pelanggan</h3>
             <button type="button" onclick="closeRejectModal()" class="text-text-muted hover:text-text-main transition-colors focus:outline-none rounded-md hover:bg-surface-muted p-1 cursor-pointer">
@@ -1506,13 +1510,21 @@
         </div>
         <form id="rejectForm" method="POST" action="{{ route('customers.verification.reject', $customer->id) }}">
             @csrf
+            <input type="hidden" name="_reject_form" value="verification_reject">
             <div class="p-6">
                 <p class="text-sm text-error bg-error-bg/60 border border-error-border rounded-lg px-3 py-2 mb-4 font-medium">
                     Ini keputusan <span class="font-bold">final</span>. Pelanggan tidak bisa dibuka lagi — masuk daftar Pelanggan Gagal, dan kalau mau lanjut harus registrasi ulang dari awal.
                 </p>
                 <div class="mb-4">
+                    <x-cancel-category-select id="reject_cancel_category_id" label-class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2"
+                        class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" />
+                </div>
+                <div class="mb-4">
                     <label for="reject_reason" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Alasan Penolakan <span class="text-red-500">*</span></label>
-                    <textarea name="reason" id="reject_reason" rows="3" class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" required placeholder="Contoh: Pelanggan tidak memenuhi kriteria / belum melunasi pembayaran."></textarea>
+                    <textarea name="reason" id="reject_reason" rows="3" class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" required placeholder="Contoh: Pelanggan tidak memenuhi kriteria / belum melunasi pembayaran.">{{ $rejectReopen ? old('reason') : '' }}</textarea>
+                    @if($rejectReopen)
+                        @error('reason')<p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>@enderror
+                    @endif
                 </div>
             </div>
 

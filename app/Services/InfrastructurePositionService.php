@@ -348,6 +348,79 @@ class InfrastructurePositionService
         });
     }
 
+    /**
+     * Edit satu pintu Slot / PON / Port Switch dari halaman Detail: nomor,
+     * kapasitas, ambang Red Zone. Nomor yang berubah menurunkan ulang `code`,
+     * `name`, dan kode seluruh subtree-nya — kalau satu kode bentrok atau
+     * kepanjangan, SEMUA batal (satu transaksi), tidak ada subtree setengah
+     * berganti kode. Kapasitas & Red Zone tetap lewat guard lamanya
+     * (`updateSlotCapacity()` / `PonCapacityService::updateCapacity()`) supaya
+     * aturan "tidak di bawah posisi tertinggi / pemakaian aktif" tidak punya
+     * salinan kedua.
+     *
+     * @param  array{number: int, capacity?: ?int, red_zone_threshold?: ?int}  $data
+     */
+    public function updatePosition(NetworkNode $position, array $data, User $actor): NetworkNode
+    {
+        return DB::transaction(function () use ($position, $data, $actor): NetworkNode {
+            $position = NetworkNode::query()->with('nodeType', 'parent')->lockForUpdate()->findOrFail($position->id);
+            if (! $position->isPosition()) {
+                throw ValidationException::withMessages(['number' => 'Hanya Slot, PON, atau Port Switch yang bisa diedit di sini.']);
+            }
+
+            $this->renumber($position, (int) $data['number'], $actor);
+
+            if ($position->isSlot()) {
+                if (($data['capacity'] ?? null) !== null) {
+                    $this->updateSlotCapacity($position, (int) $data['capacity'], $actor);
+                }
+            } elseif ($position->isPon() && ($data['capacity'] ?? null) !== null && ($data['red_zone_threshold'] ?? null) !== null) {
+                app(PonCapacityService::class)->updateCapacity($position, (int) $data['capacity'], (int) $data['red_zone_threshold'], $actor);
+            }
+
+            return $position->refresh();
+        });
+    }
+
+    private function renumber(NetworkNode $position, int $number, User $actor): void
+    {
+        $old = (int) $position->number;
+        if ($number === $old) {
+            return;
+        }
+
+        $parent = $position->parent;
+        $label = $position->isSlot() ? 'slot' : 'port';
+        if ($parent->capacity !== null && $number > $parent->capacity) {
+            throw ValidationException::withMessages(['number' => "Nomor {$label} melebihi kapasitas induk {$parent->capacity}."]);
+        }
+        if ($parent->children()->where('number', $number)->whereKeyNot($position->id)->exists()) {
+            throw ValidationException::withMessages(['number' => "Nomor {$number} sudah dipakai pada {$parent->code}."]);
+        }
+
+        try {
+            $position->number = $number;
+            $position->code = self::derivedCode($parent, $position->isSlot() ? 'S' : 'P', $number);
+            // Slot logis punya nama tetap (LOGICAL_SLOT_LABEL); selain itu nama
+            // mengikuti nomor, sama seperti saat dibuat. displayName() membaca
+            // number baru, jadi dihitung SETELAH number di-set.
+            if (! $position->is_logical) {
+                $position->name = $position->displayName();
+            }
+            $this->guardUnique(fn () => $position->saveQuietly());
+            $this->rederiveCodes($position);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['number' => $e->getMessage()]);
+        }
+
+        AuditLog::create([
+            'user_id' => $actor->id, 'module' => 'Kapasitas Infrastruktur', 'action' => 'number_change',
+            'auditable_type' => NetworkNode::class, 'auditable_id' => $position->id,
+            'old_values' => ['number' => $old], 'new_values' => ['number' => $number],
+            'ip_address' => request()?->ip(), 'user_agent' => request()?->userAgent(), 'created_at' => now(),
+        ]);
+    }
+
     private function auditCapacity(NetworkNode $position, ?int $old, int $capacity, User $actor): void
     {
         AuditLog::create([

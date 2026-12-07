@@ -126,7 +126,7 @@ class MasterNodePanelPerLevelTest extends TestCase
             ->assertSee('data-panel-port="'.$pon->id.'"', false)
             ->assertSee('OLT-SATU / Slot 1')
             ->assertSee('action="'.route('network.infrastructure-slots.ports.store', $slot).'"', false)
-            ->assertSee('action="'.route('network.infrastructure-slots.capacity', $slot).'"', false)
+            ->assertSee('action="'.route('network.infrastructure-positions.update', $slot).'"', false)
             ->assertSee('name="master_node" value="'.$slot->id.'"', false)
             ->assertSee('Tambah PON')
             ->getContent();
@@ -219,7 +219,7 @@ class MasterNodePanelPerLevelTest extends TestCase
             ->assertSee('OLT-SATU / Slot 2 / PON 3')
             ->assertSee('data-panel-odp="'.$full->id.'"', false)
             ->assertSee('data-panel-odp="'.$empty->id.'"', false)
-            ->assertSee('action="'.route('network.infrastructure-ports.capacity', $pon).'"', false)
+            ->assertSee('action="'.route('network.infrastructure-positions.update', $pon).'"', false)
             ->assertSee('action="'.route('network.nodes.store').'"', false)
             ->assertSee('name="parent_id" value="'.$pon->id.'"', false)
             ->assertSee('name="master_node" value="'.$pon->id.'"', false)

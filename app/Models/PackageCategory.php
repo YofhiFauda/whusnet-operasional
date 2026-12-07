@@ -50,6 +50,16 @@ class PackageCategory extends Model
     }
 
     /**
+     * Kategori "Bisnis" = kategori yang butuh validasi Biaya Instalasi
+     * (`installation_fee_approval_role_id` terisi). Satu-satunya definisi —
+     * dipakai List Pelanggan Bisnis dan segmen laporan (`BillingSegment`).
+     */
+    public function scopeBisnis($query)
+    {
+        return $query->whereNotNull('installation_fee_approval_role_id');
+    }
+
+    /**
      * Kategori aktif untuk dropdown form paket.
      *
      * @return Collection<int, self>

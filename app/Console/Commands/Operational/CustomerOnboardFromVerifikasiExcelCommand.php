@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\CustomerAddress;
 use App\Models\CustomerDevice;
 use App\Models\CustomerService;
+use App\Models\Distribution;
 use App\Models\District;
 use App\Models\InternetPackage;
 use App\Models\Person;
@@ -116,7 +117,7 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             }
         }
 
-        [$nameCidOverrides, $excludeNames, $wilayahFixes, $configError] = $this->loadConfig();
+        [$nameCidOverrides, $excludeNames, $wilayahFixes, $kabupatenFixes, $configError] = $this->loadConfig();
         if ($configError) {
             $this->error($configError);
 
@@ -195,7 +196,9 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             $alamat = trim((string) ($row['ALAMAT'] ?? ''));
             $kecamatan = trim((string) ($row['KECAMATAN'] ?? ''));
             $desa = trim((string) ($row['DESA ATAU KELUARAHAN'] ?? $row['DESA ATAU KELURAHAN'] ?? ''));
-            $kabupaten = $this->extractKabupaten($alamat) ?: 'Pacitan';
+            // `kabupaten_fixes` menang atas teks alamat: alamat Excel kadang menulis
+            // kabupaten lain (copy-paste lama) padahal kolom KECAMATAN/DESA sudah benar.
+            $kabupaten = $kabupatenFixes[$namaRaw] ?? ($this->extractKabupaten($alamat) ?: 'Pacitan');
 
             // Koreksi tulisan Excel yang salah ketik/salah kecamatan (dari config),
             // lalu wajib cocok dengan master wilayah. Tidak ada wilayah yang dibuat
@@ -294,6 +297,8 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
         $district = District::query()->where('city_id', $city->id)->where('name', $kecamatan)->firstOrFail();
         $village = Village::query()->where('district_id', $district->id)->where('name', $desa)->firstOrFail();
 
+        $distribution = $this->resolveDistributionFromCid($cabang, $miniPop, $cid);
+
         $person = Person::create([]);
 
         $customer = Customer::create([
@@ -307,6 +312,7 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             'registration_date' => $activationDate->toDateString(),
             'pop_id' => $cabang->id,
             'mini_pop_id' => $miniPop->id,
+            'distribution_id' => $distribution?->id,
             'status' => WorkflowTransition::ACTIVE->value,
             'address' => $alamat,
             'city_id' => $city->id,
@@ -503,26 +509,32 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
     }
 
     /**
-     * @return array{0: array<string, string>, 1: list<string>, 2: array<string, string>, 3: ?string}
+     * @return array{0: array<string, string>, 1: list<string>, 2: array<string, string>, 3: array<string, string>, 4: ?string}
      */
     private function loadConfig(): array
     {
         $path = $this->option('config');
         if (! $path) {
-            return [[], [], [], null];
+            return [[], [], [], [], null];
         }
 
         $fullPath = str_starts_with($path, '/') ? $path : base_path($path);
         if (! file_exists($fullPath)) {
-            return [[], [], [], "File config tidak ditemukan: {$fullPath}"];
+            return [[], [], [], [], "File config tidak ditemukan: {$fullPath}"];
         }
 
         $data = json_decode((string) file_get_contents($fullPath), true);
         if (! is_array($data)) {
-            return [[], [], [], "File config bukan JSON valid: {$fullPath}"];
+            return [[], [], [], [], "File config bukan JSON valid: {$fullPath}"];
         }
 
-        return [$data['name_cid_overrides'] ?? [], $data['exclude_names'] ?? [], $data['wilayah_fixes'] ?? [], null];
+        return [
+            $data['name_cid_overrides'] ?? [],
+            $data['exclude_names'] ?? [],
+            $data['wilayah_fixes'] ?? [],
+            $data['kabupaten_fixes'] ?? [],
+            null,
+        ];
     }
 
     /**
@@ -543,6 +555,50 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
         [$kecamatanFix, $desaFix] = array_pad(explode('|', (string) $wilayahFixes[$key], 2), 2, '');
 
         return [$kecamatanFix, $desaFix];
+    }
+
+    /**
+     * Kode Distribusi tertanam di CID: {prefix Cabang}{segmen Mini POP}{kode Distribusi}{REQ ID}.
+     * REQ ID = registration_prefix Cabang + 6 digit (`RQ000005`), jadi kode Distribusi
+     * adalah apa pun di antaranya. Contoh `K1X19ARQ000005` → Distribusi `X19A`.
+     * Kode `0` = belum di-assign (null).
+     *
+     * Kenapa dibuat di sini (bukan dibiarkan kosong): import dulu hanya mengisi
+     * Mini POP, sehingga CID jadi `K1…` tanpa Distribusi dan kolom Distribusi
+     * harus diisi manual satu per satu. Distribusi yang kodenya sudah dipakai
+     * Cabang LAIN tidak dipindah diam-diam — lempar exception supaya baris itu
+     * dilaporkan dan dibatalkan (kode Distribusi global unik, pemilik lama tetap).
+     */
+    private function resolveDistributionFromCid(Pop $cabang, Pop $miniPop, string $cid): ?Distribution
+    {
+        $cabangPrefix = (string) $cabang->cid_prefix;
+        $miniPopSegment = substr((string) $miniPop->pop_code, strlen($cabangPrefix));
+        $head = $cabangPrefix.$miniPopSegment;
+        $reqPrefix = (string) $cabang->registration_prefix;
+
+        if ($reqPrefix === '' || ! preg_match('/^'.preg_quote($head, '/').'(.+)'.preg_quote($reqPrefix, '/').'\d{6}$/', $cid, $matches)) {
+            return null;
+        }
+
+        $code = $matches[1];
+        if ($code === '0') {
+            return null;
+        }
+
+        $existing = Distribution::query()->where('code', $code)->first();
+        if ($existing) {
+            if ((int) $existing->pop_id !== (int) $cabang->id) {
+                throw new \RuntimeException("Distribusi '{$code}' sudah dipakai Cabang lain — tidak dipindah otomatis");
+            }
+
+            return $existing;
+        }
+
+        return Distribution::create([
+            'pop_id' => $cabang->id,
+            'code' => $code,
+            'name' => $code,
+        ]);
     }
 
     /**

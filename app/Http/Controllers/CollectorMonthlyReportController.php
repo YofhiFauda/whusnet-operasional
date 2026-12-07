@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BillingSegment;
 use App\Models\PeriodClosing;
 use App\Services\CollectorMonthlyReportService as Report;
 use App\Support\BookPeriod;
@@ -31,11 +32,19 @@ class CollectorMonthlyReportController extends Controller
     {
         [$period, $popId] = $this->filters($request);
 
+        // Dua pintu, satu controller: `/reports/collector-monthly` (Home,
+        // permission `collector_report.*`) dan
+        // `/business-development/reports/collector-monthly` (Bisnis,
+        // `business_report.*`). Permission ditegakkan middleware route
+        // masing-masing; segmen dibaca dari route (BillingSegment).
+        $segment = BillingSegment::fromRoute($request);
+
         $branches = $service->branchesFor($request->user());
         $visible = $popId ? $branches->where('id', $popId) : $branches;
-        $report = $service->report($period, $visible);
+        $report = $service->report($period, $visible, $segment);
 
         return view('reports.collector-monthly.index', [
+            'segment' => $segment,
             'period' => $period,
             'popId' => $popId,
             'branches' => $branches,
@@ -46,37 +55,42 @@ class CollectorMonthlyReportController extends Controller
             // Tutup buku otomatis saat bulan berganti — tidak ada tombol
             // tutup/buka ulang (BookPeriod).
             'locked' => BookPeriod::isLocked($period),
-            'canExport' => $request->user()->hasPermission('collector_report.export'),
+            'canExport' => $request->user()->hasPermission($segment->permission('collector_report.export', 'export')),
             // Rincian per sel (drill-down) — dipakai JS buat tahu kolom mana
             // yang boleh diklik, dan endpoint-nya (query string ditambah
             // client-side dari data-* yang SUDAH ditentukan server, bukan
             // input bebas — sama seperti filter GET reports lain di repo ini).
+            // Endpoint ikut segmen, supaya rincian sel Bisnis tidak pernah
+            // diambil dari endpoint Home (atau sebaliknya).
             'detailable' => Report::detailableColumns(),
-            'detailUrl' => route('reports.collector-monthly.detail'),
-            'detailExportUrl' => route('reports.collector-monthly.detail-export'),
+            'detailUrl' => route($segment->routeName('collector-monthly.detail')),
+            'detailExportUrl' => route($segment->routeName('collector-monthly.detail-export')),
         ]);
     }
 
     public function export(Request $request, Report $service): BinaryFileResponse
     {
         [$period, $popId] = $this->filters($request);
+        $segment = BillingSegment::fromRoute($request);
 
         $branches = $service->branchesFor($request->user());
 
         // pop_id di luar scope → 403, bukan diam-diam dikosongkan.
         abort_if($popId && ! $branches->contains('id', $popId), 403, 'Anda tidak memiliki akses ke POP ini.');
 
-        $report = $service->report($period, $popId ? $branches->where('id', $popId) : $branches);
+        $report = $service->report($period, $popId ? $branches->where('id', $popId) : $branches, $segment);
 
         $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'laporan-admin-collector-'.uniqid().'.xlsx';
         $writer = SimpleExcelWriter::create($path);
         $writer->nameCurrentSheet('Laporan '.$period);
 
-        $this->writeSheet($writer, $report, $period);
+        $this->writeSheet($writer, $report, $period, $segment);
 
         $writer->close();
 
-        return response()->download($path, 'laporan-admin-collector-'.$period.'.xlsx', [
+        $prefix = $segment === BillingSegment::BISNIS ? 'laporan-admin-collector-bisnis-' : 'laporan-admin-collector-';
+
+        return response()->download($path, $prefix.$period.'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
     }
@@ -157,11 +171,13 @@ class CollectorMonthlyReportController extends Controller
             'column' => ['required', 'string'],
         ]);
 
+        $segment = BillingSegment::fromRoute($request);
+
         $branches = $service->branchesFor($request->user(), (int) $validated['pop_id']);
         abort_if($branches->isEmpty(), 403, 'Anda tidak memiliki akses ke POP ini.');
 
         try {
-            $rows = $service->detail($validated['period'], (int) $validated['pop_id'], $validated['block'], $validated['column']);
+            $rows = $service->detail($validated['period'], (int) $validated['pop_id'], $validated['block'], $validated['column'], $segment);
         } catch (InvalidArgumentException $e) {
             abort(422, $e->getMessage());
         }
@@ -169,6 +185,7 @@ class CollectorMonthlyReportController extends Controller
         $frozen = PeriodClosing::query()
             ->where('period', $validated['period'])
             ->where('pop_id', (int) $validated['pop_id'])
+            ->where('segment', $segment->value)
             ->exists();
 
         return [$rows, $validated, $frozen];
@@ -201,7 +218,7 @@ class CollectorMonthlyReportController extends Controller
      *
      * @param  array{rows: list<array<string, mixed>>, totals: array<string, array<string, float|int>>}  $report
      */
-    private function writeSheet(SimpleExcelWriter $writer, array $report, string $period): void
+    private function writeSheet(SimpleExcelWriter $writer, array $report, string $period, BillingSegment $segment): void
     {
         $border = new Border(
             new BorderPart(BorderName::TOP, Color::BLACK, BorderWidth::THIN, BorderStyle::SOLID),
@@ -225,7 +242,9 @@ class CollectorMonthlyReportController extends Controller
         $bulan = $this->monthLabel($period);
         $lalu = $this->monthLabel(Report::parsePeriod($period)->subMonth()->format('Y-m'));
 
-        $add(['LAPORAN ADMIN COLLECTOR — '.mb_strtoupper($bulan)], $title);
+        // Judul menyebut segmen — file Home & Bisnis bentuknya identik, tanpa
+        // ini lembar cetak tidak bisa dibedakan.
+        $add(['LAPORAN ADMIN COLLECTOR '.mb_strtoupper($segment->label()).' — '.mb_strtoupper($bulan)], $title);
         $add(['']);
 
         // Tiap blok: [judul blok, header kolom, fn(figures)→nilai kolom, jenis kolom (t=teks n=angka p=persen), footer piutang?]

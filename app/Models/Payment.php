@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\BillingSegment;
+use App\Enums\DepositStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentPeriodType;
 use App\Enums\PaymentStatus;
@@ -9,6 +11,7 @@ use App\Services\NumberSequenceService;
 use App\Support\BookPeriod;
 use App\Support\Money;
 use App\Traits\HasPopScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -120,6 +123,62 @@ class Payment extends Model
     }
 
     /**
+     * Pembayaran satu segmen laporan (Home/Bisnis) — ikut segmen TAGIHAN yang
+     * dibayarnya, tidak punya kolom sendiri (satu sumber: `invoices.segment`).
+     * Pembayaran tanpa tagihan (baris legacy) dihitung Home, karena Home =
+     * semua yang bukan Bisnis; tanpa itu baris tersebut hilang dari kedua
+     * laporan.
+     *
+     * `whereHas`/`whereDoesntHave`, BUKAN join: query laporan memakai
+     * `applyUserScope()` yang menulis `pop_id` tanpa prefix tabel, dan
+     * `invoices` juga punya `pop_id` (lihat PaymentReportController).
+     *
+     * @param  Builder<Payment>  $query
+     * @return Builder<Payment>
+     */
+    /**
+     * Pembayaran yang kwitansinya boleh dicetak dari halaman kolektor
+     * `$collector` — SATU aturan untuk daftar kandidat (Worksheet) dan endpoint
+     * cetak, supaya keduanya tak pernah menyimpang.
+     *
+     * Kwitansi = dokumen KANTOR: terbit sesudah uangnya diperiksa kantor.
+     *  - Tagihan kolektor sendiri: setorannya sudah selesai dihitung admin.
+     *  - Tagihan AGENT kolektor ini: "dihitung kolektor" BELUM cukup — uang
+     *    itu baru sampai kantor lewat setoran kolektor yang meneruskannya,
+     *    jadi yang dicek adalah setoran PENERUS (rancangan-agent-penagih §6.6).
+     *    Patokannya `recipient_id`, bukan agent kolektor hari ini: agent yang
+     *    belakangan pindah induk tak boleh membawa kwitansi lamanya ikut pindah.
+     *
+     * `payment_status` VALID tetap disaring pemanggil (aturan lama).
+     *
+     * @param  Builder<Payment>  $query
+     * @return Builder<Payment>
+     */
+    public function scopeReceiptPrintableFor(Builder $query, User $collector): Builder
+    {
+        $checked = fn ($q) => $q->where('status', '!=', DepositStatus::MENUNGGU_VERIFIKASI->value);
+
+        return $query->where(fn (Builder $outer) => $outer
+            ->where(fn (Builder $own) => $own
+                ->where('collected_by', $collector->id)
+                ->whereHas('collectorDeposit', $checked))
+            ->orWhereHas('collectorDeposit', fn ($agentDeposit) => $agentDeposit
+                ->where('recipient_id', $collector->id)
+                ->whereHas('forwardedDeposit', $checked)));
+    }
+
+    public function scopeSegment(Builder $query, BillingSegment $segment): Builder
+    {
+        if ($segment === BillingSegment::BISNIS) {
+            return $query->whereHas('invoice', fn (Builder $invoice) => $invoice->segment(BillingSegment::BISNIS));
+        }
+
+        return $query->where(fn (Builder $q) => $q
+            ->whereDoesntHave('invoice')
+            ->orWhereHas('invoice', fn (Builder $invoice) => $invoice->segment(BillingSegment::HOME)));
+    }
+
+    /**
      * Batch kolektor asal payment ini (null untuk jalur single-payment).
      *
      * @return BelongsTo<PaymentBatch, $this>
@@ -139,6 +198,22 @@ class Payment extends Model
     public function collectorDeposit(): BelongsTo
     {
         return $this->belongsTo(CollectorDeposit::class, 'collector_deposit_id');
+    }
+
+    /**
+     * Kolektor induk tempat uang pembayaran AGENT ini disetor — null untuk
+     * pembayaran kolektor/teknisi/kantor. Sudah disetor = penerima setoran
+     * (snapshot); belum disetor = induk agent sekarang (uangnya masih di
+     * tangan agent dan akan disetor ke sana). Agent yang pindah kolektor tak
+     * menyeret riwayat setorannya ke kolektor baru.
+     */
+    public function parentCollectorAtDeposit(): ?User
+    {
+        if ($this->collectorDeposit?->recipient_id) {
+            return $this->collectorDeposit->recipient;
+        }
+
+        return $this->collector?->parentCollector;
     }
 
     /**

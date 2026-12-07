@@ -137,6 +137,24 @@ class BarangTerpasangInfraTampilLengkapTest extends TestCase
             ->assertDontSee('SN-DI-MINI');
     }
 
+    /**
+     * Regresi error 500 /network/peta (2026-12-07): relasi kabel saldo node
+     * tidak di-eager-load. Butuh MINIMAL 2 saldo di kolom node — Laravel cuma
+     * menolak lazy load pada model yang dimuat sebagai koleksi.
+     */
+    #[Test]
+    public function peta_topologi_tidak_500_saat_node_punya_lebih_dari_satu_saldo_barang(): void
+    {
+        $itemId = Item::where('code', 'PIG-C')->value('id');
+        foreach ([$this->odpA, $this->odpB] as $node) {
+            InfrastructureBalance::create(['item_id' => $itemId, 'lot_no' => '', 'network_node_id' => $node->id, 'qty' => 1]);
+        }
+
+        $this->loginAsAdmin();
+
+        $this->get(route('network.map.index'))->assertOk();
+    }
+
     #[Test]
     public function infra_stock_roll_kabel_tampil_untuk_user_ber_scope_dengan_lokasi_ujung_a_dan_kabelnya(): void
     {

@@ -171,6 +171,17 @@ class RoleSeeder extends Seeder
                 'description' => 'Penagih Lapangan',
                 'is_system' => true,
             ],
+            [
+                // Penagih di bawah kolektor (2026-12-07). Global, dibatasi
+                // scope POP — bukan role per kolektor/cabang. Induknya di
+                // `users.parent_collector_id`. Orang yang sama bisa tercatat
+                // juga di master referral `agents` (ditautkan `agents.user_id`).
+                // docs/plan/kolektor/rancangan-agent-penagih.md.
+                'code' => 'agent',
+                'name' => 'Agent',
+                'description' => 'Penagih di bawah Kolektor',
+                'is_system' => true,
+            ],
         ];
 
         foreach ($roles as $roleData) {

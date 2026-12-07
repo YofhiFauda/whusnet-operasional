@@ -169,6 +169,11 @@ class ActionSeeder extends Seeder
                 'name' => 'Comment',
                 'description' => 'Menulis komentar pada laporan tanpa hak memutuskan',
             ],
+            [
+                'code' => ActionCode::ACT_ANY,
+                'name' => 'Act Any',
+                'description' => 'Memproses tiket pra-FOP walau bukan pemegangnya',
+            ],
         ];
 
         foreach ($actions as $action) {

@@ -242,8 +242,11 @@
 
         <div class="overflow-x-auto">
             <p class="{{ $chartTitle }}">Daftar Pelanggan Gagal</p>
-            @if($canUpdate)
-                <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Pilih Kategori Cancel tiap pelanggan lalu Simpan — dipakai grafik Kategori Cancel.</p>
+            {{-- Kategori Cancel dipilih penolak di form tolak (Verifikasi Registrasi,
+                 Survey, Pemasangan, Verifikasi Admin). Dropdown di sini cuma untuk
+                 baris lama yang ditolak sebelum aturan itu dan belum dikategorikan. --}}
+            @if($canUpdate && $failed['rows']->contains(fn ($row) => $row['category_value'] === null))
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Kategori Cancel dipilih saat pelanggan ditolak. Baris "Belum Dikategorikan" (data lama) bisa dilengkapi di sini lalu Simpan.</p>
             @endif
             <table class="w-full">
                 <thead><tr>@foreach(['Tgl Gagal', 'Tgl Registrasi', 'OLT', 'Nama', 'Tahap Gagal', 'Alasan', 'Ditolak Oleh', 'Kategori Cancel'] as $h)<th class="{{ $th }}">{{ $h }}</th>@endforeach</tr></thead>
@@ -258,7 +261,7 @@
                             <td class="{{ $td }}">{{ $row['failed_reason'] ?? '-' }}</td>
                             <td class="{{ $td }}">{{ $row['failed_by'] ?? '-' }}</td>
                             <td class="{{ $td }}">
-                                @if($canUpdate)
+                                @if($canUpdate && $row['category_value'] === null)
                                     <form method="POST" action="{{ route('reports.cs.cancel-category', $row['customer_id']) }}" class="flex gap-2 items-center">
                                         @csrf
                                         @method('PUT')

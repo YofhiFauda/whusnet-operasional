@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\InfrastructureSlotKind;
 use App\Enums\SerialStatus;
 use App\Models\AuditLog;
 use App\Models\InfrastructureBalance;
@@ -211,6 +212,10 @@ class NetworkNodeService
         });
 
         if (! $allowed) {
+            if ($parent === null && $anchor?->type === 'mini_pop' && InfrastructureSlotKind::forDeviceTypeCode($type->code) !== null) {
+                throw new InvalidArgumentException("{$type->name} di Mini POP wajib dipasang di dalam Rak. Buat Rak dulu, lalu pilih Rak tersebut.");
+            }
+
             throw new InvalidArgumentException("Tipe {$type->name} tidak boleh ditempatkan di induk atau POP tersebut.");
         }
     }

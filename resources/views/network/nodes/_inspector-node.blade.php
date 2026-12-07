@@ -70,7 +70,7 @@
                             @endif
 
                             @can('network_nodes.update')
-                            <button type="button" @click="openEditModal({{ $node->id }}, @js($node->code), @js($node->name), {{ $node->node_type_id }}, @js($node->status), @js($location['address'] ?? ''), @js($location['village'] ?? ''), @js($location['district'] ?? ''), @js($location['city'] ?? ''), @js($location['latitude'] ?? ''), @js($location['longitude'] ?? ''))"
+                            <button type="button" @click="openEditModal({{ $node->id }}, @js($node->code), @js($node->name), {{ $node->node_type_id }}, @js($node->status), @js($location['address'] ?? ''), @js($location['village'] ?? ''), @js($location['district'] ?? ''), @js($location['city'] ?? ''), @js($location['latitude'] ?? ''), @js($location['longitude'] ?? ''), @js($node->notes))"
                                     class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-xs cursor-pointer">
                                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -92,7 +92,7 @@
 
                             @can('network_nodes.delete')
                             <form method="POST" action="{{ route('network.nodes.destroy', $node) }}"
-                                  onsubmit="return confirm('Hapus node kosong? Node yang punya relasi akan dinonaktifkan.');">
+                                  onsubmit="event.preventDefault(); window.confirmDelete(@js('Hapus node '.$node->code.'? Node yang punya relasi akan dinonaktifkan.'), this);">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit"
@@ -149,6 +149,10 @@
                                         <span class="text-text-disabled">POP:</span>
                                         <strong class="text-text-main font-semibold">{{ $node->anchorPop?->name ?? ($inspectorPopLabels[$node->id] ?? '—') }}</strong>
                                     </span>
+                                    @if($typeCode === 'rak' && $node->notes)
+                                    <span class="text-text-disabled">&bull;</span>
+                                    <span data-rak-capacity>Kapasitas: <strong class="text-text-main font-semibold">{{ $node->notes }}</strong></span>
+                                    @endif
                                     @if($location['address'])
                                     <span class="text-text-disabled">&bull;</span>
                                     <span class="flex items-center gap-1.5 truncate max-w-sm" title="{{ $location['address'] }}">

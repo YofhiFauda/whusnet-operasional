@@ -30,7 +30,7 @@ class CollectorVisitController extends Controller
     {
         $collector = $request->user();
 
-        abort_unless($collector->hasRole('kolektor'), 403, 'Hanya kolektor yang bisa mencatat kunjungan penagihan.');
+        abort_unless($collector->isFieldCollector(), 403, 'Hanya kolektor atau agent yang bisa mencatat kunjungan penagihan.');
 
         $validated = $request->validate([
             'customer_id' => 'required|integer|exists:customers,id',

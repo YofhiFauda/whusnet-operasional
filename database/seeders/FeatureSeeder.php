@@ -111,6 +111,17 @@ class FeatureSeeder extends Seeder
                 'sort_order' => 12,
             ],
             [
+                // Halaman kerja KOLEKTOR atas agent-agentnya: assign pelanggan,
+                // verifikasi setoran agent. Feature sendiri, bukan numpang
+                // 'collector_worksheet': audiensnya kolektor, dan memberi
+                // kolektor hak collector_worksheet.* berarti membuka halaman
+                // kas kolektor lain. docs/plan/kolektor/rancangan-agent-penagih.md §8.
+                'code' => 'agent_worksheet',
+                'name' => 'Worksheet Agent (Kolektor)',
+                'type' => FeatureType::ROOT,
+                'sort_order' => 12,
+            ],
+            [
                 // Setoran Kas Admin — satu tingkat DI ATAS setoran kolektor.
                 // Feature sendiri, sengaja tidak menumpang
                 // 'collector_worksheet': di sana admin yang memeriksa, di sini

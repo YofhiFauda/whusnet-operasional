@@ -216,9 +216,13 @@ class PaymentNumberSequenceWidthExpansionTest extends TestCase
     {
         $service = CustomerService::where('customer_id', $customer->id)->firstOrFail();
 
-        return Invoice::create([
+        // forceCreate + segment eksplisit: helper ini juga dipanggil di dalam
+        // Invoice::withoutEvents(), saat observer pengisi `segment` (NOT NULL,
+        // tidak fillable) mati. Dengan observer aktif nilainya ditimpa observer.
+        return Invoice::forceCreate([
             'invoice_number' => $invoiceNumber,
             'invoice_type' => 'bulanan',
+            'segment' => 'home',
             'customer_id' => $customer->id,
             'pop_id' => $customer->pop_id,
             'customer_service_id' => $service->id,

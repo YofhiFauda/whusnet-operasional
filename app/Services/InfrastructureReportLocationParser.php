@@ -181,7 +181,7 @@ class InfrastructureReportLocationParser
                 return $this->resolver->forPop($miniPop);
             case 2:
                 $device = NetworkNode::query()->with('nodeType')->find($id);
-                if ($device === null || $device->anchor_pop_id !== $parent->id
+                if ($device === null || $device->placementPopId() !== $parent->id
                     || InfrastructureSlotKind::forDeviceTypeCode($device->nodeType?->code) === null) {
                     $this->fail($field, 'OLT/Switch bukan milik Mini POP terpilih.');
                 }

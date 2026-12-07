@@ -9,6 +9,7 @@ use App\Enums\TaskType;
 use App\Models\Customer;
 use App\Models\FopTask;
 use App\Models\Pop;
+use App\Models\RegistrationCancelCategory;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
@@ -126,6 +127,7 @@ class CustomerVerificationNotificationTest extends TestCase
 
         $this->post(route('customers.verification.reject', $customer->id), [
             'reason' => 'Alamat tidak valid',
+            'cancel_category_id' => RegistrationCancelCategory::query()->active()->value('id'),
         ])->assertRedirect();
 
         Notification::assertSentTo(

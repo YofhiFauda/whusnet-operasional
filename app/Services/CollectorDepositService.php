@@ -53,6 +53,14 @@ class CollectorDepositService
     {
         $actor ??= $collector;
 
+        // Agent menyetor ke KOLEKTOR INDUKNYA, bukan ke admin
+        // (rancangan-agent-penagih.md §6.4). Tanpa induk, setorannya tak
+        // punya penerima — lebih baik ditolak di sini daripada nyasar ke
+        // antrean verifikasi admin yang tak berhak menghitungnya.
+        if ($collector->isAgent() && ! $collector->parent_collector_id) {
+            throw new RuntimeException('Akun agent belum punya kolektor induk. Minta admin melengkapinya sebelum menyetor.');
+        }
+
         if ($idempotencyKey) {
             $existing = CollectorDeposit::where('idempotency_key', $idempotencyKey)->first();
             if ($existing) {
@@ -65,16 +73,28 @@ class CollectorDepositService
                 ->lockForUpdate()
                 ->get();
 
-            if ($payments->isEmpty()) {
+            // Kolektor ikut menyetor uang setoran agent yang sudah ia hitung
+            // (rancangan §5.3). Dikunci di transaksi yang sama supaya satu
+            // setoran agent tak bisa tertaut ke dua setoran kolektor.
+            $agentDeposits = $this->balance->unforwardedAgentDepositsQuery($collector)
+                ->lockForUpdate()
+                ->get();
+
+            // Kolektor yang seluruh pelanggannya dipegang agent tak punya
+            // pembayaran sendiri — dia tetap harus bisa menyetor.
+            if ($payments->isEmpty() && $agentDeposits->isEmpty()) {
                 throw new RuntimeException('Tidak ada pembayaran yang belum disetorkan. Saldo Anda sedang kosong.');
             }
 
             $deposit = CollectorDeposit::create([
                 'deposit_number' => $this->generateDepositNumber(),
                 'collector_id' => $collector->id,
+                // NULL = setoran ke admin (jalur lama); terisi = setoran agent
+                // ke kolektor induknya.
+                'recipient_id' => $collector->isAgent() ? $collector->parent_collector_id : null,
                 // POP representatif buat listing. Otorisasi verifikasi tidak
                 // bersandar ke kolom ini — lihat assertVerifierCanSeeAllPayments().
-                'pop_id' => $payments->first()->pop_id,
+                'pop_id' => $payments->first()?->pop_id ?? $agentDeposits->first()?->pop_id,
                 'status' => DepositStatus::MENUNGGU_VERIFIKASI->value,
                 'submitted_at' => now(),
                 'idempotency_key' => $idempotencyKey,
@@ -84,12 +104,22 @@ class CollectorDepositService
                 'collector_deposit_id' => $deposit->id,
             ]);
 
+            if ($agentDeposits->isNotEmpty()) {
+                CollectorDeposit::whereIn('id', $agentDeposits->pluck('id'))->update([
+                    'forwarded_deposit_id' => $deposit->id,
+                ]);
+            }
+
             // Payment::physicalAmount() (ADHOC-92 G4) — konsisten dengan
             // CollectorDeposit::computedAmount() yang menentukan `difference`.
-            $totalTercatat = round(Money::sum($payments->map(fn (Payment $p) => $p->physicalAmount())), 2);
+            $totalTercatat = round(Money::add(
+                Money::sum($payments->map(fn (Payment $p) => $p->physicalAmount())),
+                Money::sum($agentDeposits->map(fn (CollectorDeposit $d) => $d->physicalReceivedAmount())),
+            ), 2);
 
             $this->audit($deposit, $actor, 'disetorkan', array_filter([
                 'jumlah_pembayaran' => $payments->count(),
+                'setoran_agent_diteruskan' => $agentDeposits->isNotEmpty() ? $agentDeposits->pluck('deposit_number')->all() : null,
                 'total_tercatat' => $totalTercatat,
                 // Cuma ditulis kalau memang beda — jangan bikin baris audit
                 // normal (kolektor setor sendiri) jadi berisik dengan field
@@ -142,6 +172,7 @@ class CollectorDepositService
     ): CollectorDeposit {
         $this->assertPending($deposit);
         $this->assertVerifierIsNotDepositor($deposit, $verifier);
+        $this->assertMayVerifyAtThisLevel($deposit, $verifier);
         $this->assertVerifierCanSeeAllPayments($deposit, $verifier);
 
         // Pemeriksaan di luar transaksi ini CUMA optimasi UX — supaya pesan
@@ -269,6 +300,7 @@ class CollectorDepositService
         }
 
         $this->assertVerifierIsNotDepositor($deposit, $approver);
+        $this->assertMayWriteOffAtThisLevel($deposit, $approver);
         $this->assertVerifierCanSeeAllPayments($deposit, $approver);
 
         [$written, $outstanding] = DB::transaction(function () use ($deposit, $approver, $reason) {
@@ -309,6 +341,99 @@ class CollectorDepositService
         $this->safelyNotify(fn () => CollectorDepositUpdated::dispatch($written, $written->collector, 'dihapus_buku'));
 
         return $written;
+    }
+
+    /**
+     * Batalkan verifikasi — setoran kembali MENUNGGU_VERIFIKASI dan bisa
+     * dihitung ulang (rancangan-agent-penagih.md §7.2). Satu method untuk dua
+     * tingkat (agent → kolektor, kolektor → admin).
+     *
+     * Ini mencabut sebagian keputusan lama "setoran terverifikasi = final"
+     * (docs/kolektor/business-logic.md §5): finalnya kini dimulai begitu uang
+     * pindah tangan lagi — diteruskan ke tingkat atas, masuk Setoran Kas, atau
+     * dipakai mencicil (CollectorDeposit::unverifyBlocker()).
+     */
+    public function unverify(CollectorDeposit $deposit, User $actor, string $reason): CollectorDeposit
+    {
+        if ($blocker = $deposit->unverifyActorBlocker($actor)) {
+            throw new RuntimeException($blocker);
+        }
+
+        // POP all-or-nothing, sama dengan verify(): admin lain yang tak
+        // membawahi seluruh pembayaran di setoran tak boleh membukanya lagi.
+        $this->assertVerifierCanSeeAllPayments($deposit, $actor);
+
+        if ($blocker = $deposit->unverifyBlocker()) {
+            throw new RuntimeException($blocker);
+        }
+
+        [$reopened, $settles] = DB::transaction(function () use ($deposit, $actor, $reason) {
+            $locked = CollectorDeposit::whereKey($deposit->id)->lockForUpdate()->firstOrFail();
+
+            // Diperiksa ulang di bawah kunci: setoran bisa saja diteruskan,
+            // dimasukkan Setoran Kas, atau dicicil di sela pemeriksaan di atas.
+            if ($blocker = $locked->unverifyBlocker()) {
+                throw new RuntimeException($blocker);
+            }
+
+            $old = [
+                'status_lama' => $locked->status->value,
+                'uang_fisik_lama' => (float) $locked->declared_amount,
+                'selisih_lama' => (float) $locked->difference,
+                'catatan_lama' => $locked->note,
+                'diverifikasi_oleh_lama' => $locked->verified_by,
+                'diverifikasi_pada_lama' => $locked->verified_at?->toDateTimeString(),
+            ];
+
+            // Pelunasan yang dibawa setoran ini dibalik di transaksi yang sama:
+            // kurang setor lama muncul lagi — itu memang benar, uang pelunasnya
+            // belum dihitung lagi.
+            $settles = null;
+            if ($locked->settles_deposit_id && Money::greaterThan($locked->settlement_amount, 0)) {
+                $settles = CollectorDeposit::whereKey($locked->settles_deposit_id)->lockForUpdate()->firstOrFail();
+                $settles->settled_amount = Money::atLeastZero(Money::sub($settles->settled_amount, $locked->settlement_amount));
+                if ($settles->status === DepositStatus::SELISIH_LUNAS) {
+                    $settles->status = DepositStatus::SELISIH;
+                }
+                $settles->save();
+
+                $this->audit($settles, $actor, 'pelunasan_dibatalkan', [
+                    'nominal' => (float) $locked->settlement_amount,
+                    'lewat_setoran' => $locked->deposit_number,
+                    'sisa_kewajiban' => $settles->fresh()->outstandingShortfall(),
+                ]);
+                $old['pelunasan_lama'] = ['setoran' => $settles->deposit_number, 'nominal' => (float) $locked->settlement_amount];
+            }
+
+            $locked->update([
+                'status' => DepositStatus::MENUNGGU_VERIFIKASI->value,
+                'declared_amount' => null,
+                'difference' => null,
+                'note' => null,
+                'verified_by' => null,
+                'verified_at' => null,
+                'settles_deposit_id' => null,
+                'settlement_amount' => 0,
+            ]);
+
+            $this->audit($locked, $actor, 'verifikasi_dibatalkan', $old + ['alasan' => $reason]);
+
+            return [$locked, $settles];
+        });
+
+        $this->safelyNotify(fn () => $reopened->collector?->notify(new AppNotification(
+            title: "Verifikasi setoran {$reopened->deposit_number} dibatalkan",
+            message: "{$actor->name} membatalkan hasil hitung setoran Anda untuk dihitung ulang. Alasan: {$reason}",
+            actionUrl: route('collector-worklist.index', [], false),
+            type: NotificationType::WARNING
+        )));
+        $this->safelyNotify(fn () => CollectorDepositUpdated::dispatch($reopened, $reopened->collector, 'verifikasi_dibatalkan'));
+
+        if ($settles) {
+            $this->safelyNotify(fn () => CollectorDepositUpdated::dispatch($settles, $settles->collector, 'pelunasan_dibatalkan'));
+        }
+
+        return $reopened;
     }
 
     /**
@@ -360,6 +485,51 @@ class CollectorDepositService
     }
 
     /**
+     * Siapa boleh menghitung setoran ini — ditegakkan DI SINI, bukan di route.
+     *
+     * Route `collector-deposits.verify` sengaja dibuka untuk dua permission
+     * (`collector_worksheet.validate|agent_worksheet.validate`) karena satu
+     * endpoint melayani dua tingkat. Middleware itu cuma gerbang kasar; tanpa
+     * pemisahan di bawah, kolektor (pemegang agent_worksheet.validate) bisa
+     * memverifikasi setoran kolektor LAIN ke admin, dan admin bisa menghitung
+     * setoran agent yang uang fisiknya tak pernah dia pegang.
+     *
+     *  - setoran agent → hanya kolektor PENERIMA-nya (`recipient_id`): dialah
+     *    yang memegang uang fisiknya (keputusan user U2);
+     *  - setoran ke admin → pemegang `collector_worksheet.validate`, aturan lama.
+     */
+    private function assertMayVerifyAtThisLevel(CollectorDeposit $deposit, User $verifier): void
+    {
+        if ($deposit->isAgentDeposit()) {
+            if ((int) $deposit->recipient_id !== $verifier->id) {
+                $recipient = $deposit->recipient?->name ?? 'kolektor induknya';
+                throw new RuntimeException("Setoran agent dihitung dan diverifikasi oleh penerimanya ({$recipient}), bukan oleh Anda.");
+            }
+
+            return;
+        }
+
+        if (! $verifier->hasPermission('collector_worksheet.validate')) {
+            throw new RuntimeException('Setoran kolektor ke kantor hanya boleh diverifikasi admin.');
+        }
+    }
+
+    /**
+     * Hapus buku = mengakui kerugian. Kolektor penerima SENGAJA tak boleh,
+     * walau dia yang menghitung: kalau boleh, kekurangan agent bisa "ditutup"
+     * oleh orang yang sama yang menyatakan uangnya kurang — tanpa kantor
+     * pernah tahu (keputusan user no. 5: hanya admin & Owner).
+     */
+    private function assertMayWriteOffAtThisLevel(CollectorDeposit $deposit, User $approver): void
+    {
+        $permission = $deposit->isAgentDeposit() ? 'agent_worksheet.approve' : 'collector_worksheet.approve';
+
+        if (! $approver->hasPermission($permission)) {
+            throw new RuntimeException('Anda tidak berwenang menghapus buku selisih setoran ini.');
+        }
+    }
+
+    /**
      * Otorisasi POP: admin wajib bisa melihat SELURUH payment di setoran,
      * bukan cuma `deposits.pop_id`. Kolektor ber-scope pop_tree bisa punya
      * setoran lintas POP; kalau cukup mengecek satu kolom, admin cabang lain
@@ -367,8 +537,15 @@ class CollectorDepositService
      */
     private function assertVerifierCanSeeAllPayments(CollectorDeposit $deposit, User $verifier): void
     {
-        $total = $deposit->payments()->count();
-        $visible = $deposit->payments()->applyUserScope($verifier)->count();
+        // Termasuk pembayaran di dalam setoran agent yang DITERUSKAN lewat
+        // setoran ini — tanpa itu, setoran kolektor yang isinya cuma setoran
+        // agent lolos guard dengan 0 = 0, dan admin cabang mana pun bisa
+        // menghitungnya.
+        $depositIds = $deposit->forwardedAgentDeposits()->pluck('id')->push($deposit->id);
+        $payments = fn () => Payment::query()->whereIn('collector_deposit_id', $depositIds);
+
+        $total = $payments()->count();
+        $visible = $payments()->applyUserScope($verifier)->count();
 
         if ($total !== $visible) {
             throw new RuntimeException('Setoran ini memuat pembayaran di luar scope POP Anda. Verifikasi harus dilakukan admin yang membawahi seluruh POP-nya.');
@@ -451,6 +628,21 @@ class CollectorDepositService
      */
     private function notifyVerifiers(CollectorDeposit $deposit, User $collector, User $actor, int $paymentCount, float $total): void
     {
+        // Setoran agent: yang harus bertindak HANYA kolektor induknya. Admin
+        // tak dikabari — dia tak memegang uangnya dan tak boleh menghitungnya
+        // (assertMayVerifyAtThisLevel); kabar yang tak bisa ditindaklanjuti
+        // cuma melatih orang mengabaikan notifikasi.
+        if ($deposit->isAgentDeposit()) {
+            $deposit->recipient?->notify(new AppNotification(
+                title: 'Setoran agent menunggu dihitung: '.$collector->name,
+                message: "{$deposit->deposit_number} — {$paymentCount} pembayaran, tercatat Rp".number_format($total, 0, ',', '.').'. Hitung uang fisiknya lalu verifikasi.',
+                actionUrl: route('agent-worksheet.show', ['agent' => $collector->id, 'tab' => 'setoran'], false),
+                type: NotificationType::WARNING
+            ));
+
+            return;
+        }
+
         if (! $deposit->pop_id) {
             return;
         }

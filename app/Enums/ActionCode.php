@@ -124,4 +124,11 @@ enum ActionCode: string
      * entitas utama fitur, padahal di sini cuma menambah catatan.
      */
     case COMMENT = 'comment';
+
+    /**
+     * Bertindak atas tiket pra-FOP walau bukan pemegangnya (mis. NOC memproses
+     * tiket yang masih di meja Helpdesk). SENGAJA bukan bagian UPDATE: UPDATE
+     * cuma gerbang fitur, ini gerbang kepemilikan tiket.
+     */
+    case ACT_ANY = 'act_any';
 }

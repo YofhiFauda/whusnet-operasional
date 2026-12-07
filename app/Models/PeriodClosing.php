@@ -11,9 +11,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PeriodClosing extends Model
 {
+    /**
+     * `segment` = home|bisnis (BillingSegment). NULL = snapshot gabungan dari
+     * sebelum pemisahan segmen — tidak dibaca halaman mana pun lagi (lihat
+     * migration `add_segment_to_period_closings_table`).
+     */
     protected $fillable = [
         'period',
         'pop_id',
+        'segment',
         'figures',
         'closed_by',
         'closed_at',

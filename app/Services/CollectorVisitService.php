@@ -167,7 +167,14 @@ class CollectorVisitService
      */
     private function assertCustomerBelongsToCollector(User $collector, Customer $customer): void
     {
-        if ((int) $customer->collector_id !== $collector->id) {
+        // Agent memegang pelanggan lewat `collecting_agent_id`; kolektor lewat
+        // `collector_id` dan hanya yang belum dibagikan ke agent — kunjungan
+        // dicatat oleh yang benar-benar menagih pintu itu.
+        $owned = $collector->isAgent()
+            ? (int) $customer->collecting_agent_id === $collector->id
+            : (int) $customer->collector_id === $collector->id && $customer->collecting_agent_id === null;
+
+        if (! $owned) {
             throw new RuntimeException("{$customer->full_name} bukan pelanggan tanggung jawab Anda.");
         }
 
@@ -210,7 +217,8 @@ class CollectorVisitService
 
         return Customer::query()
             ->applyUserScope($viewer)
-            ->where('collector_id', $collector->id)
+            // Agent memegang pelanggan lewat `collecting_agent_id`.
+            ->where($collector->isAgent() ? 'collecting_agent_id' : 'collector_id', $collector->id)
             ->whereHas('invoices', fn ($q) => $q->whereIn('invoice_status', $outstanding))
             ->withSum(
                 ['invoices as tunggakan' => fn ($q) => $q->whereIn('invoice_status', $outstanding)],

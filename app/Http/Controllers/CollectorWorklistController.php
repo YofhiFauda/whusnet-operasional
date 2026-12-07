@@ -80,13 +80,19 @@ class CollectorWorklistController extends Controller
         // Diurutkan per pelanggan (di service) supaya tagihan pelanggan yang
         // sama berdempet: sekali datang, seluruh tunggakannya selesai — bukan
         // daftar invoice acak yang memaksa kolektor bolak-balik (§10 no. 2).
-        $canPay = $collector->hasPermission('kolektor.pay') && $collector->hasRole('kolektor');
-        $canDeposit = $collector->hasPermission('kolektor.deposit') && $collector->hasRole('kolektor');
+        // Kolektor & agent sama-sama penagih Worklist (rancangan-agent-penagih.md §6.1).
+        $canPay = $collector->hasPermission('kolektor.pay') && $collector->isFieldCollector();
+        // Agent ikut — setorannya ke kolektor induk (CollectorDepositService::submit).
+        $canDeposit = $collector->hasPermission('kolektor.deposit') && $collector->isFieldCollector();
+        $depositTarget = $collector->isAgent() ? 'Kolektor' : 'Admin';
 
         // Saldo = Σ pembayaran yang belum ikut setoran. Angka TURUNAN, bukan
         // kolom — lihat CollectorBalanceService.
         $balance = $this->balance->balance($collector);
         $unsettledCount = $this->balance->unsettledPaymentsQuery($collector)->count();
+        // Setoran agent yang sudah dihitung & ikut terbawa setoran berikutnya —
+        // bagian saldo yang bukan pembayaran kolektor sendiri.
+        $agentDepositCount = $collector->isAgent() ? 0 : $this->balance->unforwardedAgentDepositsQuery($collector)->count();
         $outstandingShortfall = $this->balance->outstandingShortfall($collector);
 
         // Pelanggan yang bisa dicatat kunjungannya = yang muncul di worklist
@@ -99,7 +105,7 @@ class CollectorWorklistController extends Controller
             ->sortBy('full_name')
             ->values();
 
-        $canLogVisit = $collector->hasPermission('kolektor.visit') && $collector->hasRole('kolektor');
+        $canLogVisit = $collector->hasPermission('kolektor.visit') && $collector->isFieldCollector();
 
         $todayVisits = CollectorVisit::query()
             ->where('collector_id', $collector->id)
@@ -132,8 +138,8 @@ class CollectorWorklistController extends Controller
         );
 
         return view('collector-worklist.index', compact(
-            'tab', 'invoices', 'canPay', 'canDeposit', 'canLogVisit',
-            'balance', 'unsettledCount', 'outstandingShortfall', 'pendingDeposits',
+            'tab', 'invoices', 'canPay', 'canDeposit', 'depositTarget', 'canLogVisit',
+            'balance', 'unsettledCount', 'agentDepositCount', 'outstandingShortfall', 'pendingDeposits',
             'unsettledPayments', 'visitCandidates', 'todayVisits', 'search', 'bankAccounts', 'customerBalances',
         ));
     }

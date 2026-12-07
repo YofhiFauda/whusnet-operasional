@@ -570,6 +570,7 @@ class DashboardModuleCoverageTest extends TestCase
         $service = $this->makeService($customer, 150000);
         $invoiceId = DB::table('invoices')->insertGetId([
             'invoice_number' => 'INV-MOD-'.$this->seq,
+            'segment' => 'home', // insert mentah melewati InvoiceObserver
             'customer_id' => $customer->id,
             'pop_id' => $customer->pop_id,
             'customer_service_id' => $service->id,

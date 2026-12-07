@@ -45,7 +45,8 @@ class InfrastructureMapService
                     ->with('item'),
                 'infrastructureBalances' => fn ($query) => $query
                     ->where('qty', '>', 0)
-                    ->with('item'),
+                    // Relasi kabel dibaca `rowsForDeployedNode()`; tanpa ini halaman 500.
+                    ->with(['item', 'infrastructureCable.endA', 'infrastructureCable.endB']),
             ])
             ->withCount([
                 'ports',
@@ -113,7 +114,7 @@ class InfrastructureMapService
         // kosong" diartikan ulang: Slot yang belum punya PON satu pun, karena
         // tidak ada lagi kartu yang bisa kosong/terisi.
         $chassisIdsForSlots = $anchorPopIds !== []
-            ? NetworkNode::query()->whereIn('anchor_pop_id', $anchorPopIds)
+            ? NetworkNode::query()->placedAtPops($anchorPopIds)
                 ->whereHas('nodeType', fn ($query) => $query->where('code', 'olt_chassis'))
                 ->pluck('id')
             : collect();
@@ -830,7 +831,7 @@ class InfrastructureMapService
 
         $level = function (?int $parentId, string $typeCode, bool $byAnchor, ?string $raw) use ($scopedNodes): array {
             $options = $parentId === null ? new Collection : $scopedNodes()
-                ->where($byAnchor ? 'anchor_pop_id' : 'parent_id', $parentId)
+                ->when($byAnchor, fn ($query) => $query->placedAtPops([$parentId]), fn ($query) => $query->where('parent_id', $parentId))
                 ->whereHas('nodeType', fn ($query) => $query->where('code', $typeCode))
                 ->orderBy('code')
                 ->get(['id', 'code', 'name', 'path']);

@@ -68,6 +68,8 @@
                     case 'diverifikasi': return `Setoran ${e.deposit_number} sudah diperiksa kantor — ${e.status_label}.`;
                     case 'dilunasi': return `Kekurangan pada setoran ${e.deposit_number} berkurang — ${e.status_label}.`;
                     case 'dihapus_buku': return `Setoran ${e.deposit_number} dihapus buku oleh kantor.`;
+                    case 'verifikasi_dibatalkan': return `Hasil hitung setoran ${e.deposit_number} dibatalkan — akan dihitung ulang.`;
+                    case 'pelunasan_dibatalkan': return `Pelunasan kekurangan setoran ${e.deposit_number} dibatalkan — ${e.status_label}.`;
                     default: return `Setoran ${e.deposit_number} tercatat — menunggu diperiksa kantor.`;
                 }
             }
@@ -77,6 +79,8 @@
                 case 'diverifikasi': return `Setoran ${e.deposit_number} milik ${e.collector_name}: ${e.status_label}.`;
                 case 'dilunasi': return `Kekurangan setoran ${e.deposit_number} milik ${e.collector_name} berkurang.`;
                 case 'dihapus_buku': return `Setoran ${e.deposit_number} milik ${e.collector_name} dihapus buku.`;
+                case 'verifikasi_dibatalkan': return `Verifikasi setoran ${e.deposit_number} milik ${e.collector_name} dibatalkan — menunggu dihitung ulang.`;
+                case 'pelunasan_dibatalkan': return `Pelunasan setoran ${e.deposit_number} milik ${e.collector_name} dibatalkan.`;
                 default: return `Setoran ${e.deposit_number} berubah.`;
             }
         }

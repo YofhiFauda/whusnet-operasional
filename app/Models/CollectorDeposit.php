@@ -6,6 +6,7 @@ use App\Enums\DepositStatus;
 use App\Enums\PaymentStatus;
 use App\Support\Money;
 use App\Traits\HasPopScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,8 @@ class CollectorDeposit extends Model
     protected $fillable = [
         'deposit_number',
         'collector_id',
+        'recipient_id',
+        'forwarded_deposit_id',
         'pop_id',
         'status',
         'declared_amount',
@@ -72,6 +75,54 @@ class CollectorDeposit extends Model
     }
 
     /**
+     * Penerima setoran. NULL = admin (setoran kolektor, semua baris lama);
+     * terisi = kolektor induk yang menerima setoran agent
+     * (rancangan-agent-penagih.md §5.3).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recipient_id');
+    }
+
+    /**
+     * Setoran kolektor→admin yang membawa uang setoran agent ini ke atas.
+     *
+     * @return BelongsTo<CollectorDeposit, $this>
+     */
+    public function forwardedDeposit(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'forwarded_deposit_id');
+    }
+
+    /**
+     * Setoran agent yang uangnya ikut diserahkan lewat setoran kolektor ini.
+     *
+     * @return HasMany<CollectorDeposit, $this>
+     */
+    public function forwardedAgentDeposits(): HasMany
+    {
+        return $this->hasMany(self::class, 'forwarded_deposit_id');
+    }
+
+    public function isAgentDeposit(): bool
+    {
+        return $this->recipient_id !== null;
+    }
+
+    /** Setoran ke admin — query yang menghitung kas/antrian admin WAJIB pakai ini. */
+    public function scopeToAdmin(Builder $query): Builder
+    {
+        return $query->whereNull('recipient_id');
+    }
+
+    public function scopeFromAgents(Builder $query): Builder
+    {
+        return $query->whereNotNull('recipient_id');
+    }
+
+    /**
      * @return BelongsTo<Pop, $this>
      */
     public function pop(): BelongsTo
@@ -111,18 +162,107 @@ class CollectorDeposit extends Model
      */
     public function computedAmount(): float
     {
+        // Setoran kolektor ke admin bisa MEMBAWA setoran agent yang sudah ia
+        // hitung (rancangan-agent-penagih.md §5.3). Yang ikut adalah uang
+        // FISIK yang diterima kolektor, bukan angka tercatat agent — kurang
+        // setor agent tetap kewajiban agent, tak boleh muncul lagi sebagai
+        // "selisih" kolektor di meja admin.
+        $fromAgents = Money::sum(
+            $this->forwardedAgentDeposits()->get()->map(fn (CollectorDeposit $deposit) => $deposit->physicalReceivedAmount())
+        );
+
         // Payment::physicalAmount() (ADHOC-92 G4, koreksi 2026-09-24) —
         // sebelumnya cuma sum('amount'), jadi overpay tunai yang ditagih
         // kolektor (uang fisik beneran ada) tidak ikut computedAmount(),
         // membuat declared_amount (hasil hitung fisik verifier) selalu
         // tampak "Lebih Setor" palsu sebesar overpay itu — padahal kolektor
         // menyetor persis apa yang dia pegang.
-        return Money::sum(
+        return Money::add($fromAgents, Money::sum(
             $this->payments()
                 ->where('payment_status', PaymentStatus::VALID->value)
                 ->get()
                 ->map(fn (Payment $p) => $p->physicalAmount())
-        );
+        ));
+    }
+
+    /**
+     * Uang fisik yang diterima PENERIMA setoran ini (kolektor induk untuk
+     * setoran agent). Rumusnya sama dengan cashReceivedByOffice(): lebih
+     * setor dikembalikan saat itu juga, jadi tak ikut dipegang penerima.
+     * Nama terpisah supaya pemanggil di jalur agent tak membaca "office".
+     */
+    /**
+     * Kenapa verifikasi setoran ini TIDAK boleh dibatalkan — `null` = boleh
+     * (rancangan-agent-penagih.md §7.2). Satu sumber untuk service
+     * (diperiksa ulang di bawah kunci) dan tampilan (tombol hanya muncul bila
+     * boleh), supaya keduanya tak pernah menyimpang.
+     *
+     * Prinsipnya: setoran baru final begitu uangnya PINDAH TANGAN lagi atau
+     * dipakai catatan lain. Sebelum itu uangnya masih di tangan verifikator,
+     * jadi membetulkan salah ketik tidak menghapus jejak siapa pun (audit,
+     * notifikasi, dan riwayat tetap ada).
+     */
+    public function unverifyBlocker(): ?string
+    {
+        $undoable = [DepositStatus::TERVERIFIKASI, DepositStatus::SELISIH, DepositStatus::LEBIH_SETOR];
+
+        if (! in_array($this->status, $undoable, true)) {
+            return match ($this->status) {
+                DepositStatus::MENUNGGU_VERIFIKASI => 'Setoran ini belum diverifikasi.',
+                DepositStatus::DIHAPUS_BUKU => 'Selisih setoran ini sudah dihapus buku — kerugian sudah diakui dan tidak bisa dibuka lewat pembatalan verifikasi.',
+                default => "Setoran berstatus {$this->status->label()} tidak bisa dibatalkan verifikasinya.",
+            };
+        }
+
+        // Selisihnya sudah dicicil setoran lain: membatalkan di sini membuat
+        // cicilan itu menempel ke hitungan yang tak lagi ada.
+        if (Money::greaterThan($this->settled_amount ?? 0, 0)) {
+            return 'Kurang setor ini sudah dicicil lewat setoran lain. Batalkan verifikasi setoran pelunasnya dulu.';
+        }
+
+        if ($this->isAgentDeposit() && $this->forwarded_deposit_id) {
+            $forward = $this->forwardedDeposit?->deposit_number ?? '#'.$this->forwarded_deposit_id;
+
+            return "Uang setoran ini sudah diteruskan kolektor ke kantor lewat setoran {$forward}. Pembatalan harus dari tingkat atas dulu.";
+        }
+
+        if (! $this->isAgentDeposit() && $this->cash_deposit_id) {
+            return 'Uang setoran ini sudah masuk Setoran Kas admin dan tidak bisa dibatalkan verifikasinya.';
+        }
+
+        // Pelunasan yang dibawa setoran ini akan dibalik. Kalau setoran yang
+        // dilunasi sudah dihapus buku, membaliknya menghidupkan lagi kewajiban
+        // yang kerugiannya sudah diakui — itu keputusan Owner, bukan efek samping.
+        if ($this->settles_deposit_id && $this->settlesDeposit?->status === DepositStatus::DIHAPUS_BUKU) {
+            return "Setoran {$this->settlesDeposit->deposit_number} yang dilunasi setoran ini sudah dihapus buku.";
+        }
+
+        return null;
+    }
+
+    /**
+     * Siapa boleh membatalkan — `null` = boleh. Verifikatornya sendiri, atau
+     * pemegang `collector_worksheet.validate` (admin lain & Owner, keputusan
+     * user 2026-12-07: berjaga-jaga kalau verifikatornya tidak masuk). Penyetor
+     * TIDAK pernah boleh: kalau bisa, kolektor menghapus catatan kurang setor
+     * miliknya sendiri. Guard POP ditegakkan service.
+     */
+    public function unverifyActorBlocker(User $actor): ?string
+    {
+        if ((int) $this->collector_id === $actor->id) {
+            return 'Anda tidak boleh membatalkan verifikasi setoran Anda sendiri.';
+        }
+
+        if ((int) $this->verified_by !== $actor->id && ! $actor->hasPermission('collector_worksheet.validate')) {
+            return 'Pembatalan verifikasi hanya boleh oleh yang memverifikasi, admin, atau Owner.';
+        }
+
+        return null;
+    }
+
+    public function physicalReceivedAmount(): float
+    {
+        return $this->cashReceivedByOffice();
     }
 
     /**

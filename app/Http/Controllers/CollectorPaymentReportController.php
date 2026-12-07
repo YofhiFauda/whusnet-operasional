@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CollectorRole;
 use App\Enums\PaymentMethod;
+use App\Models\Payment;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\CollectorPaymentReportService;
@@ -54,8 +55,9 @@ class CollectorPaymentReportController extends Controller
             foreach ($group['payments'] as $i => $payment) {
                 $writer->addRow([
                     'Tanggal' => $i === 0 ? $group['date']->format('d-m-y') : '',
-                    'Sumber' => $payment->collected_by_role === CollectorRole::TEKNISI->value ? CollectorRole::TEKNISI->label() : CollectorRole::KOLEKTOR->label(),
+                    'Sumber' => (CollectorRole::tryFrom((string) $payment->collected_by_role) ?? CollectorRole::KOLEKTOR)->label(),
                     'Kolektor' => $payment->collector?->name ?? '',
+                    'Kolektor Induk' => $this->parentCollectorName($payment),
                     'Akun' => $payment->customer?->cid ?? $payment->customer?->customer_code ?? '',
                     'Nama Pelanggan' => $payment->customer?->full_name ?? '',
                     'Alamat' => $payment->customer?->address ?? '',
@@ -72,6 +74,19 @@ class CollectorPaymentReportController extends Controller
         return response()->download($path, 'laporan-bayar-kolektor-'.$filters['start_date'].'_'.$filters['end_date'].'.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Kolektor tempat uang pembayaran ini disetor: induk untuk agent, dirinya
+     * sendiri untuk kolektor, kosong untuk teknisi (setor langsung ke admin).
+     */
+    private function parentCollectorName(Payment $payment): string
+    {
+        if ($parent = $payment->parentCollectorAtDeposit()) {
+            return $parent->name;
+        }
+
+        return $payment->collected_by_role === CollectorRole::TEKNISI->value ? '' : ($payment->collector?->name ?? '');
     }
 
     /**
@@ -103,8 +118,10 @@ class CollectorPaymentReportController extends Controller
     {
         return User::query()
             // Teknisi ikut dropdown: pembayaran lapangannya ada di laporan ini (ADHOC-122).
-            ->whereHas('role', fn ($q) => $q->whereIn('code', array_merge(['kolektor'], Role::TECHNICIAN_CODES)))
+            // Agent ikut (Fase 4 agent penagih), dilabeli nama induknya di view.
+            ->whereHas('role', fn ($q) => $q->whereIn('code', array_merge(['kolektor', 'agent'], Role::TECHNICIAN_CODES)))
+            ->with('parentCollector:id,name')
             ->orderBy('name')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'parent_collector_id']);
     }
 }

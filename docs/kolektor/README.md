@@ -88,7 +88,9 @@ Hasil review + perbaikannya: [`docs/plan/kolektor/review-fase-1-3.md`](../plan/k
 |---|---|---|---|
 | **Worksheet Admin** | `/collector-worksheet` | `collector_worksheet.view` | admin, pop_admin, owner |
 | **Detail Kolektor** (4 tab) | `/collector-worksheet/{collector}` | `collector_worksheet.view` + gerbang POP | idem |
-| **Worklist Kolektor** | `/collector-worklist` | `kolektor.view` | kolektor |
+| **Worklist Kolektor** | `/collector-worklist` | `kolektor.view` | kolektor, **agent** (hanya pelanggan `collecting_agent_id` miliknya; tombol "Setor ke Kolektor") |
+| **Worksheet Agent** (Fase 10) | `/agent-worksheet` | `agent_worksheet.view` | kolektor — daftar agent miliknya |
+| **Detail Agent** (4 tab: Tagihan, Setoran, Kunjungan, Atur Pelanggan) | `/agent-worksheet/{agent}` | `agent_worksheet.view` atau `collector_worksheet.view` | kolektor induk (agent lain → 404); admin lewat Detail Kolektor tab Atur Pelanggan, dengan gerbang POP all-or-nothing |
 
 ### Permission aksi
 
@@ -100,11 +102,17 @@ Hasil review + perbaikannya: [`docs/plan/kolektor/review-fase-1-3.md`](../plan/k
 | `kolektor.visit` | kolektor | Catat kunjungan tanpa hasil (`POST /collector-worklist/visits`) |
 | `collector_worksheet.view` | admin, pop_admin | Buka Worksheet Admin |
 | `collector_worksheet.assign` | admin, pop_admin | Assign / lepas pelanggan |
-| `collector_worksheet.validate` | admin, pop_admin | Cross check & verifikasi setoran |
+| `collector_worksheet.validate` | admin, pop_admin | Cross check & verifikasi setoran; batalkan verifikasi (termasuk hasil hitung admin lain & setoran agent) |
 | `collector_worksheet.approve` | **owner saja** (lewat `*`) | Hapus buku selisih |
 | `collector_worksheet.print` | admin, pop_admin | Cetak kwitansi ber-QR |
 | `collector_worksheet.upload` | admin, pop_admin | Upload & cocokkan kwitansi |
 | `payments.create` | admin, pop_admin | Bayar mewakili kolektor (`POST /payment-batches/{collector}`) |
+| `agent_worksheet.view` | kolektor, admin, pop_admin | Buka Worksheet/Detail Agent |
+| `agent_worksheet.assign` | kolektor, admin, pop_admin | Assign / lepas pelanggan ke agent (`AgentAssignmentService` — satu guard) |
+| `agent_worksheet.validate` | kolektor | Hitung & verifikasi setoran agent (**hanya kolektor penerima**, `recipient_id`), batalkan verifikasinya, kembalikan pembayaran agent yang salah input |
+| `agent_worksheet.approve` | admin, owner (lewat `*`) | Hapus buku kurang setor **agent** (keputusan user). Kolektor penghitung sengaja tidak boleh |
+
+Role `agent` (Fase 10) memegang `kolektor.view/pay/deposit/visit`, `kolektor.qr.pay`, `qr_scan.view` — sama dengan kolektor di lapangan, tanpa Worksheet. Route `collector-deposits.verify` / `.write-off` kini menerima dua permission (`collector_worksheet.*|agent_worksheet.*`); middleware cuma gerbang kasar — **tingkat mana boleh siapa** ditegakkan `CollectorDepositService`.
 
 `collector_worksheet.approve` **sengaja tidak diberikan ke `admin`** — matrix admin memakai daftar eksplisit, bukan wildcard `collector_worksheet.*`. Admin yang menemukan selisih tidak boleh sekaligus menutup kerugian temuannya sendiri.
 
@@ -140,6 +148,7 @@ Dua event berjalan di kanal yang sama, keduanya **`ShouldBroadcastNow`** (tidak 
 | **Fase 7** | **Realtime aktivitas kas** (`CollectorActivityUpdated`) — pembayaran dicatat/ditolak & perubahan rute; notifikasi assign/lepas yang sebelumnya nol; kanal diganti nama jadi `collector-activity.{popId}` | 2026-08-11 |
 | **Fase 8** | **Satu pembayaran = satu kwitansi** — kwitansi satuan dirender ulang dari data lewat halaman cetak (`payment_ids[]` satu id); berkas unggahan berperan sebagai arsip LEMBAR. Pemecahan lembar jadi PNG sempat dicoba lalu dibatalkan — lihat `business-logic.md` §12 | 2026-08-11 |
 
+| **Fase 10** | **Agent penagih di bawah kolektor** (ADHOC-355, rancangan `docs/plan/kolektor/rancangan-agent-penagih.md`): akun agent dengan kolektor induk, kolektor membagi pelanggan ke agent (Worksheet Agent; admin sebagai cadangan), agent menagih & menyetor ke kolektor, kolektor menghitung, saldo kolektor = tagihan sendiri + setoran agent terhitung, setoran kolektor ke admin membawa setoran agent dan dirinci per sumber, kwitansi agent terbit sesudah admin memverifikasi setoran penerusnya. **Fase 3 (undo):** kolektor mengembalikan pembayaran agent yang salah input (aturan satu sumber `PaymentRejectionService`), dan verifikasi setoran dua tingkat bisa dibatalkan dengan kunci (`business-logic.md` §5). **Fase 4 (laporan):** rincian sumber Setoran Kas sampai tingkat agent (Kolektor → Agent → Pelanggan → nominal, nominal agent = uang fisik yang diterima kolektor); Laporan Bayar Kolektor — filter kolektor ikut membawa pembayaran agent-nya, agent ada di dropdown (dengan nama induk), baris/export menyebut Sumber Agent + Kolektor Induk. Laporan Bulanan Kolektor tidak diubah: rekapnya per cabang, tak membaca penagih. **Lanjutan:** Worksheet Agent realtime (kolektor lewat kanal pribadi — `CollectorActivityUpdated` agent kini ikut ke induk; admin lewat kanal POP) + badge sidebar "Worksheet Agent" (`ActionQueueBadgeService::agentDeposits()`, setoran agent menunggu dihitung) + jumlah per agent; admin setor atas nama agent (`agent-worksheet.deposit`, permission `collector_worksheet.deposit`, kolektor induk ditolak, setoran tetap ke induk); laporan membaca induk dari setoran (`Payment::parentCollectorAtDeposit()`, snapshot `recipient_id`), bukan induk sekarang. Konfirmasi "Setor ke Admin" kolektor menyebut setoran agent yang ikut terbawa; panel/progres unggah kwitansi Worksheet kolektor memuat kwitansi pembayaran agent yang disetor ke dia (`PaymentReceipt::scopeForWorksheet()`, patokan `recipient_id`). | 2026-12-07 |
 | **Fase 9** | **Isi kwitansi disatukan** — kartu kolektor, struk thermal, dan lembar A4 detail pembayaran kini membaca `ReceiptPresenter` yang sama; header/footer bawaan browser dimatikan di semua halaman cetak. Detail: `docs/billing-pembayaran/README.md` §Cetak Kwitansi | 2026-08-12 |
 
 ### Dua keputusan lama yang DIREVISI modul ini

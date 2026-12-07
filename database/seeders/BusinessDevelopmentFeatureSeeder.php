@@ -69,8 +69,21 @@ class BusinessDevelopmentFeatureSeeder extends Seeder
             ]
         );
 
+        // Laporan Bisnis (Tagihan/Pembayaran/Bulanan Admin segmen Bisnis),
+        // 2026-12-07 — docs/plan/rancangan-laporan-segmen-bisnis.md.
+        Feature::updateOrCreate(
+            ['code' => 'business_report'],
+            [
+                'name' => 'Laporan Bisnis',
+                'type' => FeatureType::ROOT,
+                'sort_order' => 29,
+                'is_active' => true,
+                'parent_id' => null,
+            ]
+        );
+
         app(PermissionGeneratorService::class)->generate();
 
-        $this->command->info('BusinessDevelopmentFeatureSeeder: feature agents/package_restrictions/sales_omset_dashboard/business_customers + permission digenerate.');
+        $this->command->info('BusinessDevelopmentFeatureSeeder: feature agents/package_restrictions/sales_omset_dashboard/business_customers/business_report + permission digenerate.');
     }
 }

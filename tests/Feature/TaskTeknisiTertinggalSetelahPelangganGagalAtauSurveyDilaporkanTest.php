@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\District;
 use App\Models\FopTask;
 use App\Models\Pop;
+use App\Models\RegistrationCancelCategory;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
@@ -177,7 +178,7 @@ class TaskTeknisiTertinggalSetelahPelangganGagalAtauSurveyDilaporkanTest extends
         app(CustomerWorkflowService::class)->transition($customer->refresh(), WorkflowTransition::INSTALLATION_IN_PROGRESS);
 
         $this->loginAsAdmin();
-        $this->post(route('customers.verification.reject', $customer), ['reason' => 'Lokasi tidak memungkinkan'])
+        $this->post(route('customers.verification.reject', $customer), ['reason' => 'Lokasi tidak memungkinkan', 'cancel_category_id' => RegistrationCancelCategory::query()->active()->value('id')])
             ->assertRedirect()
             ->assertSessionHas('success');
 
@@ -234,7 +235,7 @@ class TaskTeknisiTertinggalSetelahPelangganGagalAtauSurveyDilaporkanTest extends
         $this->assertSame(TaskStatus::DRAFT, $fopTask->status);
 
         $this->loginAsAdmin();
-        $this->post(route('customers.survey.cancel', $customer), ['reason' => 'Di luar jangkauan'])
+        $this->post(route('customers.survey.cancel', $customer), ['reason' => 'Di luar jangkauan', 'cancel_category_id' => RegistrationCancelCategory::query()->active()->value('id')])
             ->assertRedirect();
 
         $this->assertSame('rejected', $customer->refresh()->status);

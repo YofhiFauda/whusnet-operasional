@@ -104,6 +104,19 @@ Konsekuensi yang membuktikan pilihan ini benar: **payment ditolak ⇒ saldo turu
 
 Pola yang diikuti sudah ada di repo: `Invoice::recalculateFromPayments()` — nilai boleh disimpan, tapi hanya satu fungsi yang boleh menulisnya, dan selalu hitung ulang dari payment.
 
+### Saldo kolektor yang punya agent (Fase 10)
+
+```
+saldo(kolektor) = Σ payment sendiri (seperti di atas)
+                + Σ physicalReceivedAmount() setoran agent
+                    (recipient_id = kolektor, status ≠ menunggu_verifikasi, forwarded_deposit_id IS NULL)
+physicalReceivedAmount() = declared_amount − max(difference, 0)
+```
+
+- Yang masuk saldo kolektor adalah **uang fisik yang dia terima**, bukan angka tercatat agent. Kurang setor agent tetap kewajiban **agent** (`openShortfallDeposits` per penyetor), tak pernah muncul sebagai selisih kolektor.
+- Setoran agent yang **dihapus buku** tetap ikut: hapus buku menutup kekurangan agent, tapi uang yang memang diterima kolektor tetap di tangannya.
+- Saldo agent = rumus lama atas `collected_by = agent`.
+
 ---
 
 ## 4. Setoran — siklus hidup
@@ -122,6 +135,22 @@ selisih ──┬─ dilunasi setoran berikutnya ─→ selisih_lunas        (te
 Kolektor menyetorkan **seluruh** saldonya — tidak ada setoran parsial ("tidak boleh ada saldo mengendap"). Setelah setor, Saldo Belum Disetor = 0.
 
 Yang disimpan adalah **relasi ke payment**, bukan totalnya. Kolektor boleh terus menagih selagi setoran menunggu verifikasi; penagihan sesudah submit masuk saldo **baru** dan tidak menggeser angka yang sedang dihitung admin.
+
+### Dua tingkat setoran (Fase 10)
+
+Satu tabel `collector_deposits`, dibedakan `recipient_id`:
+
+| Tingkat | `recipient_id` | Yang menghitung | Hapus buku |
+|---|---|---|---|
+| Agent → kolektor induk | kolektor induk | **hanya** kolektor penerima | `agent_worksheet.approve` (admin, Owner) |
+| Kolektor → admin | `NULL` | pemegang `collector_worksheet.validate` | `collector_worksheet.approve` (Owner) |
+
+- Agent tanpa kolektor induk ditolak menyetor ("Akun agent belum punya kolektor induk").
+- Setoran kolektor **menautkan** setoran agent yang sudah ia hitung (`forwarded_deposit_id`, di bawah `lockForUpdate` yang sama dengan payment) dan `computedAmount()`-nya ikut menjumlahkan `physicalReceivedAmount()` mereka. Kolektor tanpa tagihan sendiri tetap bisa menyetor selama ada setoran agent terhitung.
+- Guard POP verifikasi ikut memeriksa pembayaran di dalam setoran agent yang diteruskan — tanpa itu setoran kolektor yang isinya cuma setoran agent lolos dengan "0 dari 0 terlihat".
+- Kas admin (`AdminCashBalanceService`) dan antrian verifikasi admin (`ActionQueueBadgeService`) memakai `toAdmin()`: setoran agent juga ber-`verified_by` (kolektor), tapi uangnya belum sampai kantor.
+- Notifikasi setoran agent hanya ke kolektor induk; broadcast `CollectorDepositUpdated` ikut ke `App.Models.User.{recipient_id}`.
+- Cross check admin di Detail Kolektor tab Setoran merinci per sumber: "Tagihan sendiri" + tiap setoran agent (nama, nomor, jumlah pelanggan, uang fisik, badge kurang/lebih setor, daftar pelanggan).
 
 ### Cross check
 
@@ -175,11 +204,33 @@ Titik di mana kerugian diakui. Owner saja, wajib beralasan, dan tetap tunduk pad
 |---|---|---|
 | Belum masuk setoran | ya | saldo turun sendiri |
 | Setoran `menunggu_verifikasi` | ya | total setoran ikut berubah — makanya yang disimpan relasi, bukan angka |
-| Setoran **sudah terverifikasi** (termasuk `lebih_setor`, `selisih`, `selisih_lunas`, `dihapus_buku`) | **tidak** | ditolak di `PaymentController::reject()` |
+| Setoran **sudah terverifikasi** (termasuk `lebih_setor`, `selisih`, `selisih_lunas`, `dihapus_buku`) | **tidak** | ditolak `PaymentRejectionService::assertRejectable()` |
 
 Alasannya bukan teknis: setoran terverifikasi adalah dokumen serah-terima uang yang disepakati dua pihak. Mengubahnya belakangan berarti jejak uang bisa dihapus diam-diam. Koreksi yang benar = pembayaran pembalik yang menerbitkan Kurang/Lebih Setor baru; setoran lama tak pernah disentuh.
 
 Implementasinya bersandar pada `DepositStatus::isVerified()` (`!== MENUNGGU_VERIFIKASI`), jadi status baru apa pun otomatis ikut terkunci.
+
+Aturan ini tinggal di **`PaymentRejectionService`** (dipindah dari `PaymentController::reject()`, Fase 10/3) dan dipakai dua jalur: admin di halaman Pembayaran (gerbang POP), dan **kolektor** untuk pembayaran agent anaknya (`POST /agent-worksheet/{agent}/payments/{payment}/reject`, tab "Sudah Bayar"; pembayaran wajib `collected_by = agent`, kolektor wajib induknya — selain itu 404). Notifikasi ke kolektor/agent menaut ke Worklist, bukan halaman Pembayaran yang tak bisa mereka buka.
+
+### Batalkan verifikasi setoran (Fase 10/3, mencabut sebagian "final")
+
+Keputusan lama "setoran terverifikasi = dokumen final" **direvisi**: final dimulai begitu uangnya **pindah tangan lagi**, bukan saat dihitung. Sebelum itu uangnya masih di tangan verifikator, jadi membetulkan salah ketik tidak menghapus jejak siapa pun — audit `verifikasi_dibatalkan` (dengan nilai lama), notifikasi penyetor, dan realtime tetap ada.
+
+`CollectorDepositService::unverify()` — dua tingkat (agent → kolektor, kolektor → admin), setoran kembali `menunggu_verifikasi` lalu dihitung ulang. Aturan di model (`CollectorDeposit::unverifyBlocker()` / `unverifyActorBlocker()`), dipakai service **dan** tampilan tombol:
+
+| Syarat | Kalau dilanggar |
+|---|---|
+| Status `terverifikasi` / `selisih` / `lebih_setor` | `selisih_lunas` & `dihapus_buku` dibuka dari tempat lain dulu |
+| `settled_amount = 0` | batalkan setoran pelunasnya dulu |
+| Setoran agent belum diteruskan (`forwarded_deposit_id` NULL) | batalkan dari tingkat atas dulu |
+| Setoran ke admin belum masuk Setoran Kas (`cash_deposit_id` NULL) | final |
+| Pelaku = verifikator, atau pemegang `collector_worksheet.validate` (admin lain, Owner) — lolos guard POP | kolektor lain / admin cabang lain ditolak |
+| Pelaku ≠ penyetor | kolektor tak bisa menghapus catatan kurang setor miliknya |
+| Alasan wajib | |
+
+Pelunasan yang dibawa setoran itu ikut dibalik di transaksi yang sama: `settled_amount` setoran lama berkurang, `selisih_lunas` kembali `selisih` (kurang setor lama muncul lagi — memang benar). Kalau setoran yang dilunasi sudah dihapus buku, pembatalan ditolak.
+
+**Kwitansi tidak mengunci pembatalan** (keputusan user 2026-12-07): kwitansi menyatakan pelanggan sudah bayar; pembatalan verifikasi hanya membuka ulang hitungan uang antar-penagih — pembayarannya tetap sah.
 
 ---
 
@@ -261,6 +312,16 @@ Dua jalur masuk, **satu method dan satu blok guard**:
 Guard yang berlaku di kedua jalur: target wajib ber-role `kolektor`, dan **POP tiap pelanggan wajib masuk scope kolektor** — gagal satu pelanggan ⇒ seluruh batch dibatalkan.
 
 > Menyalin guard ke method kedua dilarang. Dua jalur tulis dengan dua salinan guard adalah cara tercepat salah satunya ketinggalan.
+
+### Assign pelanggan ke agent (Fase 10)
+
+Satu service, satu guard: `AgentAssignmentService::assign()` / `release()` — dipakai Worksheet Agent (kolektor) dan admin (dibuka dari Detail Kolektor tab Atur Pelanggan).
+
+- Satu pelanggan = satu agent (`customers.collecting_agent_id`). Pelanggan wajib milik kolektor induk agent (`collector_id = parent_collector_id`) dan di dalam POP scope agent; gagal satu ⇒ seluruh batch batal.
+- Kandidat hanya pelanggan kolektor yang **belum** dibagikan. Pindah antar-agent = lepas dulu.
+- Ganti kolektor atau pindah cabang ⇒ agent **selalu** dilepas (`CustomerObserver::updating()`, semua jalur).
+- Kolektor tidak bisa menagih pelanggan yang sedang dipegang agent (`CollectorPaymentService::validateRows`); Worklist kolektor menyembunyikan pelanggan itu.
+- Kolektor induk agent tak bisa diganti selama agent masih memegang uang (saldo, setoran menunggu, atau setoran terhitung yang belum diteruskan). Kolektor yang masih punya agent aktif tak bisa dinonaktifkan.
 
 ### Pelanggan pindah POP — kolektor selalu dilepas (ADHOC-107, final 2026-09-29)
 
@@ -379,6 +440,8 @@ Sumbu DOKUMEN : cetak → upload → cocokkan → matched            ← status 
 Rancangan awal menggantung "Status Verifikasi Kolektor: Berhasil" pada selesainya OCR. Itu salah urut: verifikasi adalah penghitungan **uang fisik** oleh dua orang di meja; menundanya karena berkas gambar gagal dibaca berarti kas perusahaan menunggu mesin.
 
 ### Kapan kwitansi boleh terbit — dan siapa yang menerbitkannya
+
+> **Pembayaran agent (Fase 10):** "dihitung kolektor" belum cukup. Kwitansinya baru jadi kandidat cetak di halaman kolektor penerima setelah setoran **penerus** (setoran kolektor ke admin) selesai diverifikasi admin. Satu aturan untuk daftar kandidat dan endpoint cetak: `Payment::scopeReceiptPrintableFor()`. Patokannya `recipient_id`, bukan agent kolektor hari ini.
 
 **Kwitansi adalah dokumen KANTOR, bukan dokumen lapangan.** Dua konsekuensi yang dua-duanya ditegakkan kode:
 

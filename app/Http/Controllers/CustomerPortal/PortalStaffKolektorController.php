@@ -73,7 +73,13 @@ class PortalStaffKolektorController extends Controller
         // pelanggan itu memang worklist-nya sendiri tapi semua invoice-nya
         // kebetulan sudah lunas. Kepemilikan (collector_id) yang jadi gerbang
         // 403, bukan ada/tidaknya baris outstanding.
-        if ((int) $customer->collector_id !== $collector->id) {
+        // Agent: kepemilikannya `collecting_agent_id`. Kolektor: `collector_id`
+        // dan belum dibagikan ke agent (sama dengan Worklist).
+        $owned = $collector->isAgent()
+            ? (int) $customer->collecting_agent_id === $collector->id
+            : (int) $customer->collector_id === $collector->id && $customer->collecting_agent_id === null;
+
+        if (! $owned) {
             abort(403, 'Pelanggan ini bukan tanggung jawab Anda.');
         }
 
@@ -130,7 +136,7 @@ class PortalStaffKolektorController extends Controller
         /** @var User $collector */
         $collector = User::findOrFail($token->user_id);
 
-        abort_unless($collector->hasRole('kolektor'), 403, 'Hanya kolektor yang bisa mencatat pembayaran dari worklist.');
+        abort_unless($collector->isFieldCollector(), 403, 'Hanya kolektor atau agent yang bisa mencatat pembayaran dari worklist.');
 
         $this->normalizeBatchAmounts($request);
 
@@ -138,6 +144,6 @@ class PortalStaffKolektorController extends Controller
 
         // Kunci token, cek pelanggan token, konsumsi, dan notifikasi setelah commit:
         // lihat RecordsCollectorBatch::recordStaffPortalBatch() (sama dengan jalur teknisi).
-        return $this->recordStaffPortalBatch($token, $collector, $validated, CollectorRole::KOLEKTOR);
+        return $this->recordStaffPortalBatch($token, $collector, $validated, CollectorRole::forFieldCollector($collector));
     }
 }

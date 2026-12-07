@@ -78,8 +78,9 @@
             {{-- Context Guidance --}}
             <div x-show="createType" class="p-3 rounded-lg bg-surface-muted/50 border border-border text-[11px] text-text-secondary leading-relaxed">
                 <p x-show="createType === 'server'"><strong>Server</strong> ditempatkan di <strong>POP Pusat</strong> sebagai akar topologi pusat jaringan.</p>
-                <p x-show="createType === 'switch_mini_pop'"><strong>Switch</strong> ditempatkan di <strong>Mini POP</strong> lalu memiliki <strong>SLOT</strong> dan <strong>Port Switch</strong>.</p>
-                <p x-show="createType === 'olt_chassis'"><strong>OLT</strong> ditempatkan di <strong>Cabang/Mini POP</strong> lalu memiliki <strong>SLOT</strong> dan <strong>PON</strong>.</p>
+                <p x-show="createType === 'switch_mini_pop'"><strong>Switch</strong> dipasang di dalam <strong>Rak</strong> pada <strong>Mini POP</strong>, lalu memiliki <strong>SLOT</strong> dan <strong>Port Switch</strong>.</p>
+                <p x-show="createType === 'olt_chassis'"><strong>OLT</strong> di <strong>Mini POP</strong> wajib dipasang di dalam <strong>Rak</strong>; di <strong>Cabang</strong> langsung. Lalu memiliki <strong>SLOT</strong> dan <strong>PON</strong>.</p>
+                <p x-show="createType === 'rak'"><strong>Rak</strong> ditempatkan di <strong>Mini POP</strong>. <strong>OLT</strong> dan <strong>Switch</strong> di Mini POP dipasang di dalam Rak.</p>
                 <p x-show="createType === 'slot'"><strong>SLOT</strong> ditambahkan pada perangkat induk <strong>OLT</strong> atau <strong>Switch</strong> yang sudah ada.</p>
                 <p x-show="createType === 'pon'"><strong>PON</strong> ditambahkan pada <strong>SLOT OLT</strong> induk; beban port mengikuti pelanggan aktif.</p>
                 <p x-show="createType === 'odp'"><strong>ODP</strong> wajib dibuat sebagai anak langsung <strong>PON</strong> (Task 12) — pilih PON induknya di bawah.</p>
@@ -95,7 +96,7 @@
 
                 <div x-show="createType !== 'odp'">
                     <label class="block text-xs font-semibold text-text-secondary mb-1">2. POP penempatan fisik <span class="text-rose-500">*</span></label>
-                    <select name="anchor_pop_id" x-model="createPopId" @change="createPonId = ''" :required="createType !== 'odp'"
+                    <select name="anchor_pop_id" x-model="createPopId" @change="createPonId = ''; createRakId = ''" :required="createType !== 'odp' && !(needsRak && createRakId)" :disabled="needsRak && !!createRakId"
                             class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none cursor-pointer">
                         <option value="">Pilih POP Wilayah...</option>
                         <template x-for="pop in allowedCreationPops" :key="pop.id">
@@ -103,6 +104,22 @@
                         </template>
                     </select>
                 </div>
+                {{-- Mini POP → Rak → OLT/Switch (wajib). Perangkat jadi anak Rak (`parent_id`) dan
+                     `anchor_pop_id` TIDAK dikirim (select POP di-disable); server menolak keduanya
+                     sekaligus. OLT di Cabang tidak memakai Rak. --}}
+                <div x-show="needsRak && createPopId" data-olt-rak-field>
+                    <label class="block text-xs font-semibold text-text-secondary mb-1">3. Rak <span class="text-rose-500">*</span></label>
+                    <select x-model="createRakId" :required="needsRak && !!createPopId"
+                            class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none cursor-pointer">
+                        <option value="">Pilih Rak...</option>
+                        <template x-for="rak in availableRaks" :key="rak.id">
+                            <option :value="rak.id" x-text="rak.code + ' · ' + rak.name"></option>
+                        </template>
+                    </select>
+                    <input type="hidden" name="parent_id" :value="createRakId" :disabled="!needsRak || !createRakId">
+                    <p class="mt-1 text-[11px] text-text-muted" x-show="availableRaks.length === 0">Belum ada Rak di Mini POP ini — buat dulu lewat tipe "Rak".</p>
+                </div>
+
                 {{-- SATU field PON bercari (umpan balik user 2026-10-26), bukan OLT →
                      PON dua langkah. Pencarian di server (`network.nodes.pon-search`:
                      ≤20 hasil, ter-scope POP) karena PON bisa ribuan — memuat semua ke
@@ -151,7 +168,13 @@
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <div>
+                    <div x-show="createType === 'rak'">
+                        <label class="block text-xs font-semibold text-text-secondary mb-1">Kapasitas (keterangan)</label>
+                        {{-- Teks deskripsi saja: tidak dihitung, tidak membatasi isi Rak, tidak masuk laporan. --}}
+                        <input name="capacity_note" value="{{ old('capacity_note') }}" maxlength="100" placeholder="Contoh: 42U" :disabled="createType !== 'rak'"
+                               class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+                    </div>
+                    <div x-show="createType !== 'rak'">
                         <label class="block text-xs font-semibold text-text-secondary mb-1">
                             <span x-text="nodeTypeHasPorts[createType] ? 'Jumlah Port *' : 'Kapasitas (opsional, tidak dipakai tipe ini)'"></span>
                         </label>

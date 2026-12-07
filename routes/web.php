@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgentWorksheetController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BroadcastAuthBatchController;
@@ -616,6 +617,28 @@ Route::middleware('auth')->group(function () {
         Route::post('/collector-worksheet/{collector}/customers/{customer}/release', [CollectorWorksheetController::class, 'release'])->name('collector-worksheet.release');
     });
 
+    // Worksheet Agent — halaman KOLEKTOR atas agent-agentnya; admin ikut
+    // memakainya sebagai cadangan (rancangan-agent-penagih.md §6.2–6.3).
+    // Permission di sini gerbang kasar; siapa boleh agent MANA ditegakkan
+    // AgentWorksheetController::authorizeViewer() + AgentAssignmentService.
+    // Static dulu, {agent} belakangan.
+    Route::middleware('permission:agent_worksheet.view')->group(function () {
+        Route::get('/agent-worksheet', [AgentWorksheetController::class, 'index'])->name('agent-worksheet.index');
+    });
+    Route::middleware('permission:agent_worksheet.view|collector_worksheet.view')->group(function () {
+        Route::get('/agent-worksheet/{agent}', [AgentWorksheetController::class, 'show'])->name('agent-worksheet.show');
+    });
+    Route::middleware('permission:agent_worksheet.assign|collector_worksheet.assign')->group(function () {
+        Route::post('/agent-worksheet/{agent}/assign', [AgentWorksheetController::class, 'assign'])->name('agent-worksheet.assign');
+        Route::post('/agent-worksheet/{agent}/customers/{customer}/release', [AgentWorksheetController::class, 'release'])->name('agent-worksheet.release');
+    });
+    // Kolektor mengembalikan pembayaran agent yang salah input (§7.1). Admin
+    // memakai halaman Pembayaran (`payments.reject`) — aturannya satu:
+    // PaymentRejectionService.
+    Route::middleware('permission:agent_worksheet.validate')->group(function () {
+        Route::post('/agent-worksheet/{agent}/payments/{payment}/reject', [AgentWorksheetController::class, 'rejectPayment'])->name('agent-worksheet.payments.reject');
+    });
+
     // Admin mencatat pembayaran MEWAKILI seorang kolektor. Kolektornya dari
     // route parameter — aman karena digerbang `payments.create` (hak bayar
     // penuh, admin). Bandingkan dengan rute kolektor di bawah.
@@ -659,6 +682,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:collector_worksheet.deposit')->group(function () {
         Route::post('/collector-worksheet/technicians/{technician}/deposit', [CollectorDepositController::class, 'storeForTechnician'])->name('collector-worksheet.technicians.deposit');
         Route::post('/collector-worksheet/{collector}/deposit', [CollectorDepositController::class, 'storeForCollector'])->name('collector-worksheet.deposit');
+        // Pasangannya untuk agent — setoran tetap ke kolektor induk.
+        Route::post('/agent-worksheet/{agent}/deposit', [CollectorDepositController::class, 'storeForAgent'])->name('agent-worksheet.deposit');
     });
 
     // Kolektor mencatat kunjungan tanpa hasil. Tanpa parameter kolektor —
@@ -668,16 +693,25 @@ Route::middleware('auth')->group(function () {
         Route::post('/collector-worklist/visits', [CollectorVisitController::class, 'store'])->name('collector-worklist.visits.store');
     });
 
-    // Cross check setoran oleh admin. Guard uangnya (verifikator ≠ penyetor,
-    // POP scope seluruh payment, selisih wajib beralasan) ada di
-    // CollectorDepositService — permission ini cuma gerbang halamannya.
-    Route::middleware('permission:collector_worksheet.validate')->group(function () {
+    // Cross check setoran oleh admin — DAN oleh kolektor atas setoran agentnya
+    // (rancangan-agent-penagih.md §6.4). Dua permission di satu endpoint:
+    // middleware ini cuma gerbang kasar. SIAPA boleh menghitung setoran MANA
+    // (penerima setoran agent vs admin untuk setoran ke kantor), verifikator ≠
+    // penyetor, POP scope, dan selisih wajib beralasan semuanya ditegakkan
+    // CollectorDepositService::verify().
+    Route::middleware('permission:collector_worksheet.validate|agent_worksheet.validate')->group(function () {
         Route::post('/collector-deposits/{deposit}/verify', [CollectorDepositController::class, 'verify'])->name('collector-deposits.verify');
+        // Batalkan verifikasi salah hitung (rancangan-agent-penagih §7.2) —
+        // siapa & kapan boleh: CollectorDeposit::unverify*Blocker() + service.
+        Route::post('/collector-deposits/{deposit}/unverify', [CollectorDepositController::class, 'unverify'])->name('collector-deposits.unverify');
     });
 
-    // Hapus buku selisih — Owner. Titik di mana kerugian diakui, jadi
-    // permission-nya terpisah dari verifikasi (§11.4 no. 4).
-    Route::middleware('permission:collector_worksheet.approve')->group(function () {
+    // Hapus buku selisih — Owner untuk setoran ke kantor; admin & Owner untuk
+    // kekurangan setoran agent (agent_worksheet.approve, keputusan user no. 5).
+    // Titik di mana kerugian diakui, jadi permission-nya terpisah dari
+    // verifikasi (§11.4 no. 4). Tingkat mana butuh permission mana ditegakkan
+    // CollectorDepositService::writeOff() — middleware cuma gerbang kasar.
+    Route::middleware('permission:collector_worksheet.approve|agent_worksheet.approve')->group(function () {
         Route::post('/collector-deposits/{deposit}/write-off', [CollectorDepositController::class, 'writeOff'])->name('collector-deposits.write-off');
     });
 
@@ -1565,6 +1599,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/network/node-ports/{port}/assign-node', [NetworkNodeController::class, 'assignNodePort'])->name('network.node-ports.assign-node');
         Route::post('/network/node-ports/{port}/assign-customer', [NetworkNodeController::class, 'assignCustomerPort'])->name('network.node-ports.assign-customer');
         Route::patch('/network/nodes/{node}/capacity', [InfrastructurePositionController::class, 'updateDeviceCapacity'])->name('network.nodes.capacity');
+        Route::patch('/network/infrastructure-positions/{position}', [InfrastructurePositionController::class, 'updatePosition'])->name('network.infrastructure-positions.update');
         Route::patch('/network/infrastructure-slots/{slot}/capacity', [InfrastructurePositionController::class, 'updateSlotCapacity'])->name('network.infrastructure-slots.capacity');
         Route::patch('/network/infrastructure-ports/{port}/capacity', [InfrastructurePortController::class, 'updateCapacity'])->name('network.infrastructure-ports.capacity');
         Route::get('/network/nodes/{node}/generate-structure', [GenerateInfrastructureStructureController::class, 'create'])->name('network.nodes.generate-structure.create');
@@ -1833,6 +1868,28 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('permission:sales_omset_dashboard.view')->group(function () {
         Route::get('/business-development/sales-omset', [SalesOmsetDashboardController::class, 'index'])->name('business-development.sales-omset.index');
+    });
+
+    // Laporan Bisnis — template SAMA dengan Laporan Tagihan, Pembayaran &
+    // Bulanan Admin (controller & view yang sama), datanya cuma tagihan
+    // segmen Bisnis. Segmen dikunci lewat `defaults('segment')` di route,
+    // BUKAN query string: kalau dari query string, pemegang permission
+    // laporan Home bisa membuka data Bisnis cukup dengan `?segment=bisnis`.
+    // Permission sendiri (`business_report.*`), bukan numpang `reports.view`
+    // (docs/plan/rancangan-laporan-segmen-bisnis.md).
+    Route::middleware('permission:business_report.view')->prefix('business-development/reports')->name('business-development.reports.')->group(function () {
+        Route::get('/invoices', [InvoiceReportController::class, 'index'])->name('invoices.index')->defaults('segment', 'bisnis');
+        Route::get('/payments', [PaymentReportController::class, 'index'])->name('payments.index')->defaults('segment', 'bisnis');
+        Route::get('/collector-monthly', [CollectorMonthlyReportController::class, 'index'])->name('collector-monthly.index')->defaults('segment', 'bisnis');
+        Route::get('/collector-monthly/detail', [CollectorMonthlyReportController::class, 'detail'])->name('collector-monthly.detail')->defaults('segment', 'bisnis');
+    });
+    Route::middleware('permission:business_report.export')->prefix('business-development/reports')->name('business-development.reports.')->group(function () {
+        Route::get('/invoices/export', [InvoiceReportController::class, 'export'])->name('invoices.export')->defaults('segment', 'bisnis');
+        Route::get('/invoices/export-xlsx', [InvoiceReportController::class, 'exportXlsx'])->name('invoices.export-xlsx')->defaults('segment', 'bisnis');
+        Route::get('/payments/export', [PaymentReportController::class, 'export'])->name('payments.export')->defaults('segment', 'bisnis');
+        Route::get('/payments/export-xlsx', [PaymentReportController::class, 'exportXlsx'])->name('payments.export-xlsx')->defaults('segment', 'bisnis');
+        Route::get('/collector-monthly/export', [CollectorMonthlyReportController::class, 'export'])->name('collector-monthly.export')->defaults('segment', 'bisnis');
+        Route::get('/collector-monthly/detail/export', [CollectorMonthlyReportController::class, 'detailExport'])->name('collector-monthly.detail-export')->defaults('segment', 'bisnis');
     });
 
     // Didaftarkan SEBELUM /tickets/{ticket} biar gak ketelan route dinamis.

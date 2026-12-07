@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\CustomerDevice;
+use App\Models\Distribution;
 use App\Models\InternetPackage;
 use App\Models\Pop;
 use App\Models\User;
@@ -426,6 +427,82 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         $customer = Customer::where('cid', 'K1X19ARQ000001')->first();
         $this->assertSame('Tanjungsari', $customer->village->name);
         $this->assertDatabaseMissing('villages', ['name' => 'Slagi']);
+    }
+
+    #[Test]
+    public function test_kabupaten_di_alamat_yang_salah_dikoreksi_lewat_kabupaten_fixes_di_config(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        // Alamat Excel menulis "Kabupaten Ponorogo", padahal kolom KECAMATAN/DESA
+        // menunjuk Pacitan. Tanpa koreksi, baris ini dilewati sebagai wilayah tidak cocok.
+        $file = $this->writeExcelFixture([
+            $this->baseRow([
+                'CID' => 'K1X19ARQ000005',
+                'NAMA' => 'widya-setyowati',
+                'ALAMAT' => 'Jl. Singo Lemboro No.15, Krajan, Siman, Kec. Siman, Kabupaten Ponorogo',
+                'DESA ATAU KELUARAHAN' => 'Sedeng',
+                'KECAMATAN' => 'Pacitan',
+            ]),
+        ]);
+
+        $config = $this->writeConfigFixture([
+            'kabupaten_fixes' => ['widya-setyowati' => 'Pacitan'],
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id, '--config' => $config]);
+
+        $customer = Customer::where('cid', 'K1X19ARQ000005')->first();
+        $this->assertNotNull($customer);
+        $this->assertSame('Sedeng', $customer->village->name);
+        $this->assertSame('Pacitan', $customer->district->name);
+        $this->assertSame('Pacitan', $customer->city->name);
+    }
+
+    #[Test]
+    public function test_kode_distribusi_diambil_dari_cid_dan_dibuat_di_bawah_cabang(): void
+    {
+        $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        // CID K1X19ARQ000001 = prefix K + segmen Mini POP 1 + Distribusi X19A + REQ RQ000001.
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001']),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $customer = Customer::where('cid', 'K1X19ARQ000001')->first();
+        $this->assertNotNull($customer->distribution_id);
+        $this->assertSame('X19A', $customer->distribution->code);
+        $this->assertSame($customer->pop_id, $customer->distribution->pop_id);
+    }
+
+    #[Test]
+    public function test_distribusi_yang_sudah_milik_cabang_lain_menggagalkan_baris_tanpa_dipindah(): void
+    {
+        $pusat = $this->makePusat();
+        $actor = User::factory()->create();
+        $this->makeHomePackage('NetP110', 110000, 35);
+
+        $cabangLain = Pop::create([
+            'code' => 'JETIS', 'pop_code' => 'C1', 'registration_prefix' => 'RQ',
+            'cid_prefix' => 'C', 'name' => 'Jetis', 'type' => 'cabang', 'status' => 'active',
+            'parent_id' => $pusat->id,
+        ]);
+        $milikLain = Distribution::create(['pop_id' => $cabangLain->id, 'code' => 'X19A', 'name' => 'X19A']);
+
+        $file = $this->writeExcelFixture([
+            $this->baseRow(['CID' => 'K1X19ARQ000001']),
+        ]);
+
+        $this->runCommand($file, ['--apply' => true, '--actor-id' => (string) $actor->id]);
+
+        $this->assertDatabaseMissing('customers', ['cid' => 'K1X19ARQ000001']);
+        $this->assertSame($cabangLain->id, $milikLain->fresh()->pop_id);
     }
 
     #[Test]

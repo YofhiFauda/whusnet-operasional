@@ -289,6 +289,10 @@ class SeedVolumeForBenchmark extends Command
                 $rows[] = [
                     'invoice_number' => 'INV-'.$month->format('Ym').'-'.str_pad((string) $seq, 7, '0', STR_PAD_LEFT),
                     'invoice_type' => $p === 0 ? 'awal' : 'bulanan',
+                    // Insert massal melewati InvoiceObserver — segmen wajib
+                    // diisi sendiri (kolom NOT NULL tanpa default). Data
+                    // benchmark tidak memakai paket Bisnis.
+                    'segment' => 'home',
                     'customer_id' => $cid,
                     'pop_id' => $popId,
                     'customer_service_id' => $serviceId,

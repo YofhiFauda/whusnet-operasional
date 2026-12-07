@@ -39,6 +39,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
     'distribution_id',
     'mini_pop_id',
     'collector_id',
+    'collecting_agent_id',
     'status',
     'rejected_at',
     'cancel_category_id',
@@ -266,6 +267,18 @@ class Customer extends Model
     public function collector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'collector_id');
+    }
+
+    /**
+     * Agent penagih pelanggan ini — anak kolektor `collector_id`. BUKAN
+     * `agent()` (referral BD, kolom `agent_id`): yang mereferensikan dan yang
+     * menagih adalah dua fakta berbeda (rancangan-agent-penagih.md §5.2).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function collectingAgent(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'collecting_agent_id');
     }
 
     /**

@@ -1,9 +1,13 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Tagihan - Whusnet Operasional')
-@section('page_title', 'Laporan Tagihan')
+{{-- Satu view untuk dua segmen (Home `/reports/invoices`, Bisnis
+     `/business-development/reports/invoices`). Semua URL lewat
+     $segment->routeName() supaya filter/export tidak menyeberang segmen. --}}
+@section('title', 'Laporan Tagihan '.$segment->label().' - Whusnet Operasional')
+@section('page_title', 'Laporan Tagihan '.$segment->label())
 
 @section('content')
+@include('reports._segment-tabs', ['suffix' => 'invoices.index', 'homePermission' => 'reports.view'])
 @php
     $statusBadges = [
         'belum_dibayar' => 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-800/50',
@@ -66,7 +70,7 @@
 
     <!-- Filter Card -->
     <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-5 shadow-sm">
-        <form method="GET" action="{{ route('reports.invoices.index') }}" class="space-y-4">
+        <form method="GET" action="{{ route($segment->routeName('invoices.index')) }}" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 <!-- Filter POP -->
                 <div>
@@ -128,16 +132,16 @@
                         </svg>
                         Filter Laporan
                     </button>
-                    <a href="{{ route('reports.invoices.index') }}" class="w-full sm:w-auto inline-flex justify-center items-center rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 dark:hover:bg-slate-800/50 transition-colors shadow-sm focus:outline-none">
+                    <a href="{{ route($segment->routeName('invoices.index')) }}" class="w-full sm:w-auto inline-flex justify-center items-center rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 dark:hover:bg-slate-800/50 transition-colors shadow-sm focus:outline-none">
                         Reset
                     </a>
-                    <a href="{{ route('reports.invoices.export', request()->query()) }}" hx-boost="false" class="w-full sm:w-auto inline-flex justify-center items-center rounded-md bg-emerald-600 dark:bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
+                    <a href="{{ route($segment->routeName('invoices.export'), request()->query()) }}" hx-boost="false" class="w-full sm:w-auto inline-flex justify-center items-center rounded-md bg-emerald-600 dark:bg-emerald-500 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">
                         <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
                         Export CSV
                     </a>
-                    <a href="{{ route('reports.invoices.export-xlsx', request()->query()) }}" hx-boost="false" class="w-full sm:w-auto inline-flex justify-center items-center rounded-md bg-teal-600 dark:bg-teal-500 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
+                    <a href="{{ route($segment->routeName('invoices.export-xlsx'), request()->query()) }}" hx-boost="false" class="w-full sm:w-auto inline-flex justify-center items-center rounded-md bg-teal-600 dark:bg-teal-500 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700 transition-colors shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2">
                         <svg class="mr-2 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>

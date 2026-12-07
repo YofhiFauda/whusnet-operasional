@@ -8,6 +8,9 @@
         "novita-sari",
         "rajif-zaky-mubarok"
     ],
+    "kabupaten_fixes": {
+        "widya-setyowati": "Pacitan"
+    },
     "wilayah_fixes": {
         "Pacitan|Sedang": "Pacitan|Sedeng",
         "Pacitan|Sidoarjo": "Pacitan|Sidoharjo",

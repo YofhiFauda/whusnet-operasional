@@ -44,9 +44,9 @@
 @endphp
 
 <!-- Sub-header & Action button -->
-<div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+<div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
-        <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Spesifikasi Lengkap Perangkat &amp; Infrastruktur Jaringan</h3>
+        <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100">Spesifikasi Lengkap Perangkat &amp; Infrastruktur Jaringan</h3>
         <p class="text-[11px] text-slate-500 mt-0.5">Informasi perangkat aktif (ONT/Modem/Router), PPPoE, WiFi, OLT Node, ODP, VLAN, dan Perangkat Pasif Outdoor.</p>
     </div>
     @can('customers.detail.devices.update')
@@ -57,20 +57,20 @@
 </div>
 
 @if($isFallbackOnly)
-    <div class="px-4 py-2.5 rounded-lg border bg-amber-50/60 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 flex flex-wrap items-center gap-2 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-        <span class="px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800">Data Perangkat Migrasi</span>
+    <div class="px-4 py-2.5 rounded-xl border bg-amber-50/60 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 flex flex-wrap items-center gap-2 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+        <span class="px-2 py-0.5 rounded text-[11px] font-bold border bg-amber-100 dark:bg-amber-950/60 border-amber-300 dark:border-amber-800">Data Perangkat Migrasi</span>
         <span>Data ini tampil dari detail teknis migrasi karena tabel perangkat pelanggan belum terisi.</span>
     </div>
 @endif
 
 @if($hasAnyDeviceData)
     <!-- 1. PERANGKAT AKTIF UTAMA (ONT / MODEM KLIEN) -->
-    <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+    <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
         <div class="px-5 py-3 bg-sky-50/50 dark:bg-sky-950/20 border-b border-slate-200 dark:border-slate-700 flex flex-wrap gap-2 items-center justify-between">
-            <span class="text-xs font-bold text-sky-700 dark:text-sky-300 uppercase tracking-wider">
+            <span class="text-xs font-bold text-sky-700 dark:text-sky-300">
                 <i class="fa-solid fa-router mr-1.5"></i> 1. PERANGKAT AKTIF UTAMA (ONT / MODEM KLIEN)
             </span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold border bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold border bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800">
                 {{ $deviceType ?: 'PERANGKAT' }} — {{ $serialNumber ? 'TERPASANG' : 'BELUM TERPASANG' }}
             </span>
         </div>
@@ -132,7 +132,7 @@
             </div>
 
             <div class="md:col-span-2 pt-2">
-                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">CATATAN TEKNIS PEMASANGAN PERANGKAT:</span>
+                <span class="block text-[11px] font-bold text-slate-400 mb-1">Catatan teknis pemasangan perangkat:</span>
                 <p class="p-3 bg-slate-50 dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700 italic text-slate-600 dark:text-slate-300 searchable-text">
                     {{ $technicalNote ?: 'Tidak ada catatan' }}
                 </p>
@@ -141,12 +141,12 @@
     </div>
 
     <!-- 2. INFRASTRUKTUR OLT NODE & DISTRIBUSI ODP -->
-    <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+    <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
         <div class="px-5 py-3 bg-indigo-50/50 dark:bg-indigo-950/20 border-b border-slate-200 dark:border-slate-700 flex flex-wrap gap-2 items-center justify-between">
-            <span class="text-xs font-bold text-indigo-700 dark:text-indigo-300 uppercase tracking-wider">
+            <span class="text-xs font-bold text-indigo-700 dark:text-indigo-300">
                 <i class="fa-solid fa-diagram-project mr-1.5"></i> 2. INFRASTRUKTUR OLT NODE &amp; DISTRIBUSI ODP
             </span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold border bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold border bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-300 dark:border-indigo-800">
                 TOPOLOGI OLT &amp; ODP
             </span>
         </div>
@@ -205,12 +205,12 @@
     </div>
 
     <!-- 3. PERANGKAT PASIF OUTDOOR & KEBUTUHAN KABEL FO -->
-    <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+    <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
         <div class="px-5 py-3 bg-emerald-50/50 dark:bg-emerald-950/20 border-b border-slate-200 dark:border-slate-700 flex flex-wrap gap-2 items-center justify-between">
-            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                 <i class="fa-solid fa-toolbox mr-1.5"></i> 3. PERANGKAT PASIF OUTDOOR &amp; KEBUTUHAN KABEL FO
             </span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold border bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold border bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800">
                 MATERIAL PASIF
             </span>
         </div>
@@ -243,12 +243,12 @@
             </div>
 
             <div class="pt-2">
-                <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">RINCIAN AKSESORIS MATERIAL PASIF TERPAKAI</span>
+                <span class="block text-[11px] font-bold text-slate-400 mb-2">Rincian aksesoris material pasif terpakai</span>
                 @if($materialPasif->isNotEmpty())
-                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg">
+                    <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead>
-                                <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 uppercase">
+                                <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-400">
                                     <th class="px-4 py-2">Material / Aksesoris</th>
                                     <th class="px-4 py-2 text-center">Jumlah</th>
                                     <th class="px-4 py-2">Satuan</th>
@@ -268,7 +268,7 @@
                         </table>
                     </div>
                 @else
-                    <div class="py-5 text-center text-[11px] text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
+                    <div class="py-5 text-center text-[11px] text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
                         Belum ada rincian material pasif terpakai untuk pelanggan ini.
                     </div>
                 @endif
@@ -278,12 +278,12 @@
 
     <!-- 4. NOMOR REGIONAL & RECORD TEKNIS MIGRASI -->
     @if($tech)
-    <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+    <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
         <div class="px-5 py-3 bg-slate-100/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 flex flex-wrap gap-2 items-center justify-between">
-            <span class="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+            <span class="text-xs font-bold text-slate-700 dark:text-slate-300">
                 <i class="fa-solid fa-server mr-1.5"></i> 4. NOMOR REGIONAL &amp; RECORD TEKNIS MIGRASI
             </span>
-            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+            <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                 SYSTEM LOG
             </span>
         </div>
@@ -293,8 +293,8 @@
                 ['label' => 'NOMOR POP (IDWILAYAH)', 'value' => $tech->pop_number],
                 ['label' => 'NOMOR ROUTER / MAC (MIGRASI)', 'value' => $tech->router_number],
             ] as $record)
-                <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50/50 dark:bg-slate-900/30">
-                    <span class="block text-[9px] font-bold text-slate-400 uppercase font-sans">{{ $record['label'] }}</span>
+                <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50/50 dark:bg-slate-900/30">
+                    <span class="block text-[11px] font-bold text-slate-400 font-sans">{{ $record['label'] }}</span>
                     <span class="font-bold text-slate-900 dark:text-slate-100 mt-1 block searchable-text">{{ $record['value'] ?: '-' }}</span>
                 </div>
             @endforeach
@@ -302,7 +302,7 @@
     </div>
     @endif
 @else
-    <div class="py-12 text-center text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
+    <div class="py-12 text-center text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
         <i class="fa-solid fa-router text-3xl mb-2 text-slate-300 dark:text-slate-600"></i>
         <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100">Belum Ada Data Perangkat</h4>
         <p class="text-[11px] text-slate-500 mt-1">Silakan isi data modem, ONT, atau router pelanggan melalui tombol di atas.</p>
@@ -318,9 +318,9 @@
     $additionalLimit = $customer->customerService?->internetPackage?->max_additional_devices ?? 0;
     $additionalCount = $customer->additionalDevices->where('status', '!=', 'ditarik')->count();
 @endphp
-<div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+<div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
     <div class="px-5 py-3 bg-teal-50/50 dark:bg-teal-950/20 border-b border-slate-200 dark:border-slate-700 flex flex-wrap gap-2 items-center justify-between">
-        <span class="text-xs font-bold text-teal-700 dark:text-teal-300 uppercase tracking-wider">
+        <span class="text-xs font-bold text-teal-700 dark:text-teal-300">
             <i class="fa-solid fa-wifi mr-1.5"></i> PERANGKAT TAMBAHAN
         </span>
         @can('customers.detail.devices.update')
@@ -341,23 +341,23 @@
         @forelse($customer->additionalDevices as $additional)
             <div class="flex items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-700/50 py-2 text-xs last:border-b-0">
                 <span class="text-slate-700 dark:text-slate-200 searchable-text">
-                    <span class="font-semibold text-slate-900 dark:text-slate-100 uppercase">{{ $additional->device_type }}</span>
+                    <span class="font-semibold text-slate-900 dark:text-slate-100">{{ $additional->device_type }}</span>
                     — {{ $additional->brand }} {{ $additional->model }} ({{ $additional->serial_number ?: 'tanpa SN' }})
                     @if($additional->inventory_serial_id === null)
-                        <span class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Tanpa Stok</span>
+                        <span class="ml-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Tanpa Stok</span>
                     @else
-                        <span class="ml-1.5 px-2 py-0.5 rounded text-[10px] font-bold border bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800">Gudang</span>
+                        <span class="ml-1.5 px-2 py-0.5 rounded text-[11px] font-bold border bg-sky-100 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800">Gudang</span>
                         @if($additional->status === 'ditarik')
-                            <span class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800">Ditarik</span>
+                            <span class="ml-1 px-2 py-0.5 rounded text-[11px] font-bold border bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800">Ditarik</span>
                         @else
-                            <span class="ml-1 px-2 py-0.5 rounded text-[10px] font-bold border bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800">Terpasang</span>
+                            <span class="ml-1 px-2 py-0.5 rounded text-[11px] font-bold border bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800">Terpasang</span>
                         @endif
                     @endif
                 </span>
                 @can('customers.detail.devices.update')
                     {{-- Perangkat Gudang yang masih terpasang dikunci: stok baru kembali lewat Ambil Alat (lihat CustomerAdditionalDeviceController::destroy()). --}}
                     @if($additional->inventory_serial_id !== null && $additional->status === 'terpasang')
-                        <span class="text-[10px] text-slate-400 shrink-0" title="Tarik lewat Ambil Alat supaya stok Gudang ikut kembali">Dikunci Gudang</span>
+                        <span class="text-[11px] text-slate-400 shrink-0" title="Tarik lewat Ambil Alat supaya stok Gudang ikut kembali">Dikunci Gudang</span>
                     @else
                         <form method="POST" action="{{ route('customers.additional-device.destroy', [$customer, $additional]) }}" onsubmit="return confirm('Hapus perangkat tambahan ini?');">
                             @csrf
@@ -390,9 +390,9 @@
 
 @can('fill_device')
 <div id="device-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-3xl overflow-hidden max-h-[90vh] flex flex-col">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-3xl overflow-hidden max-h-[90vh] flex flex-col">
         <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between shrink-0">
-            <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Input Data Perangkat Pelanggan</h3>
+            <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100">Input Data Perangkat Pelanggan</h3>
             <button type="button" onclick="closeDeviceModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
                 <i class="fa-solid fa-xmark text-base"></i>
             </button>
@@ -401,7 +401,7 @@
             @csrf
             <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div>
-                    <label for="device_type" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Jenis Perangkat</label>
+                    <label for="device_type" class="block text-[11px] font-bold text-slate-400 mb-1">Jenis Perangkat</label>
                     @php
                         $defaultDeviceType = old('device_type', $device?->device_type) ?: strtolower((string) $deviceType) ?: 'ont';
                     @endphp
@@ -412,7 +412,7 @@
                     </select>
                 </div>
                 <div>
-                    <label for="connection_mode" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Mode Koneksi</label>
+                    <label for="connection_mode" class="block text-[11px] font-bold text-slate-400 mb-1">Mode Koneksi</label>
                     @php
                         $defaultConnMode = old('connection_mode', $device?->connection_mode);
                         if (! $defaultConnMode && ! $device && $tech?->connection_type) {
@@ -433,7 +433,7 @@
                     </select>
                 </div>
                 <div>
-                    <label for="brand" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Merk</label>
+                    <label for="brand" class="block text-[11px] font-bold text-slate-400 mb-1">Merk</label>
                     @php
                         $defaultBrand = $device?->brand;
                         if (! $defaultBrand && ! $device && $tech?->passive_device) {
@@ -443,7 +443,7 @@
                     <input type="text" name="brand" id="brand" value="{{ old('brand', $defaultBrand) }}" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="model" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Tipe</label>
+                    <label for="model" class="block text-[11px] font-bold text-slate-400 mb-1">Tipe</label>
                     @php
                         $defaultModel = $device?->model;
                         if (! $defaultModel && ! $device && $tech?->passive_device) {
@@ -453,69 +453,69 @@
                     <input type="text" name="model" id="model" value="{{ old('model', $defaultModel) }}" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="serial_number" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Serial Number</label>
+                    <label for="serial_number" class="block text-[11px] font-bold text-slate-400 mb-1">Serial Number</label>
                     <input type="text" name="serial_number" id="serial_number" value="{{ old('serial_number', $serialNumber) }}" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="mac_address" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">MAC Address</label>
+                    <label for="mac_address" class="block text-[11px] font-bold text-slate-400 mb-1">MAC Address</label>
                     <input type="text" name="mac_address" id="mac_address" value="{{ old('mac_address', $macAddress) }}" placeholder="AA:BB:CC:DD:EE:FF" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="pppoe_username" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Username PPPoE</label>
+                    <label for="pppoe_username" class="block text-[11px] font-bold text-slate-400 mb-1">Username PPPoE</label>
                     <input type="text" name="pppoe_username" id="pppoe_username" value="{{ old('pppoe_username', $device?->pppoe_username) }}" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="pppoe_password" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Password PPPoE</label>
+                    <label for="pppoe_password" class="block text-[11px] font-bold text-slate-400 mb-1">Password PPPoE</label>
                     <input type="text" name="pppoe_password" id="pppoe_password" value="{{ $canViewSensitiveDeviceFields ? old('pppoe_password', $device?->pppoe_password) : '' }}" {{ ! $canViewSensitiveDeviceFields ? 'placeholder=********' : '' }} class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="wifi_ssid" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">SSID WiFi</label>
+                    <label for="wifi_ssid" class="block text-[11px] font-bold text-slate-400 mb-1">SSID WiFi</label>
                     <input type="text" name="wifi_ssid" id="wifi_ssid" value="{{ old('wifi_ssid', $ssid) }}" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="wifi_password" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Password WiFi</label>
+                    <label for="wifi_password" class="block text-[11px] font-bold text-slate-400 mb-1">Password WiFi</label>
                     <input type="text" name="wifi_password" id="wifi_password" value="{{ $canViewSensitiveDeviceFields ? old('wifi_password', $device?->wifi_password) : '' }}" {{ ! $canViewSensitiveDeviceFields ? 'placeholder=********' : '' }} class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="vlan_id" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">VLAN ID</label>
+                    <label for="vlan_id" class="block text-[11px] font-bold text-slate-400 mb-1">VLAN ID</label>
                     <input type="text" name="vlan_id" id="vlan_id" value="{{ $canViewSensitiveDeviceFields ? old('vlan_id', $device?->vlan_id ?? $customer->vlan_id) : '' }}" {{ ! $canViewSensitiveDeviceFields ? 'placeholder=********' : '' }} class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="odp" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">ODP</label>
+                    <label for="odp" class="block text-[11px] font-bold text-slate-400 mb-1">ODP</label>
                     <input type="text" name="odp" id="odp" value="{{ old('odp', $odpCode) }}" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="odp_port" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Port ODP</label>
+                    <label for="odp_port" class="block text-[11px] font-bold text-slate-400 mb-1">Port ODP</label>
                     <input type="text" name="odp_port" id="odp_port" value="{{ old('odp_port', $odpPort) }}" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="olt_number" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nomor OLT</label>
+                    <label for="olt_number" class="block text-[11px] font-bold text-slate-400 mb-1">Nomor OLT</label>
                     <input type="text" name="olt_number" id="olt_number" value="{{ old('olt_number', $tech?->olt_number) }}" placeholder="Contoh: OLT-01" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="olt_slot" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Slot OLT</label>
+                    <label for="olt_slot" class="block text-[11px] font-bold text-slate-400 mb-1">Slot OLT</label>
                     <input type="text" name="olt_slot" id="olt_slot" value="{{ old('olt_slot', $tech?->olt_slot) }}" placeholder="Contoh: 0/1" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="olt_port_tech" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nomor Port OLT</label>
+                    <label for="olt_port_tech" class="block text-[11px] font-bold text-slate-400 mb-1">Nomor Port OLT</label>
                     <input type="text" name="olt_port" id="olt_port_tech" value="{{ old('olt_port', $tech?->olt_port) }}" placeholder="Contoh: 1" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="tech_vlan" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">VLAN (Jaringan)</label>
+                    <label for="tech_vlan" class="block text-[11px] font-bold text-slate-400 mb-1">VLAN (Jaringan)</label>
                     <input type="text" name="tech_vlan" id="tech_vlan" value="{{ $canViewSensitiveDeviceFields ? old('tech_vlan', $tech?->vlan) : '' }}" {{ ! $canViewSensitiveDeviceFields ? 'placeholder=********' : 'placeholder=Contoh:\ 100' }} class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
 
                 {{-- === SECTION: Detail Teknis Tambahan (dari gap migrasi) === --}}
                 <div class="md:col-span-2 pt-3 mt-3 border-t border-slate-200 dark:border-slate-700">
-                    <h4 class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">Detail Teknis Tambahan</h4>
+                    <h4 class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-3">Detail Teknis Tambahan</h4>
                 </div>
 
                 <div>
-                    <label for="passive_device" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Perangkat Pasif (Merk/Tipe)</label>
+                    <label for="passive_device" class="block text-[11px] font-bold text-slate-400 mb-1">Perangkat Pasif (Merk/Tipe)</label>
                     <input type="text" name="passive_device" id="passive_device" value="{{ old('passive_device', $tech?->passive_device) }}" placeholder="Contoh: Antena Grid 25dBi" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="passive_device_type" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Jenis Perangkat Pasif</label>
+                    <label for="passive_device_type" class="block text-[11px] font-bold text-slate-400 mb-1">Jenis Perangkat Pasif</label>
                     <select name="passive_device_type" id="passive_device_type" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200">
                         <option value="">Pilih jenis</option>
                         @foreach($passiveDeviceCategories as $category)
@@ -524,37 +524,37 @@
                     </select>
                 </div>
                 <div>
-                    <label for="passive_device_qty" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Jumlah / Panjang</label>
+                    <label for="passive_device_qty" class="block text-[11px] font-bold text-slate-400 mb-1">Jumlah / Panjang</label>
                     <input type="text" name="passive_device_qty" id="passive_device_qty" value="{{ old('passive_device_qty', $tech?->passive_device_qty) }}" placeholder="Contoh: 150 meter / 1 pasang" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200">
                 </div>
                 <div class="md:col-span-2">
-                    <label for="passive_device_note" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Catatan Detail Perangkat Pasif</label>
+                    <label for="passive_device_note" class="block text-[11px] font-bold text-slate-400 mb-1">Catatan Detail Perangkat Pasif</label>
                     <input type="text" name="passive_device_note" id="passive_device_note" value="{{ old('passive_device_note', $tech?->passive_device_note) }}" placeholder="Contoh: Dropcore 90m + Router ZTE 1 + Klem dan isolasi" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="router_number" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nomor Router / MAC</label>
+                    <label for="router_number" class="block text-[11px] font-bold text-slate-400 mb-1">Nomor Router / MAC</label>
                     <input type="text" name="router_number" id="router_number" value="{{ old('router_number', $tech?->router_number) }}" placeholder="Contoh: RTR-001" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="branch_number" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nomor Cabang (IDCABANG)</label>
+                    <label for="branch_number" class="block text-[11px] font-bold text-slate-400 mb-1">Nomor Cabang (IDCABANG)</label>
                     <input type="text" name="branch_number" id="branch_number" value="{{ old('branch_number', $tech?->branch_number) }}" placeholder="Contoh: CB001" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="pop_number" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Nomor POP (IDWILAYAH)</label>
+                    <label for="pop_number" class="block text-[11px] font-bold text-slate-400 mb-1">Nomor POP (IDWILAYAH)</label>
                     <input type="text" name="pop_number" id="pop_number" value="{{ old('pop_number', $tech?->pop_number) }}" placeholder="Contoh: WL0001" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="initial_attenuation_dev" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Redaman Awal (dBm)</label>
+                    <label for="initial_attenuation_dev" class="block text-[11px] font-bold text-slate-400 mb-1">Redaman Awal (dBm)</label>
                     <input type="text" name="initial_attenuation" id="initial_attenuation_dev" value="{{ old('initial_attenuation', \App\Helpers\FormatHelper::inputAngka($tech?->initial_attenuation)) }}" placeholder="-19.50" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div>
-                    <label for="actual_attenuation_dev" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Redaman Aktual (dBm)</label>
+                    <label for="actual_attenuation_dev" class="block text-[11px] font-bold text-slate-400 mb-1">Redaman Aktual (dBm)</label>
                     <input type="text" name="actual_attenuation" id="actual_attenuation_dev" value="{{ old('actual_attenuation', \App\Helpers\FormatHelper::inputAngka($tech?->actual_attenuation)) }}" placeholder="-21.20" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 {{-- === END SECTION: Detail Teknis Tambahan === --}}
 
                 <div>
-                    <label for="signal_rx_power" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Redaman Perangkat (dBm)</label>
+                    <label for="signal_rx_power" class="block text-[11px] font-bold text-slate-400 mb-1">Redaman Perangkat (dBm)</label>
                     @php
                         $sigPower = old('signal_rx_power', $device?->signal_rx_power);
                         if (! $device && $tech) {
@@ -572,7 +572,7 @@
                     <input type="number" step="0.01" name="signal_rx_power" id="signal_rx_power" value="{{ $sigPower }}" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-800 dark:text-slate-200">
                 </div>
                 <div class="md:col-span-2">
-                    <label for="technical_note" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Catatan Teknis</label>
+                    <label for="technical_note" class="block text-[11px] font-bold text-slate-400 mb-1">Catatan Teknis</label>
                     <textarea name="technical_note" id="technical_note" rows="3" class="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-200">{{ old('technical_note', $technicalNote) }}</textarea>
                 </div>
             </div>
@@ -602,13 +602,13 @@
         ->get();
 @endphp
 @if($retrievalLogs->isNotEmpty())
-<div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+<div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
     <div class="px-5 py-3.5 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700">
         <span class="text-xs font-bold text-slate-900 dark:text-slate-100">Riwayat Pengambilan Alat</span>
     </div>
     <div class="overflow-x-auto">
         <table class="w-full text-xs">
-            <thead class="text-[10px] uppercase tracking-wider text-slate-400">
+            <thead class="text-[11px] text-slate-400">
                 <tr>
                     <th class="text-left px-5 py-2.5 font-bold">Tanggal</th>
                     <th class="text-left px-5 py-2.5 font-bold">SN / Model</th>

@@ -24,13 +24,21 @@
     </section>
 
     @if($canManage)
-    <form method="POST" action="{{ route('network.infrastructure-slots.capacity', $slot) }}" class="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-surface p-4">
-        @csrf @method('PATCH')
-        <label class="text-xs text-text-secondary">Kapasitas ({{ $slot->capacity_unit?->label() }})
-            <input type="number" name="capacity" min="1" max="9999" required value="{{ $slot->capacity }}" placeholder="Belum didata" class="mt-1 block w-40 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
-        </label>
-        <button type="submit" class="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white">Simpan kapasitas slot</button>
-    </form>
+    {{-- Inline toggle (pola #3 CLAUDE.md). Buka otomatis kalau validasi gagal. --}}
+    <div x-data="{ editing: {{ $errors->any() && old('number') !== null ? 'true' : 'false' }} }" class="rounded-xl border border-border bg-surface p-4">
+        <button type="button" x-show="!editing" @click="editing = true" class="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold text-text-main">Edit slot</button>
+        <form x-show="editing" x-cloak method="POST" action="{{ route('network.infrastructure-positions.update', $slot) }}" class="flex flex-wrap items-end gap-3">
+            @csrf @method('PATCH')
+            <label class="text-xs text-text-secondary">Nomor slot
+                <input type="number" name="number" min="1" max="999" required value="{{ old('number', $slot->number) }}" class="mt-1 block w-32 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
+            </label>
+            <label class="text-xs text-text-secondary">Kapasitas ({{ $slot->capacity_unit?->label() }})
+                <input type="number" name="capacity" min="1" max="9999" required value="{{ old('capacity', $slot->capacity) }}" placeholder="Belum didata" class="mt-1 block w-40 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
+            </label>
+            <button type="submit" class="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white">Simpan</button>
+            <button type="button" @click="editing = false" class="min-h-10 rounded-lg border border-border px-4 text-sm text-text-secondary">Batal</button>
+        </form>
+    </div>
     @endif
 
     <section class="rounded-2xl border border-border bg-surface p-6 shadow-sm space-y-3">

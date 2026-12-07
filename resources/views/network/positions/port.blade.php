@@ -38,20 +38,31 @@
         @else
             <p class="text-xs text-emerald-700">Di bawah ambang Red Zone {{ $capacity['threshold'] }}%.</p>
         @endif
-        @if($canManage)
-        <form method="POST" action="{{ route('network.infrastructure-ports.capacity', $port) }}" class="flex flex-wrap items-end gap-3 border-t border-border pt-3">
+    </section>
+    @endif
+
+    @if($canManage)
+    {{-- Inline toggle (pola #3 CLAUDE.md). Satu form untuk nomor + (PON) kapasitas & Red Zone. --}}
+    <div x-data="{ editing: {{ $errors->any() && old('number') !== null ? 'true' : 'false' }} }" class="rounded-xl border border-border bg-surface p-4">
+        <button type="button" x-show="!editing" @click="editing = true" class="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold text-text-main">Edit {{ $portKind->label() }}</button>
+        <form x-show="editing" x-cloak method="POST" action="{{ route('network.infrastructure-positions.update', $port) }}" class="flex flex-wrap items-end gap-3">
             @csrf
             @method('PATCH')
+            <label class="text-xs text-text-secondary">Nomor {{ $portKind->label() }}
+                <input type="number" name="number" min="1" max="999" required value="{{ old('number', $port->number) }}" class="mt-1 block w-32 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
+            </label>
+            @if($port->isPon())
             <label class="text-xs text-text-secondary">Kapasitas (pelanggan aktif)
                 <input type="number" name="capacity" min="1" value="{{ old('capacity', $port->capacity) }}" required class="mt-1 block w-36 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
             </label>
             <label class="text-xs text-text-secondary">Ambang Red Zone (%)
                 <input type="number" name="red_zone_threshold" min="1" max="100" value="{{ old('red_zone_threshold', $port->red_zone_threshold) }}" required class="mt-1 block w-36 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
             </label>
-            <button type="submit" class="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover">Simpan kapasitas</button>
+            @endif
+            <button type="submit" class="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover">Simpan</button>
+            <button type="button" @click="editing = false" class="min-h-10 rounded-lg border border-border px-4 text-sm text-text-secondary">Batal</button>
         </form>
-        @endif
-    </section>
+    </div>
     @endif
 
     @if($port->isPon())
