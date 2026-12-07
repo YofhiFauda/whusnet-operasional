@@ -632,6 +632,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/agent-worksheet/{agent}/assign', [AgentWorksheetController::class, 'assign'])->name('agent-worksheet.assign');
         Route::post('/agent-worksheet/{agent}/customers/{customer}/release', [AgentWorksheetController::class, 'release'])->name('agent-worksheet.release');
     });
+    // Kolektor mengembalikan pembayaran agent yang salah input (§7.1). Admin
+    // memakai halaman Pembayaran (`payments.reject`) — aturannya satu:
+    // PaymentRejectionService.
+    Route::middleware('permission:agent_worksheet.validate')->group(function () {
+        Route::post('/agent-worksheet/{agent}/payments/{payment}/reject', [AgentWorksheetController::class, 'rejectPayment'])->name('agent-worksheet.payments.reject');
+    });
 
     // Admin mencatat pembayaran MEWAKILI seorang kolektor. Kolektornya dari
     // route parameter — aman karena digerbang `payments.create` (hak bayar

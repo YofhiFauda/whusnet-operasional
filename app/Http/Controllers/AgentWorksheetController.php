@@ -2,18 +2,24 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\DepositStatus;
+use App\Enums\PaymentStatus;
 use App\Models\CollectorDeposit;
 use App\Models\Customer;
+use App\Models\Payment;
 use App\Models\User;
 use App\Services\AgentAssignmentService;
 use App\Services\CollectorBalanceService;
 use App\Services\CollectorVisitService;
 use App\Services\CollectorWorklistService;
+use App\Services\PaymentRejectionService;
 use App\Support\LikeSearch;
+use App\Support\ReasonValidationRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use RuntimeException;
 
 /**
  * Worksheet Agent — halaman KOLEKTOR atas agent-agentnya
@@ -58,7 +64,7 @@ class AgentWorksheetController extends Controller
     {
         $this->authorizeViewer($request->user(), $agent);
 
-        $tab = in_array($request->query('tab'), ['setoran', 'kunjungan', 'assign'], true) ? $request->query('tab') : 'pembayaran';
+        $tab = in_array($request->query('tab'), ['sudah_bayar', 'setoran', 'kunjungan', 'assign'], true) ? $request->query('tab') : 'pembayaran';
         $kolektor = $agent->parentCollector;
 
         $invoices = $tab === 'pembayaran'
@@ -97,6 +103,21 @@ class AgentWorksheetController extends Controller
                 ->withQueryString()
             : null;
 
+        // Pembayaran agent yang MASIH bisa dikoreksi kolektor: belum disetor,
+        // atau setorannya belum ia hitung. Sesudah dihitung, koreksinya lewat
+        // "batalkan verifikasi" — aturan yang sama dengan PaymentRejectionService.
+        $correctablePayments = $tab === 'sudah_bayar'
+            ? Payment::query()
+                ->where('collected_by', $agent->id)
+                ->where('payment_status', PaymentStatus::VALID->value)
+                ->where(fn ($q) => $q->whereNull('collector_deposit_id')
+                    ->orWhereHas('collectorDeposit', fn ($d) => $d->where('status', DepositStatus::MENUNGGU_VERIFIKASI->value)))
+                ->with(['customer:id,full_name', 'invoice:id,invoice_number,billing_period', 'collectorDeposit:id,deposit_number,status'])
+                ->orderByDesc('id')
+                ->paginate(50, ['*'], 'payment_page')
+                ->withQueryString()
+            : null;
+
         $deposits = $tab === 'setoran'
             ? CollectorDeposit::query()
                 ->where('collector_id', $agent->id)
@@ -113,8 +134,46 @@ class AgentWorksheetController extends Controller
 
         return view('agent-worksheet.show', compact(
             'agent', 'kolektor', 'tab', 'invoices', 'aging', 'assignedCustomers', 'candidates', 'search', 'balance', 'outstandingShortfall',
-            'deposits', 'openShortfallDeposits',
+            'deposits', 'openShortfallDeposits', 'correctablePayments',
         ));
+    }
+
+    /**
+     * Kolektor mengembalikan pembayaran agentnya yang salah input
+     * (rancangan-agent-penagih.md §7.1). Aturan kapan masih boleh =
+     * PaymentRejectionService, sama persis dengan penolakan admin.
+     */
+    public function rejectPayment(Request $request, User $agent, Payment $payment): RedirectResponse
+    {
+        $viewer = $request->user();
+
+        // Khusus kolektor induk. Admin menolak lewat halaman Pembayaran
+        // (gerbang POP-nya sendiri) — jalur ini tak dibuka untuk admin supaya
+        // tak ada pintu kedua tanpa guard POP.
+        abort_unless($viewer->hasRole('kolektor'), 403);
+        $this->authorizeViewer($viewer, $agent);
+        abort_unless((int) $payment->collected_by === $agent->id, 404, 'Pembayaran ini bukan milik agent ini.');
+
+        $redirect = redirect()->route('agent-worksheet.show', ['agent' => $agent->id, 'tab' => 'sudah_bayar']);
+        $rejection = app(PaymentRejectionService::class);
+
+        try {
+            $rejection->assertRejectable($payment);
+        } catch (RuntimeException $e) {
+            return $redirect->withErrors(['reject_reason' => $e->getMessage()]);
+        }
+
+        $validated = $request->validate([
+            'reject_reason' => ReasonValidationRule::required(1000),
+        ]);
+
+        try {
+            $rejection->reject($payment, $viewer, $validated['reject_reason']);
+        } catch (RuntimeException $e) {
+            return $redirect->withErrors(['reject_reason' => $e->getMessage()]);
+        }
+
+        return $redirect->with('success', "Pembayaran {$payment->payment_number} dikembalikan. Agent {$agent->name} sudah diberi tahu.");
     }
 
     public function assign(Request $request, User $agent): RedirectResponse

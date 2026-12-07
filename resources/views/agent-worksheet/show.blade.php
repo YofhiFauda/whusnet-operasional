@@ -5,7 +5,7 @@
 
 @section('content')
 @php
-    $tabs = ['pembayaran' => 'Tagihan', 'setoran' => 'Setoran', 'kunjungan' => 'Kunjungan', 'assign' => 'Atur Pelanggan'];
+    $tabs = ['pembayaran' => 'Tagihan', 'sudah_bayar' => 'Sudah Bayar', 'setoran' => 'Setoran', 'kunjungan' => 'Kunjungan', 'assign' => 'Atur Pelanggan'];
     $backUrl = auth()->user()->hasRole('kolektor')
         ? route('agent-worksheet.index')
         : route('collector-worksheet.show', ['collector' => $agent->parent_collector_id, 'tab' => 'assign']);
@@ -80,6 +80,9 @@
                     </table>
                 </div>
                 <div class="mt-3">{{ $invoices->links() }}</div>
+
+            @elseif ($tab === 'sudah_bayar')
+                @include('agent-worksheet.partials.sudah-bayar')
 
             @elseif ($tab === 'setoran')
                 @include('agent-worksheet.partials.setoran')

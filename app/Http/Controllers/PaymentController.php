@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\InvoiceStatus;
-use App\Enums\NotificationType;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Events\CollectorActivityUpdated;
@@ -13,10 +12,10 @@ use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Pop;
 use App\Models\User;
-use App\Notifications\AppNotification;
 use App\Services\CustomerBalanceService;
 use App\Services\FileUploadService;
 use App\Services\InvoiceDiscountService;
+use App\Services\PaymentRejectionService;
 use App\Services\PaymentService;
 use App\Services\Receipts\ReceiptPresenter;
 use App\Support\LikeSearch;
@@ -31,7 +30,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -502,112 +500,29 @@ class PaymentController extends Controller
             'Anda tidak memiliki akses ke pembayaran POP ini.'
         );
 
-        if ($payment->payment_status === PaymentStatus::DITOLAK) {
-            return redirect()
-                ->route('payments.show', $payment->id)
-                ->withErrors(['reject_reason' => 'Pembayaran ini sudah dikembalikan sebelumnya.']);
+        // Aturan kapan pembayaran masih bisa dikembalikan tinggal di
+        // PaymentRejectionService — dipakai bersama kolektor yang menolak
+        // pembayaran agentnya (rancangan-agent-penagih.md §7.1).
+        $rejection = app(PaymentRejectionService::class);
+        $backToPayment = redirect()->route('payments.show', $payment->id);
+
+        try {
+            $rejection->assertRejectable($payment);
+        } catch (\RuntimeException $e) {
+            return $backToPayment->withErrors(['reject_reason' => $e->getMessage()]);
         }
 
-        // Batas koreksi = titik verifikasi setoran. Sebelum itu payment masih
-        // sekadar catatan; sesudahnya uang fisiknya sudah dihitung dan
-        // diserahterimakan dua pihak, dan setoran terverifikasi adalah dokumen
-        // yang mereka sepakati. Menolak payment di dalamnya = mengubah dokumen
-        // itu belakangan, yaitu persis cara jejak uang bisa dihapus diam-diam.
-        //
-        // Koreksi yang benar: pembayaran pembalik (bertanda + beralasan) yang
-        // menerbitkan Kurang/Lebih Setor baru — setoran lama tak disentuh.
-        $deposit = $payment->collectorDeposit;
-        if ($deposit && $deposit->status->isVerified()) {
-            return redirect()
-                ->route('payments.show', $payment->id)
-                ->withErrors([
-                    'reject_reason' => "Pembayaran ini sudah masuk setoran {$deposit->deposit_number} yang berstatus {$deposit->status->label()}. Setoran terverifikasi tidak boleh diubah — pembayaran ini tidak bisa dikembalikan.",
-                ]);
-        }
-
-        // Pembayaran bulan yang sudah tutup buku TETAP boleh dikembalikan —
-        // transaksi salah harus bisa dibalik kapan pun ketahuannya. Buku lama
-        // tidak disentuh: laporan menghitung pembayaran ini sah sampai
-        // `rejected_at`, dan pengembaliannya jadi kolom "Dikembalikan" di
-        // bulan berjalan (CollectorMonthlyReportService::countedAsOf()).
         $validated = $request->validate([
             'reject_reason' => ReasonValidationRule::required(1000),
         ]);
 
-        DB::transaction(function () use ($payment, $validated) {
-            $payment->update([
-                'payment_status' => PaymentStatus::DITOLAK->value,
-                'reject_reason' => $validated['reject_reason'],
-                'rejected_at' => now(),
-                'rejected_by' => auth()->id(),
-            ]);
-
-            $lockedInvoice = Invoice::query()
-                ->whereKey($payment->invoice_id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            $lockedInvoice->recalculateFromPayments();
-
-            // Kredit saldo pelanggan yang lahir dari lebih bayar payment ini
-            // ikut dibalik — kalau tidak, pelanggan tetap punya saldo aktif
-            // dari uang yang ternyata tak pernah sah tercatat.
-            app(CustomerBalanceService::class)->reverseCreditForPayment($payment);
-
-            // G5 (ADHOC-92) — payment yang MEMAKAI saldo (manual atau
-            // auto-pay) juga harus kembalikan saldonya kalau ditolak. Tanpa
-            // ini, saldo yang sudah "dipakai" hilang permanen padahal
-            // pembayarannya sendiri dibatalkan.
-            if ((float) $payment->balance_used_amount > 0) {
-                app(CustomerBalanceService::class)->reverseDebitForPayment($payment);
-            }
-        });
-
-        // Notif ke yang mencatat setoran (kolektor lapangan kalau ada, kalau
-        // gak staf yang input langsung) — sebelumnya penolakan gak ngasih tau
-        // siapa pun, kolektor baru sadar pas ngecek worklist-nya sendiri
-        // (docs/plan/analisa-status-implementasi-notifikasi.md §5).
-        $this->notifyPaymentRecorderIfDifferentActor($payment, auth()->user(), $validated['reject_reason']);
-
-        // Kalau yang ditolak adalah uang tagihan kolektor, SALDONYA TURUN.
-        // Notifikasi mendarat di lonceng, tapi Worklist yang sedang terbuka
-        // tetap memajang saldo lama — bentuknya persis "angka berubah tanpa
-        // penjelasan" yang modul ini justru ada untuk mencegah.
-        if ($payment->collected_by && $payment->pop_id) {
-            $kolektor = User::find($payment->collected_by);
-
-            if ($kolektor) {
-                CollectorActivityUpdated::dispatch(
-                    $kolektor,
-                    (int) $payment->pop_id,
-                    'pembayaran_ditolak',
-                    1,
-                    (float) $payment->amount,
-                    $payment->payment_number,
-                );
-            }
+        try {
+            $rejection->reject($payment, $request->user(), $validated['reject_reason']);
+        } catch (\RuntimeException $e) {
+            return $backToPayment->withErrors(['reject_reason' => $e->getMessage()]);
         }
 
-        return redirect()
-            ->route('payments.show', $payment->id)
-            ->with('success', "Pembayaran {$payment->payment_number} berhasil dikembalikan.");
-    }
-
-    private function notifyPaymentRecorderIfDifferentActor(Payment $payment, User $actor, string $reason): void
-    {
-        $recorderId = $payment->collected_by ?? $payment->received_by;
-        $recorder = $recorderId ? User::find($recorderId) : null;
-
-        if (! $recorder || $recorder->id === $actor->id) {
-            return;
-        }
-
-        $recorder->notify(new AppNotification(
-            title: 'Pembayaran Dikembalikan: '.$payment->payment_number,
-            message: "Pembayaran {$payment->payment_number} yang Anda catat dikembalikan {$actor->name}. Alasan: {$reason}",
-            actionUrl: route('payments.show', $payment->id, false),
-            type: NotificationType::ERROR
-        ));
+        return $backToPayment->with('success', "Pembayaran {$payment->payment_number} berhasil dikembalikan.");
     }
 
     /**
