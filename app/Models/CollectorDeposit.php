@@ -6,6 +6,7 @@ use App\Enums\DepositStatus;
 use App\Enums\PaymentStatus;
 use App\Support\Money;
 use App\Traits\HasPopScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -28,6 +29,8 @@ class CollectorDeposit extends Model
     protected $fillable = [
         'deposit_number',
         'collector_id',
+        'recipient_id',
+        'forwarded_deposit_id',
         'pop_id',
         'status',
         'declared_amount',
@@ -69,6 +72,54 @@ class CollectorDeposit extends Model
     public function collector(): BelongsTo
     {
         return $this->belongsTo(User::class, 'collector_id');
+    }
+
+    /**
+     * Penerima setoran. NULL = admin (setoran kolektor, semua baris lama);
+     * terisi = kolektor induk yang menerima setoran agent
+     * (rancangan-agent-penagih.md §5.3).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recipient_id');
+    }
+
+    /**
+     * Setoran kolektor→admin yang membawa uang setoran agent ini ke atas.
+     *
+     * @return BelongsTo<CollectorDeposit, $this>
+     */
+    public function forwardedDeposit(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'forwarded_deposit_id');
+    }
+
+    /**
+     * Setoran agent yang uangnya ikut diserahkan lewat setoran kolektor ini.
+     *
+     * @return HasMany<CollectorDeposit, $this>
+     */
+    public function forwardedAgentDeposits(): HasMany
+    {
+        return $this->hasMany(self::class, 'forwarded_deposit_id');
+    }
+
+    public function isAgentDeposit(): bool
+    {
+        return $this->recipient_id !== null;
+    }
+
+    /** Setoran ke admin — query yang menghitung kas/antrian admin WAJIB pakai ini. */
+    public function scopeToAdmin(Builder $query): Builder
+    {
+        return $query->whereNull('recipient_id');
+    }
+
+    public function scopeFromAgents(Builder $query): Builder
+    {
+        return $query->whereNotNull('recipient_id');
     }
 
     /**

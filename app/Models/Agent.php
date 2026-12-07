@@ -5,14 +5,19 @@ namespace App\Models;
 use App\Models\Concerns\RecordsAuditLogs;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Master data mitra Agent — BUKAN akun login. Agent tidak pernah masuk
- * sistem; Business Development yang mendaftarkan pelanggan atas namanya
- * lewat dropdown ini (Skema 3, 2026-09-12).
+ * Master data mitra Agent untuk REFERRAL — Business Development memilih agent
+ * ini saat mendaftarkan pelanggan (Skema 3, 2026-09-12).
+ *
+ * Sejak 2026-12-07 orang yang sama juga bisa punya akun penagih (role
+ * `agent`), ditautkan lewat `user_id`. Master ini tetap sumber dropdown
+ * referral; tugas menagih dicatat di akun user-nya, bukan di sini
+ * (rancangan-agent-penagih.md §1.2).
  */
-#[Fillable(['code', 'name', 'phone', 'is_active'])]
+#[Fillable(['code', 'name', 'phone', 'is_active', 'user_id'])]
 class Agent extends Model
 {
     use RecordsAuditLogs;
@@ -34,5 +39,15 @@ class Agent extends Model
     public function customers(): HasMany
     {
         return $this->hasMany(Customer::class);
+    }
+
+    /**
+     * Akun penagih orang ini (kalau ada).
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 }
