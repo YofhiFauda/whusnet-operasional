@@ -90,6 +90,9 @@ class CollectorWorklistController extends Controller
         // kolom — lihat CollectorBalanceService.
         $balance = $this->balance->balance($collector);
         $unsettledCount = $this->balance->unsettledPaymentsQuery($collector)->count();
+        // Setoran agent yang sudah dihitung & ikut terbawa setoran berikutnya —
+        // bagian saldo yang bukan pembayaran kolektor sendiri.
+        $agentDepositCount = $collector->isAgent() ? 0 : $this->balance->unforwardedAgentDepositsQuery($collector)->count();
         $outstandingShortfall = $this->balance->outstandingShortfall($collector);
 
         // Pelanggan yang bisa dicatat kunjungannya = yang muncul di worklist
@@ -136,7 +139,7 @@ class CollectorWorklistController extends Controller
 
         return view('collector-worklist.index', compact(
             'tab', 'invoices', 'canPay', 'canDeposit', 'depositTarget', 'canLogVisit',
-            'balance', 'unsettledCount', 'outstandingShortfall', 'pendingDeposits',
+            'balance', 'unsettledCount', 'agentDepositCount', 'outstandingShortfall', 'pendingDeposits',
             'unsettledPayments', 'visitCandidates', 'todayVisits', 'search', 'bankAccounts', 'customerBalances',
         ));
     }

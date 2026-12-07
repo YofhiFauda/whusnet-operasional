@@ -80,7 +80,9 @@ class PaymentReceipt extends Model
      * supaya daftar dan penghitung progresnya mustahil menyimpang:
      *
      *   - **Sudah tercocokkan** → disaring POP scope seperti query lain, dan
-     *     dibatasi pembayaran yang ditagih kolektor ini.
+     *     dibatasi pembayaran yang ditagih kolektor ini ATAU agent-nya yang
+     *     menyetor ke dia (`recipient_id`, snapshot — sama dengan
+     *     Payment::scopeReceiptPrintableFor(), tempat kwitansi itu dicetak).
      *   - **Belum tercocokkan** → belum punya `pop_id` sehingga tak bisa
      *     di-scope; penggantinya kepemilikan unggahan. Tanpa pembatas itu,
      *     panel membeberkan SELURUH kwitansi yatim di sistem — nama berkas,
@@ -100,7 +102,9 @@ class PaymentReceipt extends Model
             })->orWhere(function ($owned) use ($collector) {
                 $owned->whereNotNull('payment_id')
                     ->applyUserScope()
-                    ->whereHas('payment', fn ($q) => $q->where('collected_by', $collector->id));
+                    ->whereHas('payment', fn ($q) => $q->where(fn ($by) => $by
+                        ->where('collected_by', $collector->id)
+                        ->orWhereHas('collectorDeposit', fn ($d) => $d->where('recipient_id', $collector->id))));
             });
         });
     }
