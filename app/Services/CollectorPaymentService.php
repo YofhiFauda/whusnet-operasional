@@ -121,6 +121,28 @@ class CollectorPaymentService
                 continue;
             }
 
+            // Pelanggan yang sudah dibagikan ke agent ditagih AGENT, bukan
+            // kolektor induknya — dua orang mengetuk pintu yang sama membuat
+            // tanggung jawab kabur (rancangan-agent-penagih.md §6.2).
+            if ($source === CollectorRole::KOLEKTOR && $invoice->customer->collecting_agent_id !== null) {
+                $agentName = User::whereKey($invoice->customer->collecting_agent_id)->value('name');
+                $failures[] = [
+                    'invoice_id' => $row['invoice_id'],
+                    'reason' => "{$invoice->invoice_number}: pelanggan ini dipegang agent {$agentName}.",
+                ];
+
+                continue;
+            }
+
+            if ($source === CollectorRole::AGENT && (int) $invoice->customer->collecting_agent_id !== $collector->id) {
+                $failures[] = [
+                    'invoice_id' => $row['invoice_id'],
+                    'reason' => "{$invoice->invoice_number}: pelanggan ini bukan milik agent {$collector->name}.",
+                ];
+
+                continue;
+            }
+
             if (in_array($invoice->invoice_status->value, ['lunas', 'batal', 'tak_tertagih'], true)) {
                 $failures[] = [
                     'invoice_id' => $row['invoice_id'],
@@ -408,7 +430,7 @@ class CollectorPaymentService
                 // Log kunjungan HANYA untuk kolektor: buku kunjungan adalah
                 // daftar kerja penagihan (aging) miliknya. Teknisi tidak
                 // punya daftar itu — pembayarannya cukup tercatat di payment.
-                if ($source === CollectorRole::KOLEKTOR) {
+                if ($source->ownsCustomers()) {
                     $this->visits->recordPaid(
                         $collector,
                         (int) $lockedInvoice->customer_id,

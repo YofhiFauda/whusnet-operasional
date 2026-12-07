@@ -101,11 +101,17 @@ class CollectorWorklistService
             ->applyUserScope($viewer)
             ->whereIn('invoice_status', self::OUTSTANDING_STATUSES)
             ->whereHas('customer', function ($q) use ($collector, $currentPeriod) {
-                $q->where('collector_id', $collector->id)
-                    ->whereHas('invoices', fn ($i) => $i
-                        ->whereIn('invoice_status', self::OUTSTANDING_STATUSES)
-                        ->where('billing_period', '<=', $currentPeriod)
-                    );
+                // Agent: pelanggan yang dibagikan kepadanya. Kolektor: miliknya
+                // yang BELUM dibagikan ke agent — yang sudah dibagikan ditagih
+                // agent, bukan dua orang sekaligus (rancangan-agent-penagih.md §6.2).
+                $collector->isAgent()
+                    ? $q->where('collecting_agent_id', $collector->id)
+                    : $q->where('collector_id', $collector->id)->whereNull('collecting_agent_id');
+
+                $q->whereHas('invoices', fn ($i) => $i
+                    ->whereIn('invoice_status', self::OUTSTANDING_STATUSES)
+                    ->where('billing_period', '<=', $currentPeriod)
+                );
             })
             ->with(['customer'])
             ->orderBy('customer_id')

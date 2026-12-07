@@ -80,7 +80,8 @@ class CollectorWorklistController extends Controller
         // Diurutkan per pelanggan (di service) supaya tagihan pelanggan yang
         // sama berdempet: sekali datang, seluruh tunggakannya selesai — bukan
         // daftar invoice acak yang memaksa kolektor bolak-balik (§10 no. 2).
-        $canPay = $collector->hasPermission('kolektor.pay') && $collector->hasRole('kolektor');
+        // Kolektor & agent sama-sama penagih Worklist (rancangan-agent-penagih.md §6.1).
+        $canPay = $collector->hasPermission('kolektor.pay') && $collector->isFieldCollector();
         $canDeposit = $collector->hasPermission('kolektor.deposit') && $collector->hasRole('kolektor');
 
         // Saldo = Σ pembayaran yang belum ikut setoran. Angka TURUNAN, bukan
@@ -99,7 +100,7 @@ class CollectorWorklistController extends Controller
             ->sortBy('full_name')
             ->values();
 
-        $canLogVisit = $collector->hasPermission('kolektor.visit') && $collector->hasRole('kolektor');
+        $canLogVisit = $collector->hasPermission('kolektor.visit') && $collector->isFieldCollector();
 
         $todayVisits = CollectorVisit::query()
             ->where('collector_id', $collector->id)

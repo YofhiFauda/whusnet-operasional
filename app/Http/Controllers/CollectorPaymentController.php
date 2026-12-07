@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CollectorRole;
 use App\Traits\RecordsCollectorBatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,12 +44,14 @@ class CollectorPaymentController extends Controller
         // lewat Role Matrix: yang dicatat sebagai `collected_by` harus benar
         // -benar kolektor, kalau tidak laporan setoran mencatat uang atas nama
         // orang yang bukan penagih.
-        abort_unless($collector->hasRole('kolektor'), 403, 'Hanya kolektor yang bisa mencatat pembayaran dari worklist.');
+        // Agent juga penagih Worklist; sumbernya ikut role supaya snapshot
+        // `collected_by_role` & aturan kepemilikan pelanggan benar.
+        abort_unless($collector->isFieldCollector(), 403, 'Hanya kolektor atau agent yang bisa mencatat pembayaran dari worklist.');
 
         $this->normalizeBatchAmounts($request);
 
         $validated = $request->validate($this->batchValidationRules());
 
-        return $this->recordBatch($collector, $collector, $validated);
+        return $this->recordBatch($collector, $collector, $validated, CollectorRole::forFieldCollector($collector));
     }
 }
