@@ -49,7 +49,9 @@ class CollectorWorklistService
             ->applyUserScope($viewer)
             ->whereIn('invoice_status', self::OUTSTANDING_STATUSES)
             ->whereHas('customer', function ($q) use ($collector, $search) {
-                $q->where('collector_id', $collector->id);
+                // Agent: pelanggan yang dibagikan kepadanya. Kolektor (pandangan
+                // admin): SELURUH pelanggannya, termasuk yang ditagih agent.
+                $q->where($collector->isAgent() ? 'collecting_agent_id' : 'collector_id', $collector->id);
 
                 if ($search !== null && $search !== '') {
                     $q->where(function ($inner) use ($search) {

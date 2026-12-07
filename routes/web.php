@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AgentWorksheetController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BroadcastAuthBatchController;
@@ -614,6 +615,22 @@ Route::middleware('auth')->group(function () {
         Route::post('/collector-worksheet/assign', [CollectorWorksheetController::class, 'assign'])->name('collector-worksheet.assign-selected');
         Route::post('/collector-worksheet/{collector}/assign', [CollectorWorksheetController::class, 'assign'])->name('collector-worksheet.assign');
         Route::post('/collector-worksheet/{collector}/customers/{customer}/release', [CollectorWorksheetController::class, 'release'])->name('collector-worksheet.release');
+    });
+
+    // Worksheet Agent — halaman KOLEKTOR atas agent-agentnya; admin ikut
+    // memakainya sebagai cadangan (rancangan-agent-penagih.md §6.2–6.3).
+    // Permission di sini gerbang kasar; siapa boleh agent MANA ditegakkan
+    // AgentWorksheetController::authorizeViewer() + AgentAssignmentService.
+    // Static dulu, {agent} belakangan.
+    Route::middleware('permission:agent_worksheet.view')->group(function () {
+        Route::get('/agent-worksheet', [AgentWorksheetController::class, 'index'])->name('agent-worksheet.index');
+    });
+    Route::middleware('permission:agent_worksheet.view|collector_worksheet.view')->group(function () {
+        Route::get('/agent-worksheet/{agent}', [AgentWorksheetController::class, 'show'])->name('agent-worksheet.show');
+    });
+    Route::middleware('permission:agent_worksheet.assign|collector_worksheet.assign')->group(function () {
+        Route::post('/agent-worksheet/{agent}/assign', [AgentWorksheetController::class, 'assign'])->name('agent-worksheet.assign');
+        Route::post('/agent-worksheet/{agent}/customers/{customer}/release', [AgentWorksheetController::class, 'release'])->name('agent-worksheet.release');
     });
 
     // Admin mencatat pembayaran MEWAKILI seorang kolektor. Kolektornya dari

@@ -205,7 +205,8 @@ class CollectorBalanceService
     public function popFootprint(User $collector): array
     {
         $fromCustomers = Customer::query()
-            ->where('collector_id', $collector->id)
+            // Agent memegang pelanggan lewat `collecting_agent_id`.
+            ->where($collector->isAgent() ? 'collecting_agent_id' : 'collector_id', $collector->id)
             ->distinct()
             ->pluck('pop_id');
 

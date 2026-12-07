@@ -713,6 +713,21 @@
                         </div>
                     </a>
                     @endif
+
+                    {{-- Worksheet Agent: kolektor atas agent-agentnya. Admin membukanya
+                         lewat Detail Kolektor, bukan menu ini (index-nya khusus kolektor). --}}
+                    @if(auth()->user()->hasRole('kolektor') && auth()->user()->hasPermission('agent_worksheet.view'))
+                    <a href="{{ route('agent-worksheet.index') }}" title="Worksheet Agent"
+                       aria-current="{{ Request::is('agent-worksheet*') ? 'page' : 'false' }}"
+                       class="sidebar-nav-item {{ Request::is('agent-worksheet*') ? 'sidebar-nav-item-active' : '' }}">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 {{ Request::is('agent-worksheet*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Worksheet Agent</span>
+                        </div>
+                    </a>
+                    @endif
                 </div>
             </div>
             @endif

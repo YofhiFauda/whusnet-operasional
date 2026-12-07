@@ -928,6 +928,28 @@
 
             @else
                 {{-- ============ TAB: ATUR PELANGGAN ============ --}}
+                {{-- Agent kolektor ini: pemantauan uang + pintu assign pelanggan ke agent
+                     (cadangan admin, rancangan-agent-penagih.md §6.3). --}}
+                @if ($agents->isNotEmpty())
+                    <div class="border border-border rounded-lg overflow-hidden shadow-xs mb-4">
+                        <div class="p-3.5 border-b border-border bg-surface-muted/30">
+                            <h3 class="text-xs font-semibold text-text-main uppercase tracking-wider">Agent {{ $collector->name }} ({{ $agents->count() }})</h3>
+                        </div>
+                        <div class="divide-y divide-border">
+                            @foreach ($agents as $row)
+                                <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                                    <div class="min-w-0">
+                                        <div class="font-semibold text-text-main">{{ $row['user']->name }}</div>
+                                        <div class="text-[10px] text-text-muted">{{ $row['customers'] }} pelanggan &bull; saldo Rp{{ number_format($row['balance'], 0, ',', '.') }} &bull; kurang setor Rp{{ number_format($row['shortfall'], 0, ',', '.') }}</div>
+                                    </div>
+                                    <a href="{{ route('agent-worksheet.show', ['agent' => $row['user']->id, 'tab' => 'assign']) }}"
+                                       class="px-2.5 py-1 font-medium text-primary hover:bg-primary/10 rounded-md transition-colors shrink-0">Atur pelanggan agent</a>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     {{-- Column 1: Pelanggan Saat Ini --}}
                     <div class="lg:col-span-6 border border-border rounded-lg overflow-hidden shadow-xs">

@@ -595,6 +595,18 @@ class CollectorWorksheetController extends Controller
                 ->withQueryString();
         }
 
+        // Agent-agent kolektor ini + uang yang mereka pegang — pemantauan
+        // admin, dan pintu masuk assign pelanggan ke agent sebagai cadangan
+        // kalau kolektornya kesulitan (rancangan-agent-penagih.md §6.3, U5).
+        $agents = $tab === 'assign'
+            ? $collector->agents()->orderBy('name')->get()->map(fn (User $agent) => [
+                'user' => $agent,
+                'balance' => $this->balance->balance($agent),
+                'shortfall' => $this->balance->outstandingShortfall($agent),
+                'customers' => Customer::where('collecting_agent_id', $agent->id)->count(),
+            ])
+            : collect();
+
         $activityChannels = $this->activityChannels($viewer);
 
         $bankAccounts = BankAccount::activeOptions();
@@ -605,7 +617,7 @@ class CollectorWorksheetController extends Controller
         return view('collector-worksheet.show', compact(
             'collector', 'tab', 'invoices', 'invoiceSearch', 'unsettledPayments', 'unsettledCount', 'assignedCustomers', 'search', 'searchResults',
             'deposits', 'balance', 'outstandingShortfall', 'openShortfallDeposits',
-            'aging', 'visitHistory', 'receipts', 'receiptCandidates', 'activityChannels', 'bankAccounts', 'customerBalances',
+            'aging', 'visitHistory', 'receipts', 'receiptCandidates', 'activityChannels', 'bankAccounts', 'customerBalances', 'agents',
         ));
     }
 
