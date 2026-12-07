@@ -209,6 +209,26 @@ class CollectorDepositController extends Controller
             ->with('success', "Selisih setoran {$deposit->deposit_number} dihapus buku.");
     }
 
+    /**
+     * Batalkan verifikasi setoran yang salah hitung (rancangan-agent-penagih
+     * §7.2). Siapa & kapan boleh ditegakkan CollectorDepositService::unverify().
+     */
+    public function unverify(Request $request, CollectorDeposit $deposit): RedirectResponse
+    {
+        $validated = $request->validate([
+            'unverify_reason' => ReasonValidationRule::required(1000),
+        ]);
+
+        try {
+            $this->deposits->unverify($deposit, $request->user(), $validated['unverify_reason']);
+        } catch (\Throwable $e) {
+            return $this->backToWorksheet($deposit)->withErrors(['deposit' => $e->getMessage()]);
+        }
+
+        return $this->backToWorksheet($deposit)
+            ->with('success', "Verifikasi setoran {$deposit->deposit_number} dibatalkan — silakan hitung ulang.");
+    }
+
     private function backToWorksheet(CollectorDeposit $deposit): RedirectResponse
     {
         if ($deposit->isAgentDeposit()) {

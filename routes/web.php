@@ -699,6 +699,9 @@ Route::middleware('auth')->group(function () {
     // CollectorDepositService::verify().
     Route::middleware('permission:collector_worksheet.validate|agent_worksheet.validate')->group(function () {
         Route::post('/collector-deposits/{deposit}/verify', [CollectorDepositController::class, 'verify'])->name('collector-deposits.verify');
+        // Batalkan verifikasi salah hitung (rancangan-agent-penagih §7.2) —
+        // siapa & kapan boleh: CollectorDeposit::unverify*Blocker() + service.
+        Route::post('/collector-deposits/{deposit}/unverify', [CollectorDepositController::class, 'unverify'])->name('collector-deposits.unverify');
     });
 
     // Hapus buku selisih — Owner untuk setoran ke kantor; admin & Owner untuk

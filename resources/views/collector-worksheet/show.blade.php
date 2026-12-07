@@ -571,6 +571,8 @@
                                 </form>
                             @endif
 
+                            @include('collector-worksheet.partials._unverify-form')
+
                             {{-- Form Hapus Buku --}}
                             @if ($deposit->status === \App\Enums\DepositStatus::SELISIH && auth()->user()->hasPermission('collector_worksheet.approve'))
                                 <form action="{{ route('collector-deposits.write-off', $deposit->id) }}" method="POST"

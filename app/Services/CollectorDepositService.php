@@ -344,6 +344,99 @@ class CollectorDepositService
     }
 
     /**
+     * Batalkan verifikasi — setoran kembali MENUNGGU_VERIFIKASI dan bisa
+     * dihitung ulang (rancangan-agent-penagih.md §7.2). Satu method untuk dua
+     * tingkat (agent → kolektor, kolektor → admin).
+     *
+     * Ini mencabut sebagian keputusan lama "setoran terverifikasi = final"
+     * (docs/kolektor/business-logic.md §5): finalnya kini dimulai begitu uang
+     * pindah tangan lagi — diteruskan ke tingkat atas, masuk Setoran Kas, atau
+     * dipakai mencicil (CollectorDeposit::unverifyBlocker()).
+     */
+    public function unverify(CollectorDeposit $deposit, User $actor, string $reason): CollectorDeposit
+    {
+        if ($blocker = $deposit->unverifyActorBlocker($actor)) {
+            throw new RuntimeException($blocker);
+        }
+
+        // POP all-or-nothing, sama dengan verify(): admin lain yang tak
+        // membawahi seluruh pembayaran di setoran tak boleh membukanya lagi.
+        $this->assertVerifierCanSeeAllPayments($deposit, $actor);
+
+        if ($blocker = $deposit->unverifyBlocker()) {
+            throw new RuntimeException($blocker);
+        }
+
+        [$reopened, $settles] = DB::transaction(function () use ($deposit, $actor, $reason) {
+            $locked = CollectorDeposit::whereKey($deposit->id)->lockForUpdate()->firstOrFail();
+
+            // Diperiksa ulang di bawah kunci: setoran bisa saja diteruskan,
+            // dimasukkan Setoran Kas, atau dicicil di sela pemeriksaan di atas.
+            if ($blocker = $locked->unverifyBlocker()) {
+                throw new RuntimeException($blocker);
+            }
+
+            $old = [
+                'status_lama' => $locked->status->value,
+                'uang_fisik_lama' => (float) $locked->declared_amount,
+                'selisih_lama' => (float) $locked->difference,
+                'catatan_lama' => $locked->note,
+                'diverifikasi_oleh_lama' => $locked->verified_by,
+                'diverifikasi_pada_lama' => $locked->verified_at?->toDateTimeString(),
+            ];
+
+            // Pelunasan yang dibawa setoran ini dibalik di transaksi yang sama:
+            // kurang setor lama muncul lagi — itu memang benar, uang pelunasnya
+            // belum dihitung lagi.
+            $settles = null;
+            if ($locked->settles_deposit_id && Money::greaterThan($locked->settlement_amount, 0)) {
+                $settles = CollectorDeposit::whereKey($locked->settles_deposit_id)->lockForUpdate()->firstOrFail();
+                $settles->settled_amount = Money::atLeastZero(Money::sub($settles->settled_amount, $locked->settlement_amount));
+                if ($settles->status === DepositStatus::SELISIH_LUNAS) {
+                    $settles->status = DepositStatus::SELISIH;
+                }
+                $settles->save();
+
+                $this->audit($settles, $actor, 'pelunasan_dibatalkan', [
+                    'nominal' => (float) $locked->settlement_amount,
+                    'lewat_setoran' => $locked->deposit_number,
+                    'sisa_kewajiban' => $settles->fresh()->outstandingShortfall(),
+                ]);
+                $old['pelunasan_lama'] = ['setoran' => $settles->deposit_number, 'nominal' => (float) $locked->settlement_amount];
+            }
+
+            $locked->update([
+                'status' => DepositStatus::MENUNGGU_VERIFIKASI->value,
+                'declared_amount' => null,
+                'difference' => null,
+                'note' => null,
+                'verified_by' => null,
+                'verified_at' => null,
+                'settles_deposit_id' => null,
+                'settlement_amount' => 0,
+            ]);
+
+            $this->audit($locked, $actor, 'verifikasi_dibatalkan', $old + ['alasan' => $reason]);
+
+            return [$locked, $settles];
+        });
+
+        $this->safelyNotify(fn () => $reopened->collector?->notify(new AppNotification(
+            title: "Verifikasi setoran {$reopened->deposit_number} dibatalkan",
+            message: "{$actor->name} membatalkan hasil hitung setoran Anda untuk dihitung ulang. Alasan: {$reason}",
+            actionUrl: route('collector-worklist.index', [], false),
+            type: NotificationType::WARNING
+        )));
+        $this->safelyNotify(fn () => CollectorDepositUpdated::dispatch($reopened, $reopened->collector, 'verifikasi_dibatalkan'));
+
+        if ($settles) {
+            $this->safelyNotify(fn () => CollectorDepositUpdated::dispatch($settles, $settles->collector, 'pelunasan_dibatalkan'));
+        }
+
+        return $reopened;
+    }
+
+    /**
      * Pelunasan selisih: setoran lama menerima uang, sisa kewajibannya
      * berkurang. Habis → SELISIH_LUNAS. Belum habis → tetap SELISIH dengan
      * sisa lebih kecil, jadi pelunasan bertahap tetap terlacak.

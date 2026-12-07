@@ -71,6 +71,8 @@
                 </form>
             @endif
 
+            @include('collector-worksheet.partials._unverify-form')
+
             @if ($deposit->status === \App\Enums\DepositStatus::SELISIH && $canWriteOff)
                 <form action="{{ route('collector-deposits.write-off', $deposit->id) }}" method="POST"
                       class="p-3.5 border-t border-border bg-rose-500/5 space-y-2"

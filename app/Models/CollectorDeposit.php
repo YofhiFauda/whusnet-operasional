@@ -191,6 +191,75 @@ class CollectorDeposit extends Model
      * setor dikembalikan saat itu juga, jadi tak ikut dipegang penerima.
      * Nama terpisah supaya pemanggil di jalur agent tak membaca "office".
      */
+    /**
+     * Kenapa verifikasi setoran ini TIDAK boleh dibatalkan — `null` = boleh
+     * (rancangan-agent-penagih.md §7.2). Satu sumber untuk service
+     * (diperiksa ulang di bawah kunci) dan tampilan (tombol hanya muncul bila
+     * boleh), supaya keduanya tak pernah menyimpang.
+     *
+     * Prinsipnya: setoran baru final begitu uangnya PINDAH TANGAN lagi atau
+     * dipakai catatan lain. Sebelum itu uangnya masih di tangan verifikator,
+     * jadi membetulkan salah ketik tidak menghapus jejak siapa pun (audit,
+     * notifikasi, dan riwayat tetap ada).
+     */
+    public function unverifyBlocker(): ?string
+    {
+        $undoable = [DepositStatus::TERVERIFIKASI, DepositStatus::SELISIH, DepositStatus::LEBIH_SETOR];
+
+        if (! in_array($this->status, $undoable, true)) {
+            return match ($this->status) {
+                DepositStatus::MENUNGGU_VERIFIKASI => 'Setoran ini belum diverifikasi.',
+                DepositStatus::DIHAPUS_BUKU => 'Selisih setoran ini sudah dihapus buku — kerugian sudah diakui dan tidak bisa dibuka lewat pembatalan verifikasi.',
+                default => "Setoran berstatus {$this->status->label()} tidak bisa dibatalkan verifikasinya.",
+            };
+        }
+
+        // Selisihnya sudah dicicil setoran lain: membatalkan di sini membuat
+        // cicilan itu menempel ke hitungan yang tak lagi ada.
+        if (Money::greaterThan($this->settled_amount ?? 0, 0)) {
+            return 'Kurang setor ini sudah dicicil lewat setoran lain. Batalkan verifikasi setoran pelunasnya dulu.';
+        }
+
+        if ($this->isAgentDeposit() && $this->forwarded_deposit_id) {
+            $forward = $this->forwardedDeposit?->deposit_number ?? '#'.$this->forwarded_deposit_id;
+
+            return "Uang setoran ini sudah diteruskan kolektor ke kantor lewat setoran {$forward}. Pembatalan harus dari tingkat atas dulu.";
+        }
+
+        if (! $this->isAgentDeposit() && $this->cash_deposit_id) {
+            return 'Uang setoran ini sudah masuk Setoran Kas admin dan tidak bisa dibatalkan verifikasinya.';
+        }
+
+        // Pelunasan yang dibawa setoran ini akan dibalik. Kalau setoran yang
+        // dilunasi sudah dihapus buku, membaliknya menghidupkan lagi kewajiban
+        // yang kerugiannya sudah diakui — itu keputusan Owner, bukan efek samping.
+        if ($this->settles_deposit_id && $this->settlesDeposit?->status === DepositStatus::DIHAPUS_BUKU) {
+            return "Setoran {$this->settlesDeposit->deposit_number} yang dilunasi setoran ini sudah dihapus buku.";
+        }
+
+        return null;
+    }
+
+    /**
+     * Siapa boleh membatalkan — `null` = boleh. Verifikatornya sendiri, atau
+     * pemegang `collector_worksheet.validate` (admin lain & Owner, keputusan
+     * user 2026-12-07: berjaga-jaga kalau verifikatornya tidak masuk). Penyetor
+     * TIDAK pernah boleh: kalau bisa, kolektor menghapus catatan kurang setor
+     * miliknya sendiri. Guard POP ditegakkan service.
+     */
+    public function unverifyActorBlocker(User $actor): ?string
+    {
+        if ((int) $this->collector_id === $actor->id) {
+            return 'Anda tidak boleh membatalkan verifikasi setoran Anda sendiri.';
+        }
+
+        if ((int) $this->verified_by !== $actor->id && ! $actor->hasPermission('collector_worksheet.validate')) {
+            return 'Pembatalan verifikasi hanya boleh oleh yang memverifikasi, admin, atau Owner.';
+        }
+
+        return null;
+    }
+
     public function physicalReceivedAmount(): float
     {
         return $this->cashReceivedByOffice();
