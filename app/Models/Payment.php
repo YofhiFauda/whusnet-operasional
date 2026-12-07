@@ -175,6 +175,22 @@ class Payment extends Model
     }
 
     /**
+     * Kolektor induk tempat uang pembayaran AGENT ini disetor — null untuk
+     * pembayaran kolektor/teknisi/kantor. Sudah disetor = penerima setoran
+     * (snapshot); belum disetor = induk agent sekarang (uangnya masih di
+     * tangan agent dan akan disetor ke sana). Agent yang pindah kolektor tak
+     * menyeret riwayat setorannya ke kolektor baru.
+     */
+    public function parentCollectorAtDeposit(): ?User
+    {
+        if ($this->collectorDeposit?->recipient_id) {
+            return $this->collectorDeposit->recipient;
+        }
+
+        return $this->collector?->parentCollector;
+    }
+
+    /**
      * Setoran kas admin yang menyerap pembayaran ini.
      *
      * Hanya terisi untuk pembayaran MANUAL di kantor (`collected_by` null).

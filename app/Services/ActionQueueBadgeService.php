@@ -65,6 +65,21 @@ class ActionQueueBadgeService
         return $query;
     }
 
+    /**
+     * Antrean KOLEKTOR: setoran agent yang menunggu ia hitung. Cukup
+     * `recipient_id` — service verify() menolak siapa pun selain penerima,
+     * jadi antrean ini persis daftar yang bisa ia kerjakan.
+     *
+     * @return Builder<CollectorDeposit>
+     */
+    public function agentDeposits(User $user): Builder
+    {
+        return CollectorDeposit::query()
+            ->fromAgents()
+            ->where('recipient_id', $user->id)
+            ->where('status', DepositStatus::MENUNGGU_VERIFIKASI->value);
+    }
+
     /** @return Builder<CashDeposit> */
     public function cashDeposits(User $user): Builder
     {

@@ -82,8 +82,8 @@ class CollectorPaymentReportController extends Controller
      */
     private function parentCollectorName(Payment $payment): string
     {
-        if ($payment->collector?->parentCollector) {
-            return $payment->collector->parentCollector->name;
+        if ($parent = $payment->parentCollectorAtDeposit()) {
+            return $parent->name;
         }
 
         return $payment->collected_by_role === CollectorRole::TEKNISI->value ? '' : ($payment->collector?->name ?? '');

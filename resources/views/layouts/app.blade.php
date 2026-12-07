@@ -726,6 +726,9 @@
                             </svg>
                             <span class="sidebar-text truncate">Worksheet Agent</span>
                         </div>
+                        @if(($badge_agent_deposit_count ?? 0) > 0)
+                        <span data-badge="agent-deposit" title="Setoran agent menunggu Anda hitung" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none">{{ $badge_agent_deposit_count }}</span>
+                        @endif
                     </a>
                     @endif
                 </div>

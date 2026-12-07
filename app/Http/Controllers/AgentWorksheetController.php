@@ -7,11 +7,13 @@ use App\Enums\PaymentStatus;
 use App\Models\CollectorDeposit;
 use App\Models\Customer;
 use App\Models\Payment;
+use App\Models\Pop;
 use App\Models\User;
 use App\Services\AgentAssignmentService;
 use App\Services\CollectorBalanceService;
 use App\Services\CollectorVisitService;
 use App\Services\CollectorWorklistService;
+use App\Services\EffectiveAccessService;
 use App\Services\PaymentRejectionService;
 use App\Support\LikeSearch;
 use App\Support\ReasonValidationRule;
@@ -37,6 +39,7 @@ class AgentWorksheetController extends Controller
         private readonly CollectorBalanceService $balance,
         private readonly CollectorWorklistService $worklist,
         private readonly CollectorVisitService $visits,
+        private readonly EffectiveAccessService $access,
     ) {}
 
     public function index(Request $request): View
@@ -49,6 +52,10 @@ class AgentWorksheetController extends Controller
             'balance' => $this->balance->balance($agent),
             'shortfall' => $this->balance->outstandingShortfall($agent),
             'customers' => Customer::where('collecting_agent_id', $agent->id)->count(),
+            'pending' => CollectorDeposit::where('collector_id', $agent->id)
+                ->where('recipient_id', $kolektor->id)
+                ->where('status', DepositStatus::MENUNGGU_VERIFIKASI->value)
+                ->count(),
         ]);
 
         $unassignedCount = Customer::query()
@@ -57,7 +64,9 @@ class AgentWorksheetController extends Controller
             ->whereNull('collecting_agent_id')
             ->count();
 
-        return view('agent-worksheet.index', compact('kolektor', 'agents', 'unassignedCount'));
+        $activityChannels = $this->activityChannels($kolektor);
+
+        return view('agent-worksheet.index', compact('kolektor', 'agents', 'unassignedCount', 'activityChannels'));
     }
 
     public function show(Request $request, User $agent): View
@@ -131,11 +140,42 @@ class AgentWorksheetController extends Controller
         $balance = $this->balance->balance($agent);
         $outstandingShortfall = $this->balance->outstandingShortfall($agent);
         $openShortfallDeposits = $this->balance->openShortfallDeposits($agent);
+        $activityChannels = $this->activityChannels($request->user());
+
+        // Setor atas nama agent: admin saja (collector_worksheet.deposit), dan
+        // BUKAN kolektor induknya — dia penerima setoran itu sendiri.
+        $canDepositForAgent = $request->user()->hasPermission('collector_worksheet.deposit')
+            && (int) $agent->parent_collector_id !== $request->user()->id
+            && $balance > 0;
 
         return view('agent-worksheet.show', compact(
             'agent', 'kolektor', 'tab', 'invoices', 'aging', 'assignedCustomers', 'candidates', 'search', 'balance', 'outstandingShortfall',
-            'deposits', 'openShortfallDeposits', 'correctablePayments',
+            'deposits', 'openShortfallDeposits', 'correctablePayments', 'activityChannels', 'canDepositForAgent',
         ));
+    }
+
+    /**
+     * Kanal realtime halaman ini. Kolektor cukup kanal pribadinya: setoran
+     * agent (recipient) dan aktivitas agent (CollectorActivityUpdated →
+     * induk) sudah dikirim ke sana. Admin mendengar kanal POP-nya, sama
+     * dengan Worksheet Admin (CollectorWorksheetController::activityChannels()).
+     *
+     * @return array<int, string>
+     */
+    private function activityChannels(User $viewer): array
+    {
+        if ($viewer->hasRole('kolektor')) {
+            return ['App.Models.User.'.$viewer->id];
+        }
+
+        $popIds = $this->access->hasAllPopAccess($viewer)
+            ? Pop::query()->pluck('id')->all()
+            : $this->access->getAllowedPopIds($viewer);
+
+        $channels = array_map(fn ($popId) => 'collector-activity.'.$popId, $popIds);
+        $channels[] = 'App.Models.User.'.$viewer->id;
+
+        return $channels;
     }
 
     /**

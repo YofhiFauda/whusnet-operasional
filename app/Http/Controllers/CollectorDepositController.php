@@ -154,6 +154,43 @@ class CollectorDepositController extends Controller
             ->with('success', "Setoran {$deposit->deposit_number} tercatat atas nama {$collector->name}. Saldonya kembali nol — tinggal diverifikasi.");
     }
 
+    /**
+     * Admin menyetor seluruh saldo AGENT atas namanya — pasangan
+     * storeForCollector() untuk agent yang tak bisa membuka aplikasinya.
+     * Setorannya tetap ke kolektor induk (CollectorDepositService::submit()
+     * mengisi recipient_id), dan kolektor itulah yang menghitung uangnya.
+     *
+     * Kolektor induk sendiri DITOLAK walau memegang permission-nya: dia
+     * penerima setoran ini — menyetor lalu menghitung sendiri menghapus
+     * satu-satunya pemeriksa di antara agent dan kolektor.
+     */
+    public function storeForAgent(Request $request, User $agent): RedirectResponse
+    {
+        abort_unless($agent->isAgent(), 404, 'User ini bukan agent.');
+        abort_if((int) $agent->parent_collector_id === $request->user()->id, 403, 'Kolektor induk tidak boleh menyetor atas nama agentnya sendiri.');
+        abort_unless(
+            $this->balance->isVisibleTo($agent, $request->user()),
+            403,
+            'Agent ini menagih di POP di luar scope Anda.'
+        );
+
+        $validated = $request->validate([
+            'idempotency_key' => 'nullable|string|max:191',
+        ]);
+
+        try {
+            $deposit = $this->deposits->submit($agent, $validated['idempotency_key'] ?? null, $request->user());
+        } catch (\Throwable $e) {
+            return redirect()
+                ->route('agent-worksheet.show', ['agent' => $agent->id])
+                ->withErrors(['deposit' => $e->getMessage()]);
+        }
+
+        return redirect()
+            ->route('agent-worksheet.show', ['agent' => $agent->id, 'tab' => 'setoran'])
+            ->with('success', "Setoran {$deposit->deposit_number} tercatat atas nama {$agent->name}. Menunggu dihitung kolektor induk.");
+    }
+
     public function verify(Request $request, CollectorDeposit $deposit): RedirectResponse
     {
         // Admin menghitung uang fisik lalu mengetik `1.250.000`. Titik ribuan

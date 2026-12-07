@@ -682,6 +682,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:collector_worksheet.deposit')->group(function () {
         Route::post('/collector-worksheet/technicians/{technician}/deposit', [CollectorDepositController::class, 'storeForTechnician'])->name('collector-worksheet.technicians.deposit');
         Route::post('/collector-worksheet/{collector}/deposit', [CollectorDepositController::class, 'storeForCollector'])->name('collector-worksheet.deposit');
+        // Pasangannya untuk agent — setoran tetap ke kolektor induk.
+        Route::post('/agent-worksheet/{agent}/deposit', [CollectorDepositController::class, 'storeForAgent'])->name('agent-worksheet.deposit');
     });
 
     // Kolektor mencatat kunjungan tanpa hasil. Tanpa parameter kolektor —

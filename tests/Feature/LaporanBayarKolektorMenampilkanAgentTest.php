@@ -76,6 +76,27 @@ class LaporanBayarKolektorMenampilkanAgentTest extends TestCase
     }
 
     #[Test]
+    public function induk_dibaca_saat_setor_bukan_induk_sekarang(): void
+    {
+        // Agent menyetor ke Kolektor Budi, LALU dipindah ke kolektor lain.
+        $this->actingAs($this->agent)->post(route('collector-worklist.deposit'))->assertSessionHasNoErrors();
+        $kolektorBaru = $this->makeUser('kolektor', $this->pop, ['name' => 'Kolektor Baru']);
+        $this->agent->forceFill(['parent_collector_id' => $kolektorBaru->id])->save();
+
+        $this->actingAs($this->owner)
+            ->get(route('reports.collector-payments.index', $this->filters(['collector_id' => $this->kolektor->id])))
+            ->assertOk()
+            ->assertSee('Bu Wati Pelanggan Agent')
+            ->assertSee('induk: Kolektor Budi')
+            ->assertDontSee('induk: Kolektor Baru');
+
+        $this->actingAs($this->owner)
+            ->get(route('reports.collector-payments.index', $this->filters(['collector_id' => $kolektorBaru->id])))
+            ->assertOk()
+            ->assertDontSee('Bu Wati Pelanggan Agent');
+    }
+
+    #[Test]
     public function filter_agent_hanya_pembayaran_agent_itu(): void
     {
         $this->actingAs($this->owner)

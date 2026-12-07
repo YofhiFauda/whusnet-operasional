@@ -4,6 +4,8 @@
 @section('page_title', 'Worksheet Agent')
 
 @section('content')
+    @include('partials.collector-realtime', ['channels' => $activityChannels, 'audiens' => 'admin'])
+
 <div class="space-y-4 max-w-full pb-16" id="live-content">
     <div class="space-y-1">
         <h1 class="text-lg sm:text-xl font-bold text-text-main tracking-tight leading-tight">Worksheet Agent</h1>
@@ -29,6 +31,9 @@
                     <div class="min-w-0">
                         <div class="text-sm font-semibold text-text-main truncate">{{ $row['user']->name }}</div>
                         <div class="text-[11px] text-text-muted">{{ $row['customers'] }} pelanggan</div>
+                        @if ($row['pending'] > 0)
+                            <span class="inline-flex mt-1 px-1.5 py-0.5 text-[10px] font-semibold rounded border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800">{{ $row['pending'] }} setoran menunggu dihitung</span>
+                        @endif
                     </div>
                     <div class="flex items-center gap-4 text-xs">
                         <div class="text-right">

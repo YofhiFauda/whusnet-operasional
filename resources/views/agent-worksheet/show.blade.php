@@ -4,6 +4,8 @@
 @section('page_title', $agent->name)
 
 @section('content')
+    @include('partials.collector-realtime', ['channels' => $activityChannels, 'audiens' => 'admin'])
+
 @php
     $tabs = ['pembayaran' => 'Tagihan', 'sudah_bayar' => 'Sudah Bayar', 'setoran' => 'Setoran', 'kunjungan' => 'Kunjungan', 'assign' => 'Atur Pelanggan'];
     $backUrl = auth()->user()->hasRole('kolektor')
@@ -39,6 +41,16 @@
             <div>
                 <div class="text-text-muted">Saldo belum disetor</div>
                 <div class="text-base font-bold text-text-main">Rp{{ number_format($balance, 0, ',', '.') }}</div>
+                @if ($canDepositForAgent)
+                    {{-- Cadangan bila agent tak bisa membuka aplikasinya. Setoran tetap
+                         ke kolektor induk, yang menghitung uangnya. --}}
+                    <form action="{{ route('agent-worksheet.deposit', $agent->id) }}" method="POST" class="mt-1.5"
+                          data-confirm="Setorkan seluruh saldo {{ $agent->name }} sebesar Rp{{ number_format($balance, 0, ',', '.') }} atas nama dia ke kolektor induk {{ $kolektor->name ?? '' }}? Pakai ini HANYA kalau agentnya tak bisa menyetor sendiri.">
+                        @csrf
+                        <input type="hidden" name="idempotency_key" value="{{ \Illuminate\Support\Str::uuid() }}">
+                        <button type="submit" class="text-[11px] font-medium text-primary hover:underline cursor-pointer">Setor atas nama agent</button>
+                    </form>
+                @endif
             </div>
             <div>
                 <div class="text-text-muted">Kurang setor</div>
