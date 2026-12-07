@@ -53,6 +53,14 @@ class CollectorDepositService
     {
         $actor ??= $collector;
 
+        // Agent menyetor ke KOLEKTOR INDUKNYA, bukan ke admin
+        // (rancangan-agent-penagih.md §6.4). Tanpa induk, setorannya tak
+        // punya penerima — lebih baik ditolak di sini daripada nyasar ke
+        // antrean verifikasi admin yang tak berhak menghitungnya.
+        if ($collector->isAgent() && ! $collector->parent_collector_id) {
+            throw new RuntimeException('Akun agent belum punya kolektor induk. Minta admin melengkapinya sebelum menyetor.');
+        }
+
         if ($idempotencyKey) {
             $existing = CollectorDeposit::where('idempotency_key', $idempotencyKey)->first();
             if ($existing) {
@@ -72,6 +80,9 @@ class CollectorDepositService
             $deposit = CollectorDeposit::create([
                 'deposit_number' => $this->generateDepositNumber(),
                 'collector_id' => $collector->id,
+                // NULL = setoran ke admin (jalur lama); terisi = setoran agent
+                // ke kolektor induknya.
+                'recipient_id' => $collector->isAgent() ? $collector->parent_collector_id : null,
                 // POP representatif buat listing. Otorisasi verifikasi tidak
                 // bersandar ke kolom ini — lihat assertVerifierCanSeeAllPayments().
                 'pop_id' => $payments->first()->pop_id,
@@ -142,6 +153,7 @@ class CollectorDepositService
     ): CollectorDeposit {
         $this->assertPending($deposit);
         $this->assertVerifierIsNotDepositor($deposit, $verifier);
+        $this->assertMayVerifyAtThisLevel($deposit, $verifier);
         $this->assertVerifierCanSeeAllPayments($deposit, $verifier);
 
         // Pemeriksaan di luar transaksi ini CUMA optimasi UX — supaya pesan
@@ -269,6 +281,7 @@ class CollectorDepositService
         }
 
         $this->assertVerifierIsNotDepositor($deposit, $approver);
+        $this->assertMayWriteOffAtThisLevel($deposit, $approver);
         $this->assertVerifierCanSeeAllPayments($deposit, $approver);
 
         [$written, $outstanding] = DB::transaction(function () use ($deposit, $approver, $reason) {
@@ -356,6 +369,51 @@ class CollectorDepositService
     {
         if ((int) $deposit->collector_id === $verifier->id) {
             throw new RuntimeException('Anda tidak boleh memverifikasi setoran Anda sendiri. Minta admin lain yang memeriksa.');
+        }
+    }
+
+    /**
+     * Siapa boleh menghitung setoran ini — ditegakkan DI SINI, bukan di route.
+     *
+     * Route `collector-deposits.verify` sengaja dibuka untuk dua permission
+     * (`collector_worksheet.validate|agent_worksheet.validate`) karena satu
+     * endpoint melayani dua tingkat. Middleware itu cuma gerbang kasar; tanpa
+     * pemisahan di bawah, kolektor (pemegang agent_worksheet.validate) bisa
+     * memverifikasi setoran kolektor LAIN ke admin, dan admin bisa menghitung
+     * setoran agent yang uang fisiknya tak pernah dia pegang.
+     *
+     *  - setoran agent → hanya kolektor PENERIMA-nya (`recipient_id`): dialah
+     *    yang memegang uang fisiknya (keputusan user U2);
+     *  - setoran ke admin → pemegang `collector_worksheet.validate`, aturan lama.
+     */
+    private function assertMayVerifyAtThisLevel(CollectorDeposit $deposit, User $verifier): void
+    {
+        if ($deposit->isAgentDeposit()) {
+            if ((int) $deposit->recipient_id !== $verifier->id) {
+                $recipient = $deposit->recipient?->name ?? 'kolektor induknya';
+                throw new RuntimeException("Setoran agent dihitung dan diverifikasi oleh penerimanya ({$recipient}), bukan oleh Anda.");
+            }
+
+            return;
+        }
+
+        if (! $verifier->hasPermission('collector_worksheet.validate')) {
+            throw new RuntimeException('Setoran kolektor ke kantor hanya boleh diverifikasi admin.');
+        }
+    }
+
+    /**
+     * Hapus buku = mengakui kerugian. Kolektor penerima SENGAJA tak boleh,
+     * walau dia yang menghitung: kalau boleh, kekurangan agent bisa "ditutup"
+     * oleh orang yang sama yang menyatakan uangnya kurang — tanpa kantor
+     * pernah tahu (keputusan user no. 5: hanya admin & Owner).
+     */
+    private function assertMayWriteOffAtThisLevel(CollectorDeposit $deposit, User $approver): void
+    {
+        $permission = $deposit->isAgentDeposit() ? 'agent_worksheet.approve' : 'collector_worksheet.approve';
+
+        if (! $approver->hasPermission($permission)) {
+            throw new RuntimeException('Anda tidak berwenang menghapus buku selisih setoran ini.');
         }
     }
 
@@ -451,6 +509,21 @@ class CollectorDepositService
      */
     private function notifyVerifiers(CollectorDeposit $deposit, User $collector, User $actor, int $paymentCount, float $total): void
     {
+        // Setoran agent: yang harus bertindak HANYA kolektor induknya. Admin
+        // tak dikabari — dia tak memegang uangnya dan tak boleh menghitungnya
+        // (assertMayVerifyAtThisLevel); kabar yang tak bisa ditindaklanjuti
+        // cuma melatih orang mengabaikan notifikasi.
+        if ($deposit->isAgentDeposit()) {
+            $deposit->recipient?->notify(new AppNotification(
+                title: 'Setoran agent menunggu dihitung: '.$collector->name,
+                message: "{$deposit->deposit_number} — {$paymentCount} pembayaran, tercatat Rp".number_format($total, 0, ',', '.').'. Hitung uang fisiknya lalu verifikasi.',
+                actionUrl: route('agent-worksheet.show', ['agent' => $collector->id, 'tab' => 'setoran'], false),
+                type: NotificationType::WARNING
+            ));
+
+            return;
+        }
+
         if (! $deposit->pop_id) {
             return;
         }

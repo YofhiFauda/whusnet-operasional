@@ -82,7 +82,9 @@ class CollectorWorklistController extends Controller
         // daftar invoice acak yang memaksa kolektor bolak-balik (§10 no. 2).
         // Kolektor & agent sama-sama penagih Worklist (rancangan-agent-penagih.md §6.1).
         $canPay = $collector->hasPermission('kolektor.pay') && $collector->isFieldCollector();
-        $canDeposit = $collector->hasPermission('kolektor.deposit') && $collector->hasRole('kolektor');
+        // Agent ikut — setorannya ke kolektor induk (CollectorDepositService::submit).
+        $canDeposit = $collector->hasPermission('kolektor.deposit') && $collector->isFieldCollector();
+        $depositTarget = $collector->isAgent() ? 'Kolektor' : 'Admin';
 
         // Saldo = Σ pembayaran yang belum ikut setoran. Angka TURUNAN, bukan
         // kolom — lihat CollectorBalanceService.
@@ -133,7 +135,7 @@ class CollectorWorklistController extends Controller
         );
 
         return view('collector-worklist.index', compact(
-            'tab', 'invoices', 'canPay', 'canDeposit', 'canLogVisit',
+            'tab', 'invoices', 'canPay', 'canDeposit', 'depositTarget', 'canLogVisit',
             'balance', 'unsettledCount', 'outstandingShortfall', 'pendingDeposits',
             'unsettledPayments', 'visitCandidates', 'todayVisits', 'search', 'bankAccounts', 'customerBalances',
         ));

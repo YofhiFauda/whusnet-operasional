@@ -685,16 +685,22 @@ Route::middleware('auth')->group(function () {
         Route::post('/collector-worklist/visits', [CollectorVisitController::class, 'store'])->name('collector-worklist.visits.store');
     });
 
-    // Cross check setoran oleh admin. Guard uangnya (verifikator ≠ penyetor,
-    // POP scope seluruh payment, selisih wajib beralasan) ada di
-    // CollectorDepositService — permission ini cuma gerbang halamannya.
-    Route::middleware('permission:collector_worksheet.validate')->group(function () {
+    // Cross check setoran oleh admin — DAN oleh kolektor atas setoran agentnya
+    // (rancangan-agent-penagih.md §6.4). Dua permission di satu endpoint:
+    // middleware ini cuma gerbang kasar. SIAPA boleh menghitung setoran MANA
+    // (penerima setoran agent vs admin untuk setoran ke kantor), verifikator ≠
+    // penyetor, POP scope, dan selisih wajib beralasan semuanya ditegakkan
+    // CollectorDepositService::verify().
+    Route::middleware('permission:collector_worksheet.validate|agent_worksheet.validate')->group(function () {
         Route::post('/collector-deposits/{deposit}/verify', [CollectorDepositController::class, 'verify'])->name('collector-deposits.verify');
     });
 
-    // Hapus buku selisih — Owner. Titik di mana kerugian diakui, jadi
-    // permission-nya terpisah dari verifikasi (§11.4 no. 4).
-    Route::middleware('permission:collector_worksheet.approve')->group(function () {
+    // Hapus buku selisih — Owner untuk setoran ke kantor; admin & Owner untuk
+    // kekurangan setoran agent (agent_worksheet.approve, keputusan user no. 5).
+    // Titik di mana kerugian diakui, jadi permission-nya terpisah dari
+    // verifikasi (§11.4 no. 4). Tingkat mana butuh permission mana ditegakkan
+    // CollectorDepositService::writeOff() — middleware cuma gerbang kasar.
+    Route::middleware('permission:collector_worksheet.approve|agent_worksheet.approve')->group(function () {
         Route::post('/collector-deposits/{deposit}/write-off', [CollectorDepositController::class, 'writeOff'])->name('collector-deposits.write-off');
     });
 

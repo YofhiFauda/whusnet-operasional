@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CollectorDeposit;
 use App\Models\Customer;
 use App\Models\User;
 use App\Services\AgentAssignmentService;
@@ -96,11 +97,23 @@ class AgentWorksheetController extends Controller
                 ->withQueryString()
             : null;
 
+        $deposits = $tab === 'setoran'
+            ? CollectorDeposit::query()
+                ->where('collector_id', $agent->id)
+                ->with(['payments.customer:id,full_name', 'verifier:id,name'])
+                ->orderByDesc('submitted_at')
+                ->orderByDesc('id')
+                ->paginate(25, ['*'], 'deposit_page')
+                ->withQueryString()
+            : null;
+
         $balance = $this->balance->balance($agent);
         $outstandingShortfall = $this->balance->outstandingShortfall($agent);
+        $openShortfallDeposits = $this->balance->openShortfallDeposits($agent);
 
         return view('agent-worksheet.show', compact(
             'agent', 'kolektor', 'tab', 'invoices', 'aging', 'assignedCustomers', 'candidates', 'search', 'balance', 'outstandingShortfall',
+            'deposits', 'openShortfallDeposits',
         ));
     }
 

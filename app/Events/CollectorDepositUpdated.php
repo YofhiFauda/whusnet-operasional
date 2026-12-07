@@ -59,10 +59,18 @@ class CollectorDepositUpdated implements ShouldBroadcastNow
      */
     public function broadcastOn(): array
     {
-        return [
+        $channels = [
             new PrivateChannel('collector-activity.'.$this->deposit->pop_id),
             new PrivateChannel('App.Models.User.'.$this->collector->id),
         ];
+
+        // Setoran agent: kolektor penerimanya ikut menerima kabar — dialah
+        // yang harus menghitung uangnya.
+        if ($this->deposit->recipient_id) {
+            $channels[] = new PrivateChannel('App.Models.User.'.$this->deposit->recipient_id);
+        }
+
+        return $channels;
     }
 
     public function broadcastAs(): string
@@ -86,10 +94,12 @@ class CollectorDepositUpdated implements ShouldBroadcastNow
             'collector_name' => $this->collector->name,
             'declared_amount' => (float) $this->deposit->declared_amount,
             'recorded_amount' => (float) $this->deposit->computedAmount(),
-            'worksheet_url' => route('collector-worksheet.show', [
-                'collector' => $this->collector->id,
-                'tab' => 'setoran',
-            ]),
+            'worksheet_url' => $this->deposit->recipient_id
+                ? route('agent-worksheet.show', ['agent' => $this->collector->id, 'tab' => 'setoran'])
+                : route('collector-worksheet.show', [
+                    'collector' => $this->collector->id,
+                    'tab' => 'setoran',
+                ]),
         ];
     }
 }

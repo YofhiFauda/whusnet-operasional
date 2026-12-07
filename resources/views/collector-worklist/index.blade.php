@@ -124,18 +124,18 @@ class="space-y-6" id="live-content">
                         Rp {{ number_format($balance, 0, ',', '.') }}
                     </div>
                     <div class="hidden sm:block text-xs text-slate-300 mt-1">
-                        Saldo belum diserahkan ke admin
+                        Saldo belum diserahkan ke {{ strtolower($depositTarget) }}
                     </div>
                 </div>
 
                 @if ($canDeposit && $balance > 0)
                     <form action="{{ route('collector-worklist.deposit') }}" method="POST" class="shrink-0 w-full sm:w-auto"
-                          data-confirm="Setorkan seluruh saldo Rp{{ number_format($balance, 0, ',', '.') }} ({{ $unsettledCount }} pembayaran) ke admin? Saldo Anda jadi nol dan menunggu verifikasi.">
+                          data-confirm="Setorkan seluruh saldo Rp{{ number_format($balance, 0, ',', '.') }} ({{ $unsettledCount }} pembayaran) ke {{ strtolower($depositTarget) }}? Saldo Anda jadi nol dan menunggu verifikasi.">
                         @csrf
                         <input type="hidden" name="idempotency_key" value="{{ 'deposit-'.auth()->id().'-'.now()->timestamp.'-'.\Illuminate\Support\Str::random(8) }}">
                         <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl transition-all shadow-md active:scale-95 cursor-pointer">
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
-                            <span>Setor ke Admin</span>
+                            <span>Setor ke {{ $depositTarget }}</span>
                         </button>
                     </form>
                 @endif
@@ -152,7 +152,7 @@ class="space-y-6" id="live-content">
                             @if ($deposit->status === \App\Enums\DepositStatus::MENUNGGU_VERIFIKASI)
                                 <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] sm:text-[11px] font-semibold flex items-center gap-1.5 shrink-0">
                                     <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
-                                    Menunggu Verifikasi Admin
+                                    Menunggu Verifikasi {{ $depositTarget }}
                                 </span>
                             @else
                                 <span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] sm:text-[11px] font-semibold shrink-0">

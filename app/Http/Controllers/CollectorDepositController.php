@@ -43,14 +43,15 @@ class CollectorDepositController extends Controller
 
         // Teknisi ikut menyetor saldo pembayaran yang dia catat
         // (rancangan-pembayaran-teknisi §7) — jalur setoran sama persis.
-        abort_unless($collector->hasRole('kolektor') || $collector->isTechnician(), 403, 'Hanya kolektor atau teknisi yang bisa menyetorkan hasil tagihan.');
+        // Agent juga — setorannya ke kolektor induk, bukan admin (service).
+        abort_unless($collector->isFieldCollector() || $collector->isTechnician(), 403, 'Hanya kolektor, agent, atau teknisi yang bisa menyetorkan hasil tagihan.');
 
         $validated = $request->validate([
             'idempotency_key' => 'nullable|string|max:191',
         ]);
 
         // Teknisi tidak punya Worklist; kembali ke halaman inputnya.
-        $backRoute = $collector->isTechnician() && ! $collector->hasRole('kolektor')
+        $backRoute = $collector->isTechnician() && ! $collector->isFieldCollector()
             ? 'technician-payments.index'
             : 'collector-worklist.index';
 
@@ -64,7 +65,7 @@ class CollectorDepositController extends Controller
 
         return redirect()
             ->route($backRoute)
-            ->with('success', "Setoran {$deposit->deposit_number} terkirim. Menunggu verifikasi admin — saldo Anda kembali nol.");
+            ->with('success', "Setoran {$deposit->deposit_number} terkirim. Menunggu verifikasi ".($deposit->isAgentDeposit() ? 'kolektor induk' : 'admin').' — saldo Anda kembali nol.');
     }
 
     /** Admin menyetor seluruh saldo Teknisi dari Worksheet Admin. */
@@ -210,6 +211,13 @@ class CollectorDepositController extends Controller
 
     private function backToWorksheet(CollectorDeposit $deposit): RedirectResponse
     {
+        if ($deposit->isAgentDeposit()) {
+            return redirect()->route('agent-worksheet.show', [
+                'agent' => $deposit->collector_id,
+                'tab' => 'setoran',
+            ]);
+        }
+
         if ($deposit->collector?->isTechnician()) {
             return redirect()->route('collector-worksheet.technicians.show', [
                 'technician' => $deposit->collector_id,
