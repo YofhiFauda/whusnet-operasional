@@ -83,6 +83,16 @@ class CustomerObserver
             $customer->collector_id = null;
         }
 
+        // 3b. Agent penagih ikut lepas begitu kolektor atau cabang berubah
+        // (rancangan-agent-penagih.md §5.2). Agent cuma sah selama dia anak
+        // kolektor pemegang pelanggan — kalau dibiarkan, agent kolektor lama
+        // tetap menagih pelanggan yang sudah bukan tanggungan induknya, dan
+        // uangnya mendarat di kolektor yang salah. Ditaruh SESUDAH langkah 3
+        // supaya `collector_id` yang di-NULL-kan di atas ikut terhitung.
+        if ($customer->isDirty('collector_id') || $popChanging) {
+            $customer->collecting_agent_id = null;
+        }
+
         // Relasi yang sudah ter-load masih berisi objek cabang/OLT lama.
         $customer->unsetRelation('pop');
         $customer->unsetRelation('miniPop');
