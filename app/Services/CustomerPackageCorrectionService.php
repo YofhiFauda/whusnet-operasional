@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BillingSegment;
 use App\Enums\InvoiceStatus;
 use App\Enums\InvoiceType;
 use App\Models\CustomerService;
@@ -113,6 +114,14 @@ class CustomerPackageCorrectionService
 
             $invoice->forceFill([
                 'internet_package_id' => $service->internet_package_id,
+                // Segmen laporan ikut paket hasil koreksi. Ini SATU-SATUNYA
+                // jalur yang boleh mengubah segmen tagihan terbit: koreksi =
+                // "seolah paketnya sudah benar saat generate" (docblock kelas),
+                // jadi segmennya pun harus segmen paket yang benar. Ganti
+                // Paket sungguhan (CustomerPackageService) TIDAK mengubah
+                // segmen — keputusan user 2026-12-07, pindah paket berlaku
+                // untuk periode berikutnya.
+                'segment' => BillingSegment::forPackageId($service->internet_package_id),
                 'subtotal' => $subtotal,
                 'discount' => $discount,
                 'ppn' => $ppnPercent,

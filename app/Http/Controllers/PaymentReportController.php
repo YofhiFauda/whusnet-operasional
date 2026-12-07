@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\BillingSegment;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentPeriodType;
 use App\Enums\PaymentStatus;
@@ -23,8 +24,11 @@ class PaymentReportController extends Controller
     {
         $user = auth()->user();
 
-        // Pengecekan permission: harus punya salah satu
-        if (! $user->hasPermission('reports.view')) {
+        // Dua pintu (Home `/reports/payments`, Bisnis
+        // `/business-development/reports/payments`) — lihat BillingSegment.
+        $segment = BillingSegment::fromRoute($request);
+
+        if (! $user->hasPermission($segment->permission('reports.view'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -65,7 +69,8 @@ class PaymentReportController extends Controller
 
         // Base query
         $query = Payment::with(['customer', 'pop', 'invoice', 'receiver', 'collector'])
-            ->applyUserScope(auth()->user());
+            ->applyUserScope(auth()->user())
+            ->segment($segment);
 
         $this->applyFilters($query, $popId, $paymentMethod, $status, $collectorId, $startDate, $endDate);
         $this->applyClassificationFilter($query, $classification);
@@ -106,7 +111,8 @@ class PaymentReportController extends Controller
             'totalDitolakSum',
             'allowedMethods',
             'allowedStatuses',
-            'allowedClassifications'
+            'allowedClassifications',
+            'segment'
         ));
     }
 
@@ -119,7 +125,7 @@ class PaymentReportController extends Controller
 
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="laporan-pembayaran-'.now()->format('YmdHis').'.csv"',
+            'Content-Disposition' => 'attachment; filename="'.$this->filePrefix($request).now()->format('YmdHis').'.csv"',
             'Pragma' => 'no-cache',
             'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
             'Expires' => '0',
@@ -167,8 +173,19 @@ class PaymentReportController extends Controller
             ))->all());
         });
 
-        return response()->download($path, 'laporan-pembayaran-'.now()->format('Ymd-His').'.xlsx')
+        return response()->download($path, $this->filePrefix($request).now()->format('Ymd-His').'.xlsx')
             ->deleteFileAfterSend();
+    }
+
+    /**
+     * Nama file unduhan membawa segmen, supaya file Home & Bisnis tidak
+     * tertukar di folder Download admin.
+     */
+    private function filePrefix(Request $request): string
+    {
+        return BillingSegment::fromRoute($request) === BillingSegment::BISNIS
+            ? 'laporan-pembayaran-bisnis-'
+            : 'laporan-pembayaran-';
     }
 
     /**
@@ -177,8 +194,11 @@ class PaymentReportController extends Controller
     private function exportQuery(Request $request)
     {
         $user = auth()->user();
+        $segment = BillingSegment::fromRoute($request);
 
-        if (! $user->hasPermission('reports.view')) {
+        // Home tetap `reports.view` (perilaku lama); Bisnis memisahkan lihat
+        // dan unduh (`business_report.export`).
+        if (! $user->hasPermission($segment->permission('reports.view', 'export'))) {
             abort(403, 'Unauthorized action.');
         }
 
@@ -200,7 +220,8 @@ class PaymentReportController extends Controller
         }
 
         $query = Payment::with(['customer', 'pop', 'invoice', 'receiver', 'collector'])
-            ->applyUserScope(auth()->user());
+            ->applyUserScope(auth()->user())
+            ->segment($segment);
 
         $this->applyFilters($query, $popId, $paymentMethod, $status, $collectorId, $startDate, $endDate);
         $this->applyClassificationFilter($query, $classification);

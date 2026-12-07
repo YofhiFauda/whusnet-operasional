@@ -1599,6 +1599,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/network/node-ports/{port}/assign-node', [NetworkNodeController::class, 'assignNodePort'])->name('network.node-ports.assign-node');
         Route::post('/network/node-ports/{port}/assign-customer', [NetworkNodeController::class, 'assignCustomerPort'])->name('network.node-ports.assign-customer');
         Route::patch('/network/nodes/{node}/capacity', [InfrastructurePositionController::class, 'updateDeviceCapacity'])->name('network.nodes.capacity');
+        Route::patch('/network/infrastructure-positions/{position}', [InfrastructurePositionController::class, 'updatePosition'])->name('network.infrastructure-positions.update');
         Route::patch('/network/infrastructure-slots/{slot}/capacity', [InfrastructurePositionController::class, 'updateSlotCapacity'])->name('network.infrastructure-slots.capacity');
         Route::patch('/network/infrastructure-ports/{port}/capacity', [InfrastructurePortController::class, 'updateCapacity'])->name('network.infrastructure-ports.capacity');
         Route::get('/network/nodes/{node}/generate-structure', [GenerateInfrastructureStructureController::class, 'create'])->name('network.nodes.generate-structure.create');
@@ -1867,6 +1868,28 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('permission:sales_omset_dashboard.view')->group(function () {
         Route::get('/business-development/sales-omset', [SalesOmsetDashboardController::class, 'index'])->name('business-development.sales-omset.index');
+    });
+
+    // Laporan Bisnis — template SAMA dengan Laporan Tagihan, Pembayaran &
+    // Bulanan Admin (controller & view yang sama), datanya cuma tagihan
+    // segmen Bisnis. Segmen dikunci lewat `defaults('segment')` di route,
+    // BUKAN query string: kalau dari query string, pemegang permission
+    // laporan Home bisa membuka data Bisnis cukup dengan `?segment=bisnis`.
+    // Permission sendiri (`business_report.*`), bukan numpang `reports.view`
+    // (docs/plan/rancangan-laporan-segmen-bisnis.md).
+    Route::middleware('permission:business_report.view')->prefix('business-development/reports')->name('business-development.reports.')->group(function () {
+        Route::get('/invoices', [InvoiceReportController::class, 'index'])->name('invoices.index')->defaults('segment', 'bisnis');
+        Route::get('/payments', [PaymentReportController::class, 'index'])->name('payments.index')->defaults('segment', 'bisnis');
+        Route::get('/collector-monthly', [CollectorMonthlyReportController::class, 'index'])->name('collector-monthly.index')->defaults('segment', 'bisnis');
+        Route::get('/collector-monthly/detail', [CollectorMonthlyReportController::class, 'detail'])->name('collector-monthly.detail')->defaults('segment', 'bisnis');
+    });
+    Route::middleware('permission:business_report.export')->prefix('business-development/reports')->name('business-development.reports.')->group(function () {
+        Route::get('/invoices/export', [InvoiceReportController::class, 'export'])->name('invoices.export')->defaults('segment', 'bisnis');
+        Route::get('/invoices/export-xlsx', [InvoiceReportController::class, 'exportXlsx'])->name('invoices.export-xlsx')->defaults('segment', 'bisnis');
+        Route::get('/payments/export', [PaymentReportController::class, 'export'])->name('payments.export')->defaults('segment', 'bisnis');
+        Route::get('/payments/export-xlsx', [PaymentReportController::class, 'exportXlsx'])->name('payments.export-xlsx')->defaults('segment', 'bisnis');
+        Route::get('/collector-monthly/export', [CollectorMonthlyReportController::class, 'export'])->name('collector-monthly.export')->defaults('segment', 'bisnis');
+        Route::get('/collector-monthly/detail/export', [CollectorMonthlyReportController::class, 'detailExport'])->name('collector-monthly.detail-export')->defaults('segment', 'bisnis');
     });
 
     // Didaftarkan SEBELUM /tickets/{ticket} biar gak ketelan route dinamis.

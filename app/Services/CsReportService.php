@@ -51,7 +51,8 @@ use Illuminate\Support\Collection;
  *                Ditambah `customer_package_changes` lama yang belum punya
  *                baris request (riwayat sebelum buku besar ini ada).
  * - Kategori Cancel → `customers.cancel_category_id` (master
- *   RegistrationCancelCategory), diisi CS dari halaman ini. Kategori
+ *   RegistrationCancelCategory), dipilih penolak di form tolak; halaman ini
+ *   hanya melengkapi baris lama yang belum dikategorikan. Kategori
  *   Upgrade/Downgrade → master PackageChangeCategory.
  *
  * Leads Client TIDAK ada di laporan ini (keputusan user 2026-11-30): leads =

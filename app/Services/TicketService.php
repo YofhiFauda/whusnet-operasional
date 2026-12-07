@@ -579,9 +579,9 @@ class TicketService
     }
 
     /**
-     * Cuma pihak yang lagi pegang tiket yang boleh close/escalate. Daftar role
-     * yang sah datang dari Ticket::holderRoles() — SATU-SATUNYA sumbernya,
-     * jangan diduplikasi di sini. Full-access (owner/admin) dibebaskan.
+     * Cuma pihak yang lagi pegang tiket (atau pemegang `tickets.act_any`) yang
+     * boleh close/escalate. Aturannya ada di Ticket::canBeHandledBy() —
+     * SATU-SATUNYA sumbernya, jangan diduplikasi di sini.
      *
      * Tiket di tangan NOC dipegang BERSAMA `helpdesk` + `noc` (keputusan
      * ADHOC-06, 2026-07-29): Helpdesk yang mengirim tetap boleh
@@ -589,13 +589,7 @@ class TicketService
      */
     private function assertActorOwnsTicket(Ticket $ticket, User $actor): void
     {
-        if ($actor->hasFullAccess()) {
-            return;
-        }
-
-        $expectedRoles = $ticket->holderRoles();
-
-        if (empty($expectedRoles) || ! collect($expectedRoles)->contains(fn ($role) => $actor->hasRole($role))) {
+        if (! $ticket->canBeHandledBy($actor)) {
             throw ValidationException::withMessages([
                 'target' => 'Tiket ini bukan di tangan Anda — cuma pihak yang lagi menangani yang bisa selesaikan/kirim tiket ini.',
             ]);

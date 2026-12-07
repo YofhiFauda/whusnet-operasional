@@ -11,11 +11,13 @@ use App\Events\TicketQueueUpdated;
 use App\Models\City;
 use App\Models\Customer;
 use App\Models\District;
+use App\Models\Permission;
 use App\Models\Pop;
 use App\Models\Role;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Village;
+use App\Services\EffectiveAccessService;
 use Database\Seeders\ActionSeeder;
 use Database\Seeders\FeatureSeeder;
 use Database\Seeders\RolePermissionSeeder;
@@ -169,6 +171,8 @@ class TicketPreFopCancelTest extends TestCase
 
     public function test_noc_cannot_cancel_ticket_still_held_by_helpdesk(): void
     {
+        $this->revokeNocActAny();
+
         $ticket = $this->submitTicket($this->helpdeskUser);
 
         $this->actingAs($this->nocUser)
@@ -249,7 +253,18 @@ class TicketPreFopCancelTest extends TestCase
         $helpdeskFlags = $ticket->actionFlagsFor($this->helpdeskUser);
         $this->assertTrue($helpdeskFlags['can_cancel']);
 
+        $this->revokeNocActAny();
         $nocFlags = $ticket->actionFlagsFor($this->nocUser);
         $this->assertFalse($nocFlags['can_cancel']);
+    }
+
+    /** NOC bawaan seeder punya `tickets.act_any`; test aturan kepemilikan mencabutnya. */
+    private function revokeNocActAny(): void
+    {
+        $this->nocUser->role->permissions()->detach(
+            Permission::where('code', 'tickets.act_any')->firstOrFail()->id
+        );
+        app(EffectiveAccessService::class)->clearCache($this->nocUser);
+        $this->nocUser = $this->nocUser->fresh();
     }
 }

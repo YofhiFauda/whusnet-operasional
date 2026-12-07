@@ -85,15 +85,19 @@ class InfrastructurePositionTest extends TestCase
     }
 
     #[Test]
-    public function satu_mini_pop_boleh_punya_banyak_olt_dan_switch(): void
+    public function satu_rak_boleh_berisi_banyak_olt_dan_switch_tapi_tidak_langsung_di_mini_pop(): void
     {
         $nodes = app(NetworkNodeService::class);
+        $rak = NetworkNode::factory()->create([
+            'node_type_id' => NetworkNodeType::where('code', 'rak')->firstOrFail()->id,
+            'anchor_pop_id' => $this->miniPop->id,
+        ]);
         foreach (['olt_chassis', 'olt_chassis', 'switch_mini_pop', 'switch_mini_pop'] as $code) {
-            $nodes->assertTypePlacement(NetworkNodeType::where('code', $code)->firstOrFail(), null, $this->miniPop);
+            $nodes->assertTypePlacement(NetworkNodeType::where('code', $code)->firstOrFail(), $rak, null);
         }
 
         $this->expectException(InvalidArgumentException::class);
-        $nodes->assertTypePlacement(NetworkNodeType::where('code', 'switch_mini_pop')->firstOrFail(), null, $this->cabang);
+        $nodes->assertTypePlacement(NetworkNodeType::where('code', 'switch_mini_pop')->firstOrFail(), null, $this->miniPop);
     }
 
     #[Test]

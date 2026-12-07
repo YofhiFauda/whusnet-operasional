@@ -552,7 +552,7 @@ class InfrastructureLocationOptionsService
         return match ($level) {
             'mini_pop' => [Pop::query()->where('parent_id', $parent->id)->where('type', 'mini_pop')->orderBy('name')->get()
                 ->map(fn (Pop $pop) => $this->resolver->forPop($pop)), false],
-            'device' => [NetworkNode::query()->with('nodeType')->where('anchor_pop_id', $parent->id)
+            'device' => [NetworkNode::query()->with('nodeType')->placedAtPops([$parent->id])
                 ->whereHas('nodeType', fn ($query) => $query->whereIn('code', ['olt_chassis', 'switch_mini_pop']))
                 ->orderBy('code')->get()->map(fn (NetworkNode $node) => $this->resolver->forNode($node)), false],
             'slot' => [NetworkNode::query()->with('nodeType')->whereKey($parent->id)->firstOrFail()->slots()->with('nodeType')->get()

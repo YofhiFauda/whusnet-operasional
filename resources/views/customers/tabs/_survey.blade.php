@@ -6,9 +6,9 @@
     pakai token lama bikin tab-nya kelihatan "nyempil" beda tema.
 --}}
 
-<div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+<div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-xl flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
-        <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Hasil Laporan Survey Lapangan (Data FOP &amp; Survey)</h3>
+        <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100">Hasil Laporan Survey Lapangan (Data FOP &amp; Survey)</h3>
         <p class="text-[11px] text-slate-500 mt-0.5">Waktu penugasan, tim surveyor, kelayakan lokasi, estimasi material &amp; alat kerja, serta foto dokumentasi.</p>
     </div>
     <div class="flex items-center gap-2 shrink-0">
@@ -19,7 +19,7 @@
                     Lapor Hasil Survey
                 </a>
             @elseif($customer->status === 'waiting_survey')
-                <span class="text-[10px] italic px-2.5 py-1 rounded border bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800">
+                <span class="text-[11px] italic px-2.5 py-1 rounded border bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800">
                     Mulai survey dari menu Antrean Survey terlebih dahulu.
                 </span>
             @endif
@@ -39,16 +39,28 @@
 
 @can('customers.detail.survey.reject')
 @if(in_array($customer->status, ['waiting_survey', 'survey_in_progress']))
-<div id="cancel-survey-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl w-full max-w-md p-5">
-        <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider mb-1">Batalkan Survey — Tidak Layak Pasang</h4>
+{{-- Server menolak isian → back() ke Detail Pelanggan; modal dibuka lagi (tab
+     Survey ikut dipilih lewat data-reopen-tab di customers/show) supaya error &
+     isian tidak hilang di modal tertutup. --}}
+@php $cancelSurveyReopen = $errors->any() && old('_reject_form') === 'survey_cancel'; @endphp
+<div id="cancel-survey-modal" class="{{ $cancelSurveyReopen ? '' : 'hidden' }} fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl w-full max-w-md p-5">
+        <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100 mb-1">Batalkan Survey — Tidak Layak Pasang</h4>
         <p class="text-[11px] text-slate-500 mb-4">Pelanggan akan diubah statusnya menjadi <strong>ditolak</strong> dan tidak bisa lanjut ke tahap pemasangan. Tindakan ini tidak bisa dibatalkan.</p>
         <form action="{{ route('customers.survey.cancel', $customer) }}" method="POST">
             @csrf
-            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Alasan <span class="text-rose-600">*</span></label>
+            <input type="hidden" name="_reject_form" value="survey_cancel">
+            <div class="mb-3">
+                <x-cancel-category-select id="survey_cancel_category_id" label-class="block text-[11px] font-bold text-slate-400 mb-1"
+                    class="w-full text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200" />
+            </div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Alasan <span class="text-rose-600">*</span></label>
             <textarea name="reason" rows="3" required
                       class="w-full text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 mb-4 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
-                      placeholder="Contoh: Alamat tidak ditemukan, lokasi di luar jangkauan ODP, pelanggan menolak, dll."></textarea>
+                      placeholder="Contoh: Alamat tidak ditemukan, lokasi di luar jangkauan ODP, pelanggan menolak, dll.">{{ $cancelSurveyReopen ? old('reason') : '' }}</textarea>
+            @if($cancelSurveyReopen)
+                @error('reason')<p class="-mt-3 mb-3 text-xs text-rose-600 font-semibold">{{ $message }}</p>@enderror
+            @endif
             <div class="flex justify-end gap-2">
                 <button type="button" onclick="document.getElementById('cancel-survey-modal').classList.add('hidden')"
                         class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer">Batal</button>
@@ -120,12 +132,12 @@
                     : ($survey->completed_at ? \App\Support\IndonesianDate::date($survey->completed_at) : $tglMulai);
             @endphp
 
-            <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+            <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
                 <div class="px-5 py-3.5 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex flex-wrap gap-2 justify-between items-center">
                     <span class="text-xs font-bold text-slate-900 dark:text-slate-100">
                         Survey — {{ $tglMulai }}
                     </span>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide {{ $statusBadge }}">
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold border {{ $statusBadge }}">
                         {{ $statusLabel }}
                     </span>
                 </div>
@@ -199,14 +211,14 @@
 
                     {{-- 1. TABEL ESTIMASI KEBUTUHAN MATERIAL / BARANG --}}
                     <div>
-                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                        <span class="block text-[11px] font-bold text-slate-400 mb-2">
                             <i class="fa-solid fa-boxes-stacked text-sky-600 mr-1"></i> 1. TABEL ESTIMASI KEBUTUHAN MATERIAL / BARANG
                         </span>
                         @if($estimasiMaterial->isNotEmpty())
-                            <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg">
+                            <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 uppercase">
+                                        <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-400">
                                             <th class="px-4 py-2">Nama Barang / Material Pasif</th>
                                             <th class="px-4 py-2 text-center">Jumlah (Qty)</th>
                                             <th class="px-4 py-2">Satuan</th>
@@ -226,7 +238,7 @@
                                 </table>
                             </div>
                         @else
-                            <div class="py-5 text-center text-[11px] text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
+                            <div class="py-5 text-center text-[11px] text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
                                 Belum ada estimasi material yang dicatat surveyor.
                             </div>
                         @endif
@@ -234,14 +246,14 @@
 
                     {{-- 2. TABEL ALAT KERJA OPSIONAL (TOOLS SURVEY) --}}
                     <div>
-                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                        <span class="block text-[11px] font-bold text-slate-400 mb-2">
                             <i class="fa-solid fa-screwdriver-wrench text-indigo-600 mr-1"></i> 2. TABEL ALAT KERJA OPSIONAL (TOOLS SURVEY)
                         </span>
                         @if($alatSurvey->isNotEmpty())
-                            <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg">
+                            <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
-                                        <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-400 uppercase">
+                                        <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-400">
                                             <th class="px-4 py-2">Nama Alat Kerja Opsional</th>
                                             <th class="px-4 py-2">Keterangan / Fungsi Utama</th>
                                         </tr>
@@ -257,7 +269,7 @@
                                 </table>
                             </div>
                         @else
-                            <div class="py-5 text-center text-[11px] text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
+                            <div class="py-5 text-center text-[11px] text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
                                 Belum ada alat kerja opsional yang dicatat pada FOP Task Survey pelanggan ini.
                             </div>
                         @endif
@@ -269,13 +281,13 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
                         <div>
-                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Alat Khusus / Kendala Peralatan</span>
+                            <span class="block text-[11px] font-bold text-slate-400 mb-1">Alat Khusus / Kendala Peralatan</span>
                             <p class="p-3 bg-slate-50 dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700 italic text-slate-600 dark:text-slate-300 searchable-text">
                                 {{ $survey->required_tools ?: 'Tidak ada catatan' }}
                             </p>
                         </div>
                         <div>
-                            <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Catatan Survey</span>
+                            <span class="block text-[11px] font-bold text-slate-400 mb-1">Catatan Survey</span>
                             <p class="p-3 bg-slate-50 dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700 italic text-slate-600 dark:text-slate-300 searchable-text">
                                 {{ $survey->survey_note ?: 'Tidak ada catatan' }}
                             </p>
@@ -284,34 +296,34 @@
 
                     {{-- FOTO DOKUMENTASI HASIL SURVEY --}}
                     <div>
-                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">FOTO DOKUMENTASI HASIL SURVEY LAPANGAN</span>
+                        <span class="block text-[11px] font-bold text-slate-400 mb-2">Foto dokumentasi hasil survey lapangan</span>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             @foreach ([
                                 ['path' => $survey->survey_photo, 'title' => 'Foto ODP (Survey)', 'icon' => 'fa-network-wired'],
                                 ['path' => $survey->house_photo, 'title' => 'Foto Rumah Pelanggan', 'icon' => 'fa-house-user'],
                             ] as $photo)
-                                <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50 dark:bg-slate-900/40 text-center">
+                                <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50 dark:bg-slate-900/40 text-center">
                                     @php $url = foto_publik($photo['path']); @endphp
                                     @if($url)
                                         <div class="h-32 rounded mb-2 overflow-hidden bg-slate-200 dark:bg-slate-700">
                                             <img src="{{ $url }}" alt="{{ $photo['title'] }}" class="w-full h-32 object-cover">
                                         </div>
                                         <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
-                                        <a href="{{ $url }}" target="_blank" class="text-[10px] text-sky-600 font-bold hover:underline">Lihat Full Resolusi ↗</a>
+                                        <a href="{{ $url }}" target="_blank" class="text-[11px] text-sky-600 font-bold hover:underline">Lihat Full Resolusi ↗</a>
                                     @elseif($photo['path'])
                                         <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
                                             <i class="fa-solid fa-triangle-exclamation text-3xl mb-1 text-yellow-500"></i>
-                                            <span class="text-[10px] font-mono">FILE TIDAK ADA</span>
+                                            <span class="text-[11px] font-mono">FILE TIDAK ADA</span>
                                         </div>
                                         <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
-                                        <span class="text-[10px] text-yellow-600 dark:text-yellow-400 font-semibold">Berkas hilang di penyimpanan</span>
+                                        <span class="text-[11px] text-yellow-600 dark:text-yellow-400 font-semibold">Berkas hilang di penyimpanan</span>
                                     @else
                                         <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
                                             <i class="fa-solid {{ $photo['icon'] }} text-3xl mb-1 text-slate-400"></i>
-                                            <span class="text-[10px] font-mono">TIDAK ADA FILE</span>
+                                            <span class="text-[11px] font-mono">Tidak ada file</span>
                                         </div>
                                         <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
-                                        <span class="text-[10px] text-slate-400 font-semibold">Belum diunggah</span>
+                                        <span class="text-[11px] text-slate-400 font-semibold">Belum diunggah</span>
                                     @endif
                                 </div>
                             @endforeach
@@ -322,7 +334,7 @@
         @endforeach
     </div>
 @else
-    <div class="py-12 text-center text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg">
+    <div class="py-12 text-center text-slate-400 bg-slate-50/50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
         <i class="fa-solid fa-map-location-dot text-3xl mb-2 text-slate-300 dark:text-slate-600"></i>
         <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100">Belum Ada Data Survey</h4>
         <p class="text-[11px] text-slate-500 mt-1">Silakan isi hasil survey lapangan melalui tombol di atas.</p>

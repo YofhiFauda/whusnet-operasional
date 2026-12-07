@@ -162,7 +162,7 @@ class PopController extends Controller
         // ikut dua tipe itu, bukan cuma `mini_pop`, supaya chassis yang
         // ditambatkan ke Cabang gak hilang dari Detail POP-nya.
         $chassisNodes = in_array($pop->type, ['mini_pop', 'cabang'], true)
-            ? NetworkNode::query()->where('anchor_pop_id', $pop->id)
+            ? NetworkNode::query()->placedAtPops([$pop->id])
                 ->whereHas('nodeType', fn ($query) => $query->where('code', 'olt_chassis'))
                 ->with(['deployedSerials.item'])
                 ->orderBy('code')->get()

@@ -14,7 +14,7 @@
 @endphp
 
 <div x-data="{
-    rejectOpen: false,
+    rejectOpen: @js($errors->hasAny(['reason', 'cancel_category_id'])),
     copiedCode: false,
     copyCode(text) {
         if (!text) return;
@@ -213,6 +213,9 @@
                       class="mt-4 p-4 sm:p-5 rounded-lg border border-rose-200/80 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 space-y-3">
                     @csrf
                     @method('PUT')
+                    <x-cancel-category-select id="registration_cancel_category_id"
+                        label-class="block mb-1 text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400"
+                        class="w-full text-xs sm:text-sm px-3.5 py-2.5 border border-rose-200 dark:border-rose-900 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/20 shadow-2xs" />
                     <div class="flex items-center justify-between">
                         <label class="block text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
                             Alasan Penolakan Registrasi <span class="text-rose-500">*</span>

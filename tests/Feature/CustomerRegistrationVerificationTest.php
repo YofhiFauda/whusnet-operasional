@@ -9,6 +9,7 @@ use App\Models\District;
 use App\Models\FopTask;
 use App\Models\InternetPackage;
 use App\Models\Pop;
+use App\Models\RegistrationCancelCategory;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\User;
@@ -181,6 +182,7 @@ class CustomerRegistrationVerificationTest extends TestCase
 
         $response = $this->put(route('customer-registration-verifications.reject', $customer), [
             'reason' => 'Data NIK tidak valid.',
+            'cancel_category_id' => RegistrationCancelCategory::query()->active()->value('id'),
         ]);
 
         $response->assertRedirect(route('customer-registration-verifications.index'));
@@ -283,7 +285,7 @@ class CustomerRegistrationVerificationTest extends TestCase
         $customer = Customer::factory()->create(['pop_id' => $pop->id, 'status' => 'registered', 'created_by' => $pendaftar->id]);
 
         $this->loginAsAdmin();
-        $this->put(route('customer-registration-verifications.reject', $customer), ['reason' => 'Foto KTP buram.'])
+        $this->put(route('customer-registration-verifications.reject', $customer), ['reason' => 'Foto KTP buram.', 'cancel_category_id' => RegistrationCancelCategory::query()->active()->value('id')])
             ->assertRedirect(route('customer-registration-verifications.index'));
 
         Notification::assertSentTo($pendaftar, AppPushNotification::class, function (AppPushNotification $push) use ($customer) {
@@ -311,7 +313,7 @@ class CustomerRegistrationVerificationTest extends TestCase
         $customer = Customer::factory()->create(['pop_id' => $pop->id, 'status' => 'registered', 'created_by' => $pendaftar->id]);
 
         $this->loginAsAdmin();
-        $this->put(route('customer-registration-verifications.reject', $customer), ['reason' => 'Foto KTP buram.']);
+        $this->put(route('customer-registration-verifications.reject', $customer), ['reason' => 'Foto KTP buram.', 'cancel_category_id' => RegistrationCancelCategory::query()->active()->value('id')]);
 
         Notification::assertNotSentTo($pendaftar, AppPushNotification::class);
     }

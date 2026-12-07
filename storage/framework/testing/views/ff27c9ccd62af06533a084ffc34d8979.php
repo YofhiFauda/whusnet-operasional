@@ -2466,6 +2466,118 @@
  </div>
 
     
+ <div x-show="activeTab === 'all' || activeTab === 'crm_warehouse'" x-transition class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+ <div class="xl:col-span-2">
+            <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Pertumbuhan Pelanggan per Bulan','subtitle' => 'Aktif baru vs putus, 6 bulan terakhir (seluruh cabang dalam filter cabang di atas).']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.panel'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['title' => 'Pertumbuhan Pelanggan per Bulan','subtitle' => 'Aktif baru vs putus, 6 bulan terakhir (seluruh cabang dalam filter cabang di atas).']); ?>
+ <?php $__env->slot('actions', null, []); ?> 
+ <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-success"></span>Aktif Baru</span>
+ <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-error"></span>Putus</span>
+ <?php $__env->endSlot(); ?>
+ <div class="h-68 relative">
+ <canvas id="chart-customer-growth-trend"></canvas>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
+<?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
+<?php unset($__attributesOriginalf868fe28be572e81ef311c666230e847); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalf868fe28be572e81ef311c666230e847)): ?>
+<?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
+<?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
+<?php endif; ?>
+ </div>
+
+        <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Cabang Penyumbang Terbanyak','subtitle' => 'Periode '.e($filters['period_label']).'.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.panel'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['title' => 'Cabang Penyumbang Terbanyak','subtitle' => 'Periode '.e($filters['period_label']).'.']); ?>
+ <div>
+ <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan Baru Terbanyak</p>
+ <div class="divide-y divide-border">
+ <?php $__empty_1 = true; $__currentLoopData = $stats['top_growth_branches']['new_active'] ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+                        <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => $row['name'],'value' => number_format($row['total']),'tone' => 'good']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.module-row'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['label' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($row['name']),'value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($row['total'])),'tone' => 'good']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginale75c1601fdd9c41d90203d8113e1254b)): ?>
+<?php $attributes = $__attributesOriginale75c1601fdd9c41d90203d8113e1254b; ?>
+<?php unset($__attributesOriginale75c1601fdd9c41d90203d8113e1254b); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginale75c1601fdd9c41d90203d8113e1254b)): ?>
+<?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
+<?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
+<?php endif; ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+ <p class="text-xs text-text-muted py-1">Belum ada pelanggan baru di periode ini.</p>
+ <?php endif; ?>
+ </div>
+ </div>
+ <div class="mt-5 pt-3 border-t border-border">
+ <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan Putus Terbanyak</p>
+ <div class="divide-y divide-border">
+ <?php $__empty_1 = true; $__currentLoopData = $stats['top_growth_branches']['terminated'] ?? []; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
+                        <?php if (isset($component)) { $__componentOriginale75c1601fdd9c41d90203d8113e1254b = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginale75c1601fdd9c41d90203d8113e1254b = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.module-row','data' => ['label' => $row['name'],'value' => number_format($row['total']),'tone' => 'danger']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('dashboard.module-row'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['label' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($row['name']),'value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($row['total'])),'tone' => 'danger']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginale75c1601fdd9c41d90203d8113e1254b)): ?>
+<?php $attributes = $__attributesOriginale75c1601fdd9c41d90203d8113e1254b; ?>
+<?php unset($__attributesOriginale75c1601fdd9c41d90203d8113e1254b); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginale75c1601fdd9c41d90203d8113e1254b)): ?>
+<?php $component = $__componentOriginale75c1601fdd9c41d90203d8113e1254b; ?>
+<?php unset($__componentOriginale75c1601fdd9c41d90203d8113e1254b); ?>
+<?php endif; ?>
+ <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>
+ <p class="text-xs text-text-muted py-1">Tidak ada pelanggan putus di periode ini.</p>
+ <?php endif; ?>
+ </div>
+ </div>
+ <?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalf868fe28be572e81ef311c666230e847)): ?>
+<?php $attributes = $__attributesOriginalf868fe28be572e81ef311c666230e847; ?>
+<?php unset($__attributesOriginalf868fe28be572e81ef311c666230e847); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalf868fe28be572e81ef311c666230e847)): ?>
+<?php $component = $__componentOriginalf868fe28be572e81ef311c666230e847; ?>
+<?php unset($__componentOriginalf868fe28be572e81ef311c666230e847); ?>
+<?php endif; ?>
+ </div>
+
+    
  <div x-show="activeTab === 'all' || activeTab === 'crm_warehouse'" x-transition class="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
         <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
@@ -2822,6 +2934,7 @@
 <script type="application/json" id="data-top-issues"><?php echo json_encode($topIssueCategories->map(fn($row) => ['name' => $row->issueCategory?->name ?? 'Lainnya', 'total' => (int) $row->total])); ?></script>
 <script type="application/json" id="data-pop-distribution"><?php echo json_encode($customersByPopChartData ?? ['labels' => [], 'data' => []]); ?></script>
 <script type="application/json" id="data-customer-completeness"><?php echo json_encode($stats['customer_completeness'] ?? ['draft' => 0, 'perlu_dilengkapi' => 0, 'lengkap' => 0, 'siap_billing' => 0]); ?></script>
+<script type="application/json" id="data-customer-growth-trend"><?php echo json_encode($stats['customer_growth_trend'] ?? ['labels' => [], 'new_active' => [], 'terminated' => []]); ?></script>
 
 <?php $__env->stopSection(); ?>
 
@@ -2920,6 +3033,34 @@
                     scales: {
                         x: { grid: { display: false }, ticks: { color: color.textMuted, font: fontUi } },
                         y: { grid: { color: gridColor }, ticks: { color: color.textMuted, font: fontData, callback: rupiahShort } },
+                    },
+                },
+            });
+        }
+
+        // 1b. Tren aktif baru vs putus
+        const growthTrendData = readJson('data-customer-growth-trend');
+        const growthTrendCanvas = document.getElementById('chart-customer-growth-trend');
+        if (growthTrendData && growthTrendCanvas && growthTrendData.labels.length > 0 && !growthTrendCanvas._chartInstance) {
+            growthTrendCanvas._chartInstance = new window.Chart(growthTrendCanvas, {
+                type: 'bar',
+                data: {
+                    labels: growthTrendData.labels,
+                    datasets: [
+                        { label: 'Aktif Baru', data: growthTrendData.new_active, backgroundColor: color.success, borderRadius: 4, maxBarThickness: 32 },
+                        { label: 'Putus', data: growthTrendData.terminated, backgroundColor: color.error, borderRadius: 4, maxBarThickness: 32 },
+                    ],
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (ctx) => ctx.dataset.label + ': ' + ctx.raw + ' pelanggan' } },
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: color.textMuted, font: fontUi } },
+                        y: { grid: { color: gridColor }, ticks: { color: color.textMuted, font: fontData, precision: 0 } },
                     },
                 },
             });

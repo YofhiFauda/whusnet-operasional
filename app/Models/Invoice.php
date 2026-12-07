@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BillingSegment;
 use App\Enums\InvoiceStatus;
 use App\Enums\InvoiceType;
 use App\Enums\ManualInvoiceCategory;
@@ -88,6 +89,9 @@ class Invoice extends Model
     {
         return [
             'invoice_type' => InvoiceType::class,
+            // Sengaja TIDAK di $fillable: diisi InvoiceObserver::creating()
+            // dari paket, bukan dari input pemanggil (BillingSegment).
+            'segment' => BillingSegment::class,
             'manual_category' => ManualInvoiceCategory::class,
             'invoice_status' => InvoiceStatus::class,
             'issue_date' => 'date',
@@ -274,6 +278,18 @@ class Invoice extends Model
         InvoiceStatus::BELUM_DIBAYAR->value,
         InvoiceStatus::SEBAGIAN->value,
     ];
+
+    /**
+     * Tagihan satu segmen laporan (Home/Bisnis) — segmen yang dibekukan saat
+     * terbit, bukan paket pelanggan sekarang. Lihat BillingSegment.
+     *
+     * @param  Builder<Invoice>  $query
+     * @return Builder<Invoice>
+     */
+    public function scopeSegment(Builder $query, BillingSegment $segment): Builder
+    {
+        return $query->where($query->qualifyColumn('segment'), $segment->value);
+    }
 
     /**
      * SATU-SATUNYA definisi "piutang" / "terlambat" untuk tagihan.

@@ -1,6 +1,6 @@
 <div class="space-y-6">
     <!-- Header Summary -->
-    <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-5 bg-slate-50/70 dark:bg-slate-900/40 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-5 bg-slate-50/70 dark:bg-slate-900/40 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <div class="flex items-center gap-2">
                 <div class="w-8 h-8 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center font-bold text-sm">
@@ -20,14 +20,14 @@
         @endphp
 
         @if($activationDate)
-        <div class="bg-sky-50/10 border border-sky-500/20 rounded-lg px-3.5 py-2.5 text-right shrink-0">
-            <span class="block text-[10px] font-bold text-sky-500 uppercase tracking-wider">Tanggal Aktivasi Layanan</span>
+        <div class="bg-sky-50/10 border border-sky-500/20 rounded-xl px-3.5 py-2.5 text-right shrink-0">
+            <span class="block text-[11px] font-bold text-sky-500">Tanggal Aktivasi Layanan</span>
             <span class="text-xs font-bold text-sky-400">{{ \App\Support\IndonesianDate::date($activationDate) }}</span>
-            <span class="block text-[10px] text-sky-500 mt-0.5 font-medium">Perubahan setelah tanggal ini berstatus Pasca Aktivasi</span>
+            <span class="block text-[11px] text-sky-500 mt-0.5 font-medium">Perubahan setelah tanggal ini berstatus Pasca Aktivasi</span>
         </div>
         @elseif($customer->status === 'active')
-        <div class="bg-emerald-50/10 border border-emerald-500/20 rounded-lg px-3.5 py-2.5 text-right shrink-0">
-            <span class="block text-[10px] font-bold text-emerald-500 uppercase tracking-wider">Status Layanan</span>
+        <div class="bg-emerald-50/10 border border-emerald-500/20 rounded-xl px-3.5 py-2.5 text-right shrink-0">
+            <span class="block text-[11px] font-bold text-emerald-500">Status Layanan</span>
             <span class="text-xs font-bold text-emerald-500">Aktif Beroperasi</span>
         </div>
         @endif
@@ -359,7 +359,7 @@
     @endphp
 
     @if(empty($groupedUpdates))
-        <div class="py-12 text-center text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/30">
+        <div class="py-12 text-center text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50/50 dark:bg-slate-900/30">
             <svg class="mx-auto h-12 w-12 text-slate-300 dark:text-slate-600 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
@@ -379,12 +379,12 @@
 
                 <div class="relative group">
                     <!-- Timeline Bullet Indicator -->
-                    <div class="absolute -left-[31px] top-1.5 w-6 h-6 rounded-full border-2 border-white dark:border-slate-800 flex items-center justify-center shadow-sm {{ $group['is_post_activation'] ? 'bg-sky-600 text-white' : 'bg-slate-500 text-white' }}">
+                    <div class="absolute -left-[31px] top-1.5 w-6 h-6 rounded-full border-2 border-white dark:border-slate-800 flex items-center justify-center {{ $group['is_post_activation'] ? 'bg-sky-600 text-white' : 'bg-slate-500 text-white' }}">
                         <span class="text-xs leading-none">{{ $categoryInfo['icon'] }}</span>
                     </div>
 
                     <!-- Card List Item -->
-                    <div class="border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-all hover:shadow-md hover:border-slate-300 dark:border-slate-600">
+                    <div class="border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 overflow-hidden transition-all hover:border-slate-300 dark:border-slate-600">
                         <!-- Card Header Bar -->
                         <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
                             <div class="flex items-center gap-2.5 flex-wrap">
@@ -395,11 +395,11 @@
 
                             <div class="flex items-center gap-2 text-xs">
                                 @if($group['is_post_activation'])
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-sky-50/10 text-sky-500 border border-sky-500/20">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50/10 text-sky-500 border border-sky-500/20">
                                         Pasca Aktivasi
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
                                         Pra Aktivasi
                                     </span>
                                 @endif
@@ -426,7 +426,7 @@
                             </div>
 
                             <!-- List of Changes Table -->
-                            <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
+                            <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
                                 <table class="w-full text-left border-collapse text-xs">
                                     <thead>
                                         <tr class="bg-slate-100/80 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-500 dark:text-slate-400">
@@ -461,7 +461,7 @@
 
     <!-- Initial Creation Milestone -->
     @if($creationLog)
-        <div class="mt-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/60 dark:bg-slate-900/40 flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
+        <div class="mt-8 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-slate-50/60 dark:bg-slate-900/40 flex items-center justify-between text-xs text-slate-700 dark:text-slate-300">
             <div class="flex items-center gap-3">
                 <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
                     ✨

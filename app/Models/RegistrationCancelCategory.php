@@ -6,12 +6,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\Rule;
 
 /**
  * Master Kategori Cancel Registrasi — grafik "Count of KATEGORI CANCEL" di
- * Laporan CS. Diisi CS BELAKANGAN dari halaman Laporan CS untuk pelanggan
- * berstatus `rejected` (bukan di tombol tolak: ada ±6 jalur penolakan di
- * modul berbeda dan penolaknya bukan CS). Dipakai di `customers.cancel_category_id`.
+ * Laporan CS. Dipakai di `customers.cancel_category_id`.
+ *
+ * Kategori DIPILIH SAAT MENOLAK (keputusan user 2026-12-07) di tiap form tolak:
+ * Verifikasi Registrasi, Batal Survey, Batal Pemasangan, Tolak Verifikasi
+ * Admin — satu daftar master yang sama untuk semua tahap. Dulu diisi CS
+ * belakangan dari Laporan CS, padahal yang tahu kenapa pelanggan gagal adalah
+ * penolaknya; CS jadi menebak ulang dari teks alasan. Laporan CS kini cuma
+ * mengisi baris lama (sebelum aturan ini) yang belum punya kategori.
  */
 #[Fillable(['name', 'sort_order', 'is_active'])]
 class RegistrationCancelCategory extends Model
@@ -24,6 +30,26 @@ class RegistrationCancelCategory extends Model
         return [
             'sort_order' => 'integer',
             'is_active' => 'boolean',
+        ];
+    }
+
+    /**
+     * Validasi `cancel_category_id` di form tolak — wajib, hanya kategori
+     * AKTIF (nonaktif = tidak boleh dipilih untuk penolakan baru).
+     *
+     * @return array{rules: array<string, list<mixed>>, messages: array<string, string>}
+     */
+    public static function rejectValidation(): array
+    {
+        return [
+            'rules' => [
+                'cancel_category_id' => ['required', 'integer', Rule::exists('registration_cancel_categories', 'id')->where('is_active', true)],
+            ],
+            'messages' => [
+                'cancel_category_id.required' => 'Kategori Cancel wajib dipilih.',
+                'cancel_category_id.integer' => 'Kategori Cancel tidak valid.',
+                'cancel_category_id.exists' => 'Kategori Cancel tidak ditemukan atau sudah nonaktif.',
+            ],
         ];
     }
 

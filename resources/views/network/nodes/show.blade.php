@@ -59,7 +59,7 @@
             @endcan
 
             @can('network_nodes.delete')
-            <form method="POST" action="{{ route('network.nodes.destroy', $node) }}" onsubmit="return confirm('Hapus node kosong? Node yang punya relasi akan dinonaktifkan.');">
+            <form method="POST" action="{{ route('network.nodes.destroy', $node) }}" onsubmit="event.preventDefault(); window.confirmDelete(@js('Hapus node '.$node->code.'? Node yang punya relasi akan dinonaktifkan.'), this);">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="rounded-lg border border-rose-300 dark:border-rose-900 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer shadow-2xs transition-colors">
@@ -355,7 +355,7 @@
 
         {{-- Section 5: Edit Informasi & Lokasi Node --}}
         @can('network_nodes.update')
-        <form method="POST" action="{{ route('network.nodes.update', $node) }}" class="p-6 space-y-5">
+        <form id="edit-node" method="POST" action="{{ route('network.nodes.update', $node) }}" class="p-6 space-y-5">
             @csrf
             @method('PATCH')
 
@@ -392,6 +392,12 @@
                     <input name="name" required value="{{ old('name', $node->name) }}"
                            class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
                 </label>
+
+                @if($node->nodeType?->code === 'rak')
+                <label class="text-xs font-semibold text-text-secondary">Kapasitas (keterangan)
+                    <input name="capacity_note" maxlength="100" value="{{ old('capacity_note', $node->notes) }}" placeholder="Contoh: 42U" class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
+                </label>
+                @endif
 
                 <label class="text-xs font-semibold text-text-secondary">Status Operasional <span class="text-rose-500">*</span>
                     <select name="status" class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer">

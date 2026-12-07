@@ -11,6 +11,7 @@ use App\Models\City;
 use App\Models\Customer;
 use App\Models\InternetPackage;
 use App\Models\Pop;
+use App\Models\RegistrationCancelCategory;
 use App\Models\Task;
 use App\Models\User;
 use App\Notifications\AppNotification;
@@ -171,12 +172,16 @@ class CustomerRegistrationVerificationController extends Controller
         abort_unless($customer->status === WorkflowTransition::REGISTERED->value, 404, 'Pelanggan ini tidak sedang menunggu Verifikasi Registrasi.');
         $this->authorizePopScope($request, $customer);
 
+        $cancelCategory = RegistrationCancelCategory::rejectValidation();
         $validated = $request->validate([
             'reason' => ReasonValidationRule::required(1000),
-        ]);
+            ...$cancelCategory['rules'],
+        ], $cancelCategory['messages']);
 
         DB::transaction(function () use ($customer, $validated, $request) {
             $oldStatus = $customer->status;
+            // Ikut tersimpan di save() milik transition() — satu tulis, satu transaksi.
+            $customer->cancel_category_id = (int) $validated['cancel_category_id'];
             app(CustomerWorkflowService::class)->transition($customer, WorkflowTransition::REJECTED, $validated['reason']);
 
             AuditLog::create([

@@ -62,15 +62,15 @@ class NetworkNodePlacementRuleTest extends TestCase
         app(NetworkNodeService::class)->assertTypePlacement($cardType, null, $mini);
     }
 
-    public function test_olt_chassis_boleh_anchor_mini_pop_atau_cabang_langsung(): void
+    public function test_olt_chassis_boleh_anchor_cabang_tapi_di_mini_pop_wajib_lewat_rak(): void
     {
         $this->seed(NetworkNodeTypeSeeder::class);
         $chassisType = NetworkNodeType::where('code', 'olt_chassis')->firstOrFail();
-        $mini = Pop::factory()->create(['type' => 'mini_pop']);
         $branch = Pop::factory()->create(['type' => 'cabang']);
 
-        app(NetworkNodeService::class)->assertTypePlacement($chassisType, null, $mini);
         app(NetworkNodeService::class)->assertTypePlacement($chassisType, null, $branch);
+        $this->assertFalse(DB::table('network_node_type_rules')
+            ->where('child_type_id', $chassisType->id)->where('anchor_pop_type', 'mini_pop')->exists());
 
         // Bukan lolos karena tabel aturan kosong (opt-in = bebas): aturan
         // chassis memang ada, dan anchor yang tidak terdaftar (Pusat) ditolak.

@@ -48,7 +48,7 @@
  </div>
  <?php if($customer->collector): ?>
  <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400 border border-violet-200 dark:border-violet-500/20" title="Kolektor yang rutin menagih pelanggan ini">
- <i class="fa-solid fa-user-tag mr-1 text-[10px] opacity-70"></i>
+ <i class="fa-solid fa-user-tag mr-1 text-[11px] opacity-70"></i>
                     Kolektor: <?php echo e($customer->collector->name); ?>
 
  </span>
@@ -61,7 +61,7 @@
             
  <?php if($openCableCrossingCount > 0): ?>
  <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30" title="Kabel melintang jalan yang belum selesai. Wajib ditarik saat Deact.">
- <i class="fa-solid fa-triangle-exclamation mr-1 text-[10px] opacity-70"></i>
+ <i class="fa-solid fa-triangle-exclamation mr-1 text-[11px] opacity-70"></i>
                     Kabel melintang: <?php echo e($openCableCrossingCount); ?>
 
  </span>
@@ -71,7 +71,7 @@
  <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('customer_balance.view')): ?>
  <?php if($customerBalance > 0): ?>
  <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold bg-sky-50 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-200 dark:border-sky-500/20" title="Saldo aktif pelanggan ini — otomatis dipakai untuk tagihan Bulanan berikutnya begitu terbit (FIFO periode terlama dulu). Lihat riwayat di tab Billing.">
- <i class="fa-solid fa-wallet mr-1 text-[10px] opacity-70"></i>
+ <i class="fa-solid fa-wallet mr-1 text-[11px] opacity-70"></i>
                         Saldo: Rp <?php echo e(number_format($customerBalance, 0, ',', '.')); ?>
 
  </span>
@@ -160,12 +160,12 @@
 </div>
 
 <!-- LAYER 3: SINGLE UNIFIED DETAIL PANEL (Card Budget = 1) -->
-<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm overflow-hidden">
+<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
 
  <!-- SECTION A: QUICK METRIC STRIP (Responsive hairline grid for Mobile, Tablet, & Desktop) -->
  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-px bg-slate-200 dark:bg-slate-700 border-b border-slate-200 dark:border-slate-700">
  <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-800 flex flex-col justify-center min-w-0">
- <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">LANGGANAN & BIAYA</span>
+ <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Langganan & biaya</span>
  <span class="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1 truncate" title="<?php echo e($customer->internetPackage->name ?? 'Belum Ada Paket'); ?>">
  <?php echo e($customer->internetPackage->name ?? 'Belum Ada Paket'); ?>
 
@@ -173,7 +173,7 @@
  <span class="text-xs font-mono font-semibold text-sky-600 dark:text-sky-400">Rp <?php echo e(number_format($totalBill, 0, ',', '.')); ?>/bln (Nett)</span>
  </div>
  <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-800 flex flex-col justify-center min-w-0">
- <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">PPPOE</span>
+ <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">PPPoE</span>
  <?php
                 $pppoeShown = $customer->customerDevice?->pppoe_username ?: ($customer->customerTechnicalDetail?->pppoe_username ?: ($customer->customerService?->pppoe_username ?: ($customer->pppoe_username ?? '-')));
                 $pppoeWarning = \App\Services\CustomerCidService::pppoeMismatchWarning($customer, $pppoeShown);
@@ -186,7 +186,7 @@
  <?php endif; ?>
  </div>
  <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-800 flex flex-col justify-center min-w-0">
- <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">MODEM ONT & SIGNAL</span>
+ <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Modem ONT & signal</span>
  <span class="text-xs font-mono font-semibold text-slate-900 dark:text-slate-100 mt-1 truncate" title="<?php echo e($customer->ont_sn ?? ($customer->customerDevice->ont_sn ?? 'Belum Terpasang')); ?>">
  <?php echo e($customer->ont_sn ?? ($customer->customerDevice->ont_sn ?? 'Belum Terpasang')); ?>
 
@@ -214,7 +214,7 @@
 <?php endif; ?>
  </div>
  <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-800 flex flex-col justify-center min-w-0">
- <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">BILLING & TAGIHAN</span>
+ <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Billing & tagihan</span>
  <?php if($latestInvoice): ?>
  <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-1 truncate" title="<?php echo e($latestInvoice->invoice_number); ?> (<?php echo e($latestInvoice->invoice_status->label()); ?>)">
  <?php echo e($latestInvoice->invoice_number); ?> (<?php echo e($latestInvoice->invoice_status->label()); ?>)
@@ -225,10 +225,10 @@
  <span class="text-[11px] text-slate-500">Jatuh Tempo: <?php echo e($customer->customerService?->due_date ? 'Tgl ' . \Carbon\Carbon::parse($customer->customerService->due_date)->day . ' Per Bulan' : '-'); ?></span>
  </div>
  <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-800 flex flex-col justify-center min-w-0 sm:col-span-2 lg:col-span-1">
- <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">KELENGKAPAN PROFIL</span>
+ <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Kelengkapan profil</span>
  <div class="flex items-center justify-between mt-1">
  <span class="text-xs font-bold <?php echo e(count($completeness['missing_required']) > 0 ? 'text-rose-600' : (count($completeness['missing_optional']) > 0 ? 'text-amber-600' : 'text-emerald-600')); ?>"><?php echo e($completeness['percentage']); ?>% Lengkap</span>
- <span class="text-[10px] font-mono text-slate-500 dark:text-slate-400"><?php echo e($completeness['filled_count']); ?>/<?php echo e($completeness['total_count']); ?> Parameter</span>
+ <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400"><?php echo e($completeness['filled_count']); ?>/<?php echo e($completeness['total_count']); ?> Parameter</span>
  </div>
  <div class="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-1.5 mt-1.5 overflow-hidden">
  <div class="<?php echo e(count($completeness['missing_required']) > 0 ? 'bg-rose-500' : (count($completeness['missing_optional']) > 0 ? 'bg-amber-500' : 'bg-emerald-500')); ?> h-full rounded-full transition-all duration-300" style="width: <?php echo e($completeness['percentage']); ?>%"></div>
@@ -243,7 +243,7 @@
  <div class="relative flex-1 min-w-0">
  <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 text-xs"></i>
  <label for="omni-search" class="sr-only">Cari di seluruh tab</label>
- <input type="text" id="omni-search" onkeyup="filterContent()" placeholder="⚡ Cari apapun di seluruh tab (contoh: IP, ZTE, PPPoE, Speedtest, NIK, Prorate, Tiang, Kontrak)..."
+ <input type="text" id="omni-search" onkeyup="filterContent()" placeholder="Cari apapun di seluruh tab (contoh: IP, ZTE, PPPoE, Speedtest, NIK, Prorate, Tiang, Kontrak)..."
  class="w-full pl-9 pr-10 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
  <button type="button" onclick="clearSearch()" id="clear-search-btn" aria-label="Hapus pencarian" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-600 text-xs cursor-pointer">
  <i class="fa-solid fa-xmark"></i>
@@ -251,10 +251,10 @@
  </div>
  <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs shrink-0 self-start sm:self-auto">
  <button type="button" onclick="setViewMode('tabs')" id="view-mode-tabs" class="px-2.5 sm:px-3 py-1.5 rounded-md font-semibold bg-white dark:bg-slate-800 text-sky-600 shadow-xs transition-all cursor-pointer whitespace-nowrap text-[11px] sm:text-xs">
-                    📑 <span class="hidden sm:inline">Mode </span>Tab (15)
+ <i class="fa-solid fa-table-columns"></i> <span class="hidden sm:inline">Mode </span>Tab (15)
  </button>
  <button type="button" onclick="setViewMode('all')" id="view-mode-all" class="px-2.5 sm:px-3 py-1.5 rounded-md font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 transition-all cursor-pointer whitespace-nowrap text-[11px] sm:text-xs">
-                    ⚡ All-In-One<span class="hidden md:inline"> (Scroll)</span>
+ <i class="fa-solid fa-bolt"></i> All-in-one<span class="hidden md:inline"> (scroll)</span>
  </button>
  </div>
  </div>
@@ -311,7 +311,7 @@
  <!-- Completeness Overview Banner -->
  <div class="border <?php echo e(count($completeness['missing_required']) > 0 ? 'border-rose-200 dark:border-rose-800 bg-rose-50/40 dark:bg-rose-950/20' : (count($completeness['missing_optional']) > 0 ? 'border-amber-200 dark:border-amber-800 bg-amber-50/40 dark:bg-amber-950/20' : 'border-emerald-200 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20')); ?> rounded-lg p-5">
  <div class="flex items-center justify-between mb-2">
- <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Kelengkapan Data Profil Pelanggan</h2>
+ <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100">Kelengkapan Data Profil Pelanggan</h2>
  <span class="text-xs font-semibold text-slate-500">Persentase Terisi: <strong class="text-sky-600 font-bold"><?php echo e($completeness['percentage']); ?>%</strong></span>
  </div>
  <div class="flex items-center gap-3 flex-wrap">
@@ -328,15 +328,15 @@
  <!-- CARD TIMELINE PROSES ALUR PENGERJAAN -->
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-5 bg-white dark:bg-slate-800">
  <div class="flex flex-wrap gap-2 items-center justify-between mb-3">
- <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">CARD TIMELINE PROSES ALUR PENGERJAAN</span>
- <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border <?php echo e($customer->status === 'active' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800' : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600'); ?>">
+ <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">CARD TIMELINE PROSES ALUR PENGERJAAN</span>
+ <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded border <?php echo e($customer->status === 'active' ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800' : 'text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 border-slate-200 dark:border-slate-600'); ?>">
  <?php echo e(Str::headline($customer->status)); ?>
 
  </span>
  </div>
 
  <?php if(! empty($timelineAnomaly)): ?>
- <p class="text-[10px] text-amber-600 dark:text-amber-400 mb-3 italic">
+ <p class="text-[11px] text-amber-600 dark:text-amber-400 mb-3 italic">
                         Catatan: tanggal registrasi tercatat lebih akhir dari tanggal survey/pemasangan — anomali data hasil migrasi legacy, bukan kesalahan tampilan.
  </p>
  <?php endif; ?>
@@ -361,15 +361,15 @@
                         ?>
  <div class="p-3 rounded-lg border <?php echo e($stepTone); ?>">
  <div class="flex items-center justify-between gap-2 mb-1">
- <span class="text-[10px] font-bold uppercase <?php echo e($step['status'] === 'completed' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'); ?>">
+ <span class="text-[11px] font-bold <?php echo e($step['status'] === 'completed' ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-300'); ?>">
  <?php echo e($index + 1); ?>. <?php echo e($step['step']); ?>
 
  </span>
  <i class="fa-solid <?php echo e($stepIcon); ?> text-xs"></i>
  </div>
  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100"><?php echo e($step['date']); ?></span>
- <span class="block text-[10px] font-semibold text-slate-600 dark:text-slate-300"><?php echo e($step['title']); ?></span>
- <span class="block text-[10px] text-slate-500 font-mono truncate" title="<?php echo e($step['notes']); ?>"><?php echo e($step['notes']); ?></span>
+ <span class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300"><?php echo e($step['title']); ?></span>
+ <span class="block text-[11px] text-slate-500 font-mono truncate" title="<?php echo e($step['notes']); ?>"><?php echo e($step['notes']); ?></span>
  </div>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
  </div>
@@ -387,11 +387,11 @@
                 $canCorrectTimeline = auth()->user()->hasPermission('customers.detail.timeline.update');
                 $timelineHasErrors = $errors->hasAny(array_merge(array_keys($timelineDateFields), ['timeline', 'reason']));
             ?>
- <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden bg-white dark:bg-slate-800 shadow-sm"
+ <div class="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-800"
  x-data="{ editTimeline: <?php echo \Illuminate\Support\Js::from($timelineHasErrors)->toHtml() ?> }">
  <div class="px-5 py-3.5 bg-slate-50/70 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-start justify-between gap-3">
  <div>
- <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
+ <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100">
  <i class="fa-solid fa-clock-rotate-left text-sky-600 mr-1.5"></i> Ringkasan Waktu &amp; Penanggung Jawab Per Tahap Workflow
  </h2>
  <p class="text-[11px] text-slate-500 mt-0.5">Rekapitulasi timestamp eksekusi dan PIC penanggung jawab dari tahap pendaftaran hingga verifikasi aktivasi.</p>
@@ -429,7 +429,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
  <?php $__currentLoopData = $timelineDateFields; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $field => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
  <div>
- <label for="timeline_<?php echo e($field); ?>" class="block mb-1 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-300"><?php echo e($label); ?></label>
+ <label for="timeline_<?php echo e($field); ?>" class="block mb-1 font-bold text-[11px] text-slate-600 dark:text-slate-300"><?php echo e($label); ?></label>
  <input type="datetime-local" name="<?php echo e($field); ?>" id="timeline_<?php echo e($field); ?>"
  value="<?php echo e(old($field, $timelineDateDefaults[$field] ?? null)); ?>"
  max="<?php echo e(now()->format('Y-m-d\TH:i')); ?>"
@@ -455,7 +455,7 @@ unset($__errorArgs, $__bag); ?>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
  </div>
  <div>
- <label for="timeline_reason" class="block mb-1 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-300">Alasan Koreksi <span class="text-rose-500">*</span></label>
+ <label for="timeline_reason" class="block mb-1 font-bold text-[11px] text-slate-600 dark:text-slate-300">Alasan Koreksi <span class="text-rose-500">*</span></label>
  <textarea name="reason" id="timeline_reason" rows="2" required maxlength="500"
                                       placeholder="Mis. disamakan dengan Excel data resmi cabang"
                                       class="w-full text-xs px-3 py-2 border <?php $__errorArgs = ['reason'];
@@ -487,7 +487,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="overflow-x-auto">
  <table class="w-full text-left border-collapse text-xs">
  <thead>
- <tr class="bg-slate-50/40 dark:bg-slate-900/30 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+ <tr class="bg-slate-50/40 dark:bg-slate-900/30 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-500 dark:text-slate-400">
  <th class="px-5 py-3">Tahap Alur Workflow</th>
  <th class="px-5 py-3">Waktu &amp; Tanggal Eksekusi</th>
  <th class="px-5 py-3">Penanggung Jawab (PIC)</th>
@@ -519,10 +519,10 @@ unset($__errorArgs, $__bag); ?>
  <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-900/30 transition-colors">
  <td class="px-5 py-3">
  <div class="flex items-center gap-2.5">
- <span class="w-6 h-6 shrink-0 rounded-full <?php echo e($accent); ?> flex items-center justify-center font-bold text-[10px]"><?php echo e($stage['no']); ?></span>
+ <span class="w-6 h-6 shrink-0 rounded-full <?php echo e($accent); ?> flex items-center justify-center font-bold text-[11px]"><?php echo e($stage['no']); ?></span>
  <div>
  <span class="block text-xs font-bold text-slate-900 dark:text-slate-100 searchable-text"><?php echo e($stage['title']); ?></span>
- <span class="block text-[10px] text-slate-500 dark:text-slate-400 font-mono"><?php echo e($stage['subtitle']); ?></span>
+ <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-mono"><?php echo e($stage['subtitle']); ?></span>
  </div>
  </div>
  </td>
@@ -533,7 +533,7 @@ unset($__errorArgs, $__bag); ?>
  <td class="px-5 py-3">
  <?php if($stage['pic']): ?>
  <div class="flex items-center gap-2">
- <div class="w-6 h-6 shrink-0 rounded-full <?php echo e($accent); ?> flex items-center justify-center font-bold text-[10px]"><?php echo e($initials); ?></div>
+ <div class="w-6 h-6 shrink-0 rounded-full <?php echo e($accent); ?> flex items-center justify-center font-bold text-[11px]"><?php echo e($initials); ?></div>
  <div>
  <span class="block text-xs font-semibold text-slate-800 dark:text-slate-200 searchable-text"><?php echo e($stage['pic']); ?></span>
  </div>
@@ -552,26 +552,26 @@ unset($__errorArgs, $__bag); ?>
  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
  <!-- Active Subscription card -->
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">LANGGANAN AKTIF</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2">Langganan aktif</span>
  <h3 class="text-sm font-semibold text-slate-900 dark:text-slate-100 searchable-text"><?php echo e($customer->internetPackage?->display_label ?? 'Belum Ada Paket'); ?></h3>
  <p class="text-xs text-slate-500 mt-1">Kategori: <?php echo e($customer->internetPackage->category ?? '-'); ?></p>
  <div class="flex items-baseline mt-3">
  <span class="text-lg font-bold text-slate-900 dark:text-slate-100 font-mono searchable-text">Rp <?php echo e(number_format($totalBill, 0, ',', '.')); ?></span>
- <span class="text-[10px] text-slate-500 dark:text-slate-400 ml-1">/bulan (Nett)</span>
+ <span class="text-[11px] text-slate-500 dark:text-slate-400 ml-1">/bulan (Nett)</span>
  </div>
  </div>
                 
  <!-- Address Card -->
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">ALAMAT INSTALASI</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2">Alamat instalasi</span>
  <p class="text-xs text-slate-800 dark:text-slate-200 font-semibold leading-relaxed searchable-text"><?php echo e($customer->address ?? 'Belum diisi'); ?></p>
- <p class="text-[10px] text-slate-500 mt-1.5 searchable-text">
+ <p class="text-[11px] text-slate-500 mt-1.5 searchable-text">
                         Kel. <?php echo e($customer->village->name ?? ($customer->customerAddress->village ?? '-')); ?>, 
                         Kec. <?php echo e($customer->district->name ?? ($customer->customerAddress->district ?? '-')); ?>, 
                         Kota/Kab. <?php echo e($customer->city->name ?? ($customer->customerAddress->city ?? '-')); ?>
 
  </p>
- <div class="mt-2.5 flex items-center gap-1.5 font-mono text-[10px] text-slate-500 searchable-text">
+ <div class="mt-2.5 flex items-center gap-1.5 font-mono text-[11px] text-slate-500 searchable-text">
  <i class="fa-solid fa-location-dot text-sky-600"></i>
  <span>Lat/Long: <?php echo e($customer->latitude ?? ($customer->customerAddress->latitude ?? '-')); ?>, <?php echo e($customer->longitude ?? ($customer->customerAddress->longitude ?? '-')); ?></span>
  </div>
@@ -580,26 +580,26 @@ unset($__errorArgs, $__bag); ?>
 
  <!-- Technical summary card -->
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-5">
- <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">RINGKASAN TEKNIS JARINGAN</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-3">Ringkasan teknis jaringan</span>
  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 text-xs">
  <div>
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">NOMOR CID / REQ ID</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Nomor CID / REQ ID</span>
  <span class="font-mono font-bold text-sky-600 dark:text-sky-400 searchable-text"><?php echo e($displayId); ?></span>
  </div>
  <div>
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">POP CABANG</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">POP cabang</span>
  <span class="font-semibold text-slate-800 dark:text-slate-200 searchable-text"><?php echo e($customer->pop->name ?? '-'); ?></span>
  </div>
  <div>
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">MINI POP (OLT)</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Mini POP (OLT)</span>
  <span class="font-semibold text-slate-800 dark:text-slate-200 searchable-text"><?php echo e($customer->miniPop->name ?? 'Belum di-assign'); ?></span>
  </div>
  <div>
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">DISTRIBUSI ODP</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Distribusi ODP</span>
  <span class="font-semibold text-slate-800 dark:text-slate-200 searchable-text"><?php echo e($customer->distribution->code ?? 'Belum di-assign'); ?></span>
  </div>
  <div>
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">ONT SERIAL NUMBER</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">ONT serial number</span>
  <span class="font-mono font-semibold text-slate-800 dark:text-slate-200 searchable-text"><?php echo e($customer->ont_sn ?? '-'); ?></span>
  </div>
  </div>
@@ -608,14 +608,14 @@ unset($__errorArgs, $__bag); ?>
  <!-- Missing Fields Alert if applicable -->
  <?php if(count($completeness['missing_required']) > 0 || count($completeness['missing_optional']) > 0): ?>
  <div class="border border-amber-200 dark:border-amber-800 rounded-lg p-5 bg-amber-50/40 dark:bg-amber-950/20">
- <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">PARAMETER YANG BELUM LENGKAP</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2">Parameter yang belum lengkap</span>
  <div class="space-y-3 text-xs">
  <?php if(count($completeness['missing_required']) > 0): ?>
  <div>
  <span class="font-semibold text-rose-600 block mb-1">Field Wajib (Mencegah Layanan Aktif/Billing):</span>
  <div class="flex flex-wrap gap-1.5">
  <?php $__currentLoopData = $missingRequiredLabels; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
- <span class="px-2.5 py-0.5 bg-rose-50 text-rose-600 border border-rose-200 rounded text-[10px] font-mono"><?php echo e($label); ?></span>
+ <span class="px-2.5 py-0.5 bg-rose-50 text-rose-600 border border-rose-200 rounded text-[11px] font-mono"><?php echo e($label); ?></span>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
  </div>
  </div>
@@ -626,7 +626,7 @@ unset($__errorArgs, $__bag); ?>
  <span class="font-semibold text-amber-600 block mb-1">Field Opsional/Teknis:</span>
  <div class="flex flex-wrap gap-1.5">
  <?php $__currentLoopData = $missingOptionalLabels; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
- <span class="px-2.5 py-0.5 bg-amber-50 text-amber-600 border border-amber-200 rounded text-[10px] font-mono dark:bg-red-950 dark:border-red-200 dark:text-white"><?php echo e($label); ?></span>
+ <span class="px-2.5 py-0.5 bg-amber-50 text-amber-600 border border-amber-200 rounded text-[11px] font-mono dark:bg-red-950 dark:border-red-200 dark:text-white"><?php echo e($label); ?></span>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
  </div>
  </div>
@@ -687,16 +687,16 @@ unset($__errorArgs, $__bag); ?>
  </div>
  <div class="p-5 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs">
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">ID SALES</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">ID sales</span>
                         
  <span class="font-mono font-medium text-slate-900 dark:text-slate-100 mt-1 block searchable-text"><?php echo e($customer->salesUser?->name ?? $customer->sales_code ?? '-'); ?></span>
  </div>
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">AGENT</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Agent</span>
  <span class="font-mono font-medium text-slate-900 dark:text-slate-100 mt-1 block searchable-text"><?php echo e($customer->agent?->name ?? $customer->agent_code ?? '-'); ?></span>
  </div>
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">REFERRAL PELANGGAN</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Referral pelanggan</span>
  <span class="font-mono font-medium text-slate-900 dark:text-slate-100 mt-1 block searchable-text"><?php echo e($customer->referralCustomer?->full_name ?? $customer->referral_customer_code ?? '-'); ?></span>
  </div>
  </div>
@@ -781,11 +781,11 @@ unset($__errorArgs, $__bag); ?>
  </div>
  <div class="py-1.5 border-b border-slate-100 dark:border-slate-700/50 flex justify-between">
  <span class="text-slate-500 dark:text-slate-400">Tipe Cabang</span>
- <span class="font-semibold text-slate-900 dark:text-slate-100 uppercase text-[10px] tracking-wider searchable-text"><?php echo e($customer->pop->type); ?></span>
+ <span class="font-semibold text-slate-900 dark:text-slate-100 text-[11px] searchable-text"><?php echo e($customer->pop->type); ?></span>
  </div>
  <div class="py-1.5 border-b border-slate-100 dark:border-slate-700/50 flex justify-between">
  <span class="text-slate-500 dark:text-slate-400">Status POP</span>
- <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200 uppercase">
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
  <?php echo e($customer->pop->status ? 'Aktif' : 'Nonaktif'); ?>
 
  </span>
@@ -895,21 +895,21 @@ unset($__errorArgs, $__bag); ?>
  <?php if($customer->internetPackage): ?>
  <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">KODE LAYANAN</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Kode layanan</span>
  <span class="font-mono font-semibold text-slate-900 dark:text-slate-100 mt-1 block searchable-text"><?php echo e($customer->internetPackage->display_label); ?></span>
  </div>
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">KATEGORI LAYANAN</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Kategori layanan</span>
  <span class="font-semibold text-slate-900 dark:text-slate-100 mt-1 block searchable-text"><?php echo e($customer->internetPackage->category); ?></span>
  </div>
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">KECEPATAN (BANDWIDTH)</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Kecepatan (bandwidth)</span>
  <span class="font-mono font-semibold text-sky-600 dark:text-sky-400 mt-1 block searchable-text">
  <?php echo e($customer->internetPackage->download_speed_mbps); ?> Mbps Down / <?php echo e($customer->internetPackage->upload_speed_mbps); ?> Mbps Up
  </span>
  </div>
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase">JENIS KONTRAK</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Jenis kontrak</span>
  <span class="font-semibold text-slate-900 dark:text-slate-100 mt-1 block searchable-text">Rutin Bulanan</span>
  </div>
  </div>
@@ -922,7 +922,7 @@ unset($__errorArgs, $__bag); ?>
  <?php if($customer->customerService && auth()->user()->hasPermission('customers.package_change_requests.create')): ?>
                     
  <div class="flex items-center justify-between border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">REQUEST UPGRADE / DOWNGRADE KE NOC</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Request upgrade / downgrade ke NOC</span>
  <a href="<?php echo e(route('package-change-requests.create', $customer->id)); ?>" class="text-[11px] font-bold text-sky-600 hover:text-sky-700 dark:text-sky-400">Ajukan</a>
  </div>
  <?php endif; ?>
@@ -932,7 +932,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30"
  x-data="gantiPaketPanel('<?php echo e(route('customers.package.preview', $customer)); ?>')">
  <div class="flex items-center justify-between">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">GANTI PAKET INTERNET</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Ganti paket internet</span>
  <template x-if="!open">
  <button type="button" @click="open = true" class="text-[11px] font-bold text-sky-600 hover:text-sky-700 dark:text-sky-400">Ganti Paket</button>
  </template>
@@ -962,7 +962,7 @@ unset($__errorArgs, $__bag); ?>
  </form>
 
  <div x-show="selectedId" x-cloak>
- <button type="button" @click="showDetail = !showDetail" class="text-[10px] font-bold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 inline-flex items-center gap-1">
+ <button type="button" @click="showDetail = !showDetail" class="text-[11px] font-bold text-slate-500 hover:text-sky-600 dark:text-slate-400 dark:hover:text-sky-400 inline-flex items-center gap-1">
  <svg class="w-3 h-3 transition-transform" :class="showDetail ? 'rotate-90' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
  <span x-show="loading">Menghitung rincian tagihan…</span>
  <span x-show="!loading">Lihat rincian tagihan periode ini</span>
@@ -1074,7 +1074,7 @@ unset($__errorArgs, $__bag); ?>
  </div>
  </div>
  </template>
- <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-2" x-show="open" x-cloak>Hari ini masih dihitung paket lama; paket baru berlaku mulai besok. Tagihan periode ini yang sudah lunas tidak diubah — selisih upgrade terbit sebagai tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit. Yang belum lunas dihitung ulang prorata. Harga penuh paket baru berlaku mulai tagihan bulan depan — termasuk tagihan bulan depan yang sudah terbit/dibayar di muka.</p>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2" x-show="open" x-cloak>Hari ini masih dihitung paket lama; paket baru berlaku mulai besok. Tagihan periode ini yang sudah lunas tidak diubah — selisih upgrade terbit sebagai tagihan "Upgrade Paket" (TAG), kelebihan downgrade jadi deposit. Yang belum lunas dihitung ulang prorata. Harga penuh paket baru berlaku mulai tagihan bulan depan — termasuk tagihan bulan depan yang sudah terbit/dibayar di muka.</p>
  </div>
  <?php endif; ?>
 
@@ -1088,7 +1088,7 @@ unset($__errorArgs, $__bag); ?>
                             $nextTick(() => $el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
                          }">
  <div class="flex items-center justify-between">
- <span class="block text-[9px] font-bold text-rose-500 uppercase tracking-wider">REQUEST PUTUS LANGGANAN</span>
+ <span class="block text-[11px] font-bold text-rose-500">Request putus langganan</span>
  <template x-if="!terminateOpen">
  <button type="button" @click="terminateOpen = true" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 dark:text-rose-400">Request Putus Langganan</button>
  </template>
@@ -1098,7 +1098,7 @@ unset($__errorArgs, $__bag); ?>
  onsubmit="event.preventDefault(); window.confirmDelete(<?php echo \Illuminate\Support\Js::from('Yakin memutuskan langganan pelanggan '.($customer->full_name).'? Layanan akan dihentikan permanen dan tidak bisa diaktifkan lagi lewat toggle Isolir.')->toHtml() ?>, this);">
  <?php echo csrf_field(); ?>
  <div>
- <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Alasan Putus <span class="text-rose-500">*</span></label>
+ <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Alasan Putus <span class="text-rose-500">*</span></label>
  <select name="termination_reason_id" required
  <?php if($terminationPenaltyEligible): ?>
  onchange="const opt=this.selectedOptions[0]; const f=this.closest('form').querySelector('[name=penalty_amount]'); if(f && opt && opt.dataset.default !== undefined){ f.value = opt.dataset.default; window.formatInputRupiah && window.formatInputRupiah(); }"
@@ -1123,10 +1123,10 @@ unset($__errorArgs, $__bag); ?>
 
  <?php if($terminationPenaltyEligible): ?>
  <div>
- <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Nominal Denda <span class="text-rose-500">*</span></label>
+ <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Nominal Denda <span class="text-rose-500">*</span></label>
  <input type="text" inputmode="decimal" name="penalty_amount" data-rupiah required value="<?php echo e(old('penalty_amount', 0)); ?>"
  class="w-full text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-200">
- <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1">Masa langganan pelanggan ini &le;1 tahun — denda wajib diisi (boleh 0). Nilai diprefill dari alasan terpilih, tapi tetap wajib dikonfirmasi/diubah sebelum submit.</p>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Masa langganan pelanggan ini &le;1 tahun — denda wajib diisi (boleh 0). Nilai diprefill dari alasan terpilih, tapi tetap wajib dikonfirmasi/diubah sebelum submit.</p>
  <?php $__errorArgs = ['penalty_amount'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
@@ -1139,11 +1139,11 @@ endif;
 unset($__errorArgs, $__bag); ?>
  </div>
  <?php else: ?>
- <p class="text-[10px] text-emerald-600 dark:text-emerald-400">Masa langganan pelanggan ini &gt;1 tahun — tidak ada denda putus langganan.</p>
+ <p class="text-[11px] text-emerald-600 dark:text-emerald-400">Masa langganan pelanggan ini &gt;1 tahun — tidak ada denda putus langganan.</p>
  <?php endif; ?>
 
  <div>
- <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Catatan Tambahan (opsional)</label>
+ <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Catatan Tambahan (opsional)</label>
  <textarea name="termination_note" rows="2" maxlength="1000" placeholder="Detail lebih spesifik, opsional..."
                                               class="w-full text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-200"><?php echo e(old('termination_note')); ?></textarea>
  <?php $__errorArgs = ['termination_note'];
@@ -1166,7 +1166,7 @@ unset($__errorArgs, $__bag); ?>
  </div>
  </form>
  </template>
- <p class="text-[10px] text-rose-500/80 mt-2" x-show="terminateOpen" x-cloak>Tindakan permanen — status pelanggan jadi Terminated/Berhenti. Beda dengan Isolir yang masih bisa diaktifkan kembali.</p>
+ <p class="text-[11px] text-rose-500/80 mt-2" x-show="terminateOpen" x-cloak>Tindakan permanen — status pelanggan jadi Terminated/Berhenti. Beda dengan Isolir yang masih bisa diaktifkan kembali.</p>
  </div>
  <?php endif; ?>
 
@@ -1175,7 +1175,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="border border-amber-200 dark:border-amber-900/40 rounded-lg p-4 bg-amber-50/40 dark:bg-amber-950/20"
  x-data="{ leaveOpen: <?php echo e($errors->has('periods') ? 'true' : 'false'); ?> }">
  <div class="flex items-center justify-between">
- <span class="block text-[9px] font-bold text-amber-600 uppercase tracking-wider">CUTI BERLANGGANAN / BEBASKAN TAGIHAN</span>
+ <span class="block text-[11px] font-bold text-amber-600">CUTI BERLANGGANAN / BEBASKAN TAGIHAN</span>
  <template x-if="!leaveOpen">
  <button type="button" @click="leaveOpen = true" class="text-[11px] font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400">Cuti Berlangganan</button>
  </template>
@@ -1184,7 +1184,7 @@ unset($__errorArgs, $__bag); ?>
  <form action="<?php echo e(route('billing-waivers.store', $customer)); ?>" method="POST" class="mt-3 space-y-2">
  <?php echo csrf_field(); ?>
  <div>
- <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bebaskan Tagihan Periode <span class="text-rose-500">*</span></label>
+ <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Bebaskan Tagihan Periode <span class="text-rose-500">*</span></label>
  <div class="space-y-1 max-h-32 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg p-2 bg-white dark:bg-slate-900/60">
  <?php $__empty_1 = true; $__currentLoopData = $leaveWaiverPeriods; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $row): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
  <label class="flex items-center gap-2 text-[11px] <?php echo e($row['eligible'] ? 'text-slate-700 dark:text-slate-200' : 'text-slate-500 dark:text-slate-500'); ?>">
@@ -1218,7 +1218,7 @@ endif;
 unset($__errorArgs, $__bag); ?>
  </div>
  <div>
- <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Catatan <span class="text-rose-500">*</span></label>
+ <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Catatan <span class="text-rose-500">*</span></label>
  <textarea name="reason" rows="2" required maxlength="1000" placeholder="Mis. pelanggan minta cuti September, kembali Oktober..."
                                               class="w-full text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-200"><?php echo e(old('reason')); ?></textarea>
  <?php $__errorArgs = ['reason'];
@@ -1238,12 +1238,12 @@ unset($__errorArgs, $__bag); ?>
  </div>
  </form>
  </template>
- <p class="text-[10px] text-amber-600/80 dark:text-amber-400/70 mt-2" x-show="leaveOpen" x-cloak>Status pelanggan TIDAK berubah — cuma tagihan periode terpilih yang dibebaskan. Cuti tidak otomatis mengisolir koneksi; pakai toggle Isolir terpisah kalau perlu mematikan layanan.</p>
+ <p class="text-[11px] text-amber-600/80 dark:text-amber-400/70 mt-2" x-show="leaveOpen" x-cloak>Status pelanggan TIDAK berubah — cuma tagihan periode terpilih yang dibebaskan. Cuti tidak otomatis mengisolir koneksi; pakai toggle Isolir terpisah kalau perlu mematikan layanan.</p>
  </div>
  <?php endif; ?>
 
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
- <span class="block text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">INTEGRASI TEKNIS JARINGAN</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2">Integrasi teknis jaringan</span>
  <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 font-mono text-xs">
  <div class="flex justify-between py-1 border-b border-slate-100 dark:border-slate-700/50">
  <span class="text-slate-500 dark:text-slate-400">ONT Serial Number</span>
@@ -1285,7 +1285,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="p-5 space-y-6 text-xs">
  <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
  <div>
- <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">BREAKDOWN BIAYA NETT BULANAN</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-4">Breakdown biaya nett bulanan</span>
  <div class="space-y-3 font-mono text-xs">
  <div class="flex justify-between text-slate-500">
  <span>Harga Paket Internet</span>
@@ -1314,7 +1314,7 @@ unset($__errorArgs, $__bag); ?>
  </div>
 
  <div>
- <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-4">MASA AKTIF & PERIODE</span>
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-4">Masa aktif & periode</span>
  <div class="space-y-3 text-xs">
  <div class="flex justify-between py-1.5 border-b border-slate-100 dark:border-slate-700/50">
  <span class="text-slate-500 dark:text-slate-400">Tanggal Aktivasi Layanan</span>
@@ -1382,10 +1382,10 @@ unset($__errorArgs, $__bag); ?>
                     ?>
  <div class="pt-4 border-t border-slate-200 dark:border-slate-700">
  <div class="flex flex-wrap gap-2 items-center justify-between mb-3">
- <span class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+ <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">
                                 RINCIAN TAGIHAN AWAL / REGISTRASI (<?php echo e($initialInvoice->invoice_number); ?>)
  </span>
- <span class="px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide <?php echo e($initialInvoice->invoice_status->value === 'lunas' ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'); ?>">
+ <span class="px-2 py-0.5 rounded text-[11px] font-bold border <?php echo e($initialInvoice->invoice_status->value === 'lunas' ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border-amber-200 dark:border-amber-800'); ?>">
  <?php echo e($initialInvoice->invoice_status->label()); ?>
 
  </span>
@@ -1393,7 +1393,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg">
  <table class="w-full text-left border-collapse text-xs">
  <thead>
- <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+ <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-500 dark:text-slate-400">
  <th class="px-4 py-2">Komponen Biaya Awal</th>
  <th class="px-4 py-2">Keterangan</th>
  <th class="px-4 py-2 text-right">Nominal Biaya</th>
@@ -1448,7 +1448,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="space-y-6 searchable-section">
  <div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
  <div>
- <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Riwayat Tagihan Pelanggan</h2>
+ <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100">Riwayat Tagihan Pelanggan</h2>
  <p class="text-[11px] text-slate-500 mt-0.5">Daftar invoice tagihan bulanan yang diterbitkan secara manual maupun sistem.</p>
  </div>
  <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('invoices.create')): ?>
@@ -1471,12 +1471,12 @@ unset($__errorArgs, $__bag); ?>
                     ['title' => 'Tagihan Bulanan', 'rows' => $invoicesBulanan, 'badge' => 'bg-sky-50 text-sky-600 border-sky-200'],
                 ]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $group): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
  <div class="<?php echo e(!$loop->first ? 'mt-6' : ''); ?>">
- <h3 class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2"><?php echo e($group['title']); ?> (<?php echo e($group['rows']->count()); ?>)</h3>
+ <h3 class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2"><?php echo e($group['title']); ?> (<?php echo e($group['rows']->count()); ?>)</h3>
  <?php if($group['rows']->count() > 0): ?>
- <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm">
+ <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
  <table class="w-full text-left border-collapse text-xs">
  <thead>
- <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-500 dark:text-slate-400 uppercase text-[10px]">
+ <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-500 dark:text-slate-400 text-[11px]">
  <th class="px-4 py-3">No. Tagihan</th>
  <th class="px-4 py-3">Jenis</th>
  <th class="px-4 py-3">Periode</th>
@@ -1502,7 +1502,7 @@ unset($__errorArgs, $__bag); ?>
  <?php endif; ?>
  </td>
  <td class="px-4 py-3 font-sans">
- <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide <?php echo e($group['badge']); ?>">
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border <?php echo e($group['badge']); ?>">
  <?php echo e($invoice->invoice_type?->label() ?? ucfirst((string) $invoice->invoice_type)); ?>
 
  </span>
@@ -1522,7 +1522,7 @@ unset($__errorArgs, $__bag); ?>
                                                         };
                                                         $statusLabel = $invoice->invoice_status->label();
                                                     ?>
- <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide <?php echo e($statusClass); ?>" id="invoice-status-badge-<?php echo e($invoice->id); ?>">
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border <?php echo e($statusClass); ?>" id="invoice-status-badge-<?php echo e($invoice->id); ?>">
  <?php echo e($statusLabel); ?>
 
  </span>
@@ -1538,10 +1538,10 @@ unset($__errorArgs, $__bag); ?>
                                                                 
  data-payment-store-url="<?php echo e(route('invoices.payments.store', $invoice->id)); ?>"
  onclick="openQuickPaymentModal(parseInt(this.dataset.invoiceId, 10), this.dataset.invoiceNumber, parseFloat(this.dataset.remaining), this.dataset.paymentStoreUrl)"
- class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold uppercase tracking-wide shadow-sm cursor-pointer <?php echo e($settled ? 'hidden' : ''); ?>">
+ class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-bold shadow-sm cursor-pointer <?php echo e($settled ? 'hidden' : ''); ?>">
  Bayar
  </button>
- <span class="text-slate-500 dark:text-slate-400 text-[10px] <?php echo e($settled ? '' : 'hidden'); ?>">—</span>
+ <span class="text-slate-500 dark:text-slate-400 text-[11px] <?php echo e($settled ? '' : 'hidden'); ?>">—</span>
  </td>
  <?php endif; ?>
  </tr>
@@ -1567,11 +1567,11 @@ unset($__errorArgs, $__bag); ?>
             
  <?php if($activeBillingWaivers->isNotEmpty()): ?>
  <div class="mt-6">
- <h3 class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Riwayat Pembebasan Tagihan (<?php echo e($activeBillingWaivers->count()); ?>)</h3>
- <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm">
+ <h3 class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-2">Riwayat Pembebasan Tagihan (<?php echo e($activeBillingWaivers->count()); ?>)</h3>
+ <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
  <table class="w-full text-left border-collapse text-xs">
  <thead>
- <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-500 dark:text-slate-400 uppercase text-[10px]">
+ <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-500 dark:text-slate-400 text-[11px]">
  <th class="px-4 py-3">Periode</th>
  <th class="px-4 py-3">Sumber</th>
  <th class="px-4 py-3">Catatan</th>
@@ -1587,7 +1587,7 @@ unset($__errorArgs, $__bag); ?>
  <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors">
  <td class="px-4 py-3 font-bold"><?php echo e($waiver->billing_period); ?></td>
  <td class="px-4 py-3 font-sans">
- <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide <?php echo e($waiver->source->value === 'termination' ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-amber-50 text-amber-600 border-amber-200'); ?>">
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border <?php echo e($waiver->source->value === 'termination' ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-amber-50 text-amber-600 border-amber-200'); ?>">
  <?php echo e($waiver->source->label()); ?>
 
  </span>
@@ -1602,7 +1602,7 @@ unset($__errorArgs, $__bag); ?>
  <?php echo csrf_field(); ?>
  <?php echo method_field('DELETE'); ?>
  <input type="hidden" name="reason" value="">
- <button type="submit" class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-rose-600 border border-rose-200 dark:border-rose-800 rounded hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
+ <button type="submit" class="px-2.5 py-1 text-[11px] font-bold text-rose-600 border border-rose-200 dark:border-rose-800 rounded hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer">
  Cabut
  </button>
  </form>
@@ -1613,7 +1613,7 @@ unset($__errorArgs, $__bag); ?>
  </tbody>
  </table>
  </div>
- <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5">Mencabut TIDAK menghidupkan kembali invoice yang sudah dibatalkan — jalankan generator tagihan bulanan untuk periode itu kalau perlu ditagih ulang.</p>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">Mencabut TIDAK menghidupkan kembali invoice yang sudah dibatalkan — jalankan generator tagihan bulanan untuk periode itu kalau perlu ditagih ulang.</p>
  </div>
  <?php endif; ?>
  </div>
@@ -1629,13 +1629,13 @@ unset($__errorArgs, $__bag); ?>
  <div class="border border-sky-200 dark:border-sky-500/20 bg-sky-50/60 dark:bg-sky-500/10 rounded-lg p-4 space-y-3">
  <div class="flex items-center justify-between flex-wrap gap-2">
  <div>
- <h2 class="text-xs font-bold text-sky-900 dark:text-sky-300 uppercase tracking-wider">Saldo Pelanggan</h2>
+ <h2 class="text-xs font-bold text-sky-900 dark:text-sky-300">Saldo Pelanggan</h2>
  <p class="text-[11px] text-sky-700/80 dark:text-sky-400/80 mt-0.5">Otomatis dipakai untuk tagihan Bulanan berikutnya begitu terbit (FIFO periode terlama dulu).</p>
  </div>
  <div class="text-right">
  <p class="text-lg font-bold font-mono text-sky-900 dark:text-sky-300">Rp <?php echo e(number_format($customerBalance, 0, ',', '.')); ?></p>
  <?php if($customerBalance > 0 && $totalBill > 0): ?>
- <p class="text-[10px] text-sky-700/80 dark:text-sky-400/80">≈ cukup <?php echo e(floor($customerBalance / $totalBill)); ?> bulan tagihan (Rp <?php echo e(number_format($totalBill, 0, ',', '.')); ?>/bln)</p>
+ <p class="text-[11px] text-sky-700/80 dark:text-sky-400/80">≈ cukup <?php echo e(floor($customerBalance / $totalBill)); ?> bulan tagihan (Rp <?php echo e(number_format($totalBill, 0, ',', '.')); ?>/bln)</p>
  <?php endif; ?>
  </div>
  </div>
@@ -1644,7 +1644,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="overflow-x-auto border border-sky-200/60 dark:border-sky-500/20 rounded-lg">
  <table class="w-full text-left border-collapse text-[11px]">
  <thead>
- <tr class="bg-sky-50 dark:bg-sky-500/10 border-b border-sky-200/60 dark:border-sky-500/20 font-semibold text-sky-700/70 dark:text-sky-400/70 uppercase text-[9px]">
+ <tr class="bg-sky-50 dark:bg-sky-500/10 border-b border-sky-200/60 dark:border-sky-500/20 font-semibold text-sky-700/70 dark:text-sky-400/70 text-[11px]">
  <th class="px-3 py-2">Tanggal</th>
  <th class="px-3 py-2">Sumber</th>
  <th class="px-3 py-2">Tagihan</th>
@@ -1674,7 +1674,7 @@ unset($__errorArgs, $__bag); ?>
 
  <div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
  <div>
- <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Riwayat Pembayaran Pelanggan</h2>
+ <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100">Riwayat Pembayaran Pelanggan</h2>
  <p class="text-[11px] text-slate-500 mt-0.5">Pembayaran yang terhubung ke invoice pelanggan ini.</p>
  </div>
  </div>
@@ -1682,10 +1682,10 @@ unset($__errorArgs, $__bag); ?>
             
  <?php $listedPayments = $customer->payments?->where('payment_status', \App\Enums\PaymentStatus::VALID) ?? collect(); ?>
  <?php if($listedPayments->count() > 0): ?>
- <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm">
+ <div class="overflow-x-auto border border-slate-200 dark:border-slate-700 rounded-xl">
  <table class="w-full text-left border-collapse text-xs">
  <thead>
- <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-500 dark:text-slate-400 uppercase text-[10px]">
+ <tr class="bg-slate-50/60 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700 font-semibold text-slate-500 dark:text-slate-400 text-[11px]">
  <th class="px-4 py-3">No. Pembayaran</th>
  <th class="px-4 py-3">No. Tagihan</th>
  <th class="px-4 py-3">Tanggal</th>
@@ -1721,13 +1721,13 @@ unset($__errorArgs, $__bag); ?>
                                         Rp <?php echo e(number_format((float) $payment->amount, 0, ',', '.')); ?>
 
  <?php if((float) $payment->overpay_amount > 0): ?>
- <span class="block text-[10px] font-semibold text-sky-600 dark:text-sky-400" title="Uang lebih yang diserahkan pelanggan — catatan saja, tidak menambah pembayaran tagihan">
+ <span class="block text-[11px] font-semibold text-sky-600 dark:text-sky-400" title="Uang lebih yang diserahkan pelanggan — catatan saja, tidak menambah pembayaran tagihan">
                                                 +<?php echo e(number_format((float) $payment->overpay_amount, 0, ',', '.')); ?> lebih
  </span>
  <?php endif; ?>
  </td>
  <td class="px-4 py-3 font-sans">
- <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide bg-emerald-50 text-emerald-600 border-emerald-200">
+ <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border bg-emerald-50 text-emerald-600 border-emerald-200">
  <?php echo e($payment->payment_status->label()); ?>
 
  </span>
@@ -1762,7 +1762,7 @@ unset($__errorArgs, $__bag); ?>
  <?php if(auth()->user()->hasPermission('customers.detail.documents.view')): ?>
  <div class="px-5 py-3.5 bg-slate-50/60 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
  <div>
- <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">LAMPIRAN DOKUMEN PENDUKUNG</h2>
+ <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100">LAMPIRAN DOKUMEN PENDUKUNG</h2>
  <p class="text-[11px] text-slate-500 mt-0.5">Dokumen disimpan aman & private sesuai hak akses permission sistem.</p>
  </div>
                     
@@ -1775,7 +1775,7 @@ unset($__errorArgs, $__bag); ?>
 
                 
  <div>
- <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">FOTO LAPANGAN (SURVEY & PEMASANGAN)</span>
+ <span class="block text-[11px] font-bold text-slate-400 mb-2">Foto lapangan (survey & pemasangan)</span>
  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
  <?php $__currentLoopData = [
                             ['path' => $latestSurvey?->survey_photo, 'title' => 'Foto ODP (Survey)', 'icon' => 'fa-network-wired'],
@@ -1791,21 +1791,21 @@ unset($__errorArgs, $__bag); ?>
  <img src="<?php echo e($url); ?>" alt="<?php echo e($photo['title']); ?>" class="w-full h-32 object-cover">
  </div>
  <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <a href="<?php echo e($url); ?>" target="_blank" class="text-[10px] text-sky-600 font-bold hover:underline">Lihat Full Resolusi ↗</a>
+ <a href="<?php echo e($url); ?>" target="_blank" class="text-[11px] text-sky-600 font-bold hover:underline">Lihat Full Resolusi ↗</a>
  <?php elseif($photo['path']): ?>
  <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
  <i class="fa-solid fa-triangle-exclamation text-3xl mb-1 text-yellow-500"></i>
- <span class="text-[10px] font-mono">FILE TIDAK ADA</span>
+ <span class="text-[11px] font-mono">FILE TIDAK ADA</span>
  </div>
  <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <span class="text-[10px] text-yellow-600 dark:text-yellow-400 font-semibold">Berkas hilang di penyimpanan</span>
+ <span class="text-[11px] text-yellow-600 dark:text-yellow-400 font-semibold">Berkas hilang di penyimpanan</span>
  <?php else: ?>
  <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
  <i class="fa-solid <?php echo e($photo['icon']); ?> text-3xl mb-1 text-slate-400"></i>
- <span class="text-[10px] font-mono">TIDAK ADA FILE</span>
+ <span class="text-[11px] font-mono">TIDAK ADA FILE</span>
  </div>
  <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <span class="text-[10px] text-slate-400 font-semibold">Belum diunggah</span>
+ <span class="text-[11px] text-slate-400 font-semibold">Belum diunggah</span>
  <?php endif; ?>
  </div>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
@@ -1815,7 +1815,7 @@ unset($__errorArgs, $__bag); ?>
  <?php if($customer->documents->isNotEmpty()): ?>
  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
  <?php $__currentLoopData = $customer->documents->sortByDesc('created_at'); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $document): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
- <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden flex flex-col justify-between hover:border-sky-500 transition-colors shadow-sm bg-white dark:bg-slate-800">
+ <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden flex flex-col justify-between hover:border-sky-500 transition-colors bg-white dark:bg-slate-800">
                                 
  <button type="button"
  onclick="openDocumentPreview(this)"
@@ -1830,7 +1830,7 @@ unset($__errorArgs, $__bag); ?>
  <object data="<?php echo e(route('customers.documents.show', $document->id)); ?>#toolbar=0&navpanes=0&view=FitH" type="application/pdf" class="w-full h-28 rounded bg-white pointer-events-none" tabindex="-1" aria-hidden="true">
  <div class="h-24 w-24 mx-auto bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg flex flex-col items-center justify-center text-rose-600 shadow-sm">
  <i class="fa-solid fa-file-pdf text-3xl mb-1"></i>
- <span class="text-[10px] font-bold">PDF FILE</span>
+ <span class="text-[11px] font-bold">PDF FILE</span>
  </div>
  </object>
  <?php endif; ?>
@@ -1838,8 +1838,8 @@ unset($__errorArgs, $__bag); ?>
  <div class="p-3 flex items-center justify-between gap-3 text-xs">
  <div class="min-w-0">
  <span class="block text-xs font-semibold text-slate-900 dark:text-slate-100 truncate searchable-text"><?php echo e($document->typeLabel()); ?></span>
- <span class="block text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5"><?php echo e($document->created_at?->format('d/m/Y H:i')); ?></span>
- <span class="block text-[10px] text-slate-500 dark:text-slate-400 truncate">Upload: <?php echo e($document->uploader?->name ?? '-'); ?></span>
+ <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5"><?php echo e($document->created_at?->format('d/m/Y H:i')); ?></span>
+ <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate">Upload: <?php echo e($document->uploader?->name ?? '-'); ?></span>
  </div>
  <a href="<?php echo e(route('customers.documents.show', $document->id)); ?>" target="_blank" class="shrink-0 p-1.5 text-sky-600 hover:bg-slate-100 dark:hover:bg-slate-700 rounded" title="Buka Dokumen">
  <i class="fa-solid fa-arrow-up-right-from-square"></i>
@@ -1890,7 +1890,7 @@ unset($__errorArgs, $__bag); ?>
  <div class="space-y-6 searchable-section">
  <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
  <div class="px-5 py-3.5 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700">
- <span class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Detail Teknis Jaringan Lama (Hasil Migrasi Database)</span>
+ <span class="text-xs font-bold text-slate-900 dark:text-slate-100">Detail teknis jaringan lama (hasil migrasi database)</span>
  </div>
  <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-4 text-xs">
  <div class="py-2 border-b border-slate-100 dark:border-slate-700/50 flex justify-between">
@@ -1958,9 +1958,9 @@ unset($__errorArgs, $__bag); ?>
 
 <?php if(auth()->user()->hasPermission('customers.detail.documents.upload')): ?>
 <div id="document-upload-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
- <div class="bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden">
+ <div class="bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden">
  <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
- <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">Upload Dokumen Pelanggan Baru</h2>
+ <h2 class="text-xs font-bold text-slate-900 dark:text-slate-100">Upload Dokumen Pelanggan Baru</h2>
  <button type="button" onclick="closeModal('document-upload-modal')" aria-label="Tutup" class="text-slate-500 dark:text-slate-400 hover:text-slate-600 cursor-pointer">
  <i class="fa-solid fa-xmark text-base"></i>
  </button>
@@ -2088,7 +2088,7 @@ unset($__errorArgs, $__bag); ?>
             const badge = document.getElementById('invoice-status-badge-' + data.invoice_id);
             if (badge) {
                 badge.textContent = data.invoice_status_label || CUSTOMER_INVOICE_STATUS_LABELS[data.invoice_status] || data.invoice_status;
-                badge.className = 'inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border uppercase tracking-wide ' +
+                badge.className = 'inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ' +
                     (CUSTOMER_INVOICE_STATUS_BADGE_CLASSES[data.invoice_status] || CUSTOMER_INVOICE_STATUS_BADGE_CLASSES.belum_dibayar);
             }
 
@@ -2155,11 +2155,11 @@ unset($__errorArgs, $__bag); ?>
  <div class="pb-3 mb-4 border-b border-slate-200 dark:border-slate-700 space-y-1">
  <div class="flex justify-between items-start">
  <div>
- <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Pelanggan</span>
+ <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">Pelanggan</span>
  <span class="text-sm font-bold text-slate-900 dark:text-slate-100"><?php echo e($customer->full_name); ?></span>
  </div>
  <div class="text-right">
- <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">ID Jaringan</span>
+ <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">ID Jaringan</span>
  <span class="font-mono text-xs text-sky-600 font-bold bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 rounded"><?php echo e($displayId); ?></span>
  </div>
  </div>
@@ -2173,7 +2173,7 @@ unset($__errorArgs, $__bag); ?>
  <?php echo method_field('PUT'); ?>
 
  <div class="space-y-1.5">
- <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Mini POP (OLT)</label>
+ <label class="block text-xs font-semibold text-slate-500">Mini POP (OLT)</label>
  <select name="mini_pop_id" x-model="miniPopId" class="w-full text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 outline-none cursor-pointer">
  <option value="">— Belum di-assign —</option>
  <?php $__currentLoopData = $availableMiniPops; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $miniPop): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
@@ -2188,7 +2188,7 @@ unset($__errorArgs, $__bag); ?>
  </div>
 
  <div class="space-y-1.5">
- <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500">Distribusi</label>
+ <label class="block text-xs font-semibold text-slate-500">Distribusi</label>
  <select name="distribution_id" class="w-full text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 outline-none cursor-pointer">
  <option value="">— Belum di-assign —</option>
  <?php $__currentLoopData = $availableDistributions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $dist): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>

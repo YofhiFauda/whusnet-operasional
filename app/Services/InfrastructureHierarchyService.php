@@ -297,13 +297,15 @@ class InfrastructureHierarchyService
     private function attachDirectAssets(array &$items, array $popIds, Collection $nodes): void
     {
         $nodeIds = $nodes->pluck('id')->all();
+        // Dibaca per potongan: menghidrasi puluhan ribu SN/saldo sekaligus
+        // membuat Peta Infrastruktur kehabisan memori (500) di jaringan besar.
         $serials = InventorySerial::query()->with('item')->where('status', SerialStatus::DEPLOYED->value)
             ->where(fn ($query) => $query->whereIn('current_infrastructure_pop_id', $popIds)
                 ->orWhereIn('current_mini_pop_id', $popIds)
                 ->orWhereIn('current_network_node_id', $nodeIds)
                 ->orWhereIn('current_infrastructure_slot_id', $nodeIds)
                 ->orWhereIn('current_infrastructure_port_id', $nodeIds))
-            ->get();
+            ->lazyById(2000);
         foreach ($serials as $serial) {
             $key = match (true) {
                 $serial->current_infrastructure_port_id !== null => 'node:'.$serial->current_infrastructure_port_id,
@@ -322,7 +324,7 @@ class InfrastructureHierarchyService
                 ->orWhereIn('network_node_id', $nodeIds)
                 ->orWhereIn('infrastructure_slot_id', $nodeIds)
                 ->orWhereIn('infrastructure_port_id', $nodeIds))
-            ->get();
+            ->lazyById(2000);
         foreach ($balances as $balance) {
             $key = match (true) {
                 $balance->infrastructure_port_id !== null => 'node:'.$balance->infrastructure_port_id,

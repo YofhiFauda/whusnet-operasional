@@ -476,6 +476,29 @@ class Ticket extends Model
     }
 
     /**
+     * Gerbang KEPEMILIKAN, dipakai bareng actionFlagsFor() (tombol) dan
+     * TicketService::assertActorOwnsTicket() (otorisasi asli). Lolos kalau:
+     * full-access, pemegang tiket (holderRoles()), atau punya
+     * `tickets.act_any` dari Role Matrix.
+     *
+     * `act_any` berhenti di FOP: `handler=FOP` terminal buat sisi Ticketing,
+     * termasuk untuk tambah pelanggan terdampak yang tidak lewat
+     * assertTicketStillOpen().
+     */
+    public function canBeHandledBy(User $user): bool
+    {
+        if ($user->hasFullAccess()) {
+            return true;
+        }
+
+        if (collect($this->holderRoles())->contains(fn ($role) => $user->hasRole($role))) {
+            return true;
+        }
+
+        return $this->handler !== TicketHandler::FOP && $user->hasPermission('tickets.act_any');
+    }
+
+    /**
      * Status FopTask kalau tiket udah nyampe FOP (`handler` = FOP). null
      * kalau belum pernah ke FOP SAMA SEKALI, ATAU udah tapi FopTask-nya
      * kehapus (orphan) — dua kasus itu dibedain lewat `handler`, bukan cuma
@@ -613,13 +636,10 @@ class Ticket extends Model
      */
     public function actionFlagsFor(User $user): array
     {
-        $isHolder = $user->hasFullAccess()
-            || collect($this->holderRoles())->contains(fn ($role) => $user->hasRole($role));
-
         $canAct = $this->handler !== TicketHandler::FOP
             && $this->status === TicketHandlingStatus::OPEN
             && ($user->hasPermission('tickets.update') || $user->hasFullAccess())
-            && $isHolder;
+            && $this->canBeHandledBy($user);
 
         // `can_oncheck_noc` dihapus bareng aksi Oncheck NOC (ADHOC-06) —
         // tiket yang dikirim ke NOC langsung berstatus diproses, gak ada lagi

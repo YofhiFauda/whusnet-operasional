@@ -71,6 +71,16 @@ class MigrateLegacyDataCommand extends Command
         'jetis_db_aplikasi_jetis.sql' => [
             'PE000197', 'PE000243', 'PE000552',
         ],
+        'slah_db_aplikasi_slahung.sql' => [
+            'RQ000657',
+            'RQ000537',
+            'RQ000518',
+            'RQ000517',
+            'RQ000382',
+            'RQ000311',
+            'RQ000078',
+            'RQ000031',
+        ],
     ];
 
     /**

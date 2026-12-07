@@ -454,6 +454,9 @@ return [
             // dari UPDATE biar bisa diatur independen lewat matrix role (mis.
             // NOC boleh close/escalate tapi gak boleh batalkan).
             ActionCode::CANCEL->value,
+            // Proses tiket yang sedang dipegang pihak lain (pra-FOP saja),
+            // lihat Ticket::canBeHandledBy().
+            ActionCode::ACT_ANY->value,
         ],
 
         // Arsip Ticket Selesai & Dibatalkan — dulu numpang `tickets.view` lewat
@@ -868,6 +871,15 @@ return [
             ActionCode::VIEW->value,
         ],
 
+        // Laporan Bisnis — Laporan Tagihan, Pembayaran & Bulanan Admin khusus
+        // tagihan segmen Bisnis (docs/plan/rancangan-laporan-segmen-bisnis.md).
+        // Feature sendiri, bukan numpang `reports`/`collector_report`: role
+        // yang boleh melihat laporan Home belum tentu boleh melihat Bisnis.
+        'business_report' => [
+            ActionCode::VIEW->value,
+            ActionCode::EXPORT->value,
+        ],
+
         // Antrean "Verifikasi Biaya C-REQ" — task C-REQ yang ditandai
         // berbayar oleh teknisi (`TaskCreqDetail::is_billable`) menunggu
         // disetujui/ditolak CS sebelum boleh diteruskan ke Tagihan Manual.
@@ -1054,6 +1066,7 @@ return [
         'tickets.view' => 'Lihat Ticket & Detailnya',
         'tickets.update' => 'Aksi Ticket (Selesai/Assign NOC/Assign FOP/Oncheck/Kembalikan)',
         'tickets.cancel' => 'Batalkan Ticket (pra-FOP)',
+        'tickets.act_any' => 'Proses Ticket Milik Pihak Lain (pra-FOP)',
         'tickets.selesai.view' => 'Lihat Halaman Ticket Selesai',
         'tickets.dibatalkan.view' => 'Lihat Halaman Ticket Dibatalkan',
         'tickets.history.view' => 'Lihat Halaman History Ticketing (semua tiket)',
@@ -1104,6 +1117,8 @@ return [
         'package_restrictions.update' => 'Atur Daftar Paket Restriksi',
         'sales_omset_dashboard.view' => 'Lihat Dashboard Omset Sales',
         'business_customers.view' => 'Lihat List Pelanggan Bisnis',
+        'business_report.view' => 'Lihat Laporan Bisnis (Tagihan, Pembayaran & Bulanan Admin pelanggan paket Bisnis)',
+        'business_report.export' => 'Ekspor Laporan Bisnis ke CSV/Excel',
         'customer_balance.view' => 'Lihat Saldo Pelanggan',
         'customer_cable_crossings.view' => 'Lihat Daftar Kabel Melintang Jalan',
 

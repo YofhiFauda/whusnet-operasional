@@ -28,6 +28,7 @@ use App\Models\ItemCategory;
 use App\Models\NetworkNode;
 use App\Models\NetworkNodePort;
 use App\Models\Pop;
+use App\Models\RegistrationCancelCategory;
 use App\Models\Task;
 use App\Models\TechnicianCustody;
 use App\Models\User;
@@ -187,9 +188,11 @@ class CustomerInstallationController extends Controller
             'Pemasangan pelanggan ini tidak bisa dibatalkan dari status saat ini: '.$customer->status
         );
 
+        $cancelCategory = RegistrationCancelCategory::rejectValidation();
         $validated = $request->validate([
             'reason' => 'required|string|max:500',
-        ]);
+            ...$cancelCategory['rules'],
+        ], $cancelCategory['messages']);
 
         DB::transaction(function () use ($customer, $validated, $workflowService) {
             $task = Task::where('customer_id', $customer->id)
@@ -225,6 +228,8 @@ class CustomerInstallationController extends Controller
                 $installation->save();
             }
 
+            // Ikut tersimpan di save() milik transition() — satu tulis, satu transaksi.
+            $customer->cancel_category_id = (int) $validated['cancel_category_id'];
             $workflowService->transition($customer, WorkflowTransition::REJECTED, $validated['reason']);
         });
 

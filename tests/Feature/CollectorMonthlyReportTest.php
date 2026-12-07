@@ -270,16 +270,20 @@ class CollectorMonthlyReportTest extends TestCase
             $this->assertArrayHasKey('period', $e->errors());
         }
 
-        // Semua POP pusat/cabang (A & B) dibekukan; mini-POP tidak jadi baris sendiri.
+        // Semua POP pusat/cabang (A & B) dibekukan; mini-POP tidak jadi baris
+        // sendiri. Satu snapshot per segmen (Home & Bisnis) per POP.
         $this->assertSame(2, $this->service()->closePeriod('2026-08'));
         $this->assertEqualsCanonicalizing(
-            [$this->branchA->id, $this->branchB->id],
-            PeriodClosing::query()->pluck('pop_id')->all(),
+            [
+                $this->branchA->id.':home', $this->branchA->id.':bisnis',
+                $this->branchB->id.':home', $this->branchB->id.':bisnis',
+            ],
+            PeriodClosing::query()->get()->map(fn (PeriodClosing $c) => $c->pop_id.':'.$c->segment)->all(),
         );
 
         // Jalan ulang (mis. scheduler dobel) tidak menimpa snapshot pertama.
         $this->assertSame(0, $this->service()->closePeriod('2026-08'));
-        $this->assertDatabaseCount('period_closings', 2);
+        $this->assertDatabaseCount('period_closings', 4);
     }
 
     #[Test]
@@ -338,7 +342,7 @@ class CollectorMonthlyReportTest extends TestCase
         $this->actingAs($owner)
             ->post('/reports/collector-monthly/reopen', ['period' => '2026-08', 'pop_id' => $this->branchA->id, 'reason' => 'salah hitung'])
             ->assertNotFound();
-        $this->assertDatabaseCount('period_closings', 2);
+        $this->assertDatabaseCount('period_closings', 4); // 2 POP × 2 segmen
 
         $this->actingAs($owner)->get('/reports/collector-monthly?period=2026-08')
             ->assertOk()

@@ -129,9 +129,20 @@
 @include('customers.partials._network_assignment_modal')
 
 {{-- Modal Reject — di mobile menempel ke bawah layar (bottom sheet) supaya
-     tombolnya berada dalam jangkauan ibu jari, bukan melayang di tengah. --}}
-<div id="rejectModal" class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center hidden bg-black/50 backdrop-blur-sm transition-opacity opacity-0 duration-300">
-    <div class="bg-surface border border-border rounded-t-lg sm:rounded-lg shadow-2xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto transform translate-y-4 sm:translate-y-0 sm:scale-95 transition-transform duration-300">
+     tombolnya berada dalam jangkauan ibu jari, bukan melayang di tengah.
+
+     Server menolak isian (mis. Kategori Cancel baru dinonaktifkan) → back()
+     memuat ulang halaman ini. Tanpa dibuka lagi di sini, error-nya tersembunyi
+     di modal tertutup dan user mengira tolaknya berhasil. Penanda
+     `_reject_form` membedakan dari error form lain; pelanggannya diambil dari
+     antrean yang sedang tampil (sudah ter-scope POP), action tetap dari route(). --}}
+@php
+    $rejectReopenCustomer = $errors->any() && old('_reject_form') === 'verification_reject'
+        ? $customers->firstWhere('id', (int) old('_reject_customer'))
+        : null;
+@endphp
+<div id="rejectModal" class="fixed inset-0 z-[100] flex items-end sm:items-center justify-center {{ $rejectReopenCustomer ? '' : 'hidden opacity-0' }} bg-black/50 backdrop-blur-sm transition-opacity duration-300">
+    <div class="bg-surface border border-border rounded-t-lg sm:rounded-lg shadow-2xl w-full sm:max-w-md max-h-[90vh] overflow-y-auto transform {{ $rejectReopenCustomer ? '' : 'translate-y-4 sm:translate-y-0 sm:scale-95' }} transition-transform duration-300">
         <div class="flex justify-between items-center px-4 sm:px-6 py-4 border-b border-border bg-error-bg/60">
             <h3 class="text-base sm:text-lg font-bold text-error">Batalkan / Gagal Pelanggan</h3>
             <button type="button" onclick="closeRejectModal()" aria-label="Tutup" class="text-text-muted hover:text-text-main transition-colors focus:outline-none rounded-lg hover:bg-surface-muted p-1.5 cursor-pointer">
@@ -139,12 +150,19 @@
             </button>
         </div>
 
-        <form id="rejectForm" method="POST" action="">
+        <form id="rejectForm" method="POST" action="{{ $rejectReopenCustomer ? route('customers.verification.reject', $rejectReopenCustomer) : '' }}">
             @csrf
+            <input type="hidden" name="_reject_form" value="verification_reject">
+            <input type="hidden" name="_reject_customer" id="rejectCustomerId" value="{{ $rejectReopenCustomer?->id }}">
             <div class="p-4 sm:p-6 space-y-4">
+                <x-cancel-category-select id="rejectCancelCategory" label-class="block text-xs font-semibold text-text-muted mb-2"
+                    class="w-full text-sm px-3 py-2 border border-border rounded-lg focus:outline-none focus:border-error focus:ring-1 focus:ring-error bg-surface text-text-main" />
                 <div>
                     <label for="rejectReason" class="block text-xs font-semibold text-text-muted mb-2">ALASAN PENOLAKAN <span class="text-error">*</span></label>
-                    <textarea name="reason" id="rejectReason" rows="3" class="w-full text-sm px-3 py-2 border border-border rounded-lg focus:outline-none focus:border-error focus:ring-1 focus:ring-error bg-surface text-text-main" required placeholder="Contoh: Lokasi tidak terjangkau jaringan (ODP Penuh)..."></textarea>
+                    <textarea name="reason" id="rejectReason" rows="3" class="w-full text-sm px-3 py-2 border border-border rounded-lg focus:outline-none focus:border-error focus:ring-1 focus:ring-error bg-surface text-text-main" required placeholder="Contoh: Lokasi tidak terjangkau jaringan (ODP Penuh)...">{{ $rejectReopenCustomer ? old('reason') : '' }}</textarea>
+                    @if($rejectReopenCustomer)
+                        @error('reason')<p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>@enderror
+                    @endif
                 </div>
             </div>
 
@@ -322,8 +340,10 @@
      *   verifications/partials/queue-actions.blade.php (`route('customers.verification.reject')`).
      *   JANGAN kembali merakit path dari id di sini — path route tidak boleh
      *   diduplikasi sebagai string literal di klien (ADHOC-20 langkah 3).
+     * @param {number} customerId dikirim balik sebagai `_reject_customer` supaya
+     *   kalau server menolak isian, modal bisa dibuka lagi untuk pelanggan ini.
      */
-    function openRejectModal(rejectUrl) {
+    function openRejectModal(rejectUrl, customerId) {
         const modal = document.getElementById('rejectModal');
         const form = document.getElementById('rejectForm');
 
@@ -334,6 +354,11 @@
             return;
         }
         form.action = rejectUrl;
+        // Dibuka dari tombol = mulai bersih, termasuk sisa isian yang dipulihkan
+        // server dari percobaan sebelumnya (bisa milik pelanggan lain).
+        form.querySelector('[name=reason]').value = '';
+        form.querySelector('[name=cancel_category_id]').value = '';
+        document.getElementById('rejectCustomerId').value = customerId ?? '';
 
         modal.classList.remove('hidden');
         setTimeout(() => {

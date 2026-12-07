@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Enums\BillingSegment;
 use App\Exceptions\DuplicateInvoiceException;
 use App\Models\CustomerBillingWaiver;
 use App\Models\Invoice;
@@ -55,6 +56,13 @@ class InvoiceObserver
         if (empty($invoice->invoice_type)) {
             throw new InvalidArgumentException('Invoice type must be set explicitly.');
         }
+
+        // Segmen laporan Home/Bisnis dibekukan SAAT TERBIT dari paket — di
+        // observer, bukan di tiap jalur pembuat tagihan (generator bulanan,
+        // AWAL, manual, denda putus, impor), supaya jalur baru otomatis ikut.
+        // Selalu dihitung ulang, nilai dari pemanggil diabaikan: satu
+        // definisi (BillingSegment::forInvoice), bukan tebakan tiap jalur.
+        $invoice->segment = BillingSegment::forInvoice($invoice);
 
         $type = $invoice->invoice_type instanceof BackedEnum
             ? $invoice->invoice_type->value

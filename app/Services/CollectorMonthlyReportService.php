@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BillingSegment;
 use App\Enums\InvoiceStatus;
 use App\Enums\InvoiceType;
 use App\Enums\PaymentPeriodType;
@@ -110,6 +111,37 @@ class CollectorMonthlyReportService
                 ->where($col('write_off_reversed_at'), '<', $asOf));
     }
 
+    /**
+     * Segmen (Home/Bisnis) untuk query yang SUDAH join `invoices` dengan alias
+     * `$alias`. Dipakai juga untuk LEFT JOIN: pembayaran tanpa tagihan
+     * (`$alias.id` NULL) dihitung Home — Home = semua yang bukan Bisnis, supaya
+     * Home + Bisnis = total laporan sebelum dipisah (BillingSegment).
+     */
+    private static function invoiceInSegment(BillingSegment $segment, string $alias): Closure
+    {
+        return $segment === BillingSegment::BISNIS
+            ? fn ($q) => $q->where("{$alias}.segment", BillingSegment::BISNIS->value)
+            : fn ($q) => $q->whereNull("{$alias}.id")->orWhere("{$alias}.segment", BillingSegment::HOME->value);
+    }
+
+    /**
+     * Segmen untuk query yang cuma membaca `payments` (tanpa join invoices):
+     * ikut segmen tagihan yang dibayarnya lewat subquery korelasi. Home =
+     * TIDAK membayar tagihan Bisnis (termasuk pembayaran tanpa tagihan) —
+     * sama persis dengan `invoiceInSegment()` di atas.
+     */
+    private static function paymentInSegment(BillingSegment $segment, string $paymentTable = 'payments'): Closure
+    {
+        $bisnisInvoice = fn ($q) => $q->select(DB::raw(1))
+            ->from('invoices as seg_i')
+            ->whereColumn('seg_i.id', "{$paymentTable}.invoice_id")
+            ->where('seg_i.segment', BillingSegment::BISNIS->value);
+
+        return $segment === BillingSegment::BISNIS
+            ? fn ($q) => $q->whereExists($bisnisInvoice)
+            : fn ($q) => $q->whereNotExists($bisnisInvoice);
+    }
+
     public static function parsePeriod(string $period): Carbon
     {
         $start = Carbon::createFromFormat('!Y-m', $period);
@@ -185,10 +217,15 @@ class CollectorMonthlyReportService
     /**
      * Hitung LIVE dari invoices + payments untuk beberapa POP cabang sekaligus.
      *
+     * Satu segmen per panggilan (Home = `/reports/collector-monthly`, Bisnis =
+     * `/business-development/reports/collector-monthly`). Default Home karena
+     * halaman lama = laporan Home sejak pemisahan segmen; angka gabungan tidak
+     * lagi ditampilkan di mana pun (Home + Bisnis = gabungan).
+     *
      * @param  list<int>  $branchIds
      * @return array<int, array<string, array<string, float|int>>> keyed by id POP cabang
      */
-    public function figures(string $period, array $branchIds): array
+    public function figures(string $period, array $branchIds, BillingSegment $segment = BillingSegment::HOME): array
     {
         [$start, $nextStart] = self::bounds($period);
 
@@ -201,10 +238,10 @@ class CollectorMonthlyReportService
             return $figures;
         }
 
-        $this->fillTagihanDanPelanggan($figures, $map, $popIds, $period, $nextStart);
-        $this->fillPiutangLalu($figures, $map, $popIds, $period, $start, $nextStart);
-        $this->fillUangDiterima($figures, $map, $popIds, $period, $start, $nextStart);
-        $this->fillBayarDimuka($figures, $map, $popIds, $start, $nextStart);
+        $this->fillTagihanDanPelanggan($figures, $map, $popIds, $period, $nextStart, $segment);
+        $this->fillPiutangLalu($figures, $map, $popIds, $period, $start, $nextStart, $segment);
+        $this->fillUangDiterima($figures, $map, $popIds, $period, $start, $nextStart, $segment);
+        $this->fillBayarDimuka($figures, $map, $popIds, $start, $nextStart, $segment);
 
         // Total Pembayaran = penutup persamaan Tagihan Terbit = Bulanan(tunai)
         // + Dimuka(saldo) + Diskon + Piutang. Dihitung di sini, bukan per
@@ -247,13 +284,14 @@ class CollectorMonthlyReportService
      * @param  array<int, int>  $map
      * @param  list<int>  $popIds
      */
-    private function fillTagihanDanPelanggan(array &$figures, array $map, array $popIds, string $period, string $nextStart): void
+    private function fillTagihanDanPelanggan(array &$figures, array $map, array $popIds, string $period, string $nextStart, BillingSegment $segment): void
     {
         $rows = DB::table('invoices as i')
-            ->leftJoinSub($this->paidPerInvoiceByMethod(null, $nextStart, $period, $popIds), 'p', 'p.invoice_id', '=', 'i.id')
+            ->leftJoinSub($this->paidPerInvoiceByMethod(null, $nextStart, $period, $popIds, $segment), 'p', 'p.invoice_id', '=', 'i.id')
             ->where('i.billing_period', $period)
             ->where('i.invoice_type', InvoiceType::BULANAN->value)
             ->where('i.invoice_status', '!=', InvoiceStatus::BATAL->value)
+            ->where('i.segment', $segment->value)
             ->whereIn('i.pop_id', $popIds)
             ->get(['i.pop_id', 'i.customer_id', 'i.total_amount', 'i.discount', 'i.subtotal', 'i.ppn', 'p.cash_paid', 'p.saldo_paid']);
 
@@ -306,7 +344,7 @@ class CollectorMonthlyReportService
      * @param  array<int, int>  $map
      * @param  list<int>  $popIds
      */
-    private function fillPiutangLalu(array &$figures, array $map, array $popIds, string $period, string $start, string $nextStart): void
+    private function fillPiutangLalu(array &$figures, array $map, array $popIds, string $period, string $start, string $nextStart, BillingSegment $segment): void
     {
         $before = DB::table('payments')
             ->where(self::countedAsOf($start))
@@ -326,6 +364,7 @@ class CollectorMonthlyReportService
             ->leftJoinSub($during, 'd', 'd.invoice_id', '=', 'i.id')
             ->where('i.billing_period', '<', $period)
             ->where('i.invoice_status', '!=', InvoiceStatus::BATAL->value)
+            ->where('i.segment', $segment->value)
             // Sudah dihapus buku SEBELUM awal P (dan belum dipulihkan sebelum
             // awal P) → bukan piutang pembuka P lagi.
             ->where(self::notWrittenOffAsOf($start, 'i'))
@@ -354,6 +393,7 @@ class CollectorMonthlyReportService
             ->where('written_off_at', '<', $nextStart)
             // Sah per akhir P: pemulihan bulan-bulan berikutnya tak menggeser P.
             ->where(fn ($q) => $q->whereNull('write_off_reversed_at')->orWhere('write_off_reversed_at', '>=', $nextStart))
+            ->where('segment', $segment->value)
             ->whereIn('pop_id', $popIds)
             ->selectRaw('pop_id, SUM(written_off_amount) AS amount')
             ->groupBy('pop_id')
@@ -374,6 +414,7 @@ class CollectorMonthlyReportService
             ->where('write_off_reversed_at', '>=', $start)
             ->where('write_off_reversed_at', '<', $nextStart)
             ->where('written_off_at', '<', $start)
+            ->where('segment', $segment->value)
             ->whereIn('pop_id', $popIds)
             ->selectRaw('pop_id, SUM(written_off_amount) AS amount')
             ->groupBy('pop_id')
@@ -401,11 +442,12 @@ class CollectorMonthlyReportService
      * @param  array<int, int>  $map
      * @param  list<int>  $popIds
      */
-    private function fillUangDiterima(array &$figures, array $map, array $popIds, string $period, string $start, string $nextStart): void
+    private function fillUangDiterima(array &$figures, array $map, array $popIds, string $period, string $start, string $nextStart, BillingSegment $segment): void
     {
         $rows = DB::table('payments as pay')
             ->leftJoin('invoices as i', 'i.id', '=', 'pay.invoice_id')
             ->where(self::countedAsOf($nextStart, 'pay'))
+            ->where(self::invoiceInSegment($segment, 'i'))
             ->where('pay.payment_date', '>=', $start)
             ->where('pay.payment_date', '<', $nextStart)
             ->whereIn('pay.pop_id', $popIds)
@@ -441,6 +483,7 @@ class CollectorMonthlyReportService
             ->where('rejected_at', '>=', $start)
             ->where('rejected_at', '<', $nextStart)
             ->where('payment_date', '<', $start)
+            ->where(self::paymentInSegment($segment))
             ->whereIn('pop_id', $popIds)
             ->groupBy('pop_id')
             ->get(['pop_id', DB::raw('SUM(amount - COALESCE(balance_used_amount, 0) + COALESCE(overpay_amount, 0)) AS amount')]);
@@ -472,10 +515,11 @@ class CollectorMonthlyReportService
      * @param  array<int, int>  $map
      * @param  list<int>  $popIds
      */
-    private function fillBayarDimuka(array &$figures, array $map, array $popIds, string $start, string $nextStart): void
+    private function fillBayarDimuka(array &$figures, array $map, array $popIds, string $start, string $nextStart, BillingSegment $segment): void
     {
         $payments = Payment::query()
             ->where(self::countedAsOf($nextStart))
+            ->where(self::paymentInSegment($segment))
             ->where('is_advance_payment', true)
             ->where('payment_date', '>=', $start)
             ->where('payment_date', '<', $nextStart)
@@ -503,13 +547,14 @@ class CollectorMonthlyReportService
      * `saldo`) vs saldo pelanggan (`payment_method = 'saldo'`). Dibatasi sampai
      * awal bulan berikutnya — lihat catatan basis di docblock kelas.
      */
-    private function paidPerInvoiceByMethod(?string $from, string $before, string $period, array $popIds): QueryBuilder
+    private function paidPerInvoiceByMethod(?string $from, string $before, string $period, array $popIds, BillingSegment $segment): QueryBuilder
     {
         return DB::table('payments')
             ->join('invoices as target_i', 'target_i.id', '=', 'payments.invoice_id')
             ->where('target_i.billing_period', $period)
             ->where('target_i.invoice_type', InvoiceType::BULANAN->value)
             ->where('target_i.invoice_status', '!=', InvoiceStatus::BATAL->value)
+            ->where('target_i.segment', $segment->value)
             ->whereIn('target_i.pop_id', $popIds)
             ->where(self::countedAsOf($before))
             ->when($from, fn ($q) => $q->where('payment_date', '>=', $from))
@@ -533,13 +578,18 @@ class CollectorMonthlyReportService
      * @param  Collection<int, Pop>  $branches
      * @return array{rows: list<array{pop: Pop, figures: array<string, array<string, float|int>>, closing: ?PeriodClosing, drift: bool}>, totals: array<string, array<string, float|int>>}
      */
-    public function report(string $period, Collection $branches): array
+    public function report(string $period, Collection $branches, BillingSegment $segment = BillingSegment::HOME): array
     {
         $ids = $branches->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $live = $this->figures($period, $ids);
+        $live = $this->figures($period, $ids, $segment);
 
+        // Hanya snapshot segmen ini. Snapshot GABUNGAN lama (`segment` NULL,
+        // dibekukan sebelum pemisahan segmen) sengaja tidak pernah dibaca:
+        // angkanya Home+Bisnis, jadi menampilkannya di halaman Home = angka
+        // Bisnis ikut terhitung lagi.
         $closings = PeriodClosing::query()
             ->where('period', $period)
+            ->where('segment', $segment->value)
             ->whereIn('pop_id', $ids)
             ->get()
             ->keyBy('pop_id');
@@ -617,7 +667,7 @@ class CollectorMonthlyReportService
      *
      * @return list<array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string}>
      */
-    public function detail(string $period, int $branchPopId, string $block, string $column): array
+    public function detail(string $period, int $branchPopId, string $block, string $column, BillingSegment $segment = BillingSegment::HOME): array
     {
         if (! in_array($column, self::detailableColumns()[$block] ?? [], true)) {
             throw new InvalidArgumentException("Kolom '{$column}' di blok '{$block}' tidak punya rincian.");
@@ -632,14 +682,14 @@ class CollectorMonthlyReportService
         }
 
         if (($block === 'tagihan' && $column === 'bayar_dimuka_diterima') || ($block === 'pelanggan' && $column === 'bayar_dimuka')) {
-            return $this->detailBayarDimuka($popIds, $start, $nextStart, $block === 'pelanggan');
+            return $this->detailBayarDimuka($popIds, $start, $nextStart, $block === 'pelanggan', $segment);
         }
 
         return match ($block) {
-            'tagihan' => $this->detailTagihan($popIds, $period, $nextStart, $column),
-            'piutang_lalu' => $this->detailPiutangLalu($popIds, $period, $start, $nextStart, $column),
-            'pelanggan' => $this->detailPelanggan($popIds, $period, $nextStart, $column),
-            'uang_diterima' => $this->detailUangDiterima($popIds, $period, $start, $nextStart, $column),
+            'tagihan' => $this->detailTagihan($popIds, $period, $nextStart, $column, $segment),
+            'piutang_lalu' => $this->detailPiutangLalu($popIds, $period, $start, $nextStart, $column, $segment),
+            'pelanggan' => $this->detailPelanggan($popIds, $period, $nextStart, $column, $segment),
+            'uang_diterima' => $this->detailUangDiterima($popIds, $period, $start, $nextStart, $column, $segment),
             default => throw new InvalidArgumentException("Blok '{$block}' tidak dikenal."),
         };
     }
@@ -648,11 +698,12 @@ class CollectorMonthlyReportService
      * @param  list<int>  $popIds
      * @return list<array<string, mixed>>
      */
-    private function detailBayarDimuka(array $popIds, string $start, string $nextStart, bool $perPelanggan): array
+    private function detailBayarDimuka(array $popIds, string $start, string $nextStart, bool $perPelanggan, BillingSegment $segment): array
     {
         $payments = DB::table('payments as pay')
             ->join('customers as c', 'c.id', '=', 'pay.customer_id')
             ->where(self::countedAsOf($nextStart, 'pay'))
+            ->where(self::paymentInSegment($segment, 'pay'))
             ->where('pay.is_advance_payment', true)
             ->where('pay.payment_date', '>=', $start)
             ->where('pay.payment_date', '<', $nextStart)
@@ -718,14 +769,15 @@ class CollectorMonthlyReportService
         return Money::of(((float) $discount) * (1 + ((float) $ppn) / 100));
     }
 
-    private function tagihanRowsQuery(array $popIds, string $period, string $nextStart)
+    private function tagihanRowsQuery(array $popIds, string $period, string $nextStart, BillingSegment $segment)
     {
         return DB::table('invoices as i')
-            ->leftJoinSub($this->paidPerInvoiceByMethod(null, $nextStart, $period, $popIds), 'p', 'p.invoice_id', '=', 'i.id')
+            ->leftJoinSub($this->paidPerInvoiceByMethod(null, $nextStart, $period, $popIds, $segment), 'p', 'p.invoice_id', '=', 'i.id')
             ->join('customers as c', 'c.id', '=', 'i.customer_id')
             ->where('i.billing_period', $period)
             ->where('i.invoice_type', InvoiceType::BULANAN->value)
             ->where('i.invoice_status', '!=', InvoiceStatus::BATAL->value)
+            ->where('i.segment', $segment->value)
             ->whereIn('i.pop_id', $popIds)
             ->select([
                 'i.invoice_number', 'i.total_amount', 'i.discount', 'i.subtotal', 'i.ppn',
@@ -738,7 +790,7 @@ class CollectorMonthlyReportService
      * @param  list<int>  $popIds
      * @return list<array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string}>
      */
-    private function detailTagihan(array $popIds, string $period, string $nextStart, string $column): array
+    private function detailTagihan(array $popIds, string $period, string $nextStart, string $column, BillingSegment $segment): array
     {
         // Bulanan & pemakaian saldo = transaksi pembayaran nyata (siapa bayar
         // berapa, kapan), sehingga rincian menunjukkan pembayaran per invoice.
@@ -751,6 +803,7 @@ class CollectorMonthlyReportService
                 ->where('i.billing_period', $period)
                 ->where('i.invoice_type', InvoiceType::BULANAN->value)
                 ->where('i.invoice_status', '!=', InvoiceStatus::BATAL->value)
+                ->where('i.segment', $segment->value)
                 ->whereIn('i.pop_id', $popIds)
                 ->where(self::countedAsOf($nextStart, 'pay'))
                 ->where('pay.payment_date', '<', $nextStart)
@@ -777,7 +830,7 @@ class CollectorMonthlyReportService
                 ->all();
         }
 
-        $rows = $this->tagihanRowsQuery($popIds, $period, $nextStart)->get();
+        $rows = $this->tagihanRowsQuery($popIds, $period, $nextStart, $segment)->get();
 
         return match ($column) {
             'tagihan_terbit' => $rows
@@ -799,7 +852,7 @@ class CollectorMonthlyReportService
      * @param  list<int>  $popIds
      * @return list<array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string}>
      */
-    private function detailPiutangLalu(array $popIds, string $period, string $start, string $nextStart, string $column): array
+    private function detailPiutangLalu(array $popIds, string $period, string $start, string $nextStart, string $column, BillingSegment $segment): array
     {
         if ($column === 'tak_tertagih') {
             return DB::table('invoices as i')
@@ -807,6 +860,7 @@ class CollectorMonthlyReportService
                 ->where('i.written_off_at', '>=', $start)
                 ->where('i.written_off_at', '<', $nextStart)
                 ->where(fn ($q) => $q->whereNull('i.write_off_reversed_at')->orWhere('i.write_off_reversed_at', '>=', $nextStart))
+                ->where('i.segment', $segment->value)
                 ->whereIn('i.pop_id', $popIds)
                 ->orderBy('i.written_off_at')
                 ->get(['c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'i.written_off_at', 'i.written_off_amount', 'i.write_off_reason'])
@@ -820,6 +874,7 @@ class CollectorMonthlyReportService
                 ->where('i.write_off_reversed_at', '>=', $start)
                 ->where('i.write_off_reversed_at', '<', $nextStart)
                 ->where('i.written_off_at', '<', $start)
+                ->where('i.segment', $segment->value)
                 ->whereIn('i.pop_id', $popIds)
                 ->orderBy('i.write_off_reversed_at')
                 ->get(['c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'i.write_off_reversed_at', 'i.written_off_amount', 'i.written_off_at'])
@@ -838,6 +893,7 @@ class CollectorMonthlyReportService
             ->join('customers as c', 'c.id', '=', 'i.customer_id')
             ->where('i.billing_period', '<', $period)
             ->where('i.invoice_status', '!=', InvoiceStatus::BATAL->value)
+            ->where('i.segment', $segment->value)
             ->where(self::notWrittenOffAsOf($start, 'i'))
             ->whereIn('i.pop_id', $popIds)
             ->get(['i.id', 'i.invoice_number', 'i.billing_period', 'i.total_amount', 'b.paid_before', 'c.full_name', 'c.customer_code', 'c.cid']);
@@ -900,9 +956,9 @@ class CollectorMonthlyReportService
      * @param  list<int>  $popIds
      * @return list<array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string}>
      */
-    private function detailPelanggan(array $popIds, string $period, string $nextStart, string $column): array
+    private function detailPelanggan(array $popIds, string $period, string $nextStart, string $column, BillingSegment $segment): array
     {
-        $rows = $this->tagihanRowsQuery($popIds, $period, $nextStart)->get();
+        $rows = $this->tagihanRowsQuery($popIds, $period, $nextStart, $segment)->get();
         $seen = [];
         $result = [];
 
@@ -942,7 +998,7 @@ class CollectorMonthlyReportService
      * @param  list<int>  $popIds
      * @return list<array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string}>
      */
-    private function detailUangDiterima(array $popIds, string $period, string $start, string $nextStart, string $column): array
+    private function detailUangDiterima(array $popIds, string $period, string $start, string $nextStart, string $column, BillingSegment $segment): array
     {
         // Pengembalian bulan P atas pembayaran bulan terkunci — sinkron dengan
         // `$reversals` di fillUangDiterima(). Di kolom Total tampil negatif
@@ -950,6 +1006,7 @@ class CollectorMonthlyReportService
         $reversals = DB::table('payments as pay')
             ->leftJoin('invoices as i', 'i.id', '=', 'pay.invoice_id')
             ->join('customers as c', 'c.id', '=', 'pay.customer_id')
+            ->where(self::invoiceInSegment($segment, 'i'))
             ->where('pay.payment_status', PaymentStatus::DITOLAK->value)
             ->where('pay.rejected_at', '>=', $start)
             ->where('pay.rejected_at', '<', $nextStart)
@@ -974,6 +1031,7 @@ class CollectorMonthlyReportService
             ->leftJoin('invoices as i', 'i.id', '=', 'pay.invoice_id')
             ->join('customers as c', 'c.id', '=', 'pay.customer_id')
             ->where(self::countedAsOf($nextStart, 'pay'))
+            ->where(self::invoiceInSegment($segment, 'i'))
             ->where('pay.payment_date', '>=', $start)
             ->where('pay.payment_date', '<', $nextStart)
             ->whereIn('pay.pop_id', $popIds);
@@ -1031,11 +1089,17 @@ class CollectorMonthlyReportService
      *
      * Ini cuma snapshot angka, BUKAN kuncinya: periode terkunci ditentukan
      * kalender (`BookPeriod::isLocked()`), jadi periode lama tetap terkunci
-     * walau scheduler telat/gagal jalan. Idempoten — POP yang sudah punya
-     * snapshot dilewati, tidak ditimpa (snapshot pertama = angka resmi).
+     * walau scheduler telat/gagal jalan. Idempoten — (POP, segmen) yang sudah
+     * punya snapshot dilewati, tidak ditimpa (snapshot pertama = angka resmi).
      * Tidak ada buka ulang: kunci periode permanen.
      *
-     * @return int jumlah POP yang baru dibekukan
+     * Satu snapshot per segmen (Home & Bisnis), karena tiap halaman laporan
+     * cuma membaca snapshot segmennya sendiri (`report()`). Snapshot gabungan
+     * lama (`segment` NULL) tidak menghalangi: periode yang dibekukan sebelum
+     * pemisahan segmen tetap bisa dibekukan per segmen dengan menjalankan
+     * command ini untuk periode itu.
+     *
+     * @return int jumlah POP yang baru dibekukan (minimal satu segmennya)
      */
     public function closePeriod(string $period): int
     {
@@ -1052,25 +1116,32 @@ class CollectorMonthlyReportService
         $branches = Pop::query()->whereIn('type', ['pusat', 'cabang'])->orderBy('id')->get();
 
         foreach ($branches as $branch) {
-            $created = DB::transaction(function () use ($period, $branch): bool {
-                if (PeriodClosing::query()->where('period', $period)->where('pop_id', $branch->id)->lockForUpdate()->exists()) {
-                    return false;
-                }
+            $createdAny = false;
 
-                $closing = PeriodClosing::create([
-                    'period' => $period,
-                    'pop_id' => $branch->id,
-                    'figures' => $this->figures($period, [$branch->id])[$branch->id],
-                    'closed_by' => null,
-                    'closed_at' => now(),
-                ]);
+            foreach (BillingSegment::cases() as $segment) {
+                $created = DB::transaction(function () use ($period, $branch, $segment): bool {
+                    if (PeriodClosing::query()->where('period', $period)->where('pop_id', $branch->id)->where('segment', $segment->value)->lockForUpdate()->exists()) {
+                        return false;
+                    }
 
-                $this->audit($closing, 'periode_ditutup', ['period' => $period, 'pop_id' => $branch->id]);
+                    $closing = PeriodClosing::create([
+                        'period' => $period,
+                        'pop_id' => $branch->id,
+                        'segment' => $segment->value,
+                        'figures' => $this->figures($period, [$branch->id], $segment)[$branch->id],
+                        'closed_by' => null,
+                        'closed_at' => now(),
+                    ]);
 
-                return true;
-            });
+                    $this->audit($closing, 'periode_ditutup', ['period' => $period, 'pop_id' => $branch->id, 'segment' => $segment->value]);
 
-            $closed += (int) $created;
+                    return true;
+                });
+
+                $createdAny = $createdAny || $created;
+            }
+
+            $closed += (int) $createdAny;
         }
 
         return $closed;

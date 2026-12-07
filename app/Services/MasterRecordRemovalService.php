@@ -26,9 +26,9 @@ class MasterRecordRemovalService
      * @param  array<string, mixed>  $deactivation  atribut yang di-set kalau nonaktif, mis. ['is_active' => false]
      * @return bool true kalau benar-benar dihapus, false kalau hanya dinonaktifkan
      */
-    public function remove(Model $record, array $deactivation): bool
+    public function remove(Model $record, array $deactivation, array $ignoreTables = []): bool
     {
-        if ($this->hasDependents($record)) {
+        if ($this->hasDependents($record, $ignoreTables)) {
             $record->forceFill($deactivation)->save();
 
             return false;
@@ -39,11 +39,21 @@ class MasterRecordRemovalService
         return true;
     }
 
-    public function hasDependents(Model $record): bool
+    /**
+     * @param  list<string>  $ignoreTables  tabel yang bukan riwayat/relasi bisnis (mis. penanda
+     *                                      "sudah dilihat" per user). Barisnya ikut terhapus lewat
+     *                                      cascade FK-nya sendiri; WAJIB tabel ber-`cascadeOnDelete`,
+     *                                      kalau `restrictOnDelete` hapus tetap gagal di DB.
+     */
+    public function hasDependents(Model $record, array $ignoreTables = []): bool
     {
         $key = $record->getKey();
 
         foreach ($this->referencesTo($record->getTable()) as $reference) {
+            if (in_array($reference['table'], $ignoreTables, true)) {
+                continue;
+            }
+
             if (DB::table($reference['table'])->where($reference['column'], $key)->exists()) {
                 return true;
             }

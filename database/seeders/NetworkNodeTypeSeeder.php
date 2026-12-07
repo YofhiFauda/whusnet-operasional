@@ -79,6 +79,10 @@ class NetworkNodeTypeSeeder extends Seeder
         $types = [
             ['code' => 'server', 'name' => 'Server Utama', 'has_ports' => false, 'monitors_capacity' => false, 'max_ports' => null, 'red_zone_threshold' => null],
             ['code' => 'switch_mini_pop', 'name' => 'Switch Mini POP', 'has_ports' => true, 'monitors_capacity' => false, 'max_ports' => null, 'red_zone_threshold' => null],
+            // Rak (lokasi fisik di Mini POP): Mini POP → Rak → OLT. Ditaruh
+            // di sini, bukan di migration, supaya DB lama cukup menjalankan
+            // ulang seeder ini (firstOrCreate + insertOrIgnore = idempoten).
+            ['code' => 'rak', 'name' => 'Rak', 'has_ports' => false, 'monitors_capacity' => false, 'max_ports' => null, 'red_zone_threshold' => null],
             ['code' => 'olt_chassis', 'name' => 'OLT', 'has_ports' => false, 'monitors_capacity' => false, 'max_ports' => null, 'red_zone_threshold' => null],
             ['code' => 'odp', 'name' => 'ODP', 'has_ports' => true, 'monitors_capacity' => true, 'max_ports' => 128, 'red_zone_threshold' => 80],
             // Posisi fisik jadi node (ADHOC-213): Slot/PON/Port bukan lagi tabel terpisah.
@@ -116,11 +120,14 @@ class NetworkNodeTypeSeeder extends Seeder
 
         $defaultRules = [
             'server' => ['pops' => ['pusat'], 'nodes' => []],
-            'switch_mini_pop' => ['pops' => ['mini_pop'], 'nodes' => []],
+            // Induk Rak ditanam di blok setelah loop (berlaku juga untuk DB lama).
+            'switch_mini_pop' => ['pops' => [], 'nodes' => []],
+            // Rak hanya di dalam Mini POP.
+            'rak' => ['pops' => ['mini_pop'], 'nodes' => []],
             // Mini POP sekarang sebuah LOKASI fisik, bisa menaungi beberapa
             // chassis OLT sekaligus — jadi chassis boleh anchor Mini POP ATAU
             // Cabang langsung (bukan 1:1 lagi).
-            'olt_chassis' => ['pops' => ['mini_pop', 'cabang'], 'nodes' => []],
+            'olt_chassis' => ['pops' => ['cabang'], 'nodes' => []],
             // ODP wajib di bawah PON (anchor Cabang/Mini POP dicabut, ADHOC-213),
             // atau di bawah ODP lain = ODP bertingkat (ADHOC-325).
             'odp' => ['pops' => [], 'nodes' => ['olt_pon', 'odp']],
@@ -151,6 +158,25 @@ class NetworkNodeTypeSeeder extends Seeder
                     'updated_at' => now(),
                 ]);
             }
+        }
+
+        // Keputusan user: di Mini POP, OLT & Switch WAJIB di dalam Rak
+        // (Mini POP → Rak → OLT/Switch → Slot → PON/Port). Dijalankan tiap
+        // seed (bukan hanya saat tipe baru) supaya DB lama ikut berubah.
+        // OLT di Cabang tetap boleh tanpa Rak. Perangkat lama yang sudah
+        // menempel di Mini POP TIDAK dipindah — aturan hanya diperiksa saat
+        // membuat/memindah node.
+        foreach (['olt_chassis', 'switch_mini_pop'] as $deviceCode) {
+            DB::table('network_node_type_rules')->insertOrIgnore([
+                'child_type_id' => $ids[$deviceCode],
+                'parent_type_id' => $ids['rak'],
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('network_node_type_rules')
+                ->where('child_type_id', $ids[$deviceCode])
+                ->where('anchor_pop_type', 'mini_pop')
+                ->delete();
         }
     }
 }

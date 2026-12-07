@@ -66,9 +66,13 @@ class AuditTagihanDobelTest extends TestCase
 
         // withoutEvents: mensimulasikan baris yang sudah terlanjur ada sebelum
         // guard lintas-jenis dipasang. Lewat jalur normal ini akan ditolak.
-        return Invoice::withoutEvents(fn () => Invoice::create(array_merge([
+        // forceCreate + segment eksplisit: observer yang biasanya mengisi
+        // `segment` (NOT NULL) ikut dimatikan, dan kolomnya sengaja tidak
+        // fillable.
+        return Invoice::withoutEvents(fn () => Invoice::forceCreate(array_merge([
             'invoice_number' => 'INV-'.strtoupper(uniqid()),
             'invoice_type' => $type,
+            'segment' => 'home',
             'customer_id' => $customer->id,
             'pop_id' => $customer->pop_id,
             'customer_service_id' => $service->id,

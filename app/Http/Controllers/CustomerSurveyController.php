@@ -14,6 +14,7 @@ use App\Models\CustomerSurvey;
 use App\Models\InternetPackage;
 use App\Models\Item;
 use App\Models\ItemCategory;
+use App\Models\RegistrationCancelCategory;
 use App\Models\Task;
 use App\Models\WorkTool;
 use App\Services\CustomerVerificationEditService;
@@ -188,9 +189,11 @@ class CustomerSurveyController extends Controller
             'Survey pelanggan ini tidak bisa dibatalkan dari status saat ini: '.$customer->status
         );
 
+        $cancelCategory = RegistrationCancelCategory::rejectValidation();
         $validated = $request->validate([
             'reason' => 'required|string|max:500',
-        ]);
+            ...$cancelCategory['rules'],
+        ], $cancelCategory['messages']);
 
         DB::transaction(function () use ($customer, $validated, $workflowService) {
             $task = Task::where('customer_id', $customer->id)
@@ -208,6 +211,8 @@ class CustomerSurveyController extends Controller
             $survey->survey_note = $validated['reason'];
             $survey->save();
 
+            // Ikut tersimpan di save() milik transition() — satu tulis, satu transaksi.
+            $customer->cancel_category_id = (int) $validated['cancel_category_id'];
             $workflowService->transition($customer, WorkflowTransition::REJECTED, $validated['reason']);
         });
 

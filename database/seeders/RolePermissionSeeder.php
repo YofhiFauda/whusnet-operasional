@@ -63,6 +63,8 @@ class RolePermissionSeeder extends Seeder
                 'audit_logs.view',
                 'business_customers.view',
                 'business_development_verification.view',
+                'business_report.export', // Laporan Bisnis — sejajar collector_report.* (2026-12-07)
+                'business_report.view',
                 'cash_deposit.validate',
                 'cash_deposit.view',
                 'collector_payment_report.export',
@@ -136,6 +138,8 @@ class RolePermissionSeeder extends Seeder
                 'billing_waivers.delete',
                 'cable_overage_settings.update', // Pengaturan Over Kabel (ADHOC-334) — admin verifikasi yang memakai tarifnya
                 'cable_overage_settings.view',
+                'business_report.export', // Laporan Bisnis — sejajar collector_report.* (2026-12-07)
+                'business_report.view',
                 'cash_deposit.create',
                 'collector_payment_report.export',
                 'collector_payment_report.view',
@@ -321,6 +325,7 @@ class RolePermissionSeeder extends Seeder
                 'ticket_issue_categories.delete',
                 'ticket_issue_categories.update',
                 'ticket_issue_categories.view',
+                'tickets.act_any', // NOC boleh proses tiket yang masih di meja Helpdesk
                 'tickets.cancel',
                 'tickets.create',
                 'tickets.dibatalkan.view',
@@ -780,6 +785,8 @@ class RolePermissionSeeder extends Seeder
             'pop_admin' => [
                 'billing_waivers.create',
                 'billing_waivers.delete',
+                'business_report.export', // Laporan Bisnis DALAM scope POP-nya — sejajar collector_report.* (2026-12-07)
+                'business_report.view',
                 'cash_deposit.create',
                 'collector_payment_report.export',
                 'collector_payment_report.view',

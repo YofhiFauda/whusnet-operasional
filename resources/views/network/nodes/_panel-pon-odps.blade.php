@@ -17,7 +17,8 @@
     Variabel: $pon, $summary, $odps, $customersPerOdp, $odpTypeId, $path,
     $inMasterNode — lihat docblock `NetworkNodeController::panel()`.
 --}}
-<section id="pon-components-{{ $pon->id }}" data-node-panel="pon" class="space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-5 shadow-2xs">
+@include('network.nodes._panel-position-actions', ['position' => $pon])
+<section id="pon-components-{{ $pon->id }}" data-node-panel="pon" class="m-4 sm:mx-6 space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-5 shadow-2xs">
     <div class="space-y-1" data-pon-total>
         <h2 class="text-xs font-bold uppercase tracking-wider text-text-main">ODP pada <span class="font-mono text-sky-600 dark:text-sky-400">{{ $path }}</span></h2>
         @include('network.nodes._panel-capacity', ['cap' => $summary, 'unit' => $summary['unit_label']])
@@ -29,16 +30,19 @@
     </div>
 
     @can('network_nodes.update')
-    <form method="POST" action="{{ route('network.infrastructure-ports.capacity', $pon) }}" class="flex flex-wrap items-end gap-2 bg-surface-muted/40 p-3 rounded-lg border border-border">
+    <form method="POST" action="{{ route('network.infrastructure-positions.update', $pon) }}" class="flex flex-wrap items-end gap-2 bg-surface-muted/40 p-3 rounded-lg border border-border">
         @csrf @method('PATCH')
         @if($inMasterNode)<input type="hidden" name="master_node" value="{{ $pon->id }}">@endif
+        <label class="text-xs font-medium text-text-secondary">Nomor PON
+            <input type="number" name="number" min="1" max="999" required value="{{ $pon->number }}" class="mt-1 block w-24 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
+        </label>
         <label class="text-xs font-medium text-text-secondary">Kapasitas PON (pelanggan aktif)
             <input type="number" name="capacity" min="1" max="100000" required value="{{ $pon->capacity }}" placeholder="Belum didata" class="mt-1 block w-36 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
         </label>
         <label class="text-xs font-medium text-text-secondary">Ambang Red Zone (%)
             <input type="number" name="red_zone_threshold" min="1" max="100" required value="{{ $pon->red_zone_threshold }}" placeholder="Belum didata" class="mt-1 block w-36 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
         </label>
-        <button type="submit" class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-main hover:bg-surface-muted transition-colors cursor-pointer shadow-2xs">Simpan kapasitas PON</button>
+        <button type="submit" class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-main hover:bg-surface-muted transition-colors cursor-pointer shadow-2xs">Simpan PON</button>
     </form>
     @endcan
 

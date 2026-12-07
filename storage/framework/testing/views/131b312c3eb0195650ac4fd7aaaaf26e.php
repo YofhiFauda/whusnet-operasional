@@ -431,7 +431,8 @@
                     
                     <?php if(auth()->user()->hasPermission('customer_acquisitions.view') || auth()->user()->hasPermission('sales_omset_dashboard.view') || auth()->user()->hasPermission('agents.view') || auth()->user()->hasPermission('package_restrictions.view') || auth()->user()->hasPermission('business_development_verification.view') || auth()->user()->hasPermission('business_customers.view')): ?>
                     <?php
-                        $isBusdevActive = Request::is('customer-acquisitions*') || Request::is('business-development*') || Request::is('business-development-verifications*');
+                        // Laporan Bisnis (/business-development/reports*) menunya di grup Laporan Operasional, bukan di sini.
+                        $isBusdevActive = Request::is('customer-acquisitions*') || (Request::is('business-development*') && ! Request::is('business-development/reports*')) || Request::is('business-development-verifications*');
                         $badgeBusdevTotal = $badge_business_development_verification_count ?? 0;
                     ?>
                     <div>
@@ -618,6 +619,23 @@
                             </svg>
                             <span class="sidebar-text truncate">Worklist Kolektor</span>
                         </div>
+                    </a>
+                    <?php endif; ?>
+
+                    
+                    <?php if(auth()->user()->hasRole('kolektor') && auth()->user()->hasPermission('agent_worksheet.view')): ?>
+                    <a href="<?php echo e(route('agent-worksheet.index')); ?>" title="Worksheet Agent"
+                       aria-current="<?php echo e(Request::is('agent-worksheet*') ? 'page' : 'false'); ?>"
+                       class="sidebar-nav-item <?php echo e(Request::is('agent-worksheet*') ? 'sidebar-nav-item-active' : ''); ?>">
+                        <div class="flex items-center gap-2.5 min-w-0 sidebar-item-content">
+                            <svg class="h-[18px] w-[18px] shrink-0 <?php echo e(Request::is('agent-worksheet*') ? 'text-sky-600 dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'); ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 0 0-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 0 1 5.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 0 1 9.288 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/>
+                            </svg>
+                            <span class="sidebar-text truncate">Worksheet Agent</span>
+                        </div>
+                        <?php if(($badge_agent_deposit_count ?? 0) > 0): ?>
+                        <span data-badge="agent-deposit" title="Setoran agent menunggu Anda hitung" class="sidebar-badge font-mono tabular-nums shrink-0 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 px-1.5 py-0.5 text-[10px] font-semibold leading-none"><?php echo e($badge_agent_deposit_count); ?></span>
+                        <?php endif; ?>
                     </a>
                     <?php endif; ?>
                 </div>
@@ -1090,7 +1108,7 @@
             <?php endif; ?>
 
             
-            <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('collector_report.view') || auth()->user()->hasPermission('collector_payment_report.view') || auth()->user()->hasPermission('modem_sale_reconciliation.view') || auth()->user()->hasPermission('audit_logs.view')): ?>
+            <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('business_report.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('collector_report.view') || auth()->user()->hasPermission('collector_payment_report.view') || auth()->user()->hasPermission('modem_sale_reconciliation.view') || auth()->user()->hasPermission('audit_logs.view')): ?>
             <div>
                 <div class="sidebar-group-header px-2.5 pt-1 pb-1.5">
                     <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.08em] sidebar-text">Pelaporan &amp; Audit</p>
@@ -1098,9 +1116,17 @@
                 </div>
                 <div class="space-y-1">
 
-                    <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('collector_report.view') || auth()->user()->hasPermission('collector_payment_report.view') || auth()->user()->hasPermission('modem_sale_reconciliation.view')): ?>
+                    <?php if(auth()->user()->hasPermission('reports.view') || auth()->user()->hasPermission('business_report.view') || auth()->user()->hasPermission('cs_report.view') || auth()->user()->hasPermission('collector_report.view') || auth()->user()->hasPermission('collector_payment_report.view') || auth()->user()->hasPermission('modem_sale_reconciliation.view')): ?>
                     <?php
-                        $isReportsActive = Request::is('reports*');
+                        // Laporan Bisnis hidup di bawah /business-development/reports tapi
+                        // menunya tetap di grup ini (satu menu per laporan, Home|Bisnis
+                        // jadi tab di dalam halaman). Tujuan link: Home kalau user boleh,
+                        // kalau tidak Bisnis — supaya pemegang izin Bisnis saja tidak 403.
+                        $isReportsActive = Request::is('reports*') || Request::is('business-development/reports*');
+                        $canHomeReport = auth()->user()->hasPermission('reports.view');
+                        $canBisnisReport = auth()->user()->hasPermission('business_report.view');
+                        $canHomeMonthly = auth()->user()->hasPermission('collector_report.view');
+                        $laporanRoute = fn (string $suffix, bool $homeOk) => route(($homeOk ? 'reports.' : 'business-development.reports.').$suffix);
                     ?>
                     <div>
                         <button type="button"
@@ -1139,21 +1165,23 @@
                                    class="sidebar-subitem <?php echo e(Request::is('reports/customers*') ? 'sidebar-subitem-active' : ''); ?>">
                                     <span class="truncate">Laporan Pelanggan</span>
                                 </a>
-                                <a href="<?php echo e(route('reports.invoices.index')); ?>"
-                                   aria-current="<?php echo e(Request::is('reports/invoices*') ? 'page' : 'false'); ?>"
-                                   class="sidebar-subitem <?php echo e(Request::is('reports/invoices*') ? 'sidebar-subitem-active' : ''); ?>">
+                                <?php endif; ?>
+                                <?php if($canHomeReport || $canBisnisReport): ?>
+                                <a href="<?php echo e($laporanRoute('invoices.index', $canHomeReport)); ?>"
+                                   aria-current="<?php echo e(Request::is('reports/invoices*', 'business-development/reports/invoices*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/invoices*', 'business-development/reports/invoices*') ? 'sidebar-subitem-active' : ''); ?>">
                                     <span class="truncate">Laporan Tagihan</span>
                                 </a>
-                                <a href="<?php echo e(route('reports.payments.index')); ?>"
-                                   aria-current="<?php echo e(Request::is('reports/payments*') ? 'page' : 'false'); ?>"
-                                   class="sidebar-subitem <?php echo e(Request::is('reports/payments*') ? 'sidebar-subitem-active' : ''); ?>">
+                                <a href="<?php echo e($laporanRoute('payments.index', $canHomeReport)); ?>"
+                                   aria-current="<?php echo e(Request::is('reports/payments*', 'business-development/reports/payments*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/payments*', 'business-development/reports/payments*') ? 'sidebar-subitem-active' : ''); ?>">
                                     <span class="truncate">Laporan Pembayaran</span>
                                 </a>
                                 <?php endif; ?>
-                                <?php if(auth()->user()->hasPermission('collector_report.view')): ?>
-                                <a href="<?php echo e(route('reports.collector-monthly.index')); ?>"
-                                   aria-current="<?php echo e(Request::is('reports/collector-monthly*') ? 'page' : 'false'); ?>"
-                                   class="sidebar-subitem <?php echo e(Request::is('reports/collector-monthly*') ? 'sidebar-subitem-active' : ''); ?>">
+                                <?php if($canHomeMonthly || $canBisnisReport): ?>
+                                <a href="<?php echo e($laporanRoute('collector-monthly.index', $canHomeMonthly)); ?>"
+                                   aria-current="<?php echo e(Request::is('reports/collector-monthly*', 'business-development/reports/collector-monthly*') ? 'page' : 'false'); ?>"
+                                   class="sidebar-subitem <?php echo e(Request::is('reports/collector-monthly*', 'business-development/reports/collector-monthly*') ? 'sidebar-subitem-active' : ''); ?>">
                                     <span class="truncate">Laporan Bulanan Admin</span>
                                 </a>
                                 <?php endif; ?>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BillingSegment;
 use App\Enums\DepositStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentPeriodType;
@@ -112,6 +113,30 @@ class Payment extends Model
     }
 
     /**
+     * Get the invoice associated with this payment.
+     *
+     * @return BelongsTo<Invoice, $this>
+     */
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class);
+    }
+
+    /**
+     * Pembayaran satu segmen laporan (Home/Bisnis) — ikut segmen TAGIHAN yang
+     * dibayarnya, tidak punya kolom sendiri (satu sumber: `invoices.segment`).
+     * Pembayaran tanpa tagihan (baris legacy) dihitung Home, karena Home =
+     * semua yang bukan Bisnis; tanpa itu baris tersebut hilang dari kedua
+     * laporan.
+     *
+     * `whereHas`/`whereDoesntHave`, BUKAN join: query laporan memakai
+     * `applyUserScope()` yang menulis `pop_id` tanpa prefix tabel, dan
+     * `invoices` juga punya `pop_id` (lihat PaymentReportController).
+     *
+     * @param  Builder<Payment>  $query
+     * @return Builder<Payment>
+     */
+    /**
      * Pembayaran yang kwitansinya boleh dicetak dari halaman kolektor
      * `$collector` — SATU aturan untuk daftar kandidat (Worksheet) dan endpoint
      * cetak, supaya keduanya tak pernah menyimpang.
@@ -142,14 +167,15 @@ class Payment extends Model
                 ->whereHas('forwardedDeposit', $checked)));
     }
 
-    /**
-     * Get the invoice associated with this payment.
-     *
-     * @return BelongsTo<Invoice, $this>
-     */
-    public function invoice(): BelongsTo
+    public function scopeSegment(Builder $query, BillingSegment $segment): Builder
     {
-        return $this->belongsTo(Invoice::class);
+        if ($segment === BillingSegment::BISNIS) {
+            return $query->whereHas('invoice', fn (Builder $invoice) => $invoice->segment(BillingSegment::BISNIS));
+        }
+
+        return $query->where(fn (Builder $q) => $q
+            ->whereDoesntHave('invoice')
+            ->orWhereHas('invoice', fn (Builder $invoice) => $invoice->segment(BillingSegment::HOME)));
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Enums\TaskType;
 use App\Models\Customer;
 use App\Models\FopTask;
 use App\Models\Pop;
+use App\Models\RegistrationCancelCategory;
 use App\Models\Task;
 use Database\Seeders\ActionSeeder;
 use Database\Seeders\FeatureSeeder;
@@ -103,6 +104,7 @@ class CustomerVerificationRejectFopSyncTest extends TestCase
 
         $response = $this->post(route('customers.verification.reject', $customer->id), [
             'reason' => 'Alamat tidak valid',
+            'cancel_category_id' => RegistrationCancelCategory::query()->active()->value('id'),
         ]);
 
         $response->assertRedirect();
@@ -148,6 +150,7 @@ class CustomerVerificationRejectFopSyncTest extends TestCase
 
         $response = $this->post(route('customers.verification.reject', $customer->id), [
             'reason' => 'Pelanggan belum melunasi pembayaran',
+            'cancel_category_id' => RegistrationCancelCategory::query()->active()->value('id'),
         ]);
 
         $response->assertRedirect();
