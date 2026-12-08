@@ -1007,7 +1007,11 @@ class MigrateLegacyDataCommand extends Command
                 'survey_assigned_at' => $row['TGLSURVEY'] ?? null,
                 'survey_fop_id' => $row['IDPERMINTAAN'],
                 'required_tools' => $survey['ESTIMASIKEBUTUHAN'] ?? '',
-                'survey_photo' => $survey['FOTORUMAH'] ?? '',
+                // FOTORUMAH = foto rumah pelanggan → kartu "Foto Rumah Pelanggan"
+                // (house_photo). Dulu masuk survey_photo, yang di aplikasi baru
+                // berarti "Foto ODP" — foto rumah jadi tampil dengan label salah.
+                // Legacy tidak punya foto ODP, jadi survey_photo dibiarkan kosong.
+                'house_photo' => $survey['FOTORUMAH'] ?? '',
                 'survey_note' => $survey['ALATPASIF'] ?? '',
                 'survey_duration_minutes' => 30,
 
@@ -1016,6 +1020,14 @@ class MigrateLegacyDataCommand extends Command
                 'installation_end_time' => $installEndTime,
                 'installation_technicians' => $this->resolveLegacyUserLabel($row['DIPROSES'] ?? '', $penggunaMap),
                 'installation_photo' => $laporan['FOTOROOTER'] ?? '',
+                // Padanan nama ke kartu foto aplikasi baru (laporan user
+                // 2026-12-08): FOTOFORMULIR = formulir pendaftaran yang sudah
+                // diisi & diteken = "Foto Kontrak" (Form Fisik Bertanda Tangan);
+                // FOTOTTDFORMULIR = foto pelanggan sedang meneken = "Foto TTD
+                // Pelanggan". Salinan mentahnya tetap ada di technical sheet
+                // (form_photo/signed_form_photo), tapi kolom itu tidak dibaca view.
+                'installation_contract_photo' => $laporan['FOTOFORMULIR'] ?? '',
+                'installation_signature_photo' => $laporan['FOTOTTDFORMULIR'] ?? '',
                 'installation_note' => $laporan['KETERANGAN'] ?? '',
                 'installation_assigned_at' => $row['TGLDIPROSES'] ?? null,
                 'installation_fop_id' => $row['IDPERMINTAAN'],

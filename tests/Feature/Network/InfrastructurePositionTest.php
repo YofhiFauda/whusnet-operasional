@@ -488,28 +488,30 @@ class InfrastructurePositionTest extends TestCase
     }
 
     /**
-     * Minor final review: form Tambah Slot/PON dulu menampilkan "Kode
-     * (opsional)" yang divalidasi lalu dibuang diam-diam. Kode kiriman kini
-     * tidak diterima sama sekali; kode selalu turunan induk.
+     * Kode Titik opsional pada form Tambah Slot/PON (keputusan user): dikirim →
+     * tersimpan apa adanya (huruf besar); kosong → turunan induk; bentrok → ditolak.
      */
     #[Test]
-    public function kode_kiriman_tambah_slot_dan_pon_diabaikan_kode_selalu_turunan(): void
+    public function kode_titik_tambah_slot_dan_pon_tersimpan_atau_otomatis(): void
     {
         $this->seedRbac();
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
         $olt = $this->device('olt_chassis', null, 'OLT-KODE');
 
-        $this->actingAs($owner)->post(route('network.nodes.infrastructure-slots.store', $olt), ['number' => 2, 'code' => 'BEBAS', 'label' => 'Kartu'])
+        $this->actingAs($owner)->post(route('network.nodes.infrastructure-slots.store', $olt), ['number' => 2, 'code' => ''])
             ->assertSessionHasNoErrors();
         $slot = NetworkNode::where('parent_id', $olt->id)->sole();
         $this->assertSame('OLT-KODE-S2', $slot->code);
 
-        $this->actingAs($owner)->post(route('network.infrastructure-slots.ports.store', $slot), ['number' => 4, 'code' => 'BEBAS-PON'])
+        $this->actingAs($owner)->post(route('network.infrastructure-slots.ports.store', $slot), ['number' => 4, 'code' => 'pon-bebas'])
             ->assertSessionHasNoErrors();
-        $this->assertSame('OLT-KODE-S2-P4', NetworkNode::where('parent_id', $slot->id)->sole()->code);
-        $this->assertFalse(NetworkNode::whereIn('code', ['BEBAS', 'BEBAS-PON'])->exists());
+        $this->assertSame('PON-BEBAS', NetworkNode::where('parent_id', $slot->id)->sole()->code);
+
+        $this->actingAs($owner)->post(route('network.infrastructure-slots.ports.store', $slot), ['number' => 5, 'code' => 'PON-BEBAS'])
+            ->assertSessionHasErrors('code');
+        $this->assertSame(1, NetworkNode::where('parent_id', $slot->id)->count());
 
         $this->actingAs($owner)->get(route('network.infrastructure-slots.show', $slot))->assertOk()
-            ->assertDontSee('name="code"', false);
+            ->assertSee('name="code"', false);
     }
 }

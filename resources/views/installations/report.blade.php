@@ -617,11 +617,19 @@
                                     <input type="number" name="cable_estimation_meter" min="0" value="{{ old('cable_estimation_meter', $surveyForEdit?->cable_estimation_meter) }}"
                                            class="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500">
                                 </label>
-                                <label class="block">
+                                <div x-data="{ original: @js($surveyForEdit?->requested_installation_date?->toDateString() ?? ''), date: @js(old('requested_installation_date', $surveyForEdit?->requested_installation_date?->toDateString()) ?? '') }">
+                                    <label class="block">
                                     <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Tanggal Request Pemasangan</span>
-                                    <input type="date" name="requested_installation_date" value="{{ old('requested_installation_date', $surveyForEdit?->requested_installation_date?->format('Y-m-d')) }}"
+                                    <input type="date" name="requested_installation_date" x-model="date" value="{{ old('requested_installation_date', $surveyForEdit?->requested_installation_date?->format('Y-m-d')) }}"
                                            class="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500">
                                 </label>
+                                    <label class="block mt-2" x-show="original && date !== original" x-cloak>
+                                        <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Alasan Ganti Tanggal *</span>
+                                        <input type="text" name="requested_installation_date_reason" maxlength="500" value="{{ old('requested_installation_date_reason') }}"
+                                               :required="original !== '' && date !== original" class="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500">
+                                    </label>
+                                    @error('requested_installation_date_reason')<p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>@enderror
+                                </div>
                                 <label class="block">
                                     <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Tingkat Kesulitan</span>
                                     <select name="difficulty_level"

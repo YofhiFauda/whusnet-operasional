@@ -48,6 +48,7 @@
         <form x-show="editing" x-cloak method="POST" action="{{ route('network.infrastructure-positions.update', $port) }}" class="flex flex-wrap items-end gap-3">
             @csrf
             @method('PATCH')
+            @include('network.nodes._position-code-field', ['value' => $port->code])
             <label class="text-xs text-text-secondary">Nomor {{ $portKind->label() }}
                 <input type="number" name="number" min="1" max="999" required value="{{ old('number', $port->number) }}" class="mt-1 block w-32 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
             </label>
@@ -92,9 +93,6 @@
             <input type="hidden" name="node_type_id" value="{{ $odpTypeId }}">
             <label class="text-xs text-text-secondary">Kode ODP
                 <input type="text" name="code" required maxlength="50" value="{{ old('code') }}" placeholder="Contoh: ODP-SIMAN-01" class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-mono uppercase text-text-main">
-            </label>
-            <label class="text-xs text-text-secondary">Nama ODP
-                <input type="text" name="name" required maxlength="150" value="{{ old('name') }}" class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
             </label>
             <label class="text-xs text-text-secondary">Jumlah port ODP
                 <input type="number" name="capacity" required min="1" max="1000" value="{{ old('capacity', 8) }}" class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm font-mono text-text-main">

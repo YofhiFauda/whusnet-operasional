@@ -342,6 +342,7 @@ class FopTaskInfrastructureScopeTest extends TestCase
             'category' => 'INFR REQ',
             'task_date' => now()->format('Y-m-d H:i:s'),
             'tugas' => 'Ganti kartu OLT-A',
+            'infra_plan_action_type' => 'replace',
             'village_id' => $village->id,
             'pop_id' => $this->cabangA->id,
             'issue' => 'Kartu mati',

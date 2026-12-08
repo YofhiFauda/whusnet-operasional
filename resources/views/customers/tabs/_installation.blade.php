@@ -369,38 +369,15 @@
                     {{-- FOTO DOKUMENTASI PEMASANGAN, SPEED TEST & BERITA ACARA --}}
                     <div>
                         <span class="block text-[11px] font-bold text-slate-400 mb-2">Foto dokumentasi pemasangan, speed test &amp; berita acara</span>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                            @foreach ([
+                        @include('customers.partials._field-photo-grid', [
+                            'gridClass' => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+                            'photos' => [
                                 ['path' => $installation->installation_photo, 'title' => 'FOTO PEMASANGAN LAPANGAN', 'icon' => 'fa-wifi'],
+                                ['path' => $installation->contract_photo, 'title' => 'FOTO KONTRAK', 'icon' => 'fa-file-signature'],
                                 ['path' => $installation->signature_photo, 'title' => 'FOTO TTD PELANGGAN', 'icon' => 'fa-signature'],
                                 ['path' => $tech?->speedtest_photo, 'title' => 'FOTO BUKTI SPEED TEST', 'icon' => 'fa-gauge-high'],
-                            ] as $photo)
-                                <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50 dark:bg-slate-900/40 text-center">
-                                    @php $url = foto_publik($photo['path']); @endphp
-                                    @if($url)
-                                        <div class="h-32 rounded mb-2 overflow-hidden bg-slate-200 dark:bg-slate-700">
-                                            <img src="{{ $url }}" alt="{{ $photo['title'] }}" class="w-full h-32 object-cover">
-                                        </div>
-                                        <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
-                                        <a href="{{ $url }}" target="_blank" class="text-[11px] text-sky-600 font-bold hover:underline">Lihat Full Resolusi ↗</a>
-                                    @elseif($photo['path'])
-                                        <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
-                                            <i class="fa-solid fa-triangle-exclamation text-3xl mb-1 text-yellow-500"></i>
-                                            <span class="text-[11px] font-mono">FILE TIDAK ADA</span>
-                                        </div>
-                                        <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
-                                        <span class="text-[11px] text-yellow-600 dark:text-yellow-400 font-semibold">Berkas hilang di penyimpanan</span>
-                                    @else
-                                        <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
-                                            <i class="fa-solid {{ $photo['icon'] }} text-3xl mb-1 text-slate-400"></i>
-                                            <span class="text-[11px] font-mono">Tidak ada file</span>
-                                        </div>
-                                        <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
-                                        <span class="text-[11px] text-slate-400 font-semibold">Belum diunggah</span>
-                                    @endif
-                                </div>
-                            @endforeach
-                        </div>
+                            ],
+                        ])
                     </div>
                 </div>
             </div>

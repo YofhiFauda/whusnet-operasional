@@ -85,6 +85,11 @@
 
         {{-- Expandable Content / Drawer --}}
         <div x-show="openStock" x-collapse style="display: none;" class="border-t border-border px-3.5 py-3 bg-surface space-y-3">
+            {{-- Info saja, bukan peringatan: barang di tangan kembali otomatis ke Gudang saat ganti hari
+                 (lihat TechnicianCustodyExpiryService). Sengaja cuma teks kecil di dalam drawer, tanpa badge
+                 di kartu task dan tanpa tombol, supaya tidak mengganggu alur kerja teknisi. --}}
+            <p class="text-[10px] leading-relaxed text-text-muted font-ui">Barang di tangan dikembalikan otomatis ke Gudang saat ganti hari jika belum dipakai atau dikembalikan. Tidak perlu tindakan apa pun.</p>
+
             @if($mySerials->isNotEmpty())
             <div>
                 <p class="text-[10px] font-bold uppercase tracking-wider text-text-muted mb-2 font-ui">Perangkat Ber-Serial Number ({{ $mySerials->count() }})</p>

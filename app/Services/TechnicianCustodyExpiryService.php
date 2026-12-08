@@ -11,11 +11,9 @@ use App\Models\InventorySerial;
 use App\Models\InventoryTransaction;
 use App\Models\Pop;
 use App\Models\TechnicianCustody;
-use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -60,6 +58,13 @@ use Throwable;
  *      menggagalkan baris lain di batch yang sama — tiap baris diproses
  *      dalam transaksi SENDIRI, kegagalan dicatat `Log::warning()` dan
  *      dilewati, bukan melempar exception yang menghentikan seluruh job.
+ *
+ * PELAKU = NULL (BUKAN user tertentu): kembalinya barang ini hasil ATURAN
+ * ganti hari, bukan tindakan orang. Dulu dicatat atas user id 1 (Owner /
+ * Super Admin) → riwayat ledger seolah-olah Owner yang mengembalikan barang,
+ * salah paham saat audit. Sekarang `created_by` = null dan view ledger
+ * menampilkan "Sistem"; alasannya ada di `notes` ("lewat 24 jam/ganti hari").
+ * Jangan dikembalikan ke user tetap.
  */
 class TechnicianCustodyExpiryService
 {
@@ -94,7 +99,7 @@ class TechnicianCustodyExpiryService
                     $custody->update(['expired_at' => now()]);
                     $cabang = Pop::findOrFail($custody->issued_from_pop_id);
                     app(InventoryReassignService::class)->returnToWarehouse(
-                        $custody, $cabang, self::REASON, $this->systemActor(), self::NOTES,
+                        $custody, $cabang, self::REASON, null, self::NOTES,
                     );
                 });
                 $count++;
@@ -138,7 +143,7 @@ class TechnicianCustodyExpiryService
                     $serial->update(['expired_at' => now()]);
                     $cabang = Pop::findOrFail($serial->issued_from_pop_id ?? $serial->current_pop_id);
                     app(InventoryReassignService::class)->returnSerialToWarehouse(
-                        $serial, $cabang, self::REASON, $this->systemActor(), self::NOTES,
+                        $serial, $cabang, self::REASON, null, self::NOTES,
                     );
                 });
                 $count++;
@@ -179,7 +184,7 @@ class TechnicianCustodyExpiryService
                     $roll->update(['expired_at' => now()]);
                     $cabang = Pop::findOrFail($roll->issued_from_pop_id ?? $roll->current_pop_id);
                     app(InventoryReassignService::class)->returnRollToWarehouse(
-                        $roll, $cabang, self::REASON, $this->systemActor(), self::NOTES,
+                        $roll, $cabang, self::REASON, null, self::NOTES,
                     );
                 });
                 $count++;
@@ -213,20 +218,5 @@ class TechnicianCustodyExpiryService
         return $issuedAtById
             ->filter(fn ($createdAt) => $createdAt !== null && $createdAt->toDateString() < $today)
             ->keys();
-    }
-
-    /**
-     * Pelaku tercatat di ledger buat aksi otomatis tanpa user login — pola
-     * sama `TerminatedCustomerWriteOffService::systemActor()`.
-     */
-    private function systemActor(): User
-    {
-        $actor = User::query()->find(1) ?? User::query()->orderBy('id')->first();
-
-        if (! $actor) {
-            throw new RuntimeException('Tidak ada user untuk dicatat sebagai pelaku auto-expire custody.');
-        }
-
-        return $actor;
     }
 }

@@ -16,6 +16,8 @@
                 ])->values()->all();
                 $breadcrumbParts = array_filter(explode(' / ', $breadcrumbLabels[$node->id] ?? $node->name));
                 $typeCode = $node->nodeType?->code ?? 'other';
+                // Tab Aset tetap ada walau kosong bagi yang boleh meregistrasi — di situ tombolnya.
+                $showAssetsTab = $node->assetSummary()->isNotEmpty() || auth()->user()->can('network_nodes.register_infra');
                 // Sekali per node, bukan per kartu port (dulu dihitung ulang di tiap port).
                 $nodeCabangId = $cabangByNodeId[$node->id] ?? null;
             @endphp
@@ -27,6 +29,7 @@
                  id="inspector-node-{{ $node->id }}">
 
                 <div class="flex flex-col" id="node-{{ $node->id }}">
+                    <span hidden data-create-context="{{ json_encode(\App\Support\MasterNodeInspector::createContext($node)) }}"></span>
 
                     {{-- Sticky Top Bar: Breadcrumb Path & Quick Actions --}}
                     <div class="px-4 sm:px-6 py-3.5 border-b border-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-surface-muted/40">
@@ -70,24 +73,13 @@
                             @endif
 
                             @can('network_nodes.update')
-                            <button type="button" @click="openEditModal({{ $node->id }}, @js($node->code), @js($node->name), {{ $node->node_type_id }}, @js($node->status), @js($location['address'] ?? ''), @js($location['village'] ?? ''), @js($location['district'] ?? ''), @js($location['city'] ?? ''), @js($location['latitude'] ?? ''), @js($location['longitude'] ?? ''), @js($node->notes))"
+                            <button type="button" @click="openEditModal({{ $node->id }}, @js($node->code), @js($node->name), {{ $node->node_type_id }}, @js($node->status), @js($location['address'] ?? ''), @js($location['village'] ?? ''), @js($location['district'] ?? ''), @js($location['city'] ?? ''), @js($location['latitude'] ?? ''), @js($location['longitude'] ?? ''), @js($node->notes), @js($node->capacity))"
                                     class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-xs cursor-pointer">
                                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                 </svg>
                                 <span>Edit Detail</span>
                             </button>
-                            @endcan
-
-                            @can('warehouse_assets.create')
-                            <a href="{{ route('network.nodes.register-asset.create', $node) }}"
-                               class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface border border-border text-text-secondary hover:bg-surface-muted transition shadow-2xs"
-                               title="Daftarkan Aset / Barcode">
-                                <svg class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
-                                </svg>
-                                <span>Registrasi Aset</span>
-                            </a>
                             @endcan
 
                             @can('network_nodes.delete')
@@ -133,10 +125,12 @@
                                     <h1 class="text-xl sm:text-2xl font-bold font-mono text-text-main tracking-tight">
                                         {{ $node->code }}
                                     </h1>
+                                    @if($node->name !== $node->code)
                                     <span class="text-text-disabled">&bull;</span>
                                     <span class="text-base sm:text-lg font-medium text-text-secondary truncate">
                                         {{ $node->name }}
                                     </span>
+                                    @endif
 
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $node->status === 'active' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-surface-muted text-text-muted border border-border' }}">
                                         <span class="w-1.5 h-1.5 rounded-full {{ $node->status === 'active' ? 'bg-emerald-500 animate-pulse' : 'bg-text-disabled' }}"></span>
@@ -213,7 +207,7 @@
                             <span>Lokasi &amp; Koordinat</span>
                         </button>
 
-                        @if($node->assetSummary()->isNotEmpty())
+                        @if($showAssetsTab)
                         <button type="button" @click="inspectorTab = 'assets'"
                                 :class="inspectorTab === 'assets' ? 'border-sky-600 text-sky-600 dark:text-sky-400 font-bold' : 'border-transparent text-text-muted hover:text-text-main font-medium'"
                                 class="py-3 px-2 text-xs border-b-2 transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1.5">
@@ -273,9 +267,6 @@
                                         <span>Manajemen Node — {{ $typeCode === 'olt_chassis' ? 'OLT' : 'Switch' }}</span>
                                     </h3>
                                     <div class="flex flex-wrap gap-2 text-xs">
-                                        @can('network_nodes.update')
-                                        <a href="{{ route('network.nodes.generate-structure.create', $node) }}" class="inline-flex items-center rounded-lg border border-border bg-surface px-3 py-1.5 font-semibold text-text-secondary hover:bg-surface-muted shadow-2xs">Generate struktur</a>
-                                        @endcan
                                         <a href="{{ route('network.nodes.show', $node) }}#device-components-{{ $node->id }}" class="inline-flex items-center rounded-lg border border-border bg-surface px-3 py-1.5 font-semibold text-sky-600 dark:text-sky-400 hover:bg-surface-muted shadow-2xs">Buka Detail &rarr;</a>
                                     </div>
                                 </div>
@@ -517,9 +508,9 @@
                         </div>
 
                         {{-- TAB 3: Aset Gudang & Material Terpasang --}}
-                        @if($node->assetSummary()->isNotEmpty())
+                        @if($showAssetsTab)
                         <div x-show="inspectorTab === 'assets'" class="space-y-4">
-                            <div class="flex items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <h3 class="text-xs font-bold uppercase tracking-wider text-text-main flex items-center gap-2">
                                         <span class="w-2 h-2 rounded-full bg-sky-600"></span>
@@ -527,11 +518,24 @@
                                     </h3>
                                     <p class="text-xs text-text-muted mt-0.5">Ringkasan perangkat, splitter, dan kabel dari stok logistik gudang.</p>
                                 </div>
-                                <a href="{{ route('network.map.index', ['node_id' => $node->id]) }}"
-                                   class="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">
-                                    Lihat di Peta Infrastruktur &rarr;
-                                </a>
+                                <div class="flex items-center gap-3">
+                                    <a href="{{ route('network.map.index', ['node_id' => $node->id]) }}"
+                                       class="text-xs font-semibold text-sky-600 dark:text-sky-400 hover:underline">
+                                        Lihat di Peta Infrastruktur &rarr;
+                                    </a>
+                                    {{-- Izin SAMA dengan route simpan, supaya tombol tidak muncul lalu 403. --}}
+                                    @can('network_nodes.register_infra')
+                                    <a href="{{ route('network.nodes.register-asset.create', $node) }}"
+                                       class="inline-flex items-center rounded-lg border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text-secondary hover:bg-surface-muted transition shadow-2xs">
+                                        Registrasi Aset Lama
+                                    </a>
+                                    @endcan
+                                </div>
                             </div>
+
+                            @if($node->assetSummary()->isEmpty())
+                            <p class="rounded-lg border border-dashed border-border p-4 text-xs text-text-muted">Belum ada aset tercatat pada node ini.</p>
+                            @endif
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
                                 @foreach($node->assetSummary() as $row)

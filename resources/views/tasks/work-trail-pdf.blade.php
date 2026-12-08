@@ -88,7 +88,7 @@
             </tr>
             <tr>
                 <td class="muted">Tindakan</td>
-                <td>{{ $trail['plan']['action'] ?? 'Belum pasti' }}</td>
+                <td>{{ $trail['plan']['action'] ?? 'Belum ditetapkan' }}</td>
                 <td>{{ $trail['realization'] !== null ? (implode(', ', $trail['realization']['actions']) ?: 'Tanpa tindakan jaringan') : '—' }}</td>
             </tr>
         </table>

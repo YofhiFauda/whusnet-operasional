@@ -95,7 +95,7 @@ class FopTask extends Model
         // biar breach di jadwal BARU tetap kena-notif, bukan diam-diam
         // ke-skip gara-gara udah pernah notif buat jadwal lama.
         static::updating(function (self $fopTask) {
-            if ($fopTask->isDirty('task_date') && $fopTask->sla_breach_notified_at !== null) {
+            if ($fopTask->isDirty(['task_date', 'client_request_date']) && $fopTask->sla_breach_notified_at !== null) {
                 $fopTask->sla_breach_notified_at = null;
             }
         });
@@ -237,22 +237,29 @@ class FopTask extends Model
     }
 
     /**
-     * Deadline SLA — single source of truth, sinkron sama aturan yang dipakai
-     * di halaman Antrean Survey (1x24 jam sejak registrasi) & Verif Pemasangan
-     * (3x24 jam sejak survey selesai) di FopDashboardController. Durasinya
-     * (1x24, 3x24, dst) sekarang bervariasi per paket internet customer —
-     * lihat Master Timeline SLA (docs/master/sla-timeline).
+     * Deadline SLA — single source of truth: papan FOP, notifikasi breach,
+     * dashboard, dan antrean verifikasi semua bertanya ke sini.
      *
-     * - Udah ditugaskan (ada Task asli) → task_date-nya (scheduled_at) + SLA pengerjaan per tipe (di luar scope Master Timeline).
-     * - Survey belum ditugaskan → customer.created_at + Master Timeline (jam).
-     * - Pemasangan belum ditugaskan → completed_at survey terakhir (fallback customer.updated_at) + Master Timeline (jam).
-     * - Tipe lain belum ditugaskan → task_date (create/auto-sync) + Master Timeline (jam).
+     * 1. Ada tanggal permintaan pelanggan → SLA MULAI di tanggal itu, selama
+     *    SLA tipenya (requestDateDeadline()), semua tipe, sudah dijadwalkan
+     *    atau belum. Menjadwalkan belakangan TIDAK menggeser titik mulainya.
+     * 2. Sudah dijadwalkan → batas task teknisinya (SURVEY: akhir hari jadwal;
+     *    lainnya: jadwal + `task.sla_minutes` yang di-snapshot).
+     * 3. Belum dijadwalkan → Master Timeline: SURVEY dari registrasi, PSB dari
+     *    survey selesai, lainnya dari `task_date`.
      */
     public function slaDeadline(): Carbon
     {
+        if ($this->usesClientRequestDeadline()) {
+            return self::requestDateDeadline($this->client_request_date, $this->handlingSlaHours());
+        }
+
         if ($this->task?->scheduled_at) {
-            return Carbon::parse($this->task->scheduled_at)
-                ->addMinutes($this->category->slaMinutes());
+            $scheduledAt = Carbon::parse($this->task->scheduled_at);
+
+            return $this->category === TaskType::SURVEY
+                ? $scheduledAt->endOfDay()
+                : $scheduledAt->addMinutes($this->scheduledSlaMinutes());
         }
 
         if ($this->category === TaskType::SURVEY && $this->customer) {
@@ -260,16 +267,6 @@ class FopTask extends Model
         }
 
         if ($this->category === TaskType::PEMASANGAN && $this->customer) {
-            // Tanggal yang diminta pelanggan mengalahkan SLA turunan survey.
-            // Deadline-nya AKHIR HARI tanggal itu, bukan tanggal + handlingSlaHours():
-            // yang dijanjikan ke pelanggan adalah "dipasang tanggal 20", jadi lewat
-            // tengah malam tanggal 20 = sudah telat. Kalau dipakai +SLA jam, badge
-            // baru merah 2-3 hari setelah tanggal janji — timernya bohong terhadap
-            // janji yang dipegang pelanggan.
-            if ($this->client_request_date) {
-                return Carbon::parse($this->client_request_date)->endOfDay();
-            }
-
             // NB: ini Collection::where (in-memory), bukan query builder — 'task_type'
             // & 'status' attribute-nya di-cast ke enum (TaskType/TaskStatus), jadi
             // bandingnya harus ke enum instance, BUKAN ->value string. Enum vs
@@ -291,27 +288,54 @@ class FopTask extends Model
     }
 
     /**
+     * Lama SLA dalam hari penuh untuk janji bertanggal. Dibulatkan ke atas,
+     * minimal 1: pelanggan menyebut tanggal, bukan jam — SLA 4 jam yang dihitung
+     * mentah dari tengah malam akan "telat" jam 04:00.
+     */
+    public static function requestSlaDays(int $slaHours): int
+    {
+        return max(1, (int) ceil($slaHours / 24));
+    }
+
+    /**
+     * SLA mulai di tanggal permintaan, selama SLA tipenya, habis di penghujung
+     * hari. Dipakai juga untuk pelanggan yang belum punya FopTask (dashboard &
+     * antrean verifikasi) supaya batasnya tidak berubah begitu task-nya lahir.
+     */
+    public static function requestDateDeadline(Carbon $requestDate, int $slaHours): Carbon
+    {
+        return $requestDate->copy()->addDays(self::requestSlaDays($slaHours) - 1)->endOfDay();
+    }
+
+    /**
      * Total durasi SLA (detik) — dipakai buat progress bar countdown.
      */
     public function slaTotalSeconds(): int
     {
-        // Deadline-nya endOfDay tanggal request (lihat slaDeadline()), jadi
-        // jendela yang bermakna buat ambang warna countdown adalah satu hari
-        // penuh — bukan handlingSlaHours() yang gak dipakai di jalur ini.
+        // Jendelanya hari penuh (lihat requestDateDeadline()), bukan jam mentah.
         if ($this->usesClientRequestDeadline()) {
-            return 86400;
+            return self::requestSlaDays($this->handlingSlaHours()) * 86400;
         }
 
         if (! $this->task?->scheduled_at) {
             return $this->handlingSlaHours() * 3600;
         }
 
-        return $this->category->slaMinutes() * 60;
+        // SURVEY terjadwal berbatas akhir hari — jendelanya satu hari.
+        return $this->category === TaskType::SURVEY ? 86400 : $this->scheduledSlaMinutes() * 60;
     }
 
     /**
-     * True kalau deadline task ini ditentukan tanggal request pelanggan, bukan
-     * SLA turunan survey.
+     * Snapshot di task, bukan angka enum terkini — task yang dibuat sebelum
+     * batas diubah tetap dinilai dengan batas lamanya.
+     */
+    private function scheduledSlaMinutes(): int
+    {
+        return $this->task?->sla_minutes ?? $this->category->slaMinutes();
+    }
+
+    /**
+     * True kalau deadline task ini ditentukan tanggal permintaan pelanggan.
      *
      * SATU-SATUNYA gerbang untuk perilaku "request client": dipakai barengan
      * oleh slaDeadline(), slaTotalSeconds(), tampilan papan FOP, dan
@@ -321,13 +345,18 @@ class FopTask extends Model
      */
     public function usesClientRequestDeadline(): bool
     {
-        // Urutan syaratnya WAJIB cermin slaDeadline(): task yang sudah punya
-        // jadwal eksekusi (task.scheduled_at) memakai SLA pengerjaan, jadi
-        // tanggal request tidak lagi jadi deadline-nya.
-        return ! $this->task?->scheduled_at
-            && $this->category === TaskType::PEMASANGAN
-            && $this->customer !== null
-            && $this->client_request_date !== null;
+        return $this->client_request_date !== null;
+    }
+
+    /**
+     * Jadwal eksekusi jatuh setelah masa SLA janji pelanggan habis. Hanya
+     * penanda — penjadwalannya tidak diblokir (keputusan user 2026-12-08).
+     */
+    public function isScheduledPastClientDate(): bool
+    {
+        return $this->client_request_date !== null
+            && $this->task?->scheduled_at !== null
+            && $this->task->scheduled_at->greaterThan($this->slaDeadline());
     }
 
     /**
@@ -364,6 +393,11 @@ class FopTask extends Model
             'infra_plan_action_type',
         ]));
 
+        // Tanggal polos: serialisasi bawaan ber-zona UTC bisa mundur sehari di
+        // browser dan terbaca sebagai "tanggal diganti".
+        $payload['client_request_date'] = $this->client_request_date?->toDateString();
+        // Dipakai peringatan "jadwal lewat batas" di modal Edit.
+        $payload['client_request_sla_days'] = self::requestSlaDays($this->handlingSlaHours());
         // Tiket (MTN/C-REQ dari Ticketing) sudah di-select ramping di index().
         $payload['ticket'] = $this->relationLoaded('ticket') ? $this->ticket?->toArray() : null;
         // Kabel yang dijadwalkan (ADHOC-326) — cukup id + label, bukan model penuh.

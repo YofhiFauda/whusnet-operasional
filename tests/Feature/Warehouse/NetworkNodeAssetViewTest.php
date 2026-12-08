@@ -194,7 +194,8 @@ class NetworkNodeAssetViewTest extends TestCase
     public function node_tanpa_aset_terpasang_tetap_tampil_tanpa_header_aset_terpasang(): void
     {
         $cabang = Pop::factory()->create(['type' => 'cabang']);
-        $user = $this->makeScopedUser('fop', $cabang);
+        // Yang boleh registrasi aset tetap melihat tab itu (2026-12-08), jadi diuji dengan peran baca saja.
+        $user = $this->makeScopedUser('atasan', $cabang);
         $node = NetworkNode::factory()->create(['anchor_pop_id' => $cabang->id, 'parent_id' => null]);
         $node->ports()->create(['number' => 1, 'is_used' => false]);
 

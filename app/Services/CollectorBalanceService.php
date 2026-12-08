@@ -294,4 +294,41 @@ class CollectorBalanceService
 
         return array_diff($footprint, $allowed) === [];
     }
+
+    /**
+     * Agent yang boleh tampil di daftar Worksheet Agent milik admin/owner.
+     *
+     * Tak cukup memakai isVisibleTo() saja: agent baru tanpa jejak uang lolos
+     * isVisibleTo() untuk SEMUA admin (halaman kosong tak membocorkan apa pun),
+     * tapi kalau ikut didaftarkan, admin cabang lain melihat nama agent cabang
+     * ini. Untuk agent tanpa jejak, cabang ditentukan dari scope POP user agent
+     * itu sendiri (diisi saat akunnya dibuat).
+     *
+     * @return Collection<int, User>
+     */
+    public function agentsVisibleTo(User $viewer): Collection
+    {
+        $access = app(EffectiveAccessService::class);
+        $agents = User::query()
+            ->whereHas('role', fn ($q) => $q->where('code', 'agent'))
+            ->with('parentCollector:id,name', 'pops:id')
+            ->orderBy('name')
+            ->get();
+
+        if ($viewer->hasRole('owner', 'atasan') || $access->hasAllPopAccess($viewer)) {
+            return $agents;
+        }
+
+        $allowed = $access->getAllowedPopIds($viewer);
+
+        return $agents->filter(function (User $agent) use ($allowed): bool {
+            $footprint = $this->popFootprint($agent);
+
+            if ($footprint !== []) {
+                return array_diff($footprint, $allowed) === [];
+            }
+
+            return $agent->pops->pluck('id')->intersect($allowed)->isNotEmpty();
+        })->values();
+    }
 }

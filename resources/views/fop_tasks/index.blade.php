@@ -411,8 +411,12 @@
                                         </span>
                                     @else
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 mt-0.5">
-                                            Terjadwal — {{ $task->client_request_date->format('d/m/Y') }}
+                                            Permintaan — {{ $task->client_request_date->format('d/m/Y') }}
                                         </span>
+                                    @endif
+                                    @if($task->isScheduledPastClientDate())
+                                        <br>
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/40 mt-0.5">Jadwal lewat batas SLA</span>
                                     @endif
                                 @endif
                             </td>
@@ -879,26 +883,18 @@
                             </div>
                         </details>
                         </div>
-                        {{-- Rencana kerja (ADHOC-330): APA yang dikerjakan. Laporan teknisi
-                             dibuka dengan baris tindakan ini sudah disiapkan — pengisi awal,
-                             bukan pembatas. fieldset disabled = tidak terkirim untuk O-REQ. --}}
+                        {{-- Tindakan (ADHOC-330, wajib sejak 2026-12-08): ditetapkan FOP, teknisi
+                             hanya mengisi detailnya. fieldset disabled = tidak terkirim untuk O-REQ. --}}
                         <fieldset x-show="isInfrPlanCategory" :disabled="!isInfrPlanCategory" class="mt-4 border-t border-border pt-3">
-                            <legend class="block text-xs font-semibold text-text-secondary">Rencana pekerjaan</legend>
-                            <p class="mt-0.5 text-[11px] text-text-muted">Laporan teknisi dibuka dengan tindakan ini sudah disiapkan. Teknisi tetap bisa mengubah atau menambah tindakan lain.</p>
-                            <div class="mt-2 flex flex-wrap gap-4 text-sm text-text-main">
-                                <label class="inline-flex items-center gap-1.5"><input type="radio" name="infra_plan_mode" value="single_action" x-model="modal.data.infra_plan_mode"> Satu tindakan</label>
-                                <label class="inline-flex items-center gap-1.5"><input type="radio" name="infra_plan_mode" value="undecided" x-model="modal.data.infra_plan_mode"> Belum pasti</label>
-                            </div>
-                            <div x-show="modal.data.infra_plan_mode === 'single_action'" class="mt-2">
-                                <select name="infra_plan_action_type" x-model="modal.data.infra_plan_action_type" :disabled="modal.data.infra_plan_mode !== 'single_action'" :required="isInfrPlanCategory && modal.data.infra_plan_mode === 'single_action'"
-                                        class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
-                                    <option value="">Pilih tindakan</option>
-                                    <template x-for="action in infraPlanActions" :key="action.value">
-                                        <option :value="action.value" x-text="action.label" :selected="action.value === modal.data.infra_plan_action_type"></option>
-                                    </template>
-                                </select>
-                            </div>
-                            <p x-show="modal.data.infra_plan_mode === 'undecided'" class="mt-2 text-[11px] text-text-muted">Teknisi memilih tindakan sendiri saat mengisi laporan.</p>
+                            <legend class="block text-xs font-semibold text-text-secondary">Tindakan <span class="text-error">*</span></legend>
+                            <p class="mt-0.5 text-[11px] text-text-muted">Teknisi hanya mengisi detail tindakan ini di laporan (barang, kabel, atau port).</p>
+                            <select name="infra_plan_action_type" x-model="modal.data.infra_plan_action_type" :required="isInfrPlanCategory"
+                                    class="mt-2 w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+                                <option value="">Pilih tindakan</option>
+                                <template x-for="action in infraPlanActions" :key="action.value">
+                                    <option :value="action.value" x-text="action.label" :selected="action.value === modal.data.infra_plan_action_type"></option>
+                                </template>
+                            </select>
                             {{-- T6: tindakan kabel tanpa kabel terpilih = teknisi mencari ruas sendiri. --}}
                             <div x-show="infraPlanNeedsCable()" x-cloak class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
                                 <p>Tindakan kabel: pilih kabelnya supaya teknisi langsung tahu ruas mana yang dikerjakan.</p>
@@ -1294,9 +1290,19 @@
                             <label class="block text-xs font-semibold text-text-secondary mb-1">Alasan Pending <span class="text-error">*</span></label>
                             <input type="text" name="pending_reason" x-model="modal.data.pending_reason" :required="!isTicketMode && modal.data.status === 'pending'" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
                         </div>
+                    </div>
+
+                    <div class="space-y-3">
                         <div>
-                            <label class="block text-xs font-semibold text-text-secondary mb-1">Tgl Request Client <span class="text-text-muted font-normal">(opsional)</span></label>
+                            <label class="block text-xs font-semibold text-text-secondary mb-1">Tanggal Permintaan Pelanggan <span class="text-text-muted font-normal">(opsional)</span></label>
                             <input type="date" name="client_request_date" x-model="modal.data.client_request_date" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted font-mono">
+                            <p class="mt-1 text-[10px] text-warning" x-show="isScheduleBeyondRequestSla()" style="display: none;">Jadwal melewati batas SLA dari tanggal permintaan pelanggan.</p>
+                        </div>
+                        <div x-show="modal.isEdit && modal.data.client_request_date_original && modal.data.client_request_date !== modal.data.client_request_date_original" style="display: none;">
+                            <label class="block text-xs font-semibold text-text-secondary mb-1">Alasan Ganti Tanggal <span class="text-error">*</span></label>
+                            <input type="text" name="client_request_reason" x-model="modal.data.client_request_reason" maxlength="500"
+                                   :required="modal.isEdit && !!modal.data.client_request_date_original && modal.data.client_request_date !== modal.data.client_request_date_original"
+                                   class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
                         </div>
                     </div>
 
@@ -1643,7 +1649,7 @@
             searchTech: '',
             customerSearchResults: [],
             isSearchingCustomer: false,
-            ticketValues: @json(\App\Enums\TaskType::ticketValues()),
+            ticketValues: @json(\App\Enums\TaskType::customerTicketValues()),
             ticketCidQuery: '',
             ticketCustomerResults: [],
             ticketSelectedCustomer: null,
@@ -1932,7 +1938,7 @@
             },
 
             infraPlanNeedsCable() {
-                return this.isInfrPlanCategory && this.modal.data.infra_plan_mode === 'single_action'
+                return this.isInfrPlanCategory
                     && String(this.modal.data.infra_plan_action_type || '').startsWith('cable_')
                     && !(this.infraWorkMode === 'cable' && this.infraCable.picked);
             },
@@ -2654,7 +2660,6 @@
                     priority: 'low',
                     pending_reason: '',
                     client_request_date: '',
-                    infra_plan_mode: 'undecided',
                     infra_plan_action_type: ''
                 };
                 this.modal.techs = [];
@@ -2669,6 +2674,16 @@
                 this.fetchTechAvailability(nowIso.slice(0, 10));
             },
 
+            // SLA mulai di tanggal permintaan selama N hari (N dari server).
+            // Task baru belum punya N — tidak diperingatkan.
+            isScheduleBeyondRequestSla() {
+                const { client_request_date: from, client_request_sla_days: days, task_date: scheduled } = this.modal.data;
+                if (!from || !days || !scheduled) return false;
+                const last = new Date(`${from}T00:00:00Z`);
+                last.setUTCDate(last.getUTCDate() + days - 1);
+
+                return scheduled.slice(0, 10) > last.toISOString().slice(0, 10);
+            },
             openEditModal(task, techIds, updateUrl) {
                 this.modal.isEdit = true;
                 this.modal.updateUrl = updateUrl || '';
@@ -2685,14 +2700,7 @@
                     }
                 }
 
-                let reqDateStr = '';
-                if (task.client_request_date) {
-                    const rd = new Date(task.client_request_date);
-                    if (!isNaN(rd.getTime())) {
-                        const pad = n => String(n).padStart(2, '0');
-                        reqDateStr = `${rd.getFullYear()}-${pad(rd.getMonth()+1)}-${pad(rd.getDate())}`;
-                    }
-                }
+                const reqDateStr = (task.client_request_date || '').slice(0, 10);
 
                 const ticket = task.ticket || null;
                 if (ticket) {
@@ -2741,7 +2749,9 @@
                     priority: task.priority?.value ?? task.priority,
                     pending_reason: task.pending_reason || '',
                     client_request_date: reqDateStr,
-                    infra_plan_mode: task.infra_plan_action_type ? 'single_action' : 'undecided',
+                    client_request_date_original: reqDateStr,
+                    client_request_sla_days: task.client_request_sla_days,
+                    client_request_reason: '',
                     infra_plan_action_type: task.infra_plan_action_type || ''
                 };
                 this.modal.techs = techIds ? [...techIds] : [];

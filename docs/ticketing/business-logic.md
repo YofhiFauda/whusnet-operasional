@@ -2,14 +2,20 @@
 
 ## 1. Tipe Tiket yang Berlaku
 
-Cuma 2 dari nilai `TaskType` yang boleh masuk lewat Ticketing:
+4 nilai `TaskType` boleh masuk lewat Ticketing (O-REQ & INFR REQ ditambah 2026-12-08):
 
 ```php
 // App\Enums\TaskType::ticketValues()
-[self::MAINTENANCE->value, self::CREQ->value]  // ['MTN', 'C-REQ']
+['MTN', 'C-REQ', 'O-REQ', 'INFR REQ']
 ```
 
-Tipe lain (SURVEY, PSB, O-REQ, DEAC, INFR REQ) tetap dibuat langsung dari `/fop-tasks` atau auto-sync Registrasi Pelanggan — gak pernah lewat Ticketing. `TicketController::store()` menolak tipe di luar 2 itu dengan pesan `"Tipe ticket hanya boleh MTN atau C-REQ."`.
+SURVEY, PSB, DEAC tetap cuma lewat auto-sync (`autoOnlyValues()`). `TicketController::store()` menolak tipe lain dengan pesan `"Tipe ticket hanya boleh MTN, C-REQ, O-REQ, atau INFR REQ."`.
+
+**O-REQ / INFR REQ:**
+- Pelanggan **opsional** — boleh pilih pelanggan, boleh label bebas + POP manual (jalur sama dengan tiket batch).
+- POP manual boleh Pusat, Cabang, atau Mini POP (keputusan user 2026-12-08); tiket menyimpan POP apa adanya. Saat eskalasi, `TicketService::syncToFopTask()` menaikkan Mini POP ke Cabang induknya (`Pop::resolveCabangId()`) untuk FopTask O-REQ/INFR, karena `FopTaskController::store()/update()` cuma terima Cabang untuk dua tipe itu. Tiket Pusat tetap Pusat di FopTask — FOP memilih Cabang saat Edit (form Edit mewajibkan).
+- FopTask hasil eskalasi lahir **tanpa** scope titik/kabel & rencana kerja INFR — FOP yang mengisinya lewat Edit di `/fop-tasks` (form Edit mewajibkan rencana kerja INFR).
+- Subset `TaskType::customerTicketValues()` (`MTN`, `C-REQ`) dipakai dua form tiket yang selalu tentang satu pelanggan: mode tiket di form Tambah Task `/fop-tasks` (`isTicketMode`) dan portal staf hasil scan QR. Di `/fop-tasks`, O-REQ/INFR tetap dibuat lewat form FOP sendiri.
 
 ## 2. Dua Rezim Status
 
@@ -251,7 +257,7 @@ Sebelum `2026_08_05`, Ticketing gak punya SLA sama sekali — `handling_sla_hour
 
 **Sekarang: satu clock SLA, dua panggung.**
 
-1. **Snapshot di titik tiket lahir** — `TicketService::create()` isi `tickets.sla_hours` + `tickets.sla_deadline_at` lewat `resolveSlaHours()`, ANCHOR-nya selalu `created_at` tiket (Ticketing cuma bikin MTN & C-REQ, dua-duanya anchor `created_at` per Master Timeline SLA — lihat `docs/master/sla-timeline/business-logic.md` § 2).
+1. **Snapshot di titik tiket lahir** — `TicketService::create()` isi `tickets.sla_hours` + `tickets.sla_deadline_at` lewat `resolveSlaHours()`, ANCHOR-nya selalu `created_at` tiket (keempat tipe Ticketing — MTN, C-REQ, O-REQ, INFR REQ — anchor `created_at` per Master Timeline SLA — lihat `docs/master/sla-timeline/business-logic.md` § 2).
 2. **Dua jalur resolusi**, dipilih lewat `ticket_issue_categories.sla_source`:
    - `'paket'` (default) → `InternetPackage::getHandlingSla($type)`, fallback `TaskType::defaultHandlingSlaHours()`.
    - `'prioritas'` → `FopTaskPriority::slaHours()` (matrix: Urgent=4j, High=8j, Medium=24j, Low=48j). Sebelum ini `sla_source='prioritas'` adalah **dead config** — ada di DB/UI tapi gak pernah dibaca backend.
@@ -266,7 +272,7 @@ Sebelum `2026_08_05`, Ticketing gak punya SLA sama sekali — `handling_sla_hour
 
 ## 17. Worksheet Helpdesk — Sort Kolom & Keyboard Shortcut
 
-Panel kanan Worksheet Helpdesk (`tickets/create.blade.php`) punya sort & navigasi keyboard di atas array `filteredTasks`/`sortedTasks` (clientside, cap 30 baris). Spec lengkap & histori keputusan: `docs/plan/analisa-percepatan-alur-helpdesk-noc.md` § 6–8.
+Panel kanan Worksheet Helpdesk (`tickets/create.blade.php`) punya sort & navigasi keyboard di atas array `filteredTasks`/`sortedTasks` (clientside, atas baris yang sudah dimuat — lihat §21). Spec lengkap & histori keputusan: `docs/plan/analisa-percepatan-alur-helpdesk-noc.md` § 6–8.
 
 **Sort kolom** — klik header toggle ASC/DESC:
 
@@ -339,3 +345,35 @@ Test: `TicketBatchTest::test_technician_sees_affected_customers_on_assigned_task
 ---
 
 **Last updated:** 2026-08-05
+
+## 19. Worksheet Helpdesk — Tab Selesai (2026-12-08)
+
+Tab ke-4 di Worksheet Helpdesk: tiket yang **selesai hari ini**. Riwayat lebih lama tetap di Halaman Selesai (`/tickets/selesai`), ditautkan dari bawah daftar tab ini.
+
+- **Akses:** ikut `tickets.selesai.view` (permission Halaman Selesai). Tanpa itu tab tidak dirender dan `doneTasks` kosong, supaya tab ini tidak jadi pintu belakang bagi role yang di Role Matrix tidak diberi halaman itu.
+- **Query:** `Ticket::scopeSelesaiBetween($from, $to)` = `inBucket(SELESAI)` (bucket yang sama dengan Halaman Selesai) + batas tanggal, lewat `applyUserScope()`.
+- **"Hari ini" beda per jalur:** tiket ditutup Helpdesk/NOC → `resolved_at`. Tiket jalur FOP → `tasks.completed_at` task teknisi. `resolved_at` tiket FOP **tidak** dipakai karena artinya "kapan diserahkan ke FOP" (§16 / `escalateToFop()`).
+- **Data terpisah dari antrean:** `doneTasks` (bukan `tasks`), karena tab lain menyaring per `handler` dan tiket selesai tetap punya handler helpdesk/noc/fop. Ikut refresh `worksheetJson()` (`done`), dan tiket yang ditutup dari worksheet langsung pindah ke tab ini.
+- **Read-only:** flag aksi tiket selesai memang `false`; tombol tambah pelanggan terdampak (batch) disembunyikan di tab ini. Catatan: `TicketService::addBatchMember()` sendiri belum menolak tiket yang sudah ditutup — penjaga hanya di UI.
+
+## 20. Worksheet Helpdesk — Panel Filter & Filter Tanggal (2026-12-08)
+
+Header worksheet dirapikan: Prioritas + Tampilan (tabel/kartu) dibungkus satu tombol **Filter** (panel, tutup lewat klik di luar / Esc; badge = jumlah filter aktif). Tombol Refresh manual **dihapus** — antrean tetap auto-refresh lewat `TicketQueueUpdated`.
+
+**Filter Tanggal** (di panel yang sama), diambil dari server — `tickets.worksheet-tasks?from=Y-m-d[&to=Y-m-d]`:
+- `from` saja = satu tanggal; `from`+`to` = rentang inklusif. `to` tanpa `from` / `to` < `from` ditolak 422 (UI menyesuaikan sebelum kirim).
+- Tab Ticket/NOC/FOP: tiket aktif yang **dibuat** di rentang itu. Tab Selesai: tiket yang **selesai** di rentang itu (`scopeSelesaiBetween`). Tanpa tanggal = antrean aktif semua + Selesai hari ini.
+- Alasan server-side: browser cuma memegang tiket yang sudah dimuat (§21); tiket yang lebih tua tak akan ketemu kalau disaring di browser.
+- Prioritas & Cari juga disaring di server sejak §21 (prioritas diulang di browser untuk tiket yang disisipkan lokal).
+- Tiket yang baru dibuat/ditutup dari halaman ini hanya langsung disisipkan ke daftar kalau rentang filter memuat hari ini (`dateRangeIncludesToday`).
+
+## 21. Worksheet Helpdesk — Dimuat per Tab + Selengkapnya (2026-12-08)
+
+Dulu: 30 tiket aktif terbaru **digabung semua tab**, sisanya cuma teks "+N lainnya" tanpa jalan membuka; tab ramai menenggelamkan tab lain.
+
+- Tiap tab (Ticket/NOC/FOP/Selesai) dimuat sendiri, default **10**; pilihan **10/25/50/100** di panel Filter ("Jumlah per muat", disimpan `localStorage` `ticket-page-size`). Sumber pilihan: `TicketController::WORKSHEET_PAGE_SIZES`.
+- Tombol **Selengkapnya** memuat N berikutnya tab aktif dengan filter yang sama (`tickets.worksheet-tasks?tab=&offset=&limit=` → `{items, has_more}`). Urutan terbaru dulu (+ `id` biar offset stabil).
+- Snapshot (tanpa `tab`) → `{tasks, done, has_more}`. Refresh realtime (broadcast) meminta `limits[tab]` = sebanyak yang sudah dibuka user, supaya hasil Selengkapnya tidak hilang; ganti filter = mulai lagi dari N.
+- Filter Tanggal, Prioritas, Cari (`q`, debounce 300 ms) semuanya di server. Cari: nomor tiket, keluhan, snapshot nama/HP/alamat/ODP, HP pelapor, nama/CID/kode pelanggan, POP, kategori.
+- Badge tab = jumlah yang **sudah dimuat** (keputusan user), bukan total di server. Field `total` dihapus dari respons.
+- Batas satu permintaan 500 (`WORKSHEET_MAX_LIMIT`).

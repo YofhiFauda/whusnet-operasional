@@ -435,22 +435,82 @@ class FopDashboardController extends Controller
                         ->whereIn('status', [TaskStatus::TERJADWAL->value, TaskStatus::IN_PROGRESS->value, TaskStatus::LAPOR_NANTI->value, TaskStatus::SELESAI->value])
                         ->whereBetween('scheduled_at', [$startOfToday, $endOfToday])
                         ->count(),
-                    // Overdue Survey: created_at + 1 hari < sekarang (SLA 1×24 jam)
-                    'overdue_survey' => Customer::when(! $hasAllPopAccess, fn ($q) => $q->whereIn('pop_id', $allowedPopIds))
-                        ->whereIn('status', $surveyStatuses)
-                        ->where('created_at', '<', now()->subDay())
-                        ->count(),
-                    // Overdue Installation: survey completed_at + 3 hari < sekarang (SLA 3×24 jam)
-                    'overdue_installation' => Customer::when(! $hasAllPopAccess, fn ($q) => $q->whereIn('pop_id', $allowedPopIds))
-                        ->whereIn('status', ['waiting_installation', 'installation_in_progress', 'verification_admin', 'waiting_acc', 'surveyed'])
-                        ->whereHas('tasks', function ($q) {
-                            $q->where('task_type', TaskType::SURVEY->value)
-                                ->where('status', TaskStatus::SELESAI->value)
-                                ->where('completed_at', '<', now()->subDays(3));
-                        })
-                        ->count(),
+                    // Yang dihitung PELANGGAN yang menunggu, bukan Task FOP —
+                    // lihat countOverdueCustomers().
+                    'overdue_survey' => $this->countOverdueCustomers(TaskType::SURVEY, $surveyStatuses, $hasAllPopAccess, $allowedPopIds),
+                    'overdue_installation' => $this->countOverdueCustomers(
+                        TaskType::PEMASANGAN,
+                        ['waiting_installation', 'installation_in_progress', 'verification_admin', 'waiting_acc', 'surveyed'],
+                        $hasAllPopAccess,
+                        $allowedPopIds,
+                    ),
                 ];
             }
+        );
+    }
+
+    /**
+     * Pelanggan di antrean survey/pemasangan yang sudah lewat batas. Tiap
+     * pelanggan dihitung sekali:
+     *
+     * - punya Task FOP terbuka → ikut FopTask::slaDeadline(), sama dengan papan;
+     * - belum punya (pemasangan baru dibuat setelah diproses ke tim, atau task
+     *   lamanya sudah selesai) → lihat isCustomerOverdueWithoutFopTask().
+     *
+     * Berangkat dari status pelanggan, bukan dari tabel Task FOP: task yang
+     * tertinggal terbuka milik pelanggan di luar antrean tidak ikut, dan yang
+     * tertahan sebelum ada task tidak hilang dari angka.
+     *
+     * @param  array<int, string>  $statuses
+     * @param  array<int, int>  $allowedPopIds
+     */
+    private function countOverdueCustomers(TaskType $category, array $statuses, bool $hasAllPopAccess, array $allowedPopIds): int
+    {
+        return Customer::query()
+            ->when(! $hasAllPopAccess, fn ($q) => $q->whereIn('pop_id', $allowedPopIds))
+            ->whereIn('status', $statuses)
+            ->with([
+                'fopTasks' => fn ($q) => $q->where('category', $category->value)
+                    ->whereNotIn('status', [TaskStatus::SELESAI->value, TaskStatus::DIBATALKAN->value])
+                    ->with('task:id,scheduled_at,sla_minutes'),
+                'tasks' => fn ($q) => $q->where('task_type', TaskType::SURVEY->value)
+                    ->where('status', TaskStatus::SELESAI->value),
+                'latestSurvey',
+                'internetPackage.slaSettings',
+            ])
+            ->get()
+            ->filter(fn (Customer $customer) => $customer->fopTasks->isEmpty()
+                ? $this->isCustomerOverdueWithoutFopTask($customer, $category)
+                : $customer->fopTasks->contains(
+                    fn (FopTask $fopTask) => now()->greaterThan($fopTask->setRelation('customer', $customer)->slaDeadline())
+                ))
+            ->count();
+    }
+
+    /**
+     * Aturan tanpa Task FOP: survey 1×24 jam sejak registrasi; pemasangan
+     * 3×24 jam sejak survey selesai. Kalau pelanggan punya tanggal permintaan,
+     * SLA pemasangan paketnya mulai di tanggal itu — rumus yang sama dengan
+     * Task FOP, supaya batasnya tidak berubah begitu task dibuat.
+     */
+    private function isCustomerOverdueWithoutFopTask(Customer $customer, TaskType $category): bool
+    {
+        if ($category === TaskType::SURVEY) {
+            // Tanggal permintaan yang tersimpan adalah tanggal PEMASANGAN,
+            // tidak melonggarkan batas survey.
+            return $customer->created_at->lessThan(now()->subDay());
+        }
+
+        $requested = $customer->latestSurvey?->requested_installation_date;
+
+        if ($requested) {
+            $slaHours = $customer->internetPackage?->getHandlingSla($category) ?? $category->defaultHandlingSlaHours();
+
+            return now()->greaterThan(FopTask::requestDateDeadline($requested, $slaHours));
+        }
+
+        return $customer->tasks->contains(
+            fn (Task $task) => $task->completed_at?->lessThan(now()->subDays(3)) ?? false
         );
     }
 

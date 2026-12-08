@@ -98,7 +98,8 @@ class MasterNodeDevicePanelLazyTest extends TestCase
             ->assertSee('Slot 2')
             // Form di dalam panel tetap form server biasa: target dari route(), token CSRF ada.
             ->assertSee('action="'.route('network.nodes.infrastructure-slots.store', $this->oltA).'"', false)
-            ->assertSee('action="'.route('network.nodes.capacity', $this->oltA).'"', false)
+            // Form kapasitas pindah ke Edit Detail (permintaan user 2026-12-08).
+            ->assertDontSee('action="'.route('network.nodes.capacity', $this->oltA).'"', false)
             ->assertSee('name="master_node" value="'.$this->oltA->id.'"', false)
             ->assertSee('name="_token"', false)
             ->assertSee('Tambah Slot')
@@ -201,7 +202,8 @@ class MasterNodeDevicePanelLazyTest extends TestCase
 
         $this->assertStringContainsString('data-panel-url="'.route('network.nodes.panel', $this->oltA).'"', $html);
         $this->assertStringContainsString('Manajemen Node — OLT', $html);
-        $this->assertStringContainsString(route('network.nodes.generate-structure.create', $this->oltA), $html);
+        // Buat otomatis hanya ada di panel perangkat yang masih kosong, bukan di header.
+        $this->assertStringNotContainsString(route('network.nodes.generate-structure.create', $this->oltA), $html);
         // Partial TIDAK dirender saat load (itu yang membuat index O(N²)).
         $this->assertStringNotContainsString('data-component-slot=', $html);
         $this->assertStringNotContainsString('id="device-components-', $html);

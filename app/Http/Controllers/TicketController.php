@@ -5,18 +5,24 @@ namespace App\Http\Controllers;
 use App\Enums\FopTaskPriority;
 use App\Enums\TaskType;
 use App\Enums\TicketHandler;
+use App\Enums\TicketHandlingStatus;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use App\Models\Pop;
 use App\Models\Ticket;
 use App\Models\TicketAttachment;
 use App\Models\TicketIssueCategory;
+use App\Models\User;
+use App\Services\ClientRequestDateService;
 use App\Services\TicketService;
 use App\Support\IndonesianDate;
+use App\Support\LikeSearch;
 use App\Support\UploadLimit;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -35,11 +41,23 @@ class TicketController extends Controller
     public function __construct(private readonly TicketService $ticketService) {}
 
     /**
-     * Cap tampilan panel worksheet — bukan cap TOTAL tiket aktif. Kalau lebih
-     * dari ini, worksheetTotalActiveCount() bakal beda dari count(initialTasks)
-     * dan Blade nampilin indikator "+N lainnya" (Gap #4).
+     * Pilihan "jumlah per muat" Worksheet Helpdesk (panel Filter) — default
+     * 10. Dimuat PER TAB, bukan digabung: dulu 30 tiket aktif terbaru semua
+     * tab sekaligus, jadi tab yang ramai menenggelamkan tab lain dan tiket
+     * ke-31 dst gak bisa dibuka sama sekali.
      */
-    private const WORKSHEET_DISPLAY_LIMIT = 30;
+    public const WORKSHEET_PAGE_SIZES = [10, 25, 50, 100];
+
+    private const WORKSHEET_DEFAULT_PAGE_SIZE = 10;
+
+    /**
+     * Batas atas satu permintaan. Refresh realtime memuat ulang SEBANYAK yang
+     * sudah dibuka user di tiap tab (bisa > 100 setelah beberapa kali
+     * Selengkapnya), jadi batasnya di atas pilihan terbesar.
+     */
+    private const WORKSHEET_MAX_LIMIT = 500;
+
+    private const WORKSHEET_TABS = ['helpdesk', 'noc', 'fop', 'selesai'];
 
     /**
      * Halaman form ticket baru — "Worksheet Helpdesk", pengganti pencatatan
@@ -95,8 +113,9 @@ class TicketController extends Controller
             'typeOptions' => TaskType::ticketOptions(),
             'priorityOptions' => FopTaskPriority::cases(),
             'issueCategories' => $issueCategories,
-            'initialTasks' => $this->worksheetTasks(),
-            'worksheetTotalCount' => $this->worksheetTotalActiveCount(),
+            ...$this->worksheetInitialPayload(),
+            'canViewSelesai' => auth()->user()->hasPermission('tickets.selesai.view'),
+            'worksheetPageSizes' => self::WORKSHEET_PAGE_SIZES,
             'allowedPopIds' => $allowedPops->pluck('id'),
             // Selector POP manual hirarki — mendukung Pusat, Cabang, & Mini POP
             'allowedPops' => $allowedPops,
@@ -132,70 +151,225 @@ class TicketController extends Controller
     }
 
     /**
-     * Endpoint refresh panel worksheet — dipanggil Alpine pas nerima broadcast
-     * TicketQueueUpdated (Gap #3) atau klik tombol Refresh manual. Bentuk
-     * respons SAMA PERSIS field-nya sama initialTasks (server-side) biar
-     * Alpine tinggal replace array `tasks`, gak ada "lompat" bentuk.
+     * Endpoint data panel worksheet. Dua mode:
+     *
+     * - **Snapshot** (tanpa `tab`): halaman pertama SEMUA tab — dipanggil
+     *   broadcast TicketQueueUpdated (Gap #3) & tiap filter berubah.
+     *   `limits[tab]` = berapa yang dimuat per tab (refresh realtime minta
+     *   sebanyak yang sudah dibuka user, biar hasil Selengkapnya gak hilang).
+     *   Bentuk `tasks`/`done` sama persis dengan initialTasks/initialDoneTasks.
+     * - **Selengkapnya** (`tab` + `offset` + `limit`): halaman berikutnya
+     *   satu tab, dengan filter yang sama.
+     *
+     * Filter (semua di server, bukan di browser — browser cuma pegang yang
+     * sudah dimuat): `from`/`to` (Y-m-d; `from` saja = satu tanggal; tab
+     * aktif = tanggal DIBUAT, tab Selesai = tanggal SELESAI), `priority`,
+     * `q` (cari).
      */
-    public function worksheetJson(): JsonResponse
+    public function worksheetJson(Request $request): JsonResponse
     {
         abort_unless(auth()->user()->hasPermission('tickets.create'), 403);
 
-        return response()->json([
-            'tasks' => $this->worksheetTasks(),
-            'total' => $this->worksheetTotalActiveCount(),
+        $validated = $request->validate([
+            'from' => ['nullable', 'required_with:to', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'priority' => ['nullable', Rule::enum(FopTaskPriority::class)],
+            'q' => ['nullable', 'string', 'max:100'],
+            'tab' => ['nullable', Rule::in(self::WORKSHEET_TABS)],
+            'offset' => ['nullable', 'integer', 'min:0'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:'.self::WORKSHEET_MAX_LIMIT],
+            'limits' => ['nullable', 'array'],
+            'limits.*' => ['integer', 'min:1', 'max:'.self::WORKSHEET_MAX_LIMIT],
         ]);
+
+        $filters = [
+            'range' => ! empty($validated['from'])
+                ? [Carbon::parse($validated['from']), Carbon::parse($validated['to'] ?? $validated['from'])]
+                : null,
+            'priority' => $validated['priority'] ?? null,
+            'q' => LikeSearch::sanitize((string) ($validated['q'] ?? '')),
+        ];
+
+        if (! empty($validated['tab'])) {
+            [$items, $hasMore] = $this->worksheetTabPage(
+                $validated['tab'],
+                $filters,
+                (int) ($validated['offset'] ?? 0),
+                (int) ($validated['limit'] ?? self::WORKSHEET_DEFAULT_PAGE_SIZE),
+            );
+
+            return response()->json(['items' => $items, 'has_more' => $hasMore]);
+        }
+
+        return response()->json($this->worksheetSnapshot($filters, $validated['limits'] ?? []));
     }
 
     /**
-     * Snapshot tiket terbaru (scope POP user) buat initial load panel kanan
-     * worksheet. Bentuknya sengaja sama persis field-nya sama card yang
-     * di-prepend submitForm() di Alpine — biar item hasil submit gak "lompat"
-     * bentuk begitu nanti disusul broadcast asli.
+     * Data awal halaman worksheet (tanpa filter, halaman pertama tiap tab).
      *
-     * @return array<int, array<string, mixed>>
+     * @return array{initialTasks: array, initialDoneTasks: array, initialHasMore: array<string, bool>}
      */
-    private function worksheetTasks(): array
+    private function worksheetInitialPayload(): array
     {
-        return Ticket::query()
-            ->applyUserScope()
-            ->activeForWorksheet()
-            ->with([
-                // primary_phone/address/odp_code ikut di-select karena kartu &
-                // tabel worksheet nampilin kontak + lokasi; tanpa itu nilainya
-                // null dan diam-diam jatuh ke snapshot tiket.
-                'customer:id,full_name,cid,customer_code,pop_id,status,distribution_id,primary_phone,address,odp_code',
-                'customer.pop:id,name,cid_prefix',
-                // 'pop' (bukan cuma 'customer.pop') — tiket batch gak punya
-                // customer, POP-nya dipilih manual langsung di kolom pop_id.
-                'pop:id,name',
-                'issueCategory:id,name,is_batch,badge_color',
-                'fopTask:id,task_number,status',
-                'creator:id,name',
-                'histories.actor:id,name',
-                'batchMembers.customer.internetPackage',
-                'batchMembers.customer.village',
-                'batchMembers.addedBy',
-            ])
-            ->latest('created_at')
-            ->limit(self::WORKSHEET_DISPLAY_LIMIT)
-            ->get()
-            ->map(fn (Ticket $ticket) => $this->worksheetCardPayload($ticket))
-            ->values()
-            ->all();
+        $snapshot = $this->worksheetSnapshot(['range' => null, 'priority' => null, 'q' => ''], []);
+
+        return [
+            'initialTasks' => $snapshot['tasks'],
+            'initialDoneTasks' => $snapshot['done'],
+            'initialHasMore' => $snapshot['has_more'],
+        ];
     }
 
     /**
-     * Total tiket aktif (scope POP user) — dibandingkan sama count(worksheetTasks())
-     * buat nentuin apakah perlu nampilin indikator "+N lainnya, lihat semua"
-     * (Gap #4: cap 30 sebelumnya diem-diem nyembunyiin tiket tanpa indikator).
+     * Halaman pertama semua tab. `tasks` = gabungan tab aktif (Ticket/NOC/
+     * FOP, dibedakan `handler` di browser), `done` = tab Selesai.
+     *
+     * @param  array{range: array{0: Carbon, 1: Carbon}|null, priority: ?string, q: string}  $filters
+     * @param  array<string, int>  $limits
+     * @return array{tasks: array, done: array, has_more: array<string, bool>}
      */
-    private function worksheetTotalActiveCount(): int
+    private function worksheetSnapshot(array $filters, array $limits): array
     {
-        return Ticket::query()
-            ->applyUserScope()
-            ->activeForWorksheet()
-            ->count();
+        $tasks = [];
+        $done = [];
+        $hasMore = [];
+
+        foreach (self::WORKSHEET_TABS as $tab) {
+            [$items, $hasMore[$tab]] = $this->worksheetTabPage(
+                $tab,
+                $filters,
+                0,
+                (int) ($limits[$tab] ?? self::WORKSHEET_DEFAULT_PAGE_SIZE),
+            );
+
+            if ($tab === 'selesai') {
+                $done = $items;
+            } else {
+                array_push($tasks, ...$items);
+            }
+        }
+
+        return ['tasks' => $tasks, 'done' => $done, 'has_more' => $hasMore];
+    }
+
+    /**
+     * Satu halaman satu tab. `limit + 1` diambil supaya tahu masih ada
+     * lanjutannya tanpa query count terpisah.
+     *
+     * @param  array{range: array{0: Carbon, 1: Carbon}|null, priority: ?string, q: string}  $filters
+     * @return array{0: array<int, array<string, mixed>>, 1: bool}
+     */
+    private function worksheetTabPage(string $tab, array $filters, int $offset, int $limit): array
+    {
+        $query = $this->worksheetTabQuery($tab, $filters);
+
+        if (! $query) {
+            return [[], false];
+        }
+
+        $rows = $query->with(self::worksheetCardRelations())
+            ->offset($offset)
+            ->limit($limit + 1)
+            ->get();
+
+        return [
+            $rows->take($limit)->map(fn (Ticket $ticket) => $this->worksheetCardPayload($ticket))->values()->all(),
+            $rows->count() > $limit,
+        ];
+    }
+
+    /**
+     * Query satu tab worksheet, sudah termasuk filter & urutan.
+     *
+     * - Ticket/NOC/FOP: tiket aktif (`activeForWorksheet()`) per `handler`,
+     *   filter Tanggal = tanggal DIBUAT, terbaru dulu.
+     * - Selesai: `selesaiBetween()` (default hari ini), digerbangi permission
+     *   Halaman Selesai (`tickets.selesai.view`) supaya tab ini gak jadi
+     *   pintu belakang bagi role yang di Role Matrix tidak diberi halaman itu.
+     *
+     * `id` ikut diurutkan supaya offset stabil buat tiket yang dibuat di
+     * detik yang sama.
+     *
+     * @param  array{range: array{0: Carbon, 1: Carbon}|null, priority: ?string, q: string}  $filters
+     */
+    private function worksheetTabQuery(string $tab, array $filters): ?Builder
+    {
+        $range = $filters['range'];
+
+        if ($tab === 'selesai') {
+            if (! auth()->user()->hasPermission('tickets.selesai.view')) {
+                return null;
+            }
+
+            [$from, $to] = $range ?? [now(), now()];
+            $query = Ticket::query()->applyUserScope()->selesaiBetween($from, $to)
+                ->orderByDesc('updated_at');
+        } else {
+            $query = Ticket::query()->applyUserScope()->activeForWorksheet()
+                ->where('handler', $tab)
+                ->when($range, fn (Builder $q) => $q->whereBetween('created_at', [
+                    $range[0]->copy()->startOfDay(),
+                    $range[1]->copy()->endOfDay(),
+                ]))
+                ->orderByDesc('created_at');
+        }
+
+        return $query
+            ->when($filters['priority'], fn (Builder $q, string $priority) => $q->where('priority', $priority))
+            ->when($filters['q'] !== '', fn (Builder $q) => $this->applyWorksheetSearch($q, $filters['q']))
+            ->orderByDesc('id');
+    }
+
+    /**
+     * Cari tiket worksheet — kolom yang sama dengan yang tampil di kartu
+     * (nomor, keluhan, nama/CID pelanggan, snapshot kontak & lokasi, POP,
+     * kategori), supaya hasil server sama dengan yang dulu disaring browser.
+     */
+    private function applyWorksheetSearch(Builder $query, string $search): void
+    {
+        $like = "%{$search}%";
+
+        $query->where(function (Builder $q) use ($like) {
+            $q->where('ticket_number', 'like', $like)
+                ->orWhere('detail_keluhan', 'like', $like)
+                ->orWhere('customer_name', 'like', $like)
+                ->orWhere('customer_phone', 'like', $like)
+                ->orWhere('reporter_phone', 'like', $like)
+                ->orWhere('customer_address', 'like', $like)
+                ->orWhere('customer_odp', 'like', $like)
+                ->orWhereHas('customer', fn (Builder $c) => $c->where('full_name', 'like', $like)
+                    ->orWhere('cid', 'like', $like)
+                    ->orWhere('customer_code', 'like', $like))
+                ->orWhereHas('pop', fn (Builder $p) => $p->where('name', 'like', $like))
+                ->orWhereHas('issueCategory', fn (Builder $c) => $c->where('name', 'like', $like));
+        });
+    }
+
+    /**
+     * Eager load kartu worksheet — dipakai antrean aktif & tab Selesai,
+     * dua-duanya dirender worksheetCardPayload() yang sama.
+     *
+     * @return array<int, string>
+     */
+    private static function worksheetCardRelations(): array
+    {
+        return [
+            // primary_phone/address/odp_code ikut di-select karena kartu &
+            // tabel worksheet nampilin kontak + lokasi; tanpa itu nilainya
+            // null dan diam-diam jatuh ke snapshot tiket.
+            'customer:id,full_name,cid,customer_code,pop_id,status,distribution_id,primary_phone,address,odp_code',
+            'customer.pop:id,name,cid_prefix',
+            // 'pop' (bukan cuma 'customer.pop') — tiket batch gak punya
+            // customer, POP-nya dipilih manual langsung di kolom pop_id.
+            'pop:id,name',
+            'issueCategory:id,name,is_batch,badge_color',
+            'fopTask:id,task_number,status',
+            'creator:id,name',
+            'histories.actor:id,name',
+            'batchMembers.customer.internetPackage',
+            'batchMembers.customer.village',
+            'batchMembers.addedBy',
+        ];
     }
 
     /**
@@ -432,7 +606,16 @@ class TicketController extends Controller
             'batchMembers.addedBy',
         ]);
 
-        return view('tickets.show', ['ticket' => $ticket]);
+        $user = auth()->user();
+        $isOpen = $ticket->status === TicketHandlingStatus::OPEN;
+
+        return view('tickets.show', [
+            'ticket' => $ticket,
+            'requestDateHistory' => app(ClientRequestDateService::class)->history($ticket, $ticket->fopTask),
+            'requestDateUrl' => $isOpen && $this->canChangeRequestDate($ticket, $user)
+                ? route('tickets.client-request-date', $ticket)
+                : null,
+        ]);
     }
 
     public function store(Request $request)
@@ -463,7 +646,9 @@ class TicketController extends Controller
             // 13 LOS") kalau kategorinya batch & gak match pelanggan manapun.
             'search_label' => [Rule::requiredIf($isBatch), 'nullable', 'string', 'max:255'],
             // POP manual (revisi poin 2) — wajib diisi kalau customer_id gak
-            // ada yang dijadiin acuan.
+            // ada yang dijadiin acuan. Semua tipe boleh Pusat/Cabang/Mini POP
+            // (O-REQ/INFR juga — keputusan user 2026-12-08); penyesuaian ke
+            // Cabang buat FopTask O-REQ/INFR ada di TicketService::syncToFopTask().
             'pop_id' => [Rule::requiredIf($isBatch), 'nullable', 'exists:pops,id'],
             // No. HP Pelapor (revisi poin 3) — opsional di kedua mode.
             'reporter_phone' => ['nullable', 'string', 'max:30'],
@@ -474,6 +659,7 @@ class TicketController extends Controller
             'detail_keluhan' => ['required', 'string', 'max:2000'],
             'catatan_teknis' => ['nullable', 'string', 'max:2000'],
             'priority' => ['required', 'string', Rule::enum(FopTaskPriority::class)],
+            'client_request_date' => ['nullable', 'date', 'after_or_equal:today'],
             'attachments' => ['nullable', 'array', 'max:5'],
             'attachments.*' => ['file', UploadLimit::rule(), 'mimes:jpg,jpeg,png,webp,pdf'],
             // Cuma dipakai jalur FOP submit langsung dari halaman Task FOP —
@@ -483,8 +669,7 @@ class TicketController extends Controller
             'technicians.*' => ['exists:users,id'],
             'origin' => ['nullable', 'string', 'in:fop_tasks'],
         ], [
-            'type.in' => 'Tipe ticket hanya boleh MTN atau C-REQ.',
-            'attachments.max' => 'Maksimal 5 lampiran per ticket.',
+            'type.in' => 'Tipe ticket hanya boleh MTN, C-REQ, O-REQ, atau INFR REQ.',            'attachments.max' => 'Maksimal 5 lampiran per ticket.',
             'attachments.*.max' => 'Ukuran tiap lampiran maksimal '.UploadLimit::label().'.',
             'attachments.*.mimes' => 'Lampiran harus berupa gambar (jpg/png/webp) atau PDF.',
         ]);
@@ -587,6 +772,38 @@ class TicketController extends Controller
      * Helpdesk kirim ke NOC (Skenario B), atau Helpdesk/NOC kirim ke FOP
      * (Skenario C worksheet + skenario NOC gagal perbaiki).
      */
+    /**
+     * Pelanggan minta ganti tanggal kunjungan.
+     */
+    public function changeClientRequestDate(Request $request, Ticket $ticket, ClientRequestDateService $service): RedirectResponse
+    {
+        $this->authorizeTicketScope($ticket);
+        abort_unless($this->canChangeRequestDate($ticket, $request->user()), 403);
+        abort_unless($ticket->status === TicketHandlingStatus::OPEN, 422, 'Ticket sudah ditutup atau dibatalkan.');
+
+        $validated = $request->validate([
+            'client_request_date' => ['required', 'date', 'after_or_equal:today'],
+            'client_request_reason' => ['required', 'string', 'max:500'],
+        ], [
+            'client_request_reason.required' => 'Alasan ganti tanggal wajib diisi.',
+        ]);
+
+        $service->change($ticket, $validated['client_request_date'], $validated['client_request_reason']);
+
+        return redirect()->route('tickets.show', $ticket)->with('success', 'Tanggal permintaan pelanggan diperbarui.');
+    }
+
+    /**
+     * Sebelum FOP: pemegang tiket. Sesudah FOP: yang boleh mengubah Task FOP —
+     * Ticketing sudah tidak memegang tiketnya.
+     */
+    private function canChangeRequestDate(Ticket $ticket, User $user): bool
+    {
+        return $ticket->handler === TicketHandler::FOP
+            ? $user->hasPermission('fop_tasks.update')
+            : $user->hasPermission('tickets.update') && $ticket->canBeHandledBy($user);
+    }
+
     public function escalate(Request $request, Ticket $ticket): RedirectResponse|JsonResponse
     {
         abort_unless(auth()->user()->hasPermission('tickets.update'), 403);

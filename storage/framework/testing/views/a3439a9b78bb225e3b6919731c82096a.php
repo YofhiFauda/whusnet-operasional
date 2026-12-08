@@ -1009,22 +1009,15 @@
  </div>
                         
  <fieldset x-show="isInfrPlanCategory" :disabled="!isInfrPlanCategory" class="mt-4 border-t border-border pt-3">
- <legend class="block text-xs font-semibold text-text-secondary">Rencana pekerjaan</legend>
- <p class="mt-0.5 text-[11px] text-text-muted">Laporan teknisi dibuka dengan tindakan ini sudah disiapkan. Teknisi tetap bisa mengubah atau menambah tindakan lain.</p>
- <div class="mt-2 flex flex-wrap gap-4 text-sm text-text-main">
- <label class="inline-flex items-center gap-1.5"><input type="radio" name="infra_plan_mode" value="single_action" x-model="modal.data.infra_plan_mode"> Satu tindakan</label>
- <label class="inline-flex items-center gap-1.5"><input type="radio" name="infra_plan_mode" value="undecided" x-model="modal.data.infra_plan_mode"> Belum pasti</label>
- </div>
- <div x-show="modal.data.infra_plan_mode === 'single_action'" class="mt-2">
- <select name="infra_plan_action_type" x-model="modal.data.infra_plan_action_type" :disabled="modal.data.infra_plan_mode !== 'single_action'" :required="isInfrPlanCategory && modal.data.infra_plan_mode === 'single_action'"
- class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
+ <legend class="block text-xs font-semibold text-text-secondary">Tindakan <span class="text-error">*</span></legend>
+ <p class="mt-0.5 text-[11px] text-text-muted">Teknisi hanya mengisi detail tindakan ini di laporan (barang, kabel, atau port).</p>
+ <select name="infra_plan_action_type" x-model="modal.data.infra_plan_action_type" :required="isInfrPlanCategory"
+ class="mt-2 w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary">
  <option value="">Pilih tindakan</option>
  <template x-for="action in infraPlanActions" :key="action.value">
  <option :value="action.value" x-text="action.label" :selected="action.value === modal.data.infra_plan_action_type"></option>
  </template>
  </select>
- </div>
- <p x-show="modal.data.infra_plan_mode === 'undecided'" class="mt-2 text-[11px] text-text-muted">Teknisi memilih tindakan sendiri saat mengisi laporan.</p>
                             
  <div x-show="infraPlanNeedsCable()" x-cloak class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
  <p>Tindakan kabel: pilih kabelnya supaya teknisi langsung tahu ruas mana yang dikerjakan.</p>
@@ -1764,7 +1757,7 @@
             searchTech: '',
             customerSearchResults: [],
             isSearchingCustomer: false,
-            ticketValues: <?php echo json_encode(\App\Enums\TaskType::ticketValues(), 15, 512) ?>,
+            ticketValues: <?php echo json_encode(\App\Enums\TaskType::customerTicketValues(), 15, 512) ?>,
             ticketCidQuery: '',
             ticketCustomerResults: [],
             ticketSelectedCustomer: null,
@@ -2053,7 +2046,7 @@
             },
 
             infraPlanNeedsCable() {
-                return this.isInfrPlanCategory && this.modal.data.infra_plan_mode === 'single_action'
+                return this.isInfrPlanCategory
                     && String(this.modal.data.infra_plan_action_type || '').startsWith('cable_')
                     && !(this.infraWorkMode === 'cable' && this.infraCable.picked);
             },
@@ -2775,7 +2768,6 @@
                     priority: 'low',
                     pending_reason: '',
                     client_request_date: '',
-                    infra_plan_mode: 'undecided',
                     infra_plan_action_type: ''
                 };
                 this.modal.techs = [];
@@ -2862,7 +2854,6 @@
                     priority: task.priority?.value ?? task.priority,
                     pending_reason: task.pending_reason || '',
                     client_request_date: reqDateStr,
-                    infra_plan_mode: task.infra_plan_action_type ? 'single_action' : 'undecided',
                     infra_plan_action_type: task.infra_plan_action_type || ''
                 };
                 this.modal.techs = techIds ? [...techIds] : [];

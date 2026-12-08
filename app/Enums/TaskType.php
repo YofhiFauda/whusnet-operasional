@@ -26,9 +26,25 @@ enum TaskType: string
     }
 
     /**
-     * SLA dalam menit per tipe task.
+     * Kelonggaran batas SLA di atas durasi kerja (keputusan user 2026-12-08).
+     */
+    private const SLA_GRACE_MINUTES = 120;
+
+    /**
+     * Batas SLA pengerjaan teknisi dalam menit — di-snapshot ke
+     * `tasks.sla_minutes` saat task dibuat.
      */
     public function slaMinutes(): int
+    {
+        return $this->scheduleMinutes() + self::SLA_GRACE_MINUTES;
+    }
+
+    /**
+     * Lama slot teknisi di jadwal, dipakai HANYA untuk cek bentrok. Sengaja
+     * dipisah dari slaMinutes(): kelonggaran SLA tidak boleh ikut memakan slot
+     * jadwal, nanti peringatan bentrok muncul padahal teknisinya kosong.
+     */
+    public function scheduleMinutes(): int
     {
         return match ($this) {
             self::SURVEY => 120,   // 2 jam
@@ -148,10 +164,26 @@ enum TaskType: string
 
     /**
      * Tipe yang boleh diajukan lewat modul Ticketing (internal perusahaan).
-     * Tipe lain tetap dibuat langsung dari /fop-tasks (internal FOP) atau
-     * lewat auto-sync Registrasi Pelanggan.
+     * SURVEY/PSB/DEAC tetap cuma lewat auto-sync (autoOnlyValues()).
+     *
+     * O-REQ & INFR REQ ikut sejak 2026-12-08: pelanggannya opsional (label
+     * bebas + POP manual), tapi POP manualnya wajib Cabang — lihat
+     * TicketController::store(). Di /fop-tasks keduanya TETAP lewat form FOP
+     * sendiri (scope titik/kabel + rencana kerja), lihat customerTicketValues().
      */
     public static function ticketValues(): array
+    {
+        return [self::MAINTENANCE->value, self::CREQ->value, self::OREQ->value, self::INFR->value];
+    }
+
+    /**
+     * Subset ticketValues() untuk form tiket yang SELALU tentang satu
+     * pelanggan: mode tiket di form Tambah Task /fop-tasks (`isTicketMode`)
+     * dan portal staf hasil scan QR pelanggan. O-REQ/INFR sengaja di luar:
+     * kalau ikut, form /fop-tasks bakal mengalihkannya ke form tiket dan
+     * card scope infrastruktur + rencana kerja INFR (ADHOC-330) hilang.
+     */
+    public static function customerTicketValues(): array
     {
         return [self::MAINTENANCE->value, self::CREQ->value];
     }
@@ -161,8 +193,26 @@ enum TaskType: string
      */
     public static function ticketOptions(): array
     {
+        return self::optionsFor(self::ticketValues());
+    }
+
+    /**
+     * Options (value+label) untuk form tiket satu-pelanggan — lihat
+     * customerTicketValues().
+     */
+    public static function customerTicketOptions(): array
+    {
+        return self::optionsFor(self::customerTicketValues());
+    }
+
+    /**
+     * @param  array<int, string>  $values
+     * @return array<int, array{value: string, label: string}>
+     */
+    private static function optionsFor(array $values): array
+    {
         return collect(self::options())
-            ->filter(fn ($t) => in_array($t['value'], self::ticketValues(), true))
+            ->filter(fn ($t) => in_array($t['value'], $values, true))
             ->values()
             ->all();
     }

@@ -493,14 +493,8 @@ test('rencana FOP mengisi baris saat laporan dibuka, sekali saja', () => {
     const single = infrastructureReport({ ...config, planApplicable: true, plan: { mode: 'single_action', action_type: 'cable_repair', label: 'Perbaikan kabel' } });
     single.init();
     assert.deepEqual(single.rows.map((row) => row.action_type), ['cable_repair']);
-    assert.match(single.planNotice, /Rencana dari FOP: Perbaikan kabel/);
+    assert.match(single.planNotice, /Tindakan dari FOP: Perbaikan kabel/);
     assert.equal(single.autoFilling, false);
-
-    assert.match(single.planNotice, /1 tindakan sudah disiapkan/);
-    // Bebas diubah: baris rencana bisa dihapus, tindakan lain bisa ditambah.
-    single.removeAction(0);
-    single.addAction('inspect');
-    assert.deepEqual(single.rows.map((row) => row.action_type), ['inspect']);
 
     // Kembali dari validasi gagal: baris teknisi tidak ditimpa/ditambah.
     const again = infrastructureReport({ ...config, planApplicable: false, plan: { mode: 'single_action', action_type: 'install', label: 'Pasang barang jaringan' } });
@@ -513,11 +507,36 @@ test('rencana FOP mengisi baris saat laporan dibuka, sekali saja', () => {
     unknown.init();
     assert.equal(unknown.rows.length, 0);
 
-    // Tanpa rencana: perilaku lama.
+    // Task lama tanpa tindakan dari FOP: tidak ada baris yang diminta.
     const none = infrastructureReport({ ...config, planApplicable: true, plan: null });
     none.init();
     assert.equal(none.rows.length, 0);
     assert.equal(none.planNotice, '');
+    assert.equal(none.mode, 'none');
+});
+
+// Keputusan user 2026-12-08: tindakan milik FOP; teknisi boleh menandai
+// "tidak dikerjakan" beralasan, dan membatalkan centangnya tanpa kehilangan isian.
+test('tindakan tidak dikerjakan wajib beralasan dan bisa dibatalkan', () => {
+    const report = infrastructureReport({ ...config, planApplicable: true, plan: { mode: 'single_action', action_type: 'cable_repair', label: 'Perbaikan kabel' } });
+    report.init();
+    report.notDone = true;
+    report.toggleNotDone();
+    assert.equal(report.mode, 'none');
+    assert.match(report.validate(), /alasan/);
+
+    report.notDone = false;
+    report.toggleNotDone();
+    assert.equal(report.mode, 'actions');
+    assert.deepEqual(report.rows.map((row) => row.action_type), ['cable_repair']);
+
+    // Kembali dari validasi server dalam keadaan tidak dikerjakan.
+    const back = infrastructureReport({ ...config, planApplicable: false, notDoneReason: 'Hujan', plan: { mode: 'single_action', action_type: 'install', label: 'Pasang barang jaringan' } });
+    back.init();
+    assert.equal(back.mode, 'none');
+    back.notDone = false;
+    back.toggleNotDone();
+    assert.deepEqual(back.rows.map((row) => row.action_type), ['install']);
 });
 
 // ADHOC-330 fase 2: daftar tindakan dipersingkat, baris jadi akordeon,
@@ -767,4 +786,76 @@ test('T5: area FOP sampai ODP langsung final; dari tingkat Cabang tidak ada «Di
     assert.equal(atCabang.pendingLevel(cabangRow), 'mini_pop');
     assert.equal(atCabang.canStopHere(cabangRow), false);
     assert.equal(atCabang.locationError(cabangRow), 'Mini POP belum dipilih — cari lokasinya.');
+});
+
+// Tindakan FOP "Koreksi / cabut material": form koreksi, bukan baris tindakan.
+test('rencana koreksi material membuka form koreksi, termasuk setelah batal tidak dikerjakan', () => {
+    const report = infrastructureReport({ ...config, planApplicable: true, plan: { mode: 'single_action', action_type: 'material_correction', label: 'Koreksi / cabut material' } });
+    report.init();
+    assert.equal(report.mode, 'correction');
+    assert.equal(report.rows.length, 0);
+
+    report.notDone = true;
+    report.toggleNotDone();
+    assert.equal(report.mode, 'none');
+    report.notDone = false;
+    report.toggleNotDone();
+    assert.equal(report.mode, 'correction');
+});
+
+// Baris tindakan dari FOP tidak boleh habis; kabel tambahan bebas dihapus.
+test('baris tindakan FOP terakhir tidak bisa dihapus', () => {
+    const report = infrastructureReport({ ...config, planApplicable: true, plan: { mode: 'single_action', action_type: 'install', label: 'Pasang barang jaringan' } });
+    report.init();
+    report.addAction('cable_install');
+    assert.equal(report.canRemove(report.rows[0]), false);
+    assert.equal(report.canRemove(report.rows[1]), true);
+    report.addAction('install');
+    assert.equal(report.canRemove(report.rows[0]), true);
+});
+
+// User 2026-12-08: layar Tinjau menulis nama kabel dua kali berikut statusnya
+// ("KBL · A → B · Rencana · KBL · A → B · Rencana · 20 m").
+test('tinjauan baris kabel: nama sekali tanpa status; baris barang tetap lokasi + barang', () => {
+    const report = infrastructureReport({
+        ...config,
+        cables: [{ id: 9, label: 'KBL · ODP-A → ODP-B · Rencana', name: 'KBL · ODP-A → ODP-B', status: 'rencana' }],
+        rolls: [{ id: 1, code: 'ROLL-A', label: 'Drop · ROLL-A', remaining: 100 }],
+    });
+    const row = report.addAction('cable_install');
+    row.infrastructure_cable_id = '9';
+    row.rolls = [{ roll_id: '1', meters: '20' }];
+    assert.equal(report.reviewDetail(row), 'Kabel KBL · ODP-A → ODP-B · 20 m dari ROLL-A');
+
+    row.rolls = [{ roll_id: '', meters: '' }];
+    assert.equal(report.reviewDetail(row), 'Kabel KBL · ODP-A → ODP-B');
+
+    const item = report.addAction('inspect');
+    assert.equal(report.reviewDetail(item), `${report.locationLabel(item)} · ${report.assetSummary(item)}`);
+});
+
+// User 2026-12-08 (opsi B): "meter kembali" diisi di baris Bongkar kabel.
+test('bongkar kabel: meter kembali tampil di tinjauan dan tidak boleh melebihi catatan', () => {
+    const report = infrastructureReport({
+        ...config,
+        cables: [{ id: 9, label: 'KBL · A → B · Aktif', name: 'KBL · A → B', status: 'aktif', installed: [{ roll_id: 1, code: 'ROLL-A', meters: 35 }] }],
+    });
+    const row = report.addAction('cable_dismantle');
+    row.infrastructure_cable_id = '9';
+    assert.equal(report.rowError(row), '');
+    assert.equal(report.reviewDetail(row), 'Kabel KBL · A → B');
+
+    row.returnMeters[1] = '36';
+    assert.match(report.rowError(row), /melebihi/);
+    row.returnMeters[1] = '18';
+    assert.equal(report.rowError(row), '');
+    assert.equal(report.reviewDetail(row), 'Kabel KBL · A → B · kembali 18 m dari ROLL-A');
+});
+
+test('bongkar kabel: isian meter kembali pulih setelah validasi server gagal', () => {
+    const report = infrastructureReport({
+        ...config,
+        rows: [{ action_type: 'cable_dismantle', infrastructure_cable_id: '9', returns: [{ roll_id: '1', meters: '18' }] }],
+    });
+    assert.equal(report.rows[0].returnMeters[1], '18');
 });

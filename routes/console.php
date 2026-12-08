@@ -8,7 +8,7 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('check:countdown --minutes=60')->everyFiveMinutes();
+Schedule::command('check:countdown')->everyFiveMinutes();
 // `fop:reset-cancelled-tasks` DIHAPUS 2026-08-13 (ADHOC-34). Ia menghidupkan
 // kembali Task FOP yang dibatalkan jadi `in_progress` tiap 00:01 — menghapus
 // keputusan manusia tanpa jejak di riwayat tiket, dengan status yang palsu

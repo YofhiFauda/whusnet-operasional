@@ -20,6 +20,7 @@
 @endphp
 @include('network.nodes._panel-position-actions', ['position' => $slot])
 <section id="slot-components-{{ $slot->id }}" data-node-panel="slot" class="m-4 sm:mx-6 space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-5 shadow-2xs">
+    <span hidden data-create-context="{{ json_encode(\App\Support\MasterNodeInspector::createContext($slot)) }}"></span>
     <div class="space-y-1">
         <h2 class="text-xs font-bold uppercase tracking-wider text-text-main">{{ $portLabel }} pada <span class="font-mono text-sky-600 dark:text-sky-400">{{ $path }}</span></h2>
         @include('network.nodes._panel-capacity', ['cap' => $slotCapacity, 'unit' => $portLabel.' terdata'])
@@ -29,6 +30,7 @@
     <form method="POST" action="{{ route('network.infrastructure-positions.update', $slot) }}" class="flex flex-wrap items-end gap-2 bg-surface-muted/40 p-3 rounded-lg border border-border">
         @csrf @method('PATCH')
         @if($inMasterNode)<input type="hidden" name="master_node" value="{{ $slot->id }}">@endif
+        @include('network.nodes._position-code-field', ['value' => $slot->code])
         <label class="text-xs font-medium text-text-secondary">Nomor Slot
             <input type="number" name="number" min="1" max="999" required value="{{ $slot->number }}" class="mt-1 block w-24 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
         </label>
@@ -96,6 +98,7 @@
         <form method="POST" action="{{ route('network.infrastructure-slots.ports.store', $slot) }}" class="mt-3 grid gap-3 sm:grid-cols-3 bg-surface-muted/30 p-3 rounded-lg border border-border">
             @csrf
             @if($inMasterNode)<input type="hidden" name="master_node" value="{{ $slot->id }}">@endif
+            @include('network.nodes._position-code-field', ['value' => null])
             <label class="text-xs font-medium text-text-secondary">Nomor {{ $portLabel }} <span class="text-rose-500">*</span>
                 <input type="number" name="number" min="1" required class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
             </label>

@@ -623,7 +623,7 @@
                     <?php endif; ?>
 
                     
-                    <?php if(auth()->user()->hasRole('kolektor') && auth()->user()->hasPermission('agent_worksheet.view')): ?>
+                    <?php if(auth()->user()->hasPermission('agent_worksheet.view') && (auth()->user()->hasRole('kolektor') || auth()->user()->hasPermission('collector_worksheet.view'))): ?>
                     <a href="<?php echo e(route('agent-worksheet.index')); ?>" title="Worksheet Agent"
                        aria-current="<?php echo e(Request::is('agent-worksheet*') ? 'page' : 'false'); ?>"
                        class="sidebar-nav-item <?php echo e(Request::is('agent-worksheet*') ? 'sidebar-nav-item-active' : ''); ?>">

@@ -241,11 +241,13 @@ class TicketingTest extends TestCase
     }
 
     /**
-     * Ticketing dibatasi MTN & C-REQ — tipe lain tetap lewat /fop-tasks.
+     * Ticketing dibatasi TaskType::ticketValues() — tipe auto-sync (SURVEY,
+     * PSB, DEAC) tetap ditolak. O-REQ & INFR REQ diterima sejak 2026-12-08
+     * (lihat TicketOreqInfrTypeTest).
      */
     public function test_ticket_type_outside_mtn_and_creq_is_rejected(): void
     {
-        foreach ([TaskType::SURVEY, TaskType::PEMASANGAN, TaskType::OREQ, TaskType::INFR] as $type) {
+        foreach ([TaskType::SURVEY, TaskType::PEMASANGAN, TaskType::AMBIL_MODEM] as $type) {
             $this->actingAs($this->helpdeskUser)
                 ->post(route('tickets.store'), $this->validPayload(['type' => $type->value]))
                 ->assertSessionHasErrors('type');
@@ -677,7 +679,7 @@ class TicketingTest extends TestCase
 
         $response->assertOk();
         $response->assertJsonStructure([
-            'total',
+            'has_more',
             'tasks' => [['id', 'code', 'time', 'time_at', 'pop', 'odp', 'address', 'status_label']],
         ]);
         $response->assertJsonPath('tasks.0.pop', 'POP Polorejo');

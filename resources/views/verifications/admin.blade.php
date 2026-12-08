@@ -248,11 +248,17 @@
                                        class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 @error('cable_estimation_meter')<p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>@enderror
                             </div>
-                            <div>
+                            <div x-data="{ original: @js($survey->requested_installation_date?->toDateString() ?? ''), date: @js(old('requested_installation_date', $survey->requested_installation_date?->toDateString()) ?? '') }">
                                 <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Request Pemasangan Pelanggan</label>
-                                <input type="date" name="requested_installation_date" value="{{ old('requested_installation_date', $survey->requested_installation_date?->toDateString()) }}"
+                                <input type="date" name="requested_installation_date" x-model="date" value="{{ old('requested_installation_date', $survey->requested_installation_date?->toDateString()) }}"
                                        class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
                                 @error('requested_installation_date')<p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>@enderror
+                                <label class="block mt-2" x-show="original && date !== original" x-cloak>
+                                    <span class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Alasan Ganti Tanggal *</span>
+                                    <input type="text" name="requested_installation_date_reason" maxlength="500" value="{{ old('requested_installation_date_reason') }}"
+                                           :required="original !== '' && date !== original" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
+                                </label>
+                                @error('requested_installation_date_reason')<p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>@enderror
                             </div>
                             <div class="md:col-span-3">
                                 <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Catatan Surveyor</label>
@@ -309,6 +315,11 @@
                     @endif
                 </div>
             </div>
+
+            {{-- Hanya muncul kalau pernah diganti — tanggalnya sendiri sudah ada di kartu survey. --}}
+            @if($requestDateHistory->isNotEmpty())
+                @include('partials.client-request-date', ['date' => $survey->requested_installation_date, 'history' => $requestDateHistory, 'changeUrl' => null])
+            @endif
 
             @include('verifications.partials.materials', [
                 'title' => 'Estimasi Material Hasil Survey',

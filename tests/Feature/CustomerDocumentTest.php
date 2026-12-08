@@ -233,14 +233,67 @@ class CustomerDocumentTest extends TestCase
         $response->assertOk();
 
         // Foto-foto ini SUDAH tampil di Tab Survey/Pemasangan sebelum task ini
-        // (masing-masing 2x: <img src> + <a href> "Lihat Full Resolusi") —
-        // assertSee biasa gak membuktikan apa-apa (template x-if Alpine tetap
-        // ter-render mentah di HTML awal). Yang dibuktikan di sini: URL foto
-        // yang sama muncul 4x (2x tab asal + 2x duplikasi baru di Tab Berkas).
+        // — assertSee biasa gak membuktikan apa-apa (template x-if Alpine tetap
+        // ter-render mentah di HTML awal). Yang dibuktikan di sini: kartu foto
+        // yang sama muncul 2x (tab asal + duplikasi di Tab Berkas). Per kartu
+        // URL-nya muncul 3x (<img src> + data-url thumbnail + data-url tombol
+        // "Lihat Foto", sejak pratinjau foto jadi modal 2026-12-08) → 6x.
         $html = $response->getContent();
         foreach (['survey/odp.jpg', 'survey/rumah.jpg', 'installation/pasang.jpg', 'installation/ttd.jpg', 'installation/speedtest.jpg'] as $path) {
-            $this->assertSame(4, substr_count($html, asset('storage/'.$path)), "Foto {$path} harus muncul 4x (2x tab asal + 2x duplikasi Tab Berkas).");
+            $this->assertSame(6, substr_count($html, asset('storage/'.$path)), "Foto {$path} harus muncul di 2 kartu (tab asal + duplikasi Tab Berkas).");
         }
+    }
+
+    /**
+     * Foto survey & pemasangan dulu dibuka lewat link "Lihat Full Resolusi ↗"
+     * ke tab baru (permintaan user 2026-12-08: preview foto harus modal, sama
+     * seperti dokumen di Tab Berkas). Yang dibuktikan: tiap foto yang ada
+     * dirender sebagai pemicu modal (data-url + data-image="1"), tidak ada lagi
+     * link tab baru langsung ke foto, dan modalnya ikut dirender — termasuk di
+     * halaman customers.fieldwork yang juga memakai partial Tab Pemasangan.
+     */
+    public function test_foto_survey_dan_pemasangan_dipratinjau_lewat_modal(): void
+    {
+        Storage::fake('public');
+
+        $pop = $this->createPop('DOC16');
+        $user = $this->createUserWithRole('NOC');
+        $user->pops()->attach($pop->id);
+        $this->grantPopScope($user, $pop);
+        $customer = $this->createCustomer($pop, 'TEST-DOC-016');
+
+        Storage::disk('public')->put('survey/odp.jpg', 'fake');
+        Storage::disk('public')->put('installation/pasang.jpg', 'fake');
+        $customer->surveys()->create([
+            'survey_status' => 'completed',
+            'survey_photo' => 'survey/odp.jpg',
+        ]);
+        $customer->installations()->create([
+            'installation_photo' => 'installation/pasang.jpg',
+        ]);
+
+        $odpUrl = asset('storage/survey/odp.jpg');
+        $pasangUrl = asset('storage/installation/pasang.jpg');
+
+        $html = $this->actingAs($user)->get(route('customers.show', $customer->id))
+            ->assertOk()
+            ->assertSee('id="document-preview-modal"', false)
+            ->assertSee('function openDocumentPreview', false)
+            ->assertDontSee('Lihat Full Resolusi')
+            ->getContent();
+
+        foreach ([$odpUrl, $pasangUrl] as $url) {
+            // 2 kartu (tab asal + Tab Berkas) × 2 pemicu (thumbnail + "Lihat Foto").
+            $this->assertSame(4, substr_count($html, 'data-url="'.$url.'"'), "Foto {$url} harus membuka modal.");
+            $this->assertStringNotContainsString('href="'.$url.'"', $html, "Foto {$url} tidak boleh lagi link langsung ke tab baru.");
+        }
+        $this->assertSame(1, substr_count($html, 'id="document-preview-modal"'), 'Modal pratinjau cukup satu per halaman.');
+
+        $this->actingAs($user)->get(route('customers.fieldwork', $customer->id))
+            ->assertOk()
+            ->assertSee('data-url="'.$pasangUrl.'"', false)
+            ->assertSee('id="document-preview-modal"', false)
+            ->assertSee('function openDocumentPreview', false);
     }
 
     /**
@@ -303,11 +356,11 @@ class CustomerDocumentTest extends TestCase
         $this->assertCount(1, $surveyQueries, 'Tab Berkas harus reuse $latestSurvey dari controller, bukan query ulang customer_surveys.');
         $this->assertCount(2, $installationQueries, 'Tab Berkas harus reuse $latestInstallation dari controller, bukan query ulang customer_installations.');
 
-        // Foto tetap benar-benar terduplikasi (4x: 2x tab asal + 2x Tab Berkas),
-        // bukan cuma soal jumlah query.
+        // Foto tetap benar-benar terduplikasi (2 kartu: tab asal + Tab Berkas,
+        // 3x URL per kartu: img + 2 pemicu modal), bukan cuma soal jumlah query.
         $html = $response->getContent();
-        $this->assertSame(4, substr_count($html, asset('storage/survey/odp.jpg')));
-        $this->assertSame(4, substr_count($html, asset('storage/installation/pasang.jpg')));
+        $this->assertSame(6, substr_count($html, asset('storage/survey/odp.jpg')));
+        $this->assertSame(6, substr_count($html, asset('storage/installation/pasang.jpg')));
     }
 
     public function test_tab_berkas_foto_placeholder_saat_belum_ada_survey_dan_pemasangan(): void

@@ -157,7 +157,9 @@ class FopTaskPendingReassignSchedulesTest extends TestCase
 
         $this->assertSame(TaskStatus::TERJADWAL, $fopTask->status);
         $this->assertNull($fopTask->pending_reason);
-        $this->assertNull($fopTask->client_request_date);
+        // Tanggal permintaan pelanggan = janji, bertahan walau task dilanjutkan
+        // (docs/plan/rancangan-sla-tanggal-permintaan.md).
+        $this->assertSame($today->copy()->addDay()->toDateString(), $fopTask->client_request_date->toDateString());
 
         $this->assertSame(TaskStatus::TERJADWAL, $execTask->status);
         $this->assertNull($execTask->pending_reason);

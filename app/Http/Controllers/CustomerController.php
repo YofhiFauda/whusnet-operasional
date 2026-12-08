@@ -3231,7 +3231,8 @@ class CustomerController extends Controller
                             'assigned_at' => $row['survey_assigned_at'] ?? null,
                             'fop_id' => $row['survey_fop_id'] ?? null,
                             'required_tools' => $row['required_tools'] ?? null,
-                            'survey_photo' => $row['survey_photo'] ?? null,
+                            'survey_photo' => ($row['survey_photo'] ?? '') ?: null,
+                            'house_photo' => ($row['house_photo'] ?? '') ?: null,
                             'survey_note' => $row['survey_note'] ?? null,
                         ]);
                     }
@@ -3250,6 +3251,8 @@ class CustomerController extends Controller
                             'assigned_at' => $row['installation_assigned_at'] ?? null,
                             'fop_id' => $row['installation_fop_id'] ?? null,
                             'installation_photo' => $row['installation_photo'] ?? null,
+                            'contract_photo' => ($row['installation_contract_photo'] ?? '') ?: null,
+                            'signature_photo' => ($row['installation_signature_photo'] ?? '') ?: null,
                             'installation_note' => $row['installation_note'] ?? null,
                         ]);
                     }

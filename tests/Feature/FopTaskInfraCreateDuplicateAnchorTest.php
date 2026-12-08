@@ -57,6 +57,8 @@ class FopTaskInfraCreateDuplicateAnchorTest extends TestCase
             'category' => $category,
             'task_date' => now()->format('Y-m-d H:i:s'),
             'tugas' => 'Tarik kabel feeder',
+            // Wajib untuk INFR REQ; kategori lain mengabaikannya.
+            'infra_plan_action_type' => 'cable_install',
             'village_id' => $village->id,
             'pop_id' => $pop->id,
             'issue' => 'Jalur baru',

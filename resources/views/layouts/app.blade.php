@@ -715,9 +715,11 @@
                     </a>
                     @endif
 
-                    {{-- Worksheet Agent: kolektor atas agent-agentnya. Admin membukanya
-                         lewat Detail Kolektor, bukan menu ini (index-nya khusus kolektor). --}}
-                    @if(auth()->user()->hasRole('kolektor') && auth()->user()->hasPermission('agent_worksheet.view'))
+                    {{-- Worksheet Agent: kolektor atas agent-agentnya; admin/owner/pop_admin
+                         melihat semua agent dalam scope POP-nya. Syarat admin sama dengan
+                         gerbang AgentWorksheetController (collector_worksheet.view) —
+                         menu yang tampil tapi halamannya 403 lebih buruk dari tak ada menu. --}}
+                    @if(auth()->user()->hasPermission('agent_worksheet.view') && (auth()->user()->hasRole('kolektor') || auth()->user()->hasPermission('collector_worksheet.view')))
                     <a href="{{ route('agent-worksheet.index') }}" title="Worksheet Agent"
                        aria-current="{{ Request::is('agent-worksheet*') ? 'page' : 'false' }}"
                        class="sidebar-nav-item {{ Request::is('agent-worksheet*') ? 'sidebar-nav-item-active' : '' }}">

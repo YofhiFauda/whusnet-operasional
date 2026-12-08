@@ -942,6 +942,7 @@ class CustomerInstallationController extends Controller
             'nearest_odp' => 'nullable|string|max:255',
             'cable_estimation_meter' => 'nullable|integer|min:0',
             'requested_installation_date' => 'nullable|date',
+            'requested_installation_date_reason' => 'nullable|string|max:500',
             'difficulty_level' => 'nullable|in:MUDAH,SEDANG,SULIT',
             'survey_note' => 'nullable|string',
         ]);

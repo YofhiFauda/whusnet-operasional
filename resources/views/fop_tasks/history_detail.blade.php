@@ -46,7 +46,10 @@
         // bukan $fopTask->issue (kepotong 255 char) — dipindah ke atas Info
         // Task biar baris Issue generik bisa disembunyikan buat tipe ini
         // (dipindah/diganti versi robust di section "Detail Ticket" bawah).
-        $isTicketOriginType = in_array($fopTask->category, [\App\Enums\TaskType::MAINTENANCE, \App\Enums\TaskType::CREQ], true);
+        // Sejak 2026-12-08 O-REQ/INFR REQ juga bisa lahir dari Ticketing —
+        // satu sumber: TaskType::ticketValues(). Tanpa $ticket (dibuat manual
+        // di /fop-tasks) tetap jatuh ke baris Issue generik.
+        $isTicketOriginType = in_array($fopTask->category?->value, \App\Enums\TaskType::ticketValues(), true);
         $ticket = $fopTask->ticket;
         $showTicketDetail = $isTicketOriginType && $ticket && auth()->user()->hasPermission('tickets.view');
     @endphp
@@ -349,6 +352,8 @@
         </div>
         @endif
     </div>
+
+    @include('partials.client-request-date', ['date' => $fopTask->client_request_date, 'history' => $requestDateHistory])
 
     {{-- ══ Riwayat Ticketing (dari sisi pengirim, kembaran Histori Status di bawah) ══ --}}
     <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded shadow-sm overflow-hidden">

@@ -9,7 +9,7 @@
 <div><p class="text-xs uppercase tracking-wide text-text-muted">Task</p><p class="mt-1 font-mono text-sm text-text-main">{{ $recovery->retrieveTransaction?->fopTask?->task?->task_number ?? '—' }}</p></div>
 <div><p class="text-xs uppercase tracking-wide text-text-muted">Transaksi cabut</p><p class="mt-1 font-mono text-sm text-text-main">{{ $recovery->retrieveTransaction?->reference_number }}</p></div>
 <div><p class="text-xs uppercase tracking-wide text-text-muted">Barang dan jumlah</p><p class="mt-1 text-sm text-text-main">{{ $recovery->sourceTransaction?->item?->name }} · <span class="font-mono tabular-nums">{{ $recovery->qty }} {{ $recovery->sourceTransaction?->item?->unit }}</span></p></div>
-<div><p class="text-xs uppercase tracking-wide text-text-muted">Node asal</p><p class="mt-1 text-sm text-text-main">{{ $recovery->sourceTransaction?->toNetworkNode?->breadcrumbLabel() ?? '—' }}</p></div>
+<div><p class="text-xs uppercase tracking-wide text-text-muted">Asal</p><p class="mt-1 text-sm text-text-main">@if($recovery->sourceTransaction?->infrastructureCable)<span class="block font-medium">Kabel {{ $recovery->sourceTransaction->infrastructureCable->code }}</span>@endif{{ $recovery->sourceTransaction?->toNetworkNode?->breadcrumbLabel() ?? '—' }}</p></div>
 </div>
 @if($recovery->status === 'pending_inspection')
 <form method="POST" action="{{ route('warehouse.infrastructure-recoveries.store', $recovery) }}" class="space-y-4 p-5">@csrf

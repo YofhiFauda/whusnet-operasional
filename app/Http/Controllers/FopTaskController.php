@@ -20,6 +20,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Village;
 use App\Notifications\AppNotification;
+use App\Services\ClientRequestDateService;
 use App\Services\CustomerWorkflowService;
 use App\Services\EffectiveAccessService;
 use App\Services\FopTaskInfrastructurePlanService;
@@ -57,7 +58,7 @@ class FopTaskController extends Controller
         $query = FopTask::with([
             'village',
             'technicians',
-            'task:id,scheduled_at,status,fop_review_status',
+            'task:id,scheduled_at,sla_minutes,status,fop_review_status',
             'statusHistories',
             'customer:id,full_name,primary_phone,cid,address,latitude,longitude,created_at,updated_at',
             'customer.tasks' => function ($q) {
@@ -303,7 +304,7 @@ class FopTaskController extends Controller
         $fopTask->load([
             'technicians',
             'team:id,name',
-            'task:id,scheduled_at,status,fop_review_status',
+            'task:id,scheduled_at,sla_minutes,status,fop_review_status',
             'ticket:id',
         ]);
 
@@ -439,7 +440,7 @@ class FopTaskController extends Controller
             'technicians' => ['nullable', 'array'],
             'technicians.*' => ['exists:users,id'],
             ...$this->infrastructureScopeRules(),
-            ...FopTaskInfrastructurePlanService::rules(),
+            ...FopTaskInfrastructurePlanService::rules($request->input('category')),
         ], [
             'pending_reason.required_if' => 'Alasan pending wajib diisi jika status Pending.',
             ...self::infrastructurePlanMessages(),
@@ -590,11 +591,12 @@ class FopTaskController extends Controller
             //    field 'pending_reason' udah cukup buat jejak audit, tanggal ini
             //    cuma bantu sorting kalau ADA.
             'client_request_date' => ['nullable', 'date'],
+            'client_request_reason' => ['nullable', 'string', 'max:500'],
             'cancel_reason' => ReasonValidationRule::requiredIf('status', 'dibatalkan', 500),
             'technicians' => ['sometimes', 'required', 'array', 'min:1'],
             'technicians.*' => ['exists:users,id'],
             ...$this->infrastructureScopeRules(),
-            ...FopTaskInfrastructurePlanService::rules(),
+            ...FopTaskInfrastructurePlanService::rules($request->input('category', $lockedExistingCategory), partial: true),
         ], [
             'pending_reason.required_if' => 'Alasan pending wajib diisi jika status Pending.',
             'cancel_reason.required_if' => 'Alasan pembatalan wajib diisi.',
@@ -644,7 +646,18 @@ class FopTaskController extends Controller
             abort(403, 'Anda tidak memiliki hak akses untuk membatalkan Task FOP.');
         }
 
-        return DB::transaction(function () use ($validated, $fopTask, $request) {
+        // Mengganti/menghapus janji yang sudah ada wajib beralasan. Mengisi
+        // pertama kali tidak: belum ada janji yang diubah.
+        $changesRequestDate = array_key_exists('client_request_date', $validated)
+            && ($validated['client_request_date'] ? Carbon::parse($validated['client_request_date'])->toDateString() : null) !== $fopTask->client_request_date?->toDateString();
+
+        if ($changesRequestDate && $fopTask->client_request_date && blank($validated['client_request_reason'] ?? null)) {
+            throw ValidationException::withMessages([
+                'client_request_reason' => 'Alasan ganti tanggal permintaan pelanggan wajib diisi.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($validated, $fopTask, $request, $changesRequestDate) {
             $oldValues = $fopTask->load('technicians')->toArray();
             $oldTaskDate = $fopTask->task_date ? $fopTask->task_date->copy() : null;
             $oldTechnicianIds = collect($oldValues['technicians'] ?? [])->pluck('id')->sort()->values()->all();
@@ -692,7 +705,6 @@ class FopTaskController extends Controller
 
                 if ($validated['status'] === TaskStatus::PENDING->value) {
                     $fopTask->pending_reason = $validated['pending_reason'] ?? $fopTask->pending_reason;
-                    $fopTask->client_request_date = $validated['client_request_date'] ?? $fopTask->client_request_date;
                     $fopTask->cancelled_at = null;
                 } elseif ($validated['status'] === TaskStatus::DIBATALKAN->value || $validated['status'] === TaskStatus::SELESAI->value) {
                     if ($oldStatus !== TaskStatus::DIBATALKAN->value && $validated['status'] === TaskStatus::DIBATALKAN->value) {
@@ -704,12 +716,18 @@ class FopTaskController extends Controller
                         $fopTask->cancel_reason = null;
                     }
                     $fopTask->pending_reason = null;
-                    $fopTask->client_request_date = null;
                 } else { // draft/terjadwal/in_progress
                     $fopTask->pending_reason = null;
-                    $fopTask->client_request_date = null;
                     $fopTask->cancelled_at = null;
                 }
+            }
+
+            if ($changesRequestDate) {
+                app(ClientRequestDateService::class)->change(
+                    $fopTask,
+                    $validated['client_request_date'],
+                    $validated['client_request_reason'] ?? $validated['pending_reason'] ?? null,
+                );
             }
 
             app(FopTaskInfrastructurePlanService::class)->apply($fopTask, $validated);
@@ -858,7 +876,6 @@ class FopTaskController extends Controller
 
                 if ($resumesFromPending) {
                     $fopTask->pending_reason = null;
-                    $fopTask->client_request_date = null;
                     $fopTask->save();
                 }
 
@@ -1289,7 +1306,6 @@ class FopTaskController extends Controller
                         // akurat. Nulis manual di sini JUGA bikin riwayat
                         // dobel.
                         $task->pending_reason = null;
-                        $task->client_request_date = null;
                         $resumesFromPending = true;
                     }
                 }
@@ -1912,7 +1928,9 @@ class FopTaskController extends Controller
         // ADHOC-336: jejak yang sama persis dengan Detail Task (satu penyusun).
         $workTrail = app(TaskWorkTrailService::class)->build($fopTask, $fopTask->task);
 
-        return view('fop_tasks.history_detail', compact('fopTask', 'survey', 'installation', 'technicalDetail', 'maintenance', 'workTrail'));
+        $requestDateHistory = app(ClientRequestDateService::class)->history($fopTask->ticket, $fopTask);
+
+        return view('fop_tasks.history_detail', compact('fopTask', 'survey', 'installation', 'technicalDetail', 'maintenance', 'workTrail', 'requestDateHistory'));
     }
 
     /**
@@ -1979,10 +1997,8 @@ class FopTaskController extends Controller
         // --- 2b. Refresh tanggal request pemasangan ---
         // client_request_date pada task PEMASANGAN adalah nilai TURUNAN dari
         // customer_surveys.requested_installation_date — bukan data milik FopTask.
-        // Di-refresh tiap sync karena FopTaskController::update() sengaja me-null-kan
-        // field ini tiap status keluar dari Pending. Tanpa langkah ini, tanggal
-        // request pelanggan hilang begitu FOP menjadwalkan task, dan urutan papan
-        // (orderByRaw client_request_date di index()) langsung salah.
+        // Di-refresh tiap sync supaya perubahan di sisi survey/verifikasi ikut
+        // sampai ke papan (deadline & urutan memakai kolom ini).
         //
         // Jalur Pending manual untuk kategori NON-Pemasangan tidak tersentuh —
         // di sana client_request_date tetap milik FOP sepenuhnya.
@@ -1996,6 +2012,10 @@ class FopTaskController extends Controller
             ->get();
 
         foreach ($psbTasks as $task) {
+            if (! $task->customer?->latestSurvey) {
+                continue;
+            }
+
             $requested = $task->customer?->latestSurvey?->requested_installation_date;
 
             $current = $task->client_request_date?->toDateString();
@@ -2012,7 +2032,7 @@ class FopTaskController extends Controller
         // created_at (SURVEY), updated_at (fallback PEMASANGAN), id (relasi tasks).
         // Dulu `select *` customers untuk ±2k task aktif — query terberat
         // halaman ini (±200 ms di data 50k, audit Lighthouse 2026-11-24).
-        $activeTasks = FopTask::with(['task:id,scheduled_at', 'customer:id,created_at,updated_at', 'customer.tasks' => function ($q) {
+        $activeTasks = FopTask::with(['task:id,scheduled_at,sla_minutes', 'customer:id,created_at,updated_at', 'customer.tasks' => function ($q) {
             $q->where('task_type', TaskType::SURVEY->value)
                 ->where('status', TaskStatus::SELESAI->value)
                 ->orderByDesc('completed_at');
@@ -2050,33 +2070,27 @@ class FopTaskController extends Controller
             $totalSeconds = 0;
             $remainSeconds = 0;
 
-            // SLA-window diambil dari TaskType::defaultHandlingSlaHours() (satu
-            // sumber kebenaran, sama yg dipakai FopTask.php) — bukan literal
-            // 86400/259200 hand-roll lagi, biar gak divergen kalau default
-            // SLA per-tipe diubah di masa depan.
-            if ($task->category === TaskType::SURVEY) {
+            // Ada tanggal permintaan (sudah tiba/lewat): deadline & durasi
+            // diambil dari FopTask supaya identik dengan countdown timer.
+            if ($task->usesClientRequestDeadline()) {
+                $deadline = $task->slaDeadline();
+                $totalSeconds = $task->slaTotalSeconds();
+                $remainSeconds = -$deadline->diffInSeconds($now, false);
+            } elseif ($task->category === TaskType::SURVEY) {
+                // SLA-window diambil dari TaskType::defaultHandlingSlaHours() (satu
+                // sumber kebenaran, sama yg dipakai FopTask.php).
                 $slaHours = $task->category->defaultHandlingSlaHours();
                 $deadline = Carbon::parse($customer->created_at)->addHours($slaHours);
                 $totalSeconds = $slaHours * 3600;
                 $remainSeconds = -$deadline->diffInSeconds($now, false);
             } elseif ($task->category === TaskType::PEMASANGAN) {
-                if ($task->usesClientRequestDeadline()) {
-                    // Tanggal request pelanggan sudah tiba/lewat. Deadline & durasinya
-                    // diambil dari FopTask (endOfDay tanggal request, jendela 1 hari)
-                    // supaya identik dengan angka yang ditampilkan countdown timer.
-                    // Kalau dihitung ulang di sini, prioritas dan timer bisa beda.
-                    $deadline = $task->slaDeadline();
-                    $totalSeconds = $task->slaTotalSeconds();
-                } else {
-                    $slaHours = $task->category->defaultHandlingSlaHours();
-                    // Ambil task survey dari relation yang sudah di-eager load (bukan query baru)
-                    $surveyTask = $customer->tasks->first();
+                $slaHours = $task->category->defaultHandlingSlaHours();
+                // Ambil task survey dari relation yang sudah di-eager load (bukan query baru)
+                $surveyTask = $customer->tasks->first();
 
-                    $refDate = $surveyTask?->completed_at ? Carbon::parse($surveyTask->completed_at) : Carbon::parse($customer->updated_at);
-                    $deadline = $refDate->addHours($slaHours);
-                    $totalSeconds = $slaHours * 3600;
-                }
-
+                $refDate = $surveyTask?->completed_at ? Carbon::parse($surveyTask->completed_at) : Carbon::parse($customer->updated_at);
+                $deadline = $refDate->addHours($slaHours);
+                $totalSeconds = $slaHours * 3600;
                 $remainSeconds = -$deadline->diffInSeconds($now, false);
             }
 
@@ -2146,7 +2160,7 @@ class FopTaskController extends Controller
     private static function infrastructurePlanMessages(): array
     {
         return [
-            'infra_plan_action_type.required_if' => 'Pilih jenis tindakan, atau ganti rencana ke "Belum pasti".',
+            'infra_plan_action_type.required' => 'Pilih tindakan untuk task INFR.',
             'tugas.required' => 'Penugasan / Pelanggan wajib diisi.',
             'village_id.required' => 'Area (Desa) wajib diisi.',
         ];

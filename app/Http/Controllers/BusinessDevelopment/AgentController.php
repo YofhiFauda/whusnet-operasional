@@ -22,6 +22,10 @@ class AgentController extends Controller
         $search = LikeSearch::sanitize((string) $request->query('search', ''));
 
         $agents = Agent::query()
+            // Akun penagih yang ditautkan lewat form Users (agents.user_id) +
+            // kolektor induknya — Busdev perlu tahu mitra mana yang sudah
+            // menagih tanpa harus membuka menu Users.
+            ->with('user:id,name,parent_collector_id', 'user.parentCollector:id,name')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('code', 'like', "%{$search}%")

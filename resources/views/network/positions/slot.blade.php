@@ -29,6 +29,7 @@
         <button type="button" x-show="!editing" @click="editing = true" class="min-h-10 rounded-lg border border-border px-4 text-sm font-semibold text-text-main">Edit slot</button>
         <form x-show="editing" x-cloak method="POST" action="{{ route('network.infrastructure-positions.update', $slot) }}" class="flex flex-wrap items-end gap-3">
             @csrf @method('PATCH')
+            @include('network.nodes._position-code-field', ['value' => $slot->code])
             <label class="text-xs text-text-secondary">Nomor slot
                 <input type="number" name="number" min="1" max="999" required value="{{ old('number', $slot->number) }}" class="mt-1 block w-32 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
             </label>
@@ -55,6 +56,7 @@
         @if($canManage)
         <form method="POST" action="{{ route('network.infrastructure-slots.ports.store', $slot) }}" class="grid gap-3 border-t border-border pt-3 sm:grid-cols-4">
             @csrf
+            @include('network.nodes._position-code-field', ['value' => null])
             <label class="text-xs text-text-secondary">Nomor {{ $slotKind->portKind()->label() }}
                 <input type="number" name="number" min="1" required value="{{ old('number') }}" class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-main">
             </label>

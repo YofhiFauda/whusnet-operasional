@@ -401,13 +401,13 @@ class TaskController extends Controller
             $conflicts = $this->taskService->detectConflicts(
                 $memberIds,
                 $validated['scheduled_at'],
-                $task->sla_minutes ?? 120,
+                $task->task_type->scheduleMinutes(),
                 $task->id
             );
 
             if ($conflicts->isNotEmpty() && ! ($validated['conflict_override'] ?? false)) {
                 $messages = $conflicts->map(function ($team) {
-                    $endStr = Carbon::parse($team->task->scheduled_at)->addMinutes($team->task->sla_minutes)->format('H:i');
+                    $endStr = Carbon::parse($team->task->scheduled_at)->addMinutes($team->task->task_type->scheduleMinutes())->format('H:i');
 
                     return "• {$team->user->name}: Task \"{$team->task->task_number} {$team->task->task_type->label()}\" jam {$team->task->scheduled_at->format('H:i')}-{$endStr}";
                 })->implode('<br>');
@@ -564,7 +564,7 @@ class TaskController extends Controller
             'exclude_task_id' => 'nullable|integer',
         ]);
 
-        $slaMinutes = TaskType::tryFrom($validated['task_type'])?->slaMinutes() ?? 120;
+        $slaMinutes = TaskType::tryFrom($validated['task_type'])?->scheduleMinutes() ?? 120;
 
         $conflictIds = $this->taskService->detectConflicts(
             $validated['user_ids'],
