@@ -168,16 +168,17 @@ class FopTaskClientRequestDateTest extends TestCase
         $task->refresh()->loadMissing('customer');
 
         $this->assertTrue($task->usesClientRequestDeadline());
+        // SLA pemasangan 3 hari, mulai di tanggal permintaan.
         $this->assertSame(
-            $requested->copy()->endOfDay()->toDateTimeString(),
+            $requested->copy()->addDays(2)->endOfDay()->toDateTimeString(),
             $task->slaDeadline()->toDateTimeString()
         );
-        $this->assertSame(86400, $task->slaTotalSeconds());
+        $this->assertSame(3 * 86400, $task->slaTotalSeconds());
     }
 
     public function test_tanggal_request_lewat_menghasilkan_sisa_waktu_negatif(): void
     {
-        $requested = Carbon::today()->subDay();
+        $requested = Carbon::today()->subDays(3);
         $customer = $this->makeCustomer(null);
         $task = $this->makePsbTask($customer, ['client_request_date' => $requested->toDateString()]);
 

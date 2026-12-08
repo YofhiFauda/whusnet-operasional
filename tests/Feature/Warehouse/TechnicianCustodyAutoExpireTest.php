@@ -208,6 +208,35 @@ class TechnicianCustodyAutoExpireTest extends TestCase
         $this->assertSame(40.0, (float) $roll->length_remaining);
     }
 
+    /**
+     * Auto-return = aturan ganti hari, bukan tindakan Owner. Ledger harus
+     * `created_by` null (tampil "Sistem"), BUKAN user id 1 (Owner/Super Admin).
+     */
+    #[Test]
+    public function auto_return_di_ledger_tercatat_sebagai_sistem_bukan_owner(): void
+    {
+        $owner = User::query()->find(1) ?? User::factory()->create(['id' => 1]);
+        $custody = $this->custodyIssuedAt(now()->subDay(), qty: 4);
+        $serial = $this->serialIssuedAt(now()->subDay(), 'SN-AUTO-RETURN-SISTEM');
+        $roll = $this->rollIssuedAt(now()->subDay(), 'ROLL-AUTO-RETURN-SISTEM', lengthRemaining: 20);
+
+        app(TechnicianCustodyExpiryService::class)->expireOverdue();
+
+        $returns = InventoryTransaction::query()
+            ->where('type', InventoryTransactionType::RETURN->value)
+            ->whereIn('item_id', [$this->itemQty->id, $this->itemSerial->id, $this->itemRoll->id])
+            ->get();
+
+        $this->assertCount(3, $returns);
+        foreach ($returns as $trx) {
+            $this->assertNull($trx->created_by, 'Auto-return tidak boleh tercatat atas user tertentu.');
+            $this->assertNotSame($owner->id, $trx->created_by);
+        }
+        $this->assertNotNull($custody->refresh()->expired_at);
+        $this->assertNotNull($serial->refresh()->expired_at);
+        $this->assertNotNull($roll->refresh()->expired_at);
+    }
+
     /** "24 jam atau ganti hari" — pemicunya ganti hari, bukan genap 24 jam. */
     #[Test]
     public function custody_diambil_menjelang_tengah_malam_tetap_auto_return_begitu_ganti_hari(): void

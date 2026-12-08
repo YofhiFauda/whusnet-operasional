@@ -78,18 +78,16 @@ class PositionNodeIdentityGuardTest extends TestCase
     }
 
     #[Test]
-    public function update_pon_mengabaikan_kode_dan_tipe_kiriman(): void
+    public function update_pon_menyimpan_kode_manual_tapi_mengabaikan_tipe_kiriman(): void
     {
-        $longCode = $this->pon->code;
-
         $this->actingAs($this->owner)->patch(route('network.nodes.update', $this->pon), [
-            'code' => 'KODE-BEBAS',
+            'code' => 'kode-bebas',
             'node_type_id' => NetworkNodeType::where('code', 'odp')->value('id'),
             'name' => 'PON Ganti Nama',
         ])->assertRedirect(route('network.nodes.show', $this->pon))->assertSessionHasNoErrors();
 
         $fresh = $this->pon->fresh();
-        $this->assertSame($longCode, $fresh->code);
+        $this->assertSame('KODE-BEBAS', $fresh->code);
         $this->assertSame('PON Ganti Nama', $fresh->name);
         $this->assertSame('olt_pon', $fresh->nodeType->code);
     }
@@ -114,11 +112,38 @@ class PositionNodeIdentityGuardTest extends TestCase
     }
 
     #[Test]
-    public function detail_pon_menampilkan_kode_hanya_baca(): void
+    public function detail_pon_menampilkan_isian_kode_titik(): void
     {
         $this->actingAs($this->owner)->get(route('network.nodes.show', $this->pon))->assertOk()
-            ->assertSee('data-derived-code', false)
-            ->assertDontSee('name="code"', false);
+            ->assertSee('Kode Titik')
+            ->assertSee('name="code"', false);
+    }
+
+    #[Test]
+    public function kode_manual_tidak_ikut_berubah_saat_perangkat_diganti_kode(): void
+    {
+        $this->actingAs($this->owner)->patch(route('network.nodes.update', $this->slot), [
+            'code' => 'SLOT-MANUAL', 'name' => 'Slot 3',
+        ])->assertSessionHasNoErrors();
+        // PON di bawahnya masih otomatis → mengikuti kode manual Slot.
+        $this->assertSame('SLOT-MANUAL-P5', $this->pon->fresh()->code);
+
+        $this->actingAs($this->owner)->patch(route('network.nodes.update', $this->olt), [
+            'code' => 'OLT-BARU', 'name' => 'OLT Baru',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('SLOT-MANUAL', $this->slot->fresh()->code);
+        $this->assertSame('SLOT-MANUAL-P5', $this->pon->fresh()->code);
+    }
+
+    #[Test]
+    public function kode_dikosongkan_kembali_otomatis(): void
+    {
+        $this->actingAs($this->owner)->patch(route('network.nodes.update', $this->pon), ['code' => 'ABC', 'name' => 'PON 5']);
+        $this->actingAs($this->owner)->patch(route('network.nodes.update', $this->pon), ['code' => '', 'name' => 'PON 5'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('OLT-LAMA-S3-P5', $this->pon->fresh()->code);
     }
 
     #[Test]

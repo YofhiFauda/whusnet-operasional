@@ -66,6 +66,12 @@ function normalizeRolls(row) {
     }));
 }
 
+// Meter kembali saat bongkar kabel, berkunci id roll (bukan urutan) supaya
+// tetap menempel ke rollnya. `returns` = input lama setelah validasi gagal.
+function normalizeReturns(row) {
+    return Object.fromEntries(Object.values(row.returns || {}).map((entry) => [entry.roll_id, entry.meters ?? '']));
+}
+
 function initLocation(row, scope) {
     const hasLoc = LOCATION_LEVELS.some((level) => row[`loc_${level}`] !== undefined && row[`loc_${level}`] !== '');
     row.location_mode = row.location_mode || (scope && (hasLoc || !row.network_node_id) ? 'hierarchy' : 'legacy');
@@ -87,6 +93,8 @@ function initLocation(row, scope) {
     row.legacy_type_id = row.legacy_type_id || '';
     row.infrastructure_cable_id = row.infrastructure_cable_id ? String(row.infrastructure_cable_id) : '';
     row.rolls = normalizeRolls(row);
+    row.returnMeters = normalizeReturns(row);
+    delete row.returns;
     delete row.roll_id;
     delete row.meters;
     // WAJIB boolean sejak awal: Alpine 3.16 memperlakukan `:disabled` bernilai
@@ -130,7 +138,11 @@ export function infrastructureReport(config) {
         init() {
             this.bootLocation(this.work);
             this.rows.forEach((row) => this.bootLocation(row));
+            if (this.plan?.action_type === 'material_correction' && !this.notDone) this.mode = 'correction';
             if (this.mode === 'correction') this.searchSources();
+            // Tidak dikerjakan, atau task lama tanpa tindakan dari FOP: tidak
+            // ada baris yang dikirim (fieldset tindakan ikut disabled).
+            if (this.notDone || (this.taskType === 'infr' && !this.plan && !this.rows.length && this.mode === 'actions')) this.mode = 'none';
             this.applyPlan();
             // Kembali dari validasi server: buka baris pertama yang belum lengkap.
             if (!this.openKey) this.openFirstIncomplete(this.rows);
@@ -160,7 +172,7 @@ export function infrastructureReport(config) {
             if (this.isCableAction(row)) {
                 const cable = this.cableOf(row.infrastructure_cable_id);
                 const name = cable ? `Kabel ${cable.name || cable.label}` : 'Kabel belum dipilih';
-                const rolls = this.rollsSummary(row);
+                const rolls = row.action_type === 'cable_dismantle' ? this.returnsSummary(row) : this.rollsSummary(row);
                 return rolls ? `${name} · ${rolls}` : name;
             }
             // Lokasi warisan = lokasi kerja yang sudah tampil di atas: cukup
@@ -209,9 +221,26 @@ export function infrastructureReport(config) {
                 this.autoFilling = false;
             }
             if (added.length) {
-                this.planNotice = `Rencana dari FOP: ${plan.label} — ${added.length} tindakan sudah disiapkan. Ubah atau hapus bila lapangan berbeda.`;
+                this.planNotice = `Tindakan dari FOP: ${plan.label}. Lengkapi detailnya.`;
             }
             return added;
+        },
+
+        // "Tindakan ini tidak dikerjakan": baris tetap disimpan di layar supaya
+        // isian tidak hilang bila centangnya dibatalkan.
+        toggleNotDone() {
+            this.formError = '';
+            this.reviewing = false;
+            const correction = this.plan?.action_type === 'material_correction';
+            this.mode = this.notDone ? 'none' : correction ? 'correction' : 'actions';
+            if (correction) {
+                if (!this.notDone) this.searchSources();
+                return;
+            }
+            if (!this.notDone && !this.rows.length) {
+                this.planApplicable = true;
+                this.applyPlan();
+            }
         },
 
         rootDepth() {
@@ -635,6 +664,8 @@ export function infrastructureReport(config) {
         submitting: false,
         formError: '',
         planNotice: '',
+        notDone: Boolean(config.notDoneReason),
+        notDoneReason: config.notDoneReason || '',
         autoFilling: false,
         openKey: '',
         showAllActions: false,
@@ -735,6 +766,13 @@ export function infrastructureReport(config) {
             this.reviewing = false;
             if (mode === 'hierarchy') return this.afterLocationChange(row, [this.bootLocation(row)]);
             return this.afterLocationChange(row, []);
+        },
+
+        // Minimal satu baris berjenis tindakan FOP harus tetap ada.
+        canRemove(row) {
+            if (this.rows.length < 2) return false;
+            const planned = this.plan?.action_type;
+            return row.action_type !== planned || this.rows.filter((item) => item.action_type === planned).length > 1;
         },
 
         removeAction(index) {
@@ -971,6 +1009,24 @@ export function infrastructureReport(config) {
             return '';
         },
 
+        installedRolls(row) {
+            return this.cableOf(row.infrastructure_cable_id)?.installed || [];
+        },
+
+        returnsSummary(row) {
+            const parts = this.installedRolls(row)
+                .filter((stock) => Number(row.returnMeters[stock.roll_id]) > 0)
+                .map((stock) => `${Number(row.returnMeters[stock.roll_id])} m dari ${stock.code}`);
+            return parts.length ? `kembali ${parts.join(', ')}` : '';
+        },
+
+        // Layar Tinjau. Baris kabel: lokasinya ya kabel itu sendiri, jadi
+        // "lokasi · barang" menulis namanya dua kali — pakai bentuk ringkas
+        // (nama tanpa status, lalu roll & meter).
+        reviewDetail(row) {
+            return this.isCableAction(row) ? this.rowSummary(row) : `${this.locationLabel(row)} · ${this.assetSummary(row)}`;
+        },
+
         assetSummary(row) {
             if (this.isCableAction(row)) {
                 const cable = this.cableLabel(row.infrastructure_cable_id);
@@ -1013,6 +1069,7 @@ export function infrastructureReport(config) {
         },
 
         validate() {
+            if (this.notDone && !this.notDoneReason.trim()) return 'Isi alasan tindakan tidak dikerjakan.';
             if (!this.summary.trim()) return 'Isi ringkasan pekerjaan terlebih dahulu.';
             if (this.mode === 'actions' && this.rows.length === 0) {
                 return 'Tambahkan tindakan yang dilakukan, atau pilih Tanpa tindakan jaringan.';
@@ -1045,6 +1102,9 @@ export function infrastructureReport(config) {
                 if (row.action_type !== 'cable_dismantle') {
                     const rollError = this.cableRollError(row);
                     if (rollError) return rollError;
+                } else {
+                    const over = this.installedRolls(row).find((stock) => Number(row.returnMeters[stock.roll_id]) > stock.meters);
+                    if (over) return `meter kembali ${over.code} melebihi yang tercatat (${over.meters} m).`;
                 }
                 // Sama dengan InfrastructureCableService::repair(): perbaikan hanya
                 // untuk kabel terpasang. Dulu baris tampil ✓ lalu ditolak server

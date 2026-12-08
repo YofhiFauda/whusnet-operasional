@@ -10,7 +10,9 @@ Master Timeline SLA = **batas waktu wajib mulai ditangani** tiket, per jenis tik
 |---|---|---|
 | `SURVEY` | `customer.created_at` | Jam pelanggan daftar — sudah jadi pola existing di `FopDashboardController` (Antrean Survey), dipertahankan. |
 | `PEMASANGAN` (`PSB`) | `completed_at` survey terakhir customer (fallback `customer.updated_at` kalau belum ada survey selesai) | Pemasangan baru bisa jalan setelah survey kelar — sudah jadi pola existing (Verif Pemasangan). |
-| `MTN`, `DEAC`, `RELOKASI`, `C-REQ`, `O-REQ`, `INFR REQ` | `created_at` tiket (`task_date`) | Tidak ada titik acuan lain yang relevan — tiket jenis ini murni permintaan baru, dihitung sejak diajukan. |
+| `MTN`, `DEAC`, `C-REQ`, `O-REQ`, `INFR REQ` | `created_at` tiket (`task_date`) | Tidak ada titik acuan lain yang relevan — tiket jenis ini murni permintaan baru, dihitung sejak diajukan. |
+
+> **Sejak 2026-12-08 (ADHOC-363):** kalau ada tanggal permintaan pelanggan (`client_request_date`), SLA **mulai** di tanggal itu, selama jam SLA tipe/paketnya (dibulatkan ke hari penuh, minimal 1), habis di penghujung hari — semua tipe, mengalahkan tabel di atas dan jadwal teknisi. Batas SLA pengerjaan = durasi jadwal (`TaskType::scheduleMinutes()`) + 2 jam. Lihat `docs/plan/rancangan-sla-tanggal-permintaan.md`.
 
 Anchor **tidak** configurable per paket — cuma durasinya yang beda per paket. Kalau tiket sudah punya `Task` asli (sudah ditugaskan/`scheduled_at` terisi), deadline pindah pakai `scheduled_at` + SLA pengerjaan (`TaskType::slaMinutes()`) — ini di luar scope Master Timeline, lihat `FopTask::slaDeadline()`.
 
@@ -82,6 +84,6 @@ Assignment per role (`RolePermissionSeeder.php`), dibuat cermin dari role yang s
 
 ## 8. Yang Sengaja Belum Dibuat
 
-- **Notifikasi/eskalasi otomatis** begitu lewat Master Timeline — di luar scope. Saat ini cuma jadi input `slaDeadline()`/`slaTotalSeconds()` yang sudah dipakai indikator visual existing (progress bar/badge) di FOP Dashboard. Berlaku juga buat SLA sisi `Ticket` (§ 5a) — badge-nya pasif, gak ada notif/eskalasi otomatis di situ juga.
+- **Eskalasi otomatis** begitu lewat Master Timeline — di luar scope (notifikasi ke role FOP sudah ada: `fop-tasks:check-sla-breach`). Selain itu jadi input `slaDeadline()`/`slaTotalSeconds()` yang sudah dipakai indikator visual existing (progress bar/badge) di FOP Dashboard. Berlaku juga buat SLA sisi `Ticket` (§ 5a) — badge-nya pasif, gak ada notif/eskalasi otomatis di situ juga.
 - **Resolve via `customer_services`** — tidak dipakai. Sumber paket customer langsung dari `customer.internetPackage` (`customers.internet_package_id`), sesuai relasi yang sudah jadi *source of truth* di codebase.
 - **Auto-naikin `priority` tiket berdasar sisa SLA** — `FopTaskController::autoSyncAndCalculatePriority()` cuma jalan buat SURVEY/PEMASANGAN di sisi `FopTask`. Belum ada versi sisi `Ticket` (MTN/C-REQ yang masih di Helpdesk/NOC) — `priority` tiket statis dari input awal sampai dieskalasi.

@@ -2,57 +2,53 @@
 
 namespace App\Console\Commands\Scheduled;
 
-use App\Models\Customer;
+use App\Enums\TaskStatus;
+use App\Enums\TaskType;
+use App\Models\Task;
 use App\Services\TelegramBotService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
+/**
+ * Alarm Telegram untuk survey/pemasangan yang SEDANG dikerjakan dan melewati
+ * batas SLA pengerjaannya. Batasnya ditanya ke Task::isOverSla() (sama dengan
+ * badge di halaman teknisi) — jangan pakai angka menit sendiri di sini.
+ */
 class CheckCountdownStatus extends Command
 {
-    protected $signature = 'check:countdown {--minutes=60 : Jumlah menit SLA}';
+    protected $signature = 'check:countdown';
 
-    protected $description = 'Cek durasi pelanggan di status survey/pemasangan yang melebihi batas waktu (SLA) dan kirim notifikasi Telegram';
+    protected $description = 'Notifikasi Telegram untuk survey/pemasangan berjalan yang melewati batas SLA';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle(TelegramBotService $telegram)
+    public function handle(TelegramBotService $telegram): int
     {
-        $minutes = (int) $this->option('minutes');
-        $limitTime = now()->subMinutes($minutes);
+        $tasks = Task::query()
+            ->where('status', TaskStatus::IN_PROGRESS->value)
+            ->whereIn('task_type', [TaskType::SURVEY->value, TaskType::PEMASANGAN->value])
+            ->with('customer:id,full_name')
+            ->get()
+            ->filter(fn (Task $task) => $task->isOverSla());
 
-        $customers = Customer::whereIn('status', ['survey_in_progress', 'installation_in_progress'])
-            ->where('updated_at', '<=', $limitTime)
-            ->get();
+        foreach ($tasks as $task) {
+            $cacheKey = "sla_notified_task_{$task->id}";
 
-        if ($customers->isEmpty()) {
-            $this->info("Tidak ada proses yang melebihi SLA {$minutes} menit.");
-
-            return 0;
-        }
-
-        foreach ($customers as $customer) {
-            $cacheKey = "sla_notified_customer_{$customer->id}_{$customer->status}";
-
-            if (! Cache::has($cacheKey)) {
-                $processName = $customer->status === 'survey_in_progress' ? 'Survey Lapangan' : 'Pemasangan';
-                $duration = $customer->updated_at->diffForHumans(now(), true); // e.g., '1 hour'
-
-                $message = "⚠️ <b>Peringatan SLA Terlampaui</b>\n";
-                $message .= "Pelanggan: {$customer->full_name}\n";
-                $message .= "Proses: {$processName}\n";
-                $message .= "Durasi Berjalan: {$duration} (Lebih dari {$minutes} menit)\n";
-                $message .= "Mulai Proses: {$customer->updated_at->format('d/m/Y H:i:s')}\n";
-                $message .= 'Silakan segera lapor penyelesaian proses ini.';
-
-                $telegram->sendMessage($message);
-                $this->info("Notifikasi SLA dikirim untuk Pelanggan ID: {$customer->id} ({$processName})");
-
-                // Set cache for 24 hours so it won't spam every 5 minutes
-                Cache::put($cacheKey, true, now()->addHours(24));
+            if (Cache::has($cacheKey)) {
+                continue;
             }
+
+            $message = "⚠️ <b>Peringatan SLA Terlampaui</b>\n";
+            $message .= 'Pelanggan: '.($task->customer?->full_name ?? '-')."\n";
+            $message .= "Task: {$task->task_number} ({$task->task_type->label()})\n";
+            $message .= 'Batas: '.$task->slaDeadline()->format('d/m/Y H:i')."\n";
+            $message .= 'Silakan segera lapor penyelesaian proses ini.';
+
+            $telegram->sendMessage($message);
+            $this->info("Notifikasi SLA dikirim untuk {$task->task_number}.");
+
+            // 24 jam supaya tidak berulang tiap 5 menit.
+            Cache::put($cacheKey, true, now()->addHours(24));
         }
 
-        return 0;
+        return self::SUCCESS;
     }
 }

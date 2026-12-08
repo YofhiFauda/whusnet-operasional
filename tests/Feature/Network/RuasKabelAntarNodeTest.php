@@ -314,6 +314,7 @@ class RuasKabelAntarNodeTest extends TestCase
 
         return $this->actingAs($this->fop)->post(route('fop-tasks.store'), [
             'category' => 'INFR REQ', 'task_date' => now()->format('Y-m-d H:i:s'), 'tugas' => 'Tarik kabel ODP KA ke KB',
+            'infra_plan_action_type' => 'cable_install',
             'village_id' => $village->id, 'pop_id' => $this->cabang->id, 'issue' => 'Kabel baru', 'status' => 'terjadwal',
             'priority' => 'Medium', 'technicians' => [$technician->id], ...$extra,
         ]);

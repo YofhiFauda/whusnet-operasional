@@ -16,6 +16,7 @@ use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use App\Models\FopTask;
+use App\Models\Pop;
 use App\Models\Ticket;
 use App\Models\TicketBatchMember;
 use App\Models\TicketIssueCategory;
@@ -138,6 +139,7 @@ class TicketService
             // target SLA — lihat docs/plan/analisa-target-sla-ticketing.md.
             $ticket->sla_hours = $this->resolveSlaHours($type, $ticket->priority, $customer, $issueCategory);
             $ticket->sla_deadline_at = now()->addHours($ticket->sla_hours);
+            $ticket->client_request_date = $data['client_request_date'] ?? null;
 
             $ticket->save();
 
@@ -245,6 +247,7 @@ class TicketService
 
         $ticket->sla_hours = $this->resolveSlaHours($type, $ticket->priority, null, $issueCategory);
         $ticket->sla_deadline_at = now()->addHours($ticket->sla_hours);
+        $ticket->client_request_date = $data['client_request_date'] ?? null;
 
         $ticket->save();
 
@@ -797,11 +800,20 @@ class TicketService
             : $ticket->customer_name;
         $fopTask->village_id = $customer?->village_id;
         $fopTask->pop_id = $customer?->pop_id ?? $ticket->pop_id;
+        // O-REQ/INFR di FOP cuma terima POP Cabang (FopTaskController::
+        // store()/update()) — tiket boleh Mini POP, jadi dinaikkan ke Cabang
+        // induknya di sini; kalau dibiarkan, Edit task di FOP gagal validasi
+        // pop_id. Tiket sendiri tetap menyimpan POP aslinya. Tiket Pusat gak
+        // punya Cabang di atasnya: tetap Pusat, FOP pilih Cabang saat Edit.
+        if (FopTaskInfrastructureScopeService::supportsCategory($ticket->type)) {
+            $fopTask->pop_id = Pop::resolveCabangId($fopTask->pop_id);
+        }
         $fopTask->customer_id = $customer?->id;
         $fopTask->issue = mb_substr($ticket->detail_keluhan, 0, 255);
         $fopTask->notes = $this->composeFopNotes($ticket, $actor);
         $fopTask->status = TaskStatus::DRAFT;
         $fopTask->priority = $ticket->priority;
+        $fopTask->client_request_date = $ticket->client_request_date;
         // Warisi SLA yang udah disnapshot di titik tiket lahir (TicketService::
         // create()) — BUKAN biarin FopTask::booted() hitung ulang dari paket.
         // Clock-nya satu, gak reset di titik handoff Ticketing → FOP. Fallback

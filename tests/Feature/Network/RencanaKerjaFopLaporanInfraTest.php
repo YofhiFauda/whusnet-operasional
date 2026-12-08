@@ -9,9 +9,11 @@ use App\Enums\TaskType;
 use App\Models\City;
 use App\Models\District;
 use App\Models\FopTask;
+use App\Models\NetworkNode;
 use App\Models\Pop;
 use App\Models\Role;
 use App\Models\Task;
+use App\Models\TaskInfrastructureAction;
 use App\Models\User;
 use App\Models\Village;
 use Database\Seeders\ActionSeeder;
@@ -23,6 +25,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\WorkflowTransitionPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -100,15 +103,16 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
     }
 
     #[Test]
-    public function fop_cukup_isi_cabang_dan_jadwal_tanpa_rencana_maupun_area(): void
+    public function tindakan_wajib_dipilih_fop_untuk_infr(): void
     {
-        // Tanpa infra_plan_mode sama sekali (form lama / FOP buru-buru).
         $this->actingAs($this->fop)->post(route('fop-tasks.store'), $this->infrPayload())
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasErrors('infra_plan_action_type');
+        $this->actingAs($this->fop)->post(route('fop-tasks.store'), $this->infrPayload(['infra_plan_action_type' => '']))
+            ->assertSessionHasErrors('infra_plan_action_type');
+        $this->assertSame(0, FopTask::count());
 
-        $fopTask = FopTask::firstOrFail();
-        $this->assertNull($fopTask->infra_plan_action_type);
-        $this->assertSame('Pekerjaan jaringan · Cabang Rencana', $fopTask->tugas);
+        $this->actingAs($this->fop)->get(route('fop-tasks.index'))->assertOk()
+            ->assertDontSee('Belum pasti');
     }
 
     #[Test]
@@ -126,16 +130,10 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
     }
 
     #[Test]
-    public function rencana_yang_tidak_lengkap_atau_asing_ditolak(): void
+    public function tindakan_asing_ditolak(): void
     {
-        $this->actingAs($this->fop)->post(route('fop-tasks.store'), $this->infrPayload(['infra_plan_mode' => 'single_action']))
+        $this->actingAs($this->fop)->post(route('fop-tasks.store'), $this->infrPayload(['infra_plan_action_type' => 'hapus_semua']))
             ->assertSessionHasErrors('infra_plan_action_type');
-        $this->actingAs($this->fop)->post(route('fop-tasks.store'), $this->infrPayload([
-            'infra_plan_mode' => 'single_action', 'infra_plan_action_type' => 'hapus_semua',
-        ]))->assertSessionHasErrors('infra_plan_action_type');
-        // Mode "Pakai paket" sudah dibuang (2026-11-26) — tidak diterima lagi.
-        $this->actingAs($this->fop)->post(route('fop-tasks.store'), $this->infrPayload(['infra_plan_mode' => 'package']))
-            ->assertSessionHasErrors('infra_plan_mode');
 
         $this->assertSame(0, FopTask::count());
     }
@@ -161,22 +159,23 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
     }
 
     #[Test]
-    public function edit_ganti_ke_belum_pasti_menghapus_rencana_dan_judul_kosong_dihitung_ulang(): void
+    public function edit_tidak_bisa_mengosongkan_tindakan_dan_edit_parsial_tidak_menghapusnya(): void
     {
         $this->actingAs($this->fop)->post(route('fop-tasks.store'), $this->infrPayload([
-            'infra_plan_mode' => 'single_action', 'infra_plan_action_type' => 'cable_repair',
+            'infra_plan_action_type' => 'cable_repair',
         ]));
         $fopTask = FopTask::firstOrFail();
         $this->assertSame('Perbaikan kabel · Cabang Rencana', $fopTask->tugas);
 
-        $this->actingAs($this->fop)->put(route('fop-tasks.update', $fopTask), [
-            'tugas' => '',
-            'infra_plan_mode' => 'undecided',
-        ])->assertSessionHasNoErrors();
+        $this->actingAs($this->fop)->put(route('fop-tasks.update', $fopTask), ['infra_plan_action_type' => ''])
+            ->assertSessionHasErrors('infra_plan_action_type');
+        $this->actingAs($this->fop)->put(route('fop-tasks.update', $fopTask), ['tugas' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('cable_repair', $fopTask->refresh()->infra_plan_action_type);
 
-        $fopTask->refresh();
-        $this->assertNull($fopTask->infra_plan_action_type);
-        $this->assertSame('Pekerjaan jaringan · Cabang Rencana', $fopTask->tugas);
+        $this->actingAs($this->fop)->put(route('fop-tasks.update', $fopTask), ['tugas' => '', 'infra_plan_action_type' => 'inspect'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Periksa lokasi · Cabang Rencana', $fopTask->refresh()->tugas);
     }
 
     #[Test]
@@ -202,7 +201,11 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
             ->assertSee('Rencana pekerjaan')
             // Fase 2: jalur jarang dipakai di balik opsi lanjutan; foto
             // pengukuran dipindah, bukan dihapus (tetap terkirim bila diisi).
-            ->assertSee('Opsi lanjutan: koreksi material, titik jaringan lama')
+            ->assertDontSee('Pilih tindakan')
+            ->assertDontSee('Koreksi / cabut material')
+            ->assertDontSee('Tanpa tindakan jaringan')
+            ->assertDontSee('name="infra_material_action"', false)
+            ->assertSee('Tindakan ini tidak dikerjakan')
             ->assertSee('name="speedtest_photo"', false)
             ->assertDontSee('Hapus tindakan')
             ->assertDontSee('Pakai paket pekerjaan');
@@ -214,6 +217,66 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
     }
 
     #[Test]
+    public function laporan_hanya_boleh_berisi_tindakan_yang_ditetapkan_fop(): void
+    {
+        $task = Task::create([
+            'task_number' => 'TASK-RENCANA-2', 'pop_id' => $this->cabang->id, 'task_type' => TaskType::INFR->value,
+            'title' => 'Uji tindakan FOP', 'status' => TaskStatus::IN_PROGRESS->value, 'started_at' => now(),
+            'created_by' => $this->technician->id, 'updated_by' => $this->technician->id,
+        ]);
+        $task->teamMembers()->create(['user_id' => $this->technician->id, 'role_in_task' => 'lead']);
+        FopTask::create([
+            'task_number' => 'TFOP-RENCANA-2', 'task_date' => now(), 'category' => TaskType::INFR->value, 'tugas' => 'Uji',
+            'pop_id' => $this->cabang->id, 'task_id' => $task->id, 'issue' => 'Uji',
+            'status' => TaskStatus::DRAFT->value, 'priority' => FopTaskPriority::MEDIUM->value,
+            'infra_plan_action_type' => 'inspect',
+        ]);
+        $send = fn (array $data) => $this->actingAs($this->technician)
+            ->post(route('tasks.maintenance.store', $task), ['kendala_teknis' => 'Cek lapangan', ...$data]);
+        $row = fn (string $type) => ['action_key' => (string) Str::uuid(), 'action_type' => $type];
+
+        $send([])->assertSessionHasErrors('infra_actions');
+        $send(['infra_actions' => [$row('cable_install')]])->assertSessionHasErrors('infra_actions');
+        $send(['infra_actions' => [$row('inspect'), $row('cable_install')]])->assertSessionHasErrors('infra_actions');
+        $send(['infra_not_done_reason' => 'Hujan', 'infra_actions' => [$row('inspect')]])->assertSessionHasErrors('infra_actions');
+        $this->assertNull($task->maintenanceReport()->first());
+
+        $send(['infra_not_done_reason' => 'Akses tiang ditutup warga'])->assertSessionHasNoErrors();
+        $this->assertSame(
+            'Cek lapangan
+
+Tidak dikerjakan (Periksa lokasi): Akses tiang ditutup warga',
+            $task->maintenanceReport()->firstOrFail()->kendala_teknis,
+        );
+        $this->assertSame(TaskStatus::SELESAI, $task->refresh()->status);
+    }
+
+    #[Test]
+    public function beberapa_baris_dengan_tindakan_yang_sama_diterima(): void
+    {
+        $task = Task::create([
+            'task_number' => 'TASK-RENCANA-3', 'pop_id' => $this->cabang->id, 'task_type' => TaskType::INFR->value,
+            'title' => 'Uji baris jamak', 'status' => TaskStatus::IN_PROGRESS->value, 'started_at' => now(),
+            'created_by' => $this->technician->id, 'updated_by' => $this->technician->id,
+        ]);
+        $task->teamMembers()->create(['user_id' => $this->technician->id, 'role_in_task' => 'lead']);
+        FopTask::create([
+            'task_number' => 'TFOP-RENCANA-3', 'task_date' => now(), 'category' => TaskType::INFR->value, 'tugas' => 'Uji',
+            'pop_id' => $this->cabang->id, 'task_id' => $task->id, 'issue' => 'Uji',
+            'status' => TaskStatus::DRAFT->value, 'priority' => FopTaskPriority::MEDIUM->value,
+            'infra_plan_action_type' => 'inspect',
+        ]);
+        $node = NetworkNode::factory()->create(['anchor_pop_id' => $this->cabang->id]);
+        $row = fn () => ['action_key' => (string) Str::uuid(), 'action_type' => 'inspect', 'network_node_id' => $node->id];
+
+        $this->actingAs($this->technician)->post(route('tasks.maintenance.store', $task), [
+            'kendala_teknis' => 'Dua titik diperiksa', 'infra_actions' => [$row(), $row()],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(2, TaskInfrastructureAction::where('task_id', $task->id)->count());
+    }
+
+    #[Test]
     public function desa_tetap_bisa_diisi_untuk_infr_bila_dikirim(): void
     {
         $village = Village::create([
@@ -222,7 +285,7 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
         ]);
 
         $this->actingAs($this->fop)->post(route('fop-tasks.store'), $this->infrPayload([
-            'tugas' => 'Uji desa', 'village_id' => $village->id,
+            'tugas' => 'Uji desa', 'village_id' => $village->id, 'infra_plan_action_type' => 'inspect',
         ]))->assertSessionHasNoErrors();
 
         $this->assertSame($village->id, FopTask::firstOrFail()->village_id);

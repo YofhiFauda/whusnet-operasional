@@ -299,8 +299,18 @@
  <div class="p-2 md:p-6 text-xs" id="details-container">
 
         
- <div x-data x-init="
-            const hashTab = window.location.hash.slice(1);
+        
+ <?php
+            $reopenRejectTab = $errors->any()
+                ? match (old('_reject_form')) {
+                    'survey_cancel' => 'survey',
+                    'installation_cancel' => 'pemasangan',
+                    default => null,
+                }
+                : null;
+        ?>
+ <div x-data <?php if($reopenRejectTab): ?> data-reopen-tab="<?php echo e($reopenRejectTab); ?>" <?php endif; ?> x-init="
+            const hashTab = $el.dataset.reopenTab || window.location.hash.slice(1);
             if (hashTab && document.getElementById('tab-content-' + hashTab) && document.getElementById('tab-btn-' + hashTab)) {
                 switchTab(hashTab);
             }
@@ -1776,40 +1786,17 @@ unset($__errorArgs, $__bag); ?>
                 
  <div>
  <span class="block text-[11px] font-bold text-slate-400 mb-2">Foto lapangan (survey & pemasangan)</span>
- <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
- <?php $__currentLoopData = [
+ <?php echo $__env->make('customers.partials._field-photo-grid', [
+                        'gridClass' => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
+                        'photos' => [
                             ['path' => $latestSurvey?->survey_photo, 'title' => 'Foto ODP (Survey)', 'icon' => 'fa-network-wired'],
                             ['path' => $latestSurvey?->house_photo, 'title' => 'Foto Rumah Pelanggan', 'icon' => 'fa-house-user'],
                             ['path' => $latestInstallation?->installation_photo, 'title' => 'FOTO PEMASANGAN LAPANGAN', 'icon' => 'fa-wifi'],
+                            ['path' => $latestInstallation?->contract_photo, 'title' => 'FOTO KONTRAK', 'icon' => 'fa-file-signature'],
                             ['path' => $latestInstallation?->signature_photo, 'title' => 'FOTO TTD PELANGGAN', 'icon' => 'fa-signature'],
                             ['path' => $customer->customerTechnicalDetail?->speedtest_photo, 'title' => 'FOTO BUKTI SPEED TEST', 'icon' => 'fa-gauge-high'],
-                        ]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $photo): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
- <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-3 bg-slate-50 dark:bg-slate-900/40 text-center">
- <?php $url = foto_publik($photo['path']); ?>
- <?php if($url): ?>
- <div class="h-32 rounded mb-2 overflow-hidden bg-slate-200 dark:bg-slate-700">
- <img src="<?php echo e($url); ?>" alt="<?php echo e($photo['title']); ?>" class="w-full h-32 object-cover">
- </div>
- <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <a href="<?php echo e($url); ?>" target="_blank" class="text-[11px] text-sky-600 font-bold hover:underline">Lihat Full Resolusi ↗</a>
- <?php elseif($photo['path']): ?>
- <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
- <i class="fa-solid fa-triangle-exclamation text-3xl mb-1 text-yellow-500"></i>
- <span class="text-[11px] font-mono">FILE TIDAK ADA</span>
- </div>
- <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <span class="text-[11px] text-yellow-600 dark:text-yellow-400 font-semibold">Berkas hilang di penyimpanan</span>
- <?php else: ?>
- <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
- <i class="fa-solid <?php echo e($photo['icon']); ?> text-3xl mb-1 text-slate-400"></i>
- <span class="text-[11px] font-mono">TIDAK ADA FILE</span>
- </div>
- <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <span class="text-[11px] text-slate-400 font-semibold">Belum diunggah</span>
- <?php endif; ?>
- </div>
- <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
- </div>
+                        ],
+                    ], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
  </div>
 
  <?php if($customer->documents->isNotEmpty()): ?>
@@ -1940,21 +1927,7 @@ unset($__errorArgs, $__bag); ?>
 <!-- MODALS SECTION -->
 
 <!-- MODAL: Document Upload Modal -->
-
-<div id="document-preview-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-6 hidden" onclick="if (event.target === this) closeDocumentPreview()">
- <div class="bg-white dark:bg-slate-900 rounded-xl shadow-xl w-full max-w-4xl h-[85vh] flex flex-col overflow-hidden">
- <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
- <h3 id="document-preview-title" class="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">Pratinjau Dokumen</h3>
- <div class="flex items-center gap-2 shrink-0">
- <a id="document-preview-open" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 text-xs font-semibold text-sky-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg">Buka di tab baru ↗</a>
- <button type="button" onclick="closeDocumentPreview()" aria-label="Tutup" class="p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-700 cursor-pointer">
- <i class="fa-solid fa-xmark"></i>
- </button>
- </div>
- </div>
- <div id="document-preview-body" class="flex-1 min-h-0 bg-slate-100 dark:bg-slate-950 flex items-center justify-center"></div>
- </div>
-</div>
+<?php echo $__env->make('customers.partials._document-preview-modal', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
 <?php if(auth()->user()->hasPermission('customers.detail.documents.upload')): ?>
 <div id="document-upload-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
@@ -2419,42 +2392,6 @@ unset($__errorArgs, $__bag); ?>
 
     function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
 
-    // Pratinjau dokumen pelanggan. URL datang dari data-url yang dirender
-    // server (route customers.documents.show — cek permission + POP scope),
-    // klien tidak merakit path sendiri. Elemen dibangun lewat DOM, bukan
-    // innerHTML, supaya judul dokumen tidak pernah ditafsirkan sebagai HTML.
-    function openDocumentPreview(trigger) {
-        const url = trigger.dataset.url;
-        const body = document.getElementById('document-preview-body');
-        body.replaceChildren();
-
-        if (trigger.dataset.image === '1') {
-            const img = document.createElement('img');
-            img.src = url;
-            img.alt = trigger.dataset.title;
-            img.className = 'max-h-full max-w-full object-contain';
-            body.appendChild(img);
-        } else {
-            const viewer = document.createElement('object');
-            viewer.data = url;
-            viewer.type = 'application/pdf';
-            viewer.className = 'w-full h-full';
-            const fallback = document.createElement('p');
-            fallback.className = 'p-6 text-xs text-slate-500 text-center';
-            fallback.textContent = 'Browser ini tidak bisa menampilkan PDF langsung — gunakan "Buka di tab baru".';
-            viewer.appendChild(fallback);
-            body.appendChild(viewer);
-        }
-
-        document.getElementById('document-preview-title').textContent = trigger.dataset.title;
-        document.getElementById('document-preview-open').href = url;
-        openModal('document-preview-modal');
-    }
-
-    function closeDocumentPreview() {
-        document.getElementById('document-preview-body').replaceChildren();
-        document.getElementById('document-preview-modal')?.classList.add('hidden');
-    }
     function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
 
     // Modal milik partial tab Pemasangan & Perangkat. Sebelumnya fungsi ini HANYA

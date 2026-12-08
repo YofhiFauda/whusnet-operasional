@@ -73,7 +73,7 @@ class PortalStaffTicketController extends Controller
 
         return response()->json([
             'data' => [
-                'types' => TaskType::ticketOptions(),
+                'types' => TaskType::customerTicketOptions(),
                 'priorities' => array_map(fn (FopTaskPriority $p) => $p->value, FopTaskPriority::cases()),
                 'issue_categories' => $issueCategories,
             ],
@@ -83,8 +83,9 @@ class PortalStaffTicketController extends Controller
     /**
      * Create tiket via QR
      *
-     * `type` cuma boleh `MTN`/`C-REQ` (sama pembatasan dashboard,
-     * `TaskType::ticketValues()`). `priority`: `low`/`Medium`/`High`/`Urgent`
+     * `type` cuma boleh `MTN`/`C-REQ` (`TaskType::customerTicketValues()`) —
+     * tiket QR selalu tentang satu pelanggan, jadi O-REQ/INFR REQ yang
+     * diterima dashboard Ticketing sengaja tidak ada di sini. `priority`: `low`/`Medium`/`High`/`Urgent`
      * (casing persis, ikut `FopTaskPriority`). `confirmed_duplicate` cuma
      * perlu dikirim `true` setelah staf lihat respons 409 & tetap mau bikin
      * tiket baru.
@@ -122,7 +123,7 @@ class PortalStaffTicketController extends Controller
         }
 
         $data = $request->validate([
-            'type' => ['required', 'string', Rule::in(TaskType::ticketValues())],
+            'type' => ['required', 'string', Rule::in(TaskType::customerTicketValues())],
             'issue_category_id' => ['nullable', 'integer', 'exists:ticket_issue_categories,id'],
             'detail_keluhan' => ['required', 'string', 'max:2000'],
             'priority' => ['required', 'string', Rule::enum(FopTaskPriority::class)],

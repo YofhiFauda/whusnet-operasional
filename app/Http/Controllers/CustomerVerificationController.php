@@ -17,6 +17,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Notifications\AppNotification;
 use App\Services\CableOverageService;
+use App\Services\ClientRequestDateService;
 use App\Services\CustomerCidService;
 use App\Services\CustomerVerificationDetailService;
 use App\Services\CustomerVerificationEditService;
@@ -54,6 +55,10 @@ class CustomerVerificationController extends Controller
             'customerService',
             'latestInstallation.technician',
             'latestSurvey',
+            'internetPackage.slaSettings',
+            'fopTasks' => fn ($q) => $q->where('category', TaskType::PEMASANGAN->value)
+                ->whereNotIn('status', [TaskStatus::SELESAI->value, TaskStatus::DIBATALKAN->value])
+                ->with('task:id,scheduled_at,sla_minutes'),
             'tasks' => function ($q) {
                 $q->where('task_type', TaskType::SURVEY->value)
                     ->where('status', TaskStatus::SELESAI->value)
@@ -142,6 +147,11 @@ class CustomerVerificationController extends Controller
 
         $customer->load([
             'latestInstallation',
+            'latestSurvey',
+            'internetPackage.slaSettings',
+            'fopTasks' => fn ($q) => $q->where('category', TaskType::PEMASANGAN->value)
+                ->whereNotIn('status', [TaskStatus::SELESAI->value, TaskStatus::DIBATALKAN->value])
+                ->with('task:id,scheduled_at,sla_minutes'),
             'tasks' => function ($q) {
                 $q->where('task_type', TaskType::SURVEY->value)
                     ->where('status', TaskStatus::SELESAI->value)
@@ -197,7 +207,13 @@ class CustomerVerificationController extends Controller
         $verifCities = City::orderBy('name')->get(['id', 'name']);
         $verifPackages = InternetPackage::orderBy('name')->get(['id', 'name', 'package_code', 'monthly_price']);
 
-        return view('verifications.admin', array_merge(['customer' => $customer, 'verifCities' => $verifCities, 'verifPackages' => $verifPackages], $detail));
+        $requestDateHistory = app(ClientRequestDateService::class)->history(
+            null,
+            $customer->fopTasks()->where('category', TaskType::PEMASANGAN->value)->latest('id')->first(),
+            $customer,
+        );
+
+        return view('verifications.admin', array_merge(['customer' => $customer, 'verifCities' => $verifCities, 'verifPackages' => $verifPackages, 'requestDateHistory' => $requestDateHistory], $detail));
     }
 
     public function processToTeam(Request $request, Customer $customer, CustomerWorkflowService $workflowService)
@@ -840,6 +856,7 @@ class CustomerVerificationController extends Controller
             'nearest_odp' => 'nullable|string|max:255',
             'cable_estimation_meter' => 'nullable|integer|min:0',
             'requested_installation_date' => 'nullable|date',
+            'requested_installation_date_reason' => 'nullable|string|max:500',
             'survey_note' => 'nullable|string',
         ]);
 

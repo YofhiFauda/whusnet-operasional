@@ -336,6 +336,8 @@
     @endif
 
     {{-- Aksi Tiket — Close/Escalate (docs/plan/RANCANGAN_WORKSHEET_TICKETING.MD) --}}
+    @include('partials.client-request-date', ['date' => $ticket->client_request_date, 'history' => $requestDateHistory, 'changeUrl' => $requestDateUrl])
+
     @if($ticketActions['can_close'] || $ticketActions['can_escalate_noc'] || $ticketActions['can_escalate_fop'] || $ticketActions['can_return_to_helpdesk'] || $ticketActions['can_cancel'])
     <div class="bg-surface border border-amber-200 dark:border-amber-900/50 rounded-lg p-5 shadow-xs">
         <div class="flex items-center justify-between gap-2 mb-3">

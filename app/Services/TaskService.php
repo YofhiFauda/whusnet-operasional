@@ -710,7 +710,7 @@ class TaskService
         }
 
         // Check if tech is available (conflict check)
-        $conflicts = $this->detectConflicts($userIdsToCheck, $targetScheduledAt, (int) $task->sla_minutes, $task->id);
+        $conflicts = $this->detectConflicts($userIdsToCheck, $targetScheduledAt, $task->task_type->scheduleMinutes(), $task->id);
         if (count($conflicts) > 0) {
             $conflict = collect($conflicts)->first();
             $taskNum = $conflict?->task?->task_number ?? 'Task';
@@ -829,13 +829,20 @@ class TaskService
         $conflictingTeams = TaskTeam::with(['user', 'task'])
             ->whereIn('user_id', $userIds)
             ->whereHas('task', function ($q) use ($start, $end, $excludeTaskId) {
+                // Slot task lain dihitung dari durasi jadwal per tipe, BUKAN
+                // kolom sla_minutes (itu sudah berisi kelonggaran SLA).
+                // Nilainya konstanta enum, aman ditanam di SQL.
+                $duration = 'CASE task_type '.collect(TaskType::cases())
+                    ->map(fn (TaskType $t) => "WHEN '{$t->value}' THEN {$t->scheduleMinutes()}")
+                    ->implode(' ').' ELSE 120 END';
+
                 $q->whereIn('status', [TaskStatus::TERJADWAL->value, TaskStatus::IN_PROGRESS->value])
                     ->where('scheduled_at', '<', $end->toDateTimeString());
 
                 if (DB::connection()->getDriverName() === 'sqlite') {
-                    $q->whereRaw("datetime(scheduled_at, '+' || sla_minutes || ' minutes') > ?", [$start->toDateTimeString()]);
+                    $q->whereRaw("datetime(scheduled_at, '+' || ({$duration}) || ' minutes') > ?", [$start->toDateTimeString()]);
                 } else {
-                    $q->whereRaw('DATE_ADD(scheduled_at, INTERVAL sla_minutes MINUTE) > ?', [$start->toDateTimeString()]);
+                    $q->whereRaw("DATE_ADD(scheduled_at, INTERVAL ({$duration}) MINUTE) > ?", [$start->toDateTimeString()]);
                 }
 
                 if ($excludeTaskId) {

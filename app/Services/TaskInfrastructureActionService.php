@@ -71,6 +71,7 @@ class TaskInfrastructureActionService
         private readonly FopTaskInfrastructureScopeService $scopes,
         private readonly NetworkNodeAttentionService $attention,
         private readonly InfrastructureCableService $cables,
+        private readonly InfrastructureMaterialService $materials,
     ) {}
 
     /** @param array<int, array<string, mixed>> $rows */
@@ -132,7 +133,7 @@ class TaskInfrastructureActionService
                 'performed_by' => $actor->id, 'performed_at' => now(),
             ]);
             $transactionIds = $cable !== null
-                ? $this->applyCable($mutation, $cable, $location, $fopTask, $technicians, $actor)
+                ? $this->applyCable($mutation, $cable, $location, $fopTask, $technicians, $actor, $key)
                 : $this->apply($mutation, $location, $fopTask, $technicians, $actor);
             foreach ($transactionIds as $id) {
                 $action->transactions()->attach($id);
@@ -175,6 +176,7 @@ class TaskInfrastructureActionService
             'roll_id' => $int('roll_id'),
             'meters' => $float('meters'),
             ...$this->rollEntriesOf($row),
+            'returns' => $this->returnEntriesOf($row),
             'port_id' => $int('port_id'),
             'target_node_id' => $int('target_node_id'),
             'target_port_id' => $int('target_port_id'),
@@ -216,6 +218,25 @@ class TaskInfrastructureActionService
         return count($entries) === 1 ? $entries[0] : ['rolls' => $entries];
     }
 
+    /**
+     * Meter kembali per roll saat bongkar kabel. Kolom dibiarkan kosong =
+     * tidak ada yang kembali dari roll itu.
+     *
+     * @param  array<string, mixed>  $row
+     * @return list<array{roll_id: int, meters: float}>|null
+     */
+    private function returnEntriesOf(array $row): ?array
+    {
+        $entries = [];
+        foreach ((array) ($row['returns'] ?? []) as $entry) {
+            if (isset($entry['roll_id'], $entry['meters']) && $entry['meters'] !== '') {
+                $entries[] = ['roll_id' => (int) $entry['roll_id'], 'meters' => (float) $entry['meters']];
+            }
+        }
+
+        return $entries === [] ? null : $entries;
+    }
+
     /** @param array<string, mixed> $row */
     private function validateActionFields(array $row): void
     {
@@ -229,7 +250,7 @@ class TaskInfrastructureActionService
             'port_connect' => ['port_id', 'target_node_id', 'target_port_id'],
             'port_release' => ['port_id'],
             'cable_install', 'cable_repair' => ['infrastructure_cable_id', 'roll_id', 'meters', 'rolls', 'work_latitude', 'work_longitude'],
-            'cable_dismantle' => ['infrastructure_cable_id', 'work_latitude', 'work_longitude'],
+            'cable_dismantle' => ['infrastructure_cable_id', 'returns', 'work_latitude', 'work_longitude'],
             default => throw ValidationException::withMessages(['infra_actions' => 'Jenis aksi tidak dikenal.']),
         };
         if ($row['action_type'] === 'install' && isset($row['roll_id'])) {
@@ -271,6 +292,12 @@ class TaskInfrastructureActionService
             }
             if (count($rollIds) !== count(array_unique($rollIds))) {
                 throw ValidationException::withMessages(['infra_actions' => 'Roll yang sama dicatat dua kali dalam satu tindakan kabel — gabungkan meternya.']);
+            }
+        }
+        if (isset($row['returns'])) {
+            $returnedRollIds = array_column($row['returns'], 'roll_id');
+            if (count($returnedRollIds) !== count(array_unique($returnedRollIds)) || min(array_column($row['returns'], 'meters')) <= 0) {
+                throw ValidationException::withMessages(['infra_actions' => 'Meter kembali diisi sekali per roll dan harus lebih dari nol.']);
             }
         }
         if (isset($row['work_latitude']) !== isset($row['work_longitude'])) {
@@ -331,7 +358,7 @@ class TaskInfrastructureActionService
      * @param  array<string, mixed>  $row
      * @return array<int, int>
      */
-    private function applyCable(array $row, InfrastructureCable $cable, InfrastructureLocation $location, FopTask $fopTask, iterable $technicians, User $actor): array
+    private function applyCable(array $row, InfrastructureCable $cable, InfrastructureLocation $location, FopTask $fopTask, iterable $technicians, User $actor, string $actionKey): array
     {
         if ($row['action_type'] === 'cable_install') {
             $this->cables->install($cable, $actor);
@@ -342,6 +369,14 @@ class TaskInfrastructureActionService
         }
 
         $this->scopes->assertLocationInTaskScope($fopTask, $this->resolver->forNode($cable->endB()->firstOrFail()), $actor);
+
+        // Bongkar: hanya meter yang dilaporkan kembali yang keluar dari kabel;
+        // sisanya tetap tercatat di sana.
+        if ($row['action_type'] === 'cable_dismantle') {
+            return array_merge([], ...array_map(fn (array $entry): array => $this->materials->retrieveFromCable(
+                $cable, $entry['roll_id'], $entry['meters'], $fopTask, $actor, $actionKey,
+            ), $row['returns'] ?? []));
+        }
 
         // Meter roll lama di kabel ini TIDAK disentuh: saldo kabel per roll
         // (`infrastructure_balances` lokasi `cable:{id}`) hanya ditambah, jadi

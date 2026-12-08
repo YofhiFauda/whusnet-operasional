@@ -7,6 +7,7 @@ use App\Enums\InventoryTransactionType;
 use App\Enums\RollStatus;
 use App\Enums\TaskType;
 use App\Models\FopTask;
+use App\Models\InfrastructureCable;
 use App\Models\InfrastructureRecovery;
 use App\Models\InventoryRoll;
 use App\Models\InventoryTransaction;
@@ -15,6 +16,7 @@ use App\Models\Pop;
 use App\Models\TechnicianCustody;
 use App\Models\User;
 use App\Support\InfrastructureLocation;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -240,6 +242,80 @@ class InfrastructureMaterialService
                 'status' => 'pending_inspection',
             ]);
         }, 3);
+    }
+
+    /**
+     * Meter yang kembali saat "Bongkar kabel". Teknisi mengisi per roll,
+     * sedangkan `retrieve()` bekerja per transaksi pasang — satu roll bisa
+     * punya beberapa (pasang + perbaikan), jadi jumlahnya dibagi dari yang
+     * tertua. Hasilnya tetap antri periksa Gudang seperti cabut biasa.
+     *
+     * @return list<int> id transaksi cabut
+     */
+    public function retrieveFromCable(
+        InfrastructureCable $cable,
+        int $rollId,
+        float $meters,
+        FopTask $fopTask,
+        User $actor,
+        string $actionKey,
+    ): array {
+        $units = $this->units($meters);
+
+        return DB::transaction(function () use ($cable, $rollId, $units, $fopTask, $actor, $actionKey): array {
+            $sources = InventoryTransaction::query()
+                ->where('type', InventoryTransactionType::DEPLOY->value)
+                ->where('infrastructure_cable_id', $cable->id)
+                ->where('roll_id', $rollId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            $ids = [];
+            foreach ($sources as $source) {
+                $take = min($units, $this->currentPlacement($source)['remaining_units']);
+                if ($take <= 0) {
+                    continue;
+                }
+                $ids[] = $this->retrieve(
+                    $source, $take / 100, $fopTask, $actor, "Bongkar kabel {$cable->code}",
+                    hash('sha256', "{$actionKey}|{$rollId}|{$source->id}"),
+                )->retrieve_transaction_id;
+                $units -= $take;
+            }
+
+            if ($units > 0) {
+                throw new InvalidArgumentException("Meter kembali melebihi yang tercatat di kabel {$cable->code} untuk roll tersebut.");
+            }
+
+            return $ids;
+        }, 3);
+    }
+
+    /**
+     * Isi kabel per roll — pilihan "meter kembali" di laporan bongkar.
+     *
+     * @param  Collection<int, InfrastructureCable>  $cables  dengan relasi `balances`
+     * @return array<int, list<array{roll_id: int, code: string, meters: float}>>
+     */
+    public function cableStock(Collection $cables): array
+    {
+        $balances = $cables->flatMap->balances->where('qty', '>', 0);
+        $rollIds = InventoryRoll::query()
+            ->whereIn('roll_code', $balances->pluck('lot_no')->unique()->values())
+            ->get(['id', 'item_id', 'roll_code'])
+            ->mapWithKeys(fn (InventoryRoll $roll): array => ["{$roll->item_id}|{$roll->roll_code}" => $roll->id]);
+
+        return $cables->mapWithKeys(fn (InfrastructureCable $cable): array => [
+            $cable->id => $cable->balances->where('qty', '>', 0)
+                ->filter(fn ($balance): bool => $rollIds->has("{$balance->item_id}|{$balance->lot_no}"))
+                ->map(fn ($balance): array => [
+                    'roll_id' => $rollIds["{$balance->item_id}|{$balance->lot_no}"],
+                    'code' => (string) $balance->lot_no,
+                    'meters' => (float) $balance->qty,
+                ])
+                ->sortBy('roll_id')->values()->all(),
+        ])->all();
     }
 
     public function inspect(InfrastructureRecovery $recovery, string $outcome, User $inspector, string $note, ?float $verifiedQty = null): InfrastructureRecovery

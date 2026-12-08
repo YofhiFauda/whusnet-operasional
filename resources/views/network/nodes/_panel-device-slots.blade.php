@@ -32,17 +32,6 @@
         </div>
     </div>
 
-    @can('network_nodes.update')
-    <form method="POST" action="{{ route('network.nodes.capacity', $device) }}" class="flex flex-wrap items-end gap-2 bg-surface-muted/40 p-3 rounded-lg border border-border">
-        @csrf @method('PATCH')
-        @if($inMasterNode)<input type="hidden" name="master_node" value="{{ $device->id }}">@endif
-        <label class="text-xs font-medium text-text-secondary">Kapasitas perangkat (slot)
-            <input name="capacity" type="number" min="1" max="1000" required value="{{ $device->capacity }}" placeholder="Belum didata" class="mt-1 block w-36 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-        </label>
-        <button type="submit" class="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text-main hover:bg-surface-muted transition-colors cursor-pointer shadow-2xs">Simpan kapasitas perangkat</button>
-    </form>
-    @endcan
-
     <div class="grid gap-3 lg:grid-cols-2">
         @forelse($slots as $slot)
         @php
@@ -95,7 +84,13 @@
             @endif
         </div>
         @empty
-        <p class="rounded-xl border border-border bg-surface p-3.5 text-xs text-text-muted lg:col-span-2">Belum ada Slot yang didata pada perangkat ini.</p>
+        <div class="space-y-2.5 rounded-xl border border-dashed border-border bg-surface p-3.5 text-xs text-text-muted lg:col-span-2">
+            <p>Belum ada Slot yang didata pada perangkat ini.</p>
+            {{-- Buat otomatis hanya ditawarkan selagi kosong; setelah ada Slot cukup "Tambah Slot". --}}
+            @can('network_nodes.update')
+            <a href="{{ route('network.nodes.generate-structure.create', $device) }}" class="inline-flex items-center rounded-lg bg-sky-600 hover:bg-sky-700 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors">Buat otomatis Slot &amp; {{ $isOlt ? 'PON' : 'Port' }}</a>
+            @endcan
+        </div>
         @endforelse
     </div>
 
@@ -105,6 +100,7 @@
         <form method="POST" action="{{ route('network.nodes.infrastructure-slots.store', $device) }}" class="mt-3 grid gap-3 sm:grid-cols-3 bg-surface-muted/30 p-3 rounded-lg border border-border">
             @csrf
             @if($inMasterNode)<input type="hidden" name="master_node" value="{{ $device->id }}">@endif
+            @include('network.nodes._position-code-field', ['value' => null])
             <label class="text-xs font-medium text-text-secondary">Nomor Slot <span class="text-rose-500">*</span>
                 <input type="number" name="number" min="1" required class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
             </label>

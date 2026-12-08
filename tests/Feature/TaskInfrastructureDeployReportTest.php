@@ -40,6 +40,7 @@ use Database\Seeders\RoleSeeder;
 use Database\Seeders\WorkflowTransitionPermissionSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -195,7 +196,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
 
         $this->withoutVite();
         $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $task))
-            ->assertOk()->assertSee('Pilih tindakan')->assertSee('Satu tindakan = satu lokasi');
+            ->assertOk()->assertSee('Tindakan dari FOP')->assertDontSee('Pilih tindakan');
 
         $this->actingAs($this->technician)->post(route('tasks.maintenance.store', $task), [
             'kendala_teknis' => 'Dua seksi untuk item sama.',
@@ -954,6 +955,40 @@ class TaskInfrastructureDeployReportTest extends TestCase
     }
 
     #[Test]
+    public function koreksi_material_muncul_dan_jalan_hanya_bila_ditetapkan_fop(): void
+    {
+        $this->withoutVite();
+        $task = $this->makeTask(TaskType::INFR, withCustomer: false);
+        $anchor = FopTask::where('task_id', $task->id)->sole();
+        $anchor->update(['infra_plan_action_type' => 'material_correction']);
+        $item = $this->makeItem('INF-ROLL-PLAN-RETRIEVE', 'roll', 'meter');
+        $roll = InventoryRoll::create([
+            'item_id' => $item->id, 'roll_code' => 'ROLL-PLAN-RETRIEVE',
+            'status' => RollStatus::ISSUED, 'current_technician_id' => $this->technician->id,
+            'issued_from_pop_id' => $this->pop->id, 'length_total' => 100, 'length_remaining' => 100,
+        ]);
+        $source = app(InventoryService::class)->deployRoll($roll, 40, $this->node, [$this->technician], $anchor, $this->technician);
+
+        $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $task))->assertOk()
+            ->assertSee('name="infra_material_action"', false)
+            ->assertSee('name="infra_material_source_transaction_id"', false)
+            ->assertDontSee('+ Barang lagi');
+
+        $send = fn (array $data) => $this->actingAs($this->technician)
+            ->post(route('tasks.maintenance.store', $task), ['kendala_teknis' => 'Cabut feeder.', ...$data]);
+        $send([])->assertSessionHasErrors('infra_actions');
+        $send(['infra_actions' => [['action_key' => (string) Str::uuid(), 'action_type' => 'inspect']]])
+            ->assertSessionHasErrors('infra_actions');
+
+        $send([
+            'infra_material_action' => 'retrieve', 'infra_material_source_transaction_id' => $source->id,
+            'infra_material_qty' => 10, 'infra_material_reason' => 'Feeder lama rusak',
+        ])->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        $this->assertCableBalances([$roll->roll_code.'@node:'.$this->node->id => 30.0]);
+    }
+
+    #[Test]
     public function laporan_infr_dapat_mengoreksi_kode_roll_yang_salah(): void
     {
         $task = $this->makeTask(TaskType::INFR, withCustomer: false);
@@ -1021,8 +1056,8 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $task))
             ->assertOk()
             ->assertViewIs('tasks.infrastructure-report')
-            ->assertSee('Apa yang dikerjakan?')
-            ->assertSee('Pilih tindakan')
+            ->assertSee('Tindakan dari FOP')
+            ->assertDontSee('Pilih tindakan')
             ->assertSee('Tinjau laporan')
             ->assertDontSee('Modem/Perangkat Aktif')
             ->assertDontSee('Kategori C-REQ')
@@ -1144,10 +1179,9 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $infr))
             ->assertOk()
             ->assertViewIs('tasks.infrastructure-report')
-            ->assertSee('Tindakan di jaringan')
-            ->assertSee('infra_target_network_node_id', false)
-            ->assertSee('infra_material_action', false)
-            ->assertSee('infra_material_source_transaction_id', false);
+            ->assertSee('Tindakan dari FOP')
+            ->assertDontSee('name="infra_material_action"', false)
+            ->assertDontSee('name="infra_material_source_transaction_id"', false);
 
         $mtn = $this->makeTask(TaskType::MAINTENANCE);
         $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $mtn))

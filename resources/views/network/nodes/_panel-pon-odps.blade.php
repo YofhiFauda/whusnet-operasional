@@ -19,6 +19,7 @@
 --}}
 @include('network.nodes._panel-position-actions', ['position' => $pon])
 <section id="pon-components-{{ $pon->id }}" data-node-panel="pon" class="m-4 sm:mx-6 space-y-4 rounded-lg border border-border bg-surface p-4 sm:p-5 shadow-2xs">
+    <span hidden data-create-context="{{ json_encode(\App\Support\MasterNodeInspector::createContext($pon)) }}"></span>
     <div class="space-y-1" data-pon-total>
         <h2 class="text-xs font-bold uppercase tracking-wider text-text-main">ODP pada <span class="font-mono text-sky-600 dark:text-sky-400">{{ $path }}</span></h2>
         @include('network.nodes._panel-capacity', ['cap' => $summary, 'unit' => $summary['unit_label']])
@@ -33,6 +34,7 @@
     <form method="POST" action="{{ route('network.infrastructure-positions.update', $pon) }}" class="flex flex-wrap items-end gap-2 bg-surface-muted/40 p-3 rounded-lg border border-border">
         @csrf @method('PATCH')
         @if($inMasterNode)<input type="hidden" name="master_node" value="{{ $pon->id }}">@endif
+        @include('network.nodes._position-code-field', ['value' => $pon->code])
         <label class="text-xs font-medium text-text-secondary">Nomor PON
             <input type="number" name="number" min="1" max="999" required value="{{ $pon->number }}" class="mt-1 block w-24 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
         </label>
@@ -91,9 +93,6 @@
             <input type="hidden" name="node_type_id" value="{{ $odpTypeId }}">
             <label class="text-xs font-medium text-text-secondary">Kode ODP <span class="text-rose-500">*</span>
                 <input type="text" name="code" required maxlength="50" placeholder="Contoh: ODP-SIMAN-01" class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono uppercase text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
-            </label>
-            <label class="text-xs font-medium text-text-secondary">Nama ODP <span class="text-rose-500">*</span>
-                <input type="text" name="name" required maxlength="150" class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
             </label>
             <label class="text-xs font-medium text-text-secondary">Jumlah port ODP <span class="text-rose-500">*</span>
                 <input type="number" name="capacity" required min="1" max="1000" value="8" class="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-mono text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">

@@ -265,10 +265,51 @@ class InfrastructurePositionEditTest extends TestCase
     }
 
     #[Test]
-    public function edit_detail_nama_dan_status_slot_pon_tersimpan_tanpa_mengubah_kode(): void
+    public function form_edit_posisi_menyimpan_kode_manual_dan_mempertahankannya_saat_nomor_diganti(): void
+    {
+        $actor = $this->actor();
+        $url = route('network.infrastructure-positions.update', $this->pon);
+
+        $this->actingAs($actor)->patch($url, ['number' => 1, 'code' => 'pon-utara', 'capacity' => 64, 'red_zone_threshold' => 80])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('PON-UTARA', $this->pon->fresh()->code);
+
+        // Form mengirim balik kode yang sama saat user hanya mengganti nomor.
+        $this->actingAs($actor)->patch($url, ['number' => 7, 'code' => 'PON-UTARA', 'capacity' => 64, 'red_zone_threshold' => 80])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(7, $this->pon->fresh()->number);
+        $this->assertSame('PON-UTARA', $this->pon->fresh()->code);
+
+        // Kode otomatis yang dikirim balik tanpa diubah tetap ikut nomor baru.
+        $this->actingAs($actor)->patch(route('network.infrastructure-positions.update', $this->slot), ['number' => 3, 'code' => 'OLT-X-S1', 'capacity' => 8])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('OLT-X-S3', $this->slot->fresh()->code);
+    }
+
+    /**
+     * Gejala user: simpan berhasil tapi "tidak ada yang berubah", karena label
+     * Slot/PON selalu "PON {n}" walau nama atau Kode Titik sudah diganti.
+     */
+    #[Test]
+    public function nama_dan_kode_titik_baru_terlihat_di_pohon_dan_panel(): void
+    {
+        $actor = $this->actor();
+        $this->assertSame('PON 1', $this->pon->displayName());
+
+        $this->actingAs($actor)->patch(route('network.nodes.update', $this->pon), ['name' => 'Jalur Utara', 'code' => 'PON-UTARA'])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($actor)->getJson(route('network.nodes.children', $this->slot))->assertOk()
+            ->assertJsonFragment(['label' => 'Jalur Utara · PON-UTARA']);
+        $this->actingAs($actor)->get(route('network.nodes.panel', $this->pon))->assertOk()
+            ->assertSee('Jalur Utara · PON-UTARA');
+    }
+
+    #[Test]
+    public function edit_detail_nama_dan_status_slot_pon_tersimpan(): void
     {
         $this->actingAs($this->actor())
-            ->patch(route('network.nodes.update', $this->pon), ['name' => 'PON uplink A', 'status' => 'inactive', 'code' => 'HACK'])
+            ->patch(route('network.nodes.update', $this->pon), ['name' => 'PON uplink A', 'status' => 'inactive'])
             ->assertRedirect(route('network.nodes.show', $this->pon))
             ->assertSessionHasNoErrors();
 

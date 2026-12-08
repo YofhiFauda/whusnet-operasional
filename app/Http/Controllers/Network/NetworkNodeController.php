@@ -24,6 +24,7 @@ use App\Services\NetworkNodeSearchService;
 use App\Services\NetworkNodeService;
 use App\Services\NetworkPortAssignmentService;
 use App\Services\PonCapacityService;
+use App\Services\PopInstalledAssetService;
 use App\Support\InfrastructureCutover;
 use App\Support\MasterNodeInspector;
 use Illuminate\Http\JsonResponse;
@@ -292,14 +293,32 @@ class NetworkNodeController extends Controller
             $inspectorNodes = collect([$loadedById->get($selectedNodeId)->load(self::INSPECTOR_RELATIONS)]);
         }
         $inspectorUrls = $nodes->mapWithKeys(fn (NetworkNode $node): array => [$node->id => route('network.nodes.inspector', $node)]);
+        $popPanelUrls = $topologyPops->mapWithKeys(fn (Pop $pop): array => [$pop->id => route('network.pops.panel', $pop)]);
 
         return view('network.nodes.index', compact(
+            'popPanelUrls',
             'nodes', 'pops', 'nodeTypes', 'parentOptions', 'treeChildren', 'breadcrumbLabels',
             'totalNodesCount', 'totalPortsCount', 'totalUsedPortsCount', 'redZoneNodesCount',
             'topologyPops', 'topologyPopChildren', 'uplinkPopChildren', 'rootNodesByPop', 'availableCustomers', 'hierarchy',
             'unseenNodeIds', 'relocateTargets', 'cabangByNodeId', 'selectedNodeId', 'selectedPosition',
             'inspectorNodes', 'inspectorPopLabels', 'treeOpenIds', 'inspectorUrls'
         ));
+    }
+
+    /**
+     * Panel Pusat/Cabang/Mini POP. POP di luar scope user → 403.
+     */
+    public function popPanel(Pop $pop, PopInstalledAssetService $assets): View
+    {
+        $user = auth()->user();
+        abort_unless(Pop::forUser($user)->whereKey($pop->id)->exists(), 403);
+        $pop->load('parent');
+
+        return view('network.nodes._panel-pop', [
+            'pop' => $pop,
+            'childPops' => Pop::forUser($user)->where('parent_id', $pop->id)->orderBy('name')->get(),
+            'assetGroups' => $assets->forPop($pop),
+        ]);
     }
 
     /**
@@ -413,6 +432,10 @@ class NetworkNodeController extends Controller
     public function store(Request $request, NetworkNodeService $service): RedirectResponse
     {
         $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+        // ODP tidak punya kolom Nama (permintaan user 2026-12-08): nama = kode.
+        if (NetworkNodeType::query()->whereKey($request->integer('node_type_id'))->value('code') === 'odp') {
+            $request->merge(['name' => $request->input('code')]);
+        }
         $user = auth()->user();
         $popRule = $this->access->hasAllPopAccess($user)
             ? Rule::exists('pops', 'id')
@@ -477,6 +500,7 @@ class NetworkNodeController extends Controller
         } catch (InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['parent_id' => $exception->getMessage()]);
         }
+        $this->assertNotServerType($nodeType);
         $isDevice = InfrastructureSlotKind::forDeviceTypeCode($nodeType->code) !== null;
         $hasLegacyPorts = $nodeType->has_ports && ! $isDevice;
         $portCount = $hasLegacyPorts ? (int) ($validated['capacity'] ?? 0) : 0;
@@ -517,7 +541,7 @@ class NetworkNodeController extends Controller
         // hasilnya.
         // Dari panel PON Master Node (`master_node` = PON) kembali ke PON itu
         // terpilih — ODP barunya tampil di daftar ODP panel tersebut.
-        return $this->redirectToNodeContext($request, redirect()->route('network.nodes.show', $node)->with('success', 'Node berhasil ditambahkan.'));
+        return $this->redirectToNodeContext($request, redirect()->route('network.nodes.show', $node)->with('success', 'Node berhasil ditambahkan.'), $node->id);
     }
 
     public function show(NetworkNode $node, NetworkNodeAttentionService $attention): View
@@ -697,8 +721,20 @@ class NetworkNodeController extends Controller
      */
     public function ponSearch(Request $request): JsonResponse
     {
-        $validated = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            // Batas dari node/POP yang sedang dipilih di Master Node. Hanya
+            // mempersempit: scope POP user di bawah tetap berlaku.
+            'within' => ['nullable', 'integer'],
+            'pop' => ['nullable', 'integer'],
+        ]);
         $term = trim((string) ($validated['q'] ?? ''));
+        $within = isset($validated['within']) ? (int) $validated['within'] : null;
+        $popIds = isset($validated['pop'])
+            ? Pop::query()->whereKey($validated['pop'])->orWhere('parent_id', $validated['pop'])
+                ->orWhereIn('parent_id', Pop::query()->where('parent_id', $validated['pop'])->select('id'))
+                ->pluck('id')->all()
+            : null;
         $user = $request->user();
         $ponTypeId = NetworkNodeType::query()->where('code', InfrastructurePortKind::PON->typeCode())->value('id');
 
@@ -711,6 +747,12 @@ class NetworkNodeController extends Controller
             ->join('network_nodes as pon_device', 'pon_device.id', '=', 'pon_slot.parent_id')
             ->where('network_nodes.node_type_id', $ponTypeId)
             ->when(! $this->access->hasAllPopAccess($user), fn ($query) => $query->inPops($this->access->getAllowedPopIds($user)))
+            ->when($popIds !== null, fn ($query) => $query->inPops($popIds))
+            ->when($within !== null, fn ($query) => $query->where(fn ($match) => $match
+                ->where('pon_device.id', $within)
+                ->orWhere('pon_device.parent_id', $within)
+                ->orWhere('pon_slot.id', $within)
+                ->orWhere('network_nodes.id', $within)))
             ->when($term !== '', function ($query) use ($term): void {
                 // `!` sebagai karakter escape LIKE, eksplisit lewat ESCAPE:
                 // SQLite tidak punya escape default (beda dengan MySQL), jadi
@@ -874,26 +916,39 @@ class NetworkNodeController extends Controller
         $this->authorizeNodeScope($node);
         $node->loadMissing('nodeType');
 
-        // Kode & tipe Slot/PON/Port DITURUNKAN dari induknya (`{OLT}-S3-P5`,
-        // bisa sampai 120 karakter) — bukan isian user. Nilai kiriman
-        // diabaikan di server, bukan cuma disembunyikan di form: tanpa ini
-        // aturan `max:50` menolak setiap simpan nama PON berkode panjang, dan
-        // POST buatan tangan bisa memutus kode dari jalurnya.
+        // Tipe Slot/PON/Port mengikuti induknya (kiriman diabaikan). Kode Titik
+        // boleh manual; dikosongkan = kembali otomatis `{induk}-S{n}`/`-P{n}`.
+        // Batas 120 (bukan 50) karena kode turunan posisi bisa sepanjang itu.
         if ($node->isPosition()) {
-            $request->request->remove('code');
             $request->request->remove('node_type_id');
-        } elseif ($request->exists('code')) {
-            $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
+        }
+        if ($request->exists('code')) {
+            $code = mb_strtoupper(trim((string) $request->input('code')));
+            if ($code === '' && $node->isPosition()) {
+                $code = InfrastructurePositionService::derivedCode($node->parent, $node->isSlot() ? 'S' : 'P', (int) $node->number);
+            }
+            $request->merge(['code' => $code]);
+        }
+        $codeMax = $node->isPosition() ? 120 : 50;
+        if ($node->nodeType?->code === 'odp') {
+            $request->merge(['name' => $request->input('code', $node->code)]);
         }
 
         $validated = $request->validate([
-            'code' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('network_nodes', 'code')->ignore($node)],
+            'code' => ['sometimes', 'required', 'string', "max:{$codeMax}", Rule::unique('network_nodes', 'code')->ignore($node)],
             'node_type_id' => ['sometimes', 'required', 'integer', Rule::exists('network_node_types', 'id')],
             'name' => ['required', 'string', 'max:150'],
             'status' => ['sometimes', Rule::in(['active', 'inactive'])],
             'capacity_note' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000'],
             ...$this->locationRules(),
         ]);
+
+        // Kapasitas slot OLT/Switch diisi dari Edit Detail, tapi penulisnya tetap
+        // `updateDeviceCapacity()` (penjaga slot tertinggi + audit) — jangan ikut
+        // `$node->update()`. Kosong = tidak diubah; tipe lain diabaikan.
+        $deviceCapacity = $validated['capacity'] ?? null;
+        unset($validated['capacity']);
 
         // Hanya Rak yang punya keterangan kapasitas (disimpan di `notes`).
         if (array_key_exists('capacity_note', $validated)) {
@@ -924,6 +979,7 @@ class NetworkNodeController extends Controller
             if (! $nodeType->is_active) {
                 throw ValidationException::withMessages(['node_type_id' => 'Tipe node tidak aktif.']);
             }
+            $this->assertNotServerType($nodeType);
 
             try {
                 $service->assertTypePlacement($nodeType, $node->parent, $node->anchorPop);
@@ -934,13 +990,17 @@ class NetworkNodeController extends Controller
 
         $oldValues = $node->only(array_keys($validated));
         try {
-            DB::transaction(function () use ($node, $validated, $codeChanged, $positions, $oldValues): void {
+            DB::transaction(function () use ($node, $validated, $codeChanged, $positions, $oldValues, $deviceCapacity, $request): void {
                 $node->update($validated);
+                // Dalam transaksi yang sama: kapasitas ditolak = perubahan lain batal juga.
+                if ($deviceCapacity !== null && InfrastructureSlotKind::forDeviceTypeCode($node->nodeType()->value('code')) !== null) {
+                    $positions->updateDeviceCapacity($node, (int) $deviceCapacity, $request->user());
+                }
                 // Ganti kode perangkat → kode turunan Slot/PON/Port di bawahnya
                 // ikut diganti DALAM transaksi yang sama, supaya `{kode}-S3-P5`
                 // tidak menunjuk kode perangkat lama (identitas posisi = jalur).
                 if ($codeChanged) {
-                    $positions->rederiveCodes($node);
+                    $positions->rederiveCodes($node, (string) $oldValues['code']);
                 }
                 if ($node->wasChanged()) {
                     AuditLog::log($node, 'update', $oldValues, $node->only(array_keys($validated)));
@@ -950,7 +1010,18 @@ class NetworkNodeController extends Controller
             throw ValidationException::withMessages(['code' => $exception->getMessage()]);
         }
 
-        return redirect()->route('network.nodes.show', $node)->with('success', 'Detail node berhasil diperbarui.');
+        return $this->redirectToNodeContext($request, redirect()->route('network.nodes.show', $node)->with('success', 'Detail node berhasil diperbarui.'), $node->id);
+    }
+
+    /**
+     * Puncak hirarki datang dari Master POP (Pusat → Cabang → Mini POP), bukan
+     * node "Server Utama" tambahan. Baris server lama tetap bisa diedit.
+     */
+    private function assertNotServerType(NetworkNodeType $nodeType): void
+    {
+        if ($nodeType->code === 'server') {
+            throw ValidationException::withMessages(['node_type_id' => 'Server Utama tidak ditambahkan sebagai node. Pusat, Cabang, dan Mini POP diatur di Master POP.']);
+        }
     }
 
     public function destroy(NetworkNode $node, MasterRecordRemovalService $removal): RedirectResponse

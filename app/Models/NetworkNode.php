@@ -341,14 +341,44 @@ class NetworkNode extends Model
 
     /**
      * Label tampilan: `Slot 3`, `PON 5`, `Port 7`; node biasa pakai `code`.
+     *
+     * Nama dan Kode Titik yang diisi user WAJIB ikut tampil — kalau label hanya
+     * dari nomor, edit tersimpan tapi di layar "tidak ada yang berubah". Kode
+     * otomatis (berakhiran `-S{n}`/`-P{n}`) tidak ditempel supaya label tetap
+     * pendek; dicek dari akhiran, bukan induk, agar daftar tidak N+1.
      */
     public function displayName(): string
+    {
+        $default = $this->defaultPositionName();
+        if ($default === null) {
+            return (string) $this->code;
+        }
+
+        $label = filled($this->name) && ! $this->is_logical ? (string) $this->name : $default;
+        $suffix = ($this->isSlot() ? '-S' : '-P').$this->number;
+
+        return filled($this->code) && ! str_ends_with((string) $this->code, $suffix)
+            ? "{$label} · {$this->code}"
+            : $label;
+    }
+
+    /**
+     * Nama pendamping kode di pohon; null bila hanya mengulang kode (ODP tidak
+     * punya nama sendiri, jangan tampil "ODP-01 - ODP-01").
+     */
+    public function subtitle(): ?string
+    {
+        return $this->name !== $this->code ? $this->name : null;
+    }
+
+    /** Nama bawaan Slot/PON/Port dari nomornya; null untuk node biasa. */
+    public function defaultPositionName(): ?string
     {
         return match (true) {
             $this->isSlot() => 'Slot '.$this->number,
             $this->isPon() => 'PON '.$this->number,
             $this->isPort() => 'Port '.$this->number,
-            default => (string) $this->code,
+            default => null,
         };
     }
 

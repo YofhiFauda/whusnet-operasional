@@ -384,6 +384,43 @@ class TaskMaintenanceController extends Controller
             ->get();
     }
 
+    /**
+     * Tindakan INFR ditetapkan FOP (keputusan user 2026-12-08). Teknisi hanya
+     * mengirim baris berjenis sama (boleh beberapa, mis. dua barang), atau
+     * alasan tidak dikerjakan — bukan jenis lain, bukan form lama/koreksi.
+     * Satu pengecualian: "Pasang barang" boleh disertai baris "Pasang kabel",
+     * karena memasang perangkat sering sekalian menarik kabelnya.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function assertFollowsFopAction(array $validated, string $plannedAction): void
+    {
+        $label = FopTaskInfrastructurePlanService::planLabels()[$plannedAction];
+        $isCorrection = $plannedAction === FopTaskInfrastructurePlanService::MATERIAL_CORRECTION;
+        $rows = $validated['infra_actions'] ?? [];
+        $filled = array_keys(array_filter(array_intersect_key($validated, array_flip([
+            'infra_target_network_node_id', 'infra_selected_serial_id', 'infra_retrieve_old_serial_id',
+            'infra_quantity_item_id', 'infra_selected_roll_id', 'infra_material_action',
+        ]))));
+        // Form koreksi memakai dua field ini; di tindakan lain keduanya jalur terlarang.
+        $otherPaths = $isCorrection ? array_diff($filled, ['infra_target_network_node_id', 'infra_material_action']) : $filled;
+
+        $types = collect($rows)->pluck('action_type');
+        $allowed = $plannedAction === 'install' ? ['install', 'cable_install'] : [$plannedAction];
+
+        $message = match (true) {
+            $otherPaths !== [] => "Laporan ini hanya untuk tindakan dari FOP: {$label}.",
+            ! empty($validated['infra_not_done_reason']) => $rows === [] && $filled === [] ? null : 'Tindakan ditandai tidak dikerjakan, jadi jangan kirim detailnya.',
+            $isCorrection => $rows === [] && in_array('infra_material_action', $filled, true) ? null : "Isi form {$label}, atau tandai tidak dikerjakan beserta alasannya.",
+            ! $types->contains($plannedAction) || $types->diff($allowed)->isNotEmpty() => "Isi detail tindakan dari FOP ({$label}), atau tandai tidak dikerjakan beserta alasannya.",
+            default => null,
+        };
+
+        if ($message !== null) {
+            throw ValidationException::withMessages(['infra_actions' => $message]);
+        }
+    }
+
     public function report(Task $task)
     {
         $this->authorize('statusComplete', $task);
@@ -480,7 +517,7 @@ class TaskMaintenanceController extends Controller
         $infraScopeCableId = $fopTask?->scope_infrastructure_cable_id;
         $infraCables = $task->task_type === TaskType::INFR
             ? InfrastructureCable::query()
-                ->with(['endA:id,code', 'endB:id,code'])
+                ->with(['endA:id,code', 'endB:id,code', 'balances'])
                 ->where('pop_id', Pop::resolveCabangId($task->pop_id))
                 ->where('status', '!=', CableStatus::DIBONGKAR->value)
                 ->orderByRaw('CASE WHEN id = ? THEN 0 ELSE 1 END', [$infraScopeCableId ?? 0])
@@ -488,6 +525,8 @@ class TaskMaintenanceController extends Controller
                 ->limit(200)
                 ->get()
             : collect();
+
+        $infraCableStock = app(InfrastructureMaterialService::class)->cableStock($infraCables);
 
         // Rencana kerja FOP (ADHOC-330): laporan membuka dengan baris tindakan
         // sesuai rencana — pengisi awal, bukan pembatas. Null = belum pasti.
@@ -506,7 +545,7 @@ class TaskMaintenanceController extends Controller
         $cabangPops = Pop::query()->where('type', 'cabang')->where('status', 'active')
             ->orderBy('name')->get(['id', 'name']);
 
-        return view($showsInfraSection ? 'tasks.infrastructure-report' : 'tasks.maintenance-report', compact('task', 'items', 'itemCategories', 'materialRows', 'workTools', 'workToolRows', 'eligibleSerials', 'eligiblePassiveCustody', 'eligibleRolls', 'replaceableExtraDevices', 'eligibleExtraSerials', 'creqCategories', 'cabangPops', 'eligibleInfraSerials', 'eligibleInfraCustody', 'eligibleInfraRolls', 'eligibleInfraRetrievableSerials', 'infraNodeOptions', 'infraPortOptions', 'infraMaterialSources', 'infraMaterialActionKey', 'infraScope', 'infraCables', 'infraScopeCableId', 'infraPlan'));
+        return view($showsInfraSection ? 'tasks.infrastructure-report' : 'tasks.maintenance-report', compact('task', 'items', 'itemCategories', 'materialRows', 'workTools', 'workToolRows', 'eligibleSerials', 'eligiblePassiveCustody', 'eligibleRolls', 'replaceableExtraDevices', 'eligibleExtraSerials', 'creqCategories', 'cabangPops', 'eligibleInfraSerials', 'eligibleInfraCustody', 'eligibleInfraRolls', 'eligibleInfraRetrievableSerials', 'infraNodeOptions', 'infraPortOptions', 'infraMaterialSources', 'infraMaterialActionKey', 'infraScope', 'infraCables', 'infraCableStock', 'infraScopeCableId', 'infraPlan'));
     }
 
     public function store(Request $request, Task $task, TaskService $taskService)
@@ -729,6 +768,7 @@ class TaskMaintenanceController extends Controller
         // lihat blok O-REQ tepat setelah blok ini.
         if ($task->task_type === TaskType::INFR) {
             $rules['infra_actions'] = ['nullable', 'array', 'max:30'];
+            $rules['infra_not_done_reason'] = ['nullable', 'string', 'max:500'];
             $rules['infra_actions.*.action_key'] = ['required', 'uuid'];
             $rules['infra_actions.*.action_type'] = ['required', Rule::in(array_keys(TaskInfrastructureActionService::ACTION_LABELS))];
             // Ruas kabel (ADHOC-326) — Cabang/status/scope ujung dicek Service.
@@ -744,6 +784,10 @@ class TaskMaintenanceController extends Controller
             $rules['infra_actions.*.rolls'] = ['nullable', 'array', 'max:10'];
             $rules['infra_actions.*.rolls.*.roll_id'] = ['nullable', 'integer', 'exists:inventory_rolls,id'];
             $rules['infra_actions.*.rolls.*.meters'] = ['nullable', 'numeric', 'min:0.01'];
+            // Meter kembali saat bongkar kabel.
+            $rules['infra_actions.*.returns'] = ['nullable', 'array', 'max:50'];
+            $rules['infra_actions.*.returns.*.roll_id'] = ['required', 'integer', 'exists:inventory_rolls,id'];
+            $rules['infra_actions.*.returns.*.meters'] = ['nullable', 'numeric', 'min:0.01'];
             $rules['infra_actions.*.port_id'] = ['nullable', 'integer', 'exists:network_node_ports,id'];
             $rules['infra_actions.*.target_node_id'] = ['nullable', 'integer', 'exists:network_nodes,id'];
             $rules['infra_actions.*.target_port_id'] = ['nullable', 'integer', 'exists:network_node_ports,id'];
@@ -917,6 +961,17 @@ class TaskMaintenanceController extends Controller
         }
 
         $validated = $request->validate($rules, $messages);
+
+        $plannedAction = $task->task_type === TaskType::INFR
+            ? FopTask::query()->where('task_id', $task->id)->value('infra_plan_action_type')
+            : null;
+        if ($plannedAction !== null) {
+            $this->assertFollowsFopAction($validated, $plannedAction);
+            if (! empty($validated['infra_not_done_reason'])) {
+                // Ditempel ke ringkasan: di situ FOP membaca hasil kerja.
+                $validated['kendala_teknis'] .= "\n\nTidak dikerjakan (".FopTaskInfrastructurePlanService::planLabels()[$plannedAction].'): '.$validated['infra_not_done_reason'];
+            }
+        }
 
         if (! empty($validated['infra_actions']) && (
             ! empty($validated['infra_selected_serial_id'])

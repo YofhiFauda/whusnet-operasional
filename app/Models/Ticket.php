@@ -25,7 +25,7 @@ use Illuminate\Support\Carbon;
  * (`handler` = HELPDESK), dan cuma nyampe FOP (FopTask kebentuk) kalau
  * eksplisit dieskalasi — lihat TicketService::create()/escalateToFop().
  *
- * Cuma berlaku buat tipe MTN & C-REQ — lihat TaskType::ticketValues().
+ * Berlaku buat tipe MTN, C-REQ, O-REQ & INFR REQ — lihat TaskType::ticketValues().
  */
 #[Fillable([
     'ticket_number',
@@ -53,6 +53,7 @@ use Illuminate\Support\Carbon;
     'resolved_at',
     'sla_hours',
     'sla_deadline_at',
+    'client_request_date',
 ])]
 class Ticket extends Model
 {
@@ -69,6 +70,7 @@ class Ticket extends Model
             'status' => TicketHandlingStatus::class,
             'resolved_at' => 'datetime',
             'sla_deadline_at' => 'datetime',
+            'client_request_date' => 'date',
         ];
     }
 
@@ -132,8 +134,8 @@ class Ticket extends Model
     /**
      * Handling SLA — batas waktu wajib mulai ditangani, dihitung dari
      * `created_at` tiket (anchor tunggal, karena Ticketing cuma bikin tipe
-     * MTN & C-REQ — lihat TaskType::ticketValues() — dan Master Timeline
-     * SLA buat dua tipe itu anchor-nya `created_at` sendiri, bukan tanggal
+     * MTN, C-REQ, O-REQ & INFR REQ — lihat TaskType::ticketValues() — dan
+     * Master Timeline SLA buat keempatnya anchor-nya `created_at` sendiri, bukan tanggal
      * lain kayak SURVEY/PEMASANGAN). `sla_deadline_at` di-snapshot sekali
      * saat tiket dibuat (TicketService::create()) — null buat tiket lama
      * sebelum kolom ini ada.
@@ -375,6 +377,34 @@ class Ticket extends Model
                 });
             }
         });
+    }
+
+    /**
+     * Tiket bucket Selesai yang selesainya jatuh di rentang `$from`–`$to`
+     * (inklusif, per hari) — isi tab "Selesai" Worksheet Helpdesk (default
+     * hari ini, atau rentang filter Tanggal). Bucket-nya SAMA dengan Halaman
+     * Selesai (`inBucket(SELESAI)`); yang ditambah cuma batas tanggal.
+     *
+     * Kapan "selesai" beda per jalur: tiket Helpdesk/NOC pakai `resolved_at`
+     * (diisi close()). Tiket FOP TIDAK bisa pakai `resolved_at` — kolom itu
+     * di jalur FOP berarti "kapan diserahkan ke FOP" (lihat escalateToFop()),
+     * jadi tiket yang diserahkan hari ini tapi baru beres minggu depan bakal
+     * salah masuk. Patokannya `tasks.completed_at` task teknisi.
+     */
+    public function scopeSelesaiBetween(Builder $query, Carbon $from, Carbon $to): Builder
+    {
+        $range = [$from->copy()->startOfDay(), $to->copy()->endOfDay()];
+
+        return $query->inBucket(TicketBucket::SELESAI)
+            ->where(function (Builder $q) use ($range) {
+                $q->where(function (Builder $internal) use ($range) {
+                    $internal->whereIn('handler', [TicketHandler::HELPDESK->value, TicketHandler::NOC->value])
+                        ->whereBetween('resolved_at', $range);
+                })->orWhere(function (Builder $fop) use ($range) {
+                    $fop->where('handler', TicketHandler::FOP->value)
+                        ->whereHas('fopTask.task', fn (Builder $t) => $t->whereBetween('completed_at', $range));
+                });
+            });
     }
 
     /**

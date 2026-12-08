@@ -14,24 +14,32 @@ use Illuminate\Validation\ValidationException;
  *
  * Kenapa ada: FOP dulu cuma bisa menyebut DI MANA (titik/kabel). APA yang
  * dikerjakan putus di teks bebas `issue`, sehingga laporan teknisi harus
- * menawarkan 9 jenis tindakan + semua mode dari nol. Rencana ini cuma
- * PENGISI awal laporan — teknisi tetap boleh mengubah, menghapus, atau
- * menambah tindakan lain. Server laporan tidak pernah menolak laporan
- * karena beda dengan rencana.
+ * menawarkan 9 jenis tindakan dari nol.
  *
- * Mode diturunkan dari kolom yang terisi (tindakan tunggal / belum pasti)
- * — tidak disimpan terpisah supaya tidak ada kombinasi bertentangan.
+ * Keputusan user 2026-12-08: tindakan INFR DITETAPKAN FOP — wajib, tepat
+ * satu, tidak ada lagi "Belum pasti". Laporan teknisi cuma mengisi detailnya
+ * (atau menandai "tidak dikerjakan"); server menolak jenis lain. Task lama
+ * tanpa tindakan tetap bisa dilaporkan (ringkasan + foto).
  *
- * Dulu ada mode ketiga "Pakai paket" (Paket Aksi, ADHOC-329). Dibuang
- * 2026-11-26 atas keputusan user: FOP harus menyusun Master Paket dulu
- * sebelum bisa menjadwalkan — ribet untuk satu task. Satu tindakan + bebas
- * menambah di laporan sudah cukup; jangan dihidupkan sebagian.
+ * Dulu ada mode "Pakai paket" (Paket Aksi, ADHOC-329). Dibuang 2026-11-26:
+ * FOP harus menyusun Master Paket dulu — ribet untuk satu task.
  */
 class FopTaskInfrastructurePlanService
 {
     public const MODE_SINGLE_ACTION = 'single_action';
 
-    public const MODE_UNDECIDED = 'undecided';
+    /**
+     * Bukan jenis baris tindakan: laporan membuka form koreksi/cabut material
+     * qty & roll (user setuju 2026-12-08, hanya bila FOP yang menetapkan).
+     * Kolomnya string(20) — jangan diperpanjang tanpa migrasi.
+     */
+    public const MATERIAL_CORRECTION = 'material_correction';
+
+    /** @return array<string, string> */
+    public static function planLabels(): array
+    {
+        return [...TaskInfrastructureActionService::ACTION_LABELS, self::MATERIAL_CORRECTION => 'Koreksi / cabut material'];
+    }
 
     /**
      * Hanya INFR REQ — O-REQ tidak punya baris tindakan di laporan, jadi
@@ -45,20 +53,24 @@ class FopTaskInfrastructurePlanService
     }
 
     /**
+     * @param  bool  $partial  edit parsial: field yang tidak dikirim tidak
+     *                         divalidasi, tapi tidak boleh dikirim kosong.
      * @return array<string, array<int, mixed>>
      */
-    public static function rules(): array
+    public static function rules(TaskType|string|null $category, bool $partial = false): array
     {
         return [
-            'infra_plan_mode' => ['nullable', 'string', Rule::in([self::MODE_SINGLE_ACTION, self::MODE_UNDECIDED])],
-            'infra_plan_action_type' => ['nullable', 'string', 'required_if:infra_plan_mode,'.self::MODE_SINGLE_ACTION, Rule::in(array_keys(TaskInfrastructureActionService::ACTION_LABELS))],
+            'infra_plan_action_type' => [
+                ...($partial ? ['sometimes'] : []),
+                Rule::requiredIf(self::supportsCategory($category)),
+                'nullable', 'string', Rule::in(array_keys(self::planLabels())),
+            ],
         ];
     }
 
     /**
      * Simpan rencana ke model (belum di-save). Kategori lain → rencana
      * dikosongkan, supaya rencana tidak "nyangkut" saat tipe task diubah.
-     * Request tanpa `infra_plan_mode` (edit parsial) tidak mengubah apa pun.
      *
      * @param  array<string, mixed>  $validated
      */
@@ -70,15 +82,12 @@ class FopTaskInfrastructurePlanService
             return;
         }
 
-        if (! array_key_exists('infra_plan_mode', $validated)) {
+        if (! array_key_exists('infra_plan_action_type', $validated)) {
             return;
         }
 
-        $mode = $validated['infra_plan_mode'] ?? self::MODE_UNDECIDED;
-        $actionType = $mode === self::MODE_SINGLE_ACTION ? $validated['infra_plan_action_type'] : null;
-        $this->assertCableCanBeRepaired($fopTask, $actionType, $validated);
-
-        $fopTask->infra_plan_action_type = $actionType;
+        $this->assertCableCanBeRepaired($fopTask, $validated['infra_plan_action_type'], $validated);
+        $fopTask->infra_plan_action_type = $validated['infra_plan_action_type'];
     }
 
     /**
@@ -107,18 +116,13 @@ class FopTaskInfrastructurePlanService
         }
     }
 
-    public function mode(FopTask $fopTask): string
-    {
-        return $fopTask->infra_plan_action_type !== null ? self::MODE_SINGLE_ACTION : self::MODE_UNDECIDED;
-    }
-
     /**
-     * Nama rencana yang dibaca manusia, mis. "Pasang kabel". Null = belum pasti.
+     * Nama rencana yang dibaca manusia, mis. "Pasang kabel". Null = task lama tanpa tindakan.
      */
     public function label(FopTask $fopTask): ?string
     {
         return $fopTask->infra_plan_action_type !== null
-            ? (TaskInfrastructureActionService::ACTION_LABELS[$fopTask->infra_plan_action_type] ?? null)
+            ? (self::planLabels()[$fopTask->infra_plan_action_type] ?? null)
             : null;
     }
 
@@ -154,13 +158,12 @@ class FopTaskInfrastructurePlanService
             return null;
         }
 
-        $mode = $this->mode($fopTask);
-        if ($mode === self::MODE_UNDECIDED) {
+        if ($fopTask->infra_plan_action_type === null) {
             return null;
         }
 
         return [
-            'mode' => $mode,
+            'mode' => self::MODE_SINGLE_ACTION,
             'action_type' => $fopTask->infra_plan_action_type,
             'label' => $this->label($fopTask),
         ];
@@ -174,7 +177,7 @@ class FopTaskInfrastructurePlanService
     public function formOptions(): array
     {
         return [
-            'actions' => collect(TaskInfrastructureActionService::ACTION_LABELS)
+            'actions' => collect(self::planLabels())
                 ->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])
                 ->values()->all(),
         ];

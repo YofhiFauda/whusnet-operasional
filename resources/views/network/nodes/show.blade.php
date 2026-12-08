@@ -26,10 +26,12 @@
                 <h1 class="text-2xl font-bold font-mono tracking-tight text-text-main">
                     {{ $node->code }}
                 </h1>
+                @if($node->name !== $node->code)
                 <span class="text-text-disabled">&bull;</span>
                 <span class="text-lg font-medium text-text-secondary truncate">
                     {{ $node->name }}
                 </span>
+                @endif
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold {{ $node->status === 'active' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'bg-surface-muted text-text-muted border border-border' }}">
                     <span class="w-1.5 h-1.5 rounded-full {{ $node->status === 'active' ? 'bg-emerald-500 animate-pulse' : 'bg-text-disabled' }}"></span>
                     {{ ucfirst($node->status) }}
@@ -48,15 +50,6 @@
                 </svg>
                 <span>Kembali ke Pohon Node</span>
             </a>
-
-            @can('network_nodes.update')
-            @if(\App\Enums\InfrastructureSlotKind::forDeviceTypeCode($node->nodeType?->code) !== null)
-            <a href="{{ route('network.nodes.generate-structure.create', $node) }}"
-               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-muted text-xs font-semibold text-text-secondary transition-colors shadow-2xs">
-                Generate Slot &amp; PON
-            </a>
-            @endif
-            @endcan
 
             @can('network_nodes.delete')
             <form method="POST" action="{{ route('network.nodes.destroy', $node) }}" onsubmit="event.preventDefault(); window.confirmDelete(@js('Hapus node '.$node->code.'? Node yang punya relasi akan dinonaktifkan.'), this);">
@@ -113,7 +106,7 @@
         </div>
 
         {{-- Section 2: Aset Gudang Terpasang --}}
-        @if($node->assetSummary()->isNotEmpty())
+        @if($node->assetSummary()->isNotEmpty() || auth()->user()->can('network_nodes.register_infra'))
         <div class="p-6 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-xs font-bold uppercase tracking-wider text-text-main flex items-center gap-2">
@@ -133,6 +126,10 @@
                     @endcan
                 </div>
             </div>
+
+            @if($node->assetSummary()->isEmpty())
+            <p class="rounded-lg border border-dashed border-border p-4 text-xs text-text-muted">Belum ada aset tercatat pada node ini.</p>
+            @endif
 
             <div class="grid gap-3 sm:grid-cols-2 md:grid-cols-3 pt-1">
                 @foreach($node->assetSummary() as $row)
@@ -366,36 +363,43 @@
 
             <div class="grid gap-4 sm:grid-cols-2">
                 @if($node->isPosition())
-                {{-- Kode & tipe Slot/PON/Port diturunkan dari induk; server
-                     mengabaikan kiriman keduanya (NetworkNodeController::update). --}}
-                <div class="text-xs font-semibold text-text-secondary">Kode Node
-                    <p data-derived-code class="mt-1 rounded-lg border border-border bg-surface-muted px-3.5 py-2 text-text-main text-xs font-mono break-all">{{ $node->code }}</p>
-                </div>
+                {{-- Kode Titik boleh manual (dikosongkan = otomatis); tipe mengikuti induk. --}}
+                <label class="text-xs font-semibold text-text-secondary">Kode Titik
+                    <input name="code" maxlength="120" value="{{ old('code', $node->code) }}" placeholder="Kosongkan = otomatis" class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs font-mono uppercase focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
+                </label>
                 <div class="text-xs font-semibold text-text-secondary">Tipe Node
                     <p class="mt-1 rounded-lg border border-border bg-surface-muted px-3.5 py-2 text-text-main text-xs">{{ $node->nodeType?->name }}</p>
                 </div>
-                <p class="sm:col-span-2 text-xs text-text-muted">Kode dan tipe Slot/PON/Port mengikuti perangkat induk dan tidak dapat diubah.</p>
+                <p class="sm:col-span-2 text-xs text-text-muted">Kosongkan Kode Titik untuk kembali ke kode otomatis. Tipe Slot/PON/Port mengikuti perangkat induk.</p>
                 @else
                 <label class="text-xs font-semibold text-text-secondary">Kode Node <span class="text-rose-500">*</span>
                     <input name="code" required maxlength="50" value="{{ old('code', $node->code) }}" class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs font-mono focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
                 </label>
                 <label class="text-xs font-semibold text-text-secondary">Tipe Node <span class="text-rose-500">*</span>
                     <select name="node_type_id" required class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer">
-                        @foreach($nodeTypes as $type)
+                        @foreach($nodeTypes->reject(fn ($type) => $type->code === 'server' && $type->id !== $node->node_type_id) as $type)
                         <option value="{{ $type->id }}" @selected((int) old('node_type_id', $node->node_type_id) === $type->id)>{{ $type->name }}</option>
                         @endforeach
                     </select>
                 </label>
                 <p class="sm:col-span-2 text-xs text-text-muted">Kode dan tipe hanya dapat diubah sebelum node memiliki port atau relasi lain. Mengganti kode OLT/Switch ikut mengganti kode Slot/PON/Port di bawahnya.</p>
                 @endif
+                @if($node->nodeType?->code !== 'odp')
                 <label class="text-xs font-semibold text-text-secondary">Nama Node <span class="text-rose-500">*</span>
                     <input name="name" required value="{{ old('name', $node->name) }}"
                            class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
                 </label>
+                @endif
 
                 @if($node->nodeType?->code === 'rak')
                 <label class="text-xs font-semibold text-text-secondary">Kapasitas (keterangan)
                     <input name="capacity_note" maxlength="100" value="{{ old('capacity_note', $node->notes) }}" placeholder="Contoh: 42U" class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
+                </label>
+                @endif
+
+                @if(\App\Enums\InfrastructureSlotKind::forDeviceTypeCode($node->nodeType?->code) !== null)
+                <label class="text-xs font-semibold text-text-secondary">Kapasitas perangkat (slot)
+                    <input name="capacity" type="number" min="1" max="1000" value="{{ old('capacity', $node->capacity) }}" placeholder="Belum didata" class="mt-1 block w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-text-main text-xs font-mono focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
                 </label>
                 @endif
 

@@ -54,7 +54,7 @@ class InfrastructurePositionService
     }
 
     /**
-     * @param  array{capacity?: ?int, status?: InfrastructureRecordStatus|string, notes?: ?string, is_logical?: bool}  $attributes
+     * @param  array{code?: ?string, capacity?: ?int, status?: InfrastructureRecordStatus|string, notes?: ?string, is_logical?: bool}  $attributes
      */
     public function createSlot(NetworkNode $device, int $number, array $attributes = []): NetworkNode
     {
@@ -91,7 +91,7 @@ class InfrastructurePositionService
                 'anchor_pop_id' => null,
                 'node_type_id' => $type->id,
                 'number' => $number,
-                'code' => self::derivedCode($device, 'S', $number),
+                'code' => $this->manualCode($attributes['code'] ?? null) ?? self::derivedCode($device, 'S', $number),
                 'name' => $isLogical ? self::LOGICAL_SLOT_LABEL : "Slot {$number}",
                 'is_logical' => $isLogical,
                 'record_status' => $attributes['status'] ?? InfrastructureRecordStatus::BELUM_DIDATA,
@@ -129,7 +129,7 @@ class InfrastructurePositionService
      * Jenis port (PON/Port Switch) diturunkan dari tipe Slot, tidak dipilih
      * pemanggil — jadi "PON di Slot Switch" mustahil dibuat lewat service ini.
      *
-     * @param  array{capacity?: ?int, red_zone_threshold?: ?int, status?: InfrastructureRecordStatus|string, notes?: ?string}  $attributes
+     * @param  array{code?: ?string, capacity?: ?int, red_zone_threshold?: ?int, status?: InfrastructureRecordStatus|string, notes?: ?string}  $attributes
      */
     public function createPort(NetworkNode $slot, int $number, array $attributes = []): NetworkNode
     {
@@ -171,7 +171,7 @@ class InfrastructurePositionService
                 'anchor_pop_id' => null,
                 'node_type_id' => $type->id,
                 'number' => $number,
-                'code' => self::derivedCode($slot, 'P', $number),
+                'code' => $this->manualCode($attributes['code'] ?? null) ?? self::derivedCode($slot, 'P', $number),
                 'name' => ($kind === InfrastructurePortKind::PON ? 'PON' : 'Port').' '.$number,
                 'is_logical' => false,
                 'record_status' => $attributes['status'] ?? InfrastructureRecordStatus::BELUM_DIDATA,
@@ -286,19 +286,23 @@ class InfrastructurePositionService
      *
      * @return int jumlah posisi yang kodenya berubah
      */
-    public function rederiveCodes(NetworkNode $parent): int
+    public function rederiveCodes(NetworkNode $parent, string $oldParentCode): int
     {
         $changed = 0;
         $children = NetworkNode::query()->where('parent_id', $parent->id)->with('nodeType')->get()
             ->filter(fn (NetworkNode $child): bool => $child->isPosition());
 
         foreach ($children as $child) {
-            $code = self::derivedCode($parent, $child->isSlot() ? 'S' : 'P', (int) $child->number);
-            if ($child->code !== $code) {
-                $this->guardUnique(fn () => $child->forceFill(['code' => $code])->saveQuietly());
-                $changed++;
+            $letter = $child->isSlot() ? 'S' : 'P';
+            $oldCode = (string) $child->code;
+            // Kode manual (tidak berpola induk lama) dibiarkan beserta isinya —
+            // turunannya merujuk kode manual itu, yang tidak berubah.
+            if ($oldCode !== "{$oldParentCode}-{$letter}{$child->number}") {
+                continue;
             }
-            $changed += $this->rederiveCodes($child);
+            $code = self::derivedCode($parent, $letter, (int) $child->number);
+            $this->guardUnique(fn () => $child->forceFill(['code' => $code])->saveQuietly());
+            $changed += 1 + $this->rederiveCodes($child, $oldCode);
         }
 
         return $changed;
@@ -358,7 +362,7 @@ class InfrastructurePositionService
      * aturan "tidak di bawah posisi tertinggi / pemakaian aktif" tidak punya
      * salinan kedua.
      *
-     * @param  array{number: int, capacity?: ?int, red_zone_threshold?: ?int}  $data
+     * @param  array{number: int, code?: ?string, capacity?: ?int, red_zone_threshold?: ?int}  $data
      */
     public function updatePosition(NetworkNode $position, array $data, User $actor): NetworkNode
     {
@@ -368,7 +372,7 @@ class InfrastructurePositionService
                 throw ValidationException::withMessages(['number' => 'Hanya Slot, PON, atau Port Switch yang bisa diedit di sini.']);
             }
 
-            $this->renumber($position, (int) $data['number'], $actor);
+            $this->applyIdentity($position, (int) $data['number'], array_key_exists('code', $data), $data['code'] ?? null, $actor);
 
             if ($position->isSlot()) {
                 if (($data['capacity'] ?? null) !== null) {
@@ -382,33 +386,56 @@ class InfrastructurePositionService
         });
     }
 
-    private function renumber(NetworkNode $position, int $number, User $actor): void
+    /**
+     * Nomor + Kode Titik satu posisi. Kode boleh manual (keputusan user):
+     * - kosong → kembali otomatis (`{induk}-S{n}`/`-P{n}`);
+     * - sama dengan kode sekarang / tidak dikirim → tidak disentuh user: kalau
+     *   masih otomatis ikut nomor baru, kalau manual dipertahankan;
+     * - selain itu → kode manual.
+     * "Otomatis atau manual" dibaca dari kodenya sendiri (cocok pola turunan
+     * atau tidak), jadi tidak butuh kolom penanda.
+     */
+    private function applyIdentity(NetworkNode $position, int $number, bool $codeSent, ?string $code, User $actor): void
     {
-        $old = (int) $position->number;
-        if ($number === $old) {
-            return;
-        }
-
         $parent = $position->parent;
+        $letter = $position->isSlot() ? 'S' : 'P';
         $label = $position->isSlot() ? 'slot' : 'port';
-        if ($parent->capacity !== null && $number > $parent->capacity) {
-            throw ValidationException::withMessages(['number' => "Nomor {$label} melebihi kapasitas induk {$parent->capacity}."]);
-        }
-        if ($parent->children()->where('number', $number)->whereKeyNot($position->id)->exists()) {
-            throw ValidationException::withMessages(['number' => "Nomor {$number} sudah dipakai pada {$parent->code}."]);
+        $oldNumber = (int) $position->number;
+        $oldCode = (string) $position->code;
+
+        if ($number !== $oldNumber) {
+            if ($parent->capacity !== null && $number > $parent->capacity) {
+                throw ValidationException::withMessages(['number' => "Nomor {$label} melebihi kapasitas induk {$parent->capacity}."]);
+            }
+            if ($parent->children()->where('number', $number)->whereKeyNot($position->id)->exists()) {
+                throw ValidationException::withMessages(['number' => "Nomor {$number} sudah dipakai pada {$parent->code}."]);
+            }
         }
 
         try {
+            $typed = $codeSent ? mb_strtoupper(trim((string) $code)) : $oldCode;
+            $untouched = $typed === $oldCode;
+            $wasAutomatic = $oldCode === "{$parent->code}-{$letter}{$oldNumber}";
+            $newCode = match (true) {
+                $typed === '' => self::derivedCode($parent, $letter, $number),
+                $untouched => $wasAutomatic ? self::derivedCode($parent, $letter, $number) : $oldCode,
+                default => $this->manualCode($typed, $position->id),
+            };
+
+            // Nama bawaan ("PON 3") ikut nomor; nama yang sudah diubah user dibiarkan.
+            $hadDefaultName = $position->name === $position->defaultPositionName();
             $position->number = $number;
-            $position->code = self::derivedCode($parent, $position->isSlot() ? 'S' : 'P', $number);
-            // Slot logis punya nama tetap (LOGICAL_SLOT_LABEL); selain itu nama
-            // mengikuti nomor, sama seperti saat dibuat. displayName() membaca
-            // number baru, jadi dihitung SETELAH number di-set.
-            if (! $position->is_logical) {
-                $position->name = $position->displayName();
+            $position->code = $newCode;
+            if ($hadDefaultName && ! $position->is_logical) {
+                $position->name = $position->defaultPositionName();
+            }
+            if (! $position->isDirty()) {
+                return;
             }
             $this->guardUnique(fn () => $position->saveQuietly());
-            $this->rederiveCodes($position);
+            if ($newCode !== $oldCode) {
+                $this->rederiveCodes($position, $oldCode);
+            }
         } catch (InvalidArgumentException $e) {
             throw ValidationException::withMessages(['number' => $e->getMessage()]);
         }
@@ -416,9 +443,26 @@ class InfrastructurePositionService
         AuditLog::create([
             'user_id' => $actor->id, 'module' => 'Kapasitas Infrastruktur', 'action' => 'number_change',
             'auditable_type' => NetworkNode::class, 'auditable_id' => $position->id,
-            'old_values' => ['number' => $old], 'new_values' => ['number' => $number],
+            'old_values' => ['number' => $oldNumber, 'code' => $oldCode], 'new_values' => ['number' => $number, 'code' => $newCode],
             'ip_address' => request()?->ip(), 'user_agent' => request()?->userAgent(), 'created_at' => now(),
         ]);
+    }
+
+    /** Kode ketikan user, dirapikan & dijaga unik. Kosong → null (pakai otomatis). */
+    private function manualCode(?string $code, ?int $ignoreId = null): ?string
+    {
+        $code = mb_strtoupper(trim((string) $code));
+        if ($code === '') {
+            return null;
+        }
+        if (mb_strlen($code) > self::MAX_CODE_LENGTH) {
+            throw ValidationException::withMessages(['code' => 'Kode titik melebihi 120 karakter.']);
+        }
+        if (NetworkNode::query()->where('code', $code)->when($ignoreId, fn ($query) => $query->whereKeyNot($ignoreId))->exists()) {
+            throw ValidationException::withMessages(['code' => "Kode {$code} sudah dipakai node lain."]);
+        }
+
+        return $code;
     }
 
     private function auditCapacity(NetworkNode $position, ?int $old, int $capacity, User $actor): void

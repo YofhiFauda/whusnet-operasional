@@ -58,7 +58,7 @@
     createRakId: @js(in_array(old("device_type"), ["olt_chassis", "switch_mini_pop"], true) ? old("parent_id", "") : ""),
     {{-- Rak dalam scope (dirender server): OLT boleh digantung di Rak pada Mini POP yang sama. --}}
     creationRaks: @js($nodes->filter(fn ($n) => $n->nodeType?->code === "rak")->map(fn ($n) => ["id" => $n->id, "code" => $n->code, "name" => $n->name, "pop_id" => $n->anchor_pop_id])->values()),
-    creationPops: @js($pops->map(fn ($pop) => ['id' => $pop->id, 'name' => $pop->name, 'type' => $pop->type, 'cabang_id' => \App\Models\Pop::resolveCabangId($pop->id)])->values()),
+    creationPops: @js($pops->map(fn ($pop) => ['id' => $pop->id, 'name' => $pop->name, 'type' => $pop->type, 'parent_id' => $pop->parent_id, 'cabang_id' => \App\Models\Pop::resolveCabangId($pop->id)])->values()),
     nodeTypeIds: @js($nodeTypes->pluck('id', 'code')),
     {{-- `has_ports` DB mentah cuma separuh cerita — tipe yang juga `InfrastructureSlotKind`
          (switch_mini_pop) kapasitasnya lewat Slot, bukan port lama. Replikasi persis
@@ -349,6 +349,22 @@
             <div x-show="odpLoading" x-cloak class="p-5 text-xs text-text-muted">Memuat panel node...</div>
             <div x-show="odpLoadError" x-cloak class="p-5 text-xs text-rose-700 dark:text-rose-300">Panel node gagal dimuat. Klik node lagi untuk mencoba ulang.</div>
 
+            {{-- Panel Pusat/Cabang/Mini POP: URL dirender server di baris pohon. --}}
+            <div x-show="selectedPop" x-cloak id="inspector-pop"
+                 x-data="nodePanel()"
+                 x-effect="load(selectedPop ? selectedPop.url : null)">
+                <button type="button" @click="activeMobileTab = 'tree'"
+                        class="lg:hidden m-3 mb-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface border border-border text-xs font-semibold text-text-main hover:bg-surface-muted shadow-2xs cursor-pointer">
+                    <span>Pohon</span>
+                </button>
+                <p x-show="loading" class="m-4 rounded-lg border border-dashed border-border bg-surface-muted/40 p-4 text-xs text-text-muted">Memuat…</p>
+                <div x-show="failed" class="m-4 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 p-4 text-xs text-rose-700 dark:text-rose-300 flex flex-wrap items-center justify-between gap-2">
+                    <span>Gagal memuat panel.</span>
+                    <button type="button" @click="retry()" class="rounded-lg border border-rose-300 dark:border-rose-800 bg-surface px-3 py-1 font-semibold cursor-pointer">Coba lagi</button>
+                </div>
+                <div x-ref="body" x-show="loadedUrl"></div>
+            </div>
+
             {{-- Inspector Slot/PON (putaran UI 2): SATU blok generik untuk posisi
                  yang dipilih — bukan satu blok per posisi (posisi tidak dimuat ke
                  $nodes, fix C2). Isi (termasuk header) diambil per pilihan (JSON children /
@@ -410,19 +426,20 @@
             <form :action="'/network/nodes/' + editModal.id" method="POST" hx-boost="false" class="p-6 overflow-y-auto space-y-4">
                 @csrf
                 @method('PATCH')
+                <input type="hidden" name="master_node" :value="selectedNodeId">
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div class="space-y-1">
                         <label class="text-xs font-bold text-text-secondary">Kode Node</label>
-                        {{-- Kode Slot/PON diturunkan dari induk (server mengabaikannya).
-                             `!!` wajib: `:readonly="undefined"` dianggap true oleh Alpine. --}}
-                        <input type="text" name="code" x-model="editModal.code" required :readonly="!!editModal.derived" :class="editModal.derived && 'opacity-60'"
+                        {{-- Slot/PON (`derived`): boleh dikosongkan = kode otomatis dari induk. --}}
+                        <input type="text" name="code" x-model="editModal.code" :required="!editModal.derived"
+                               :placeholder="editModal.derived ? 'Kosongkan = otomatis' : ''"
                                class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs font-mono uppercase focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
                     </div>
 
-                    <div class="space-y-1">
+                    <div class="space-y-1" x-show="editModal.nodeTypeId !== nodeTypeIds.odp">
                         <label class="text-xs font-bold text-text-secondary">Nama Node <span class="text-rose-500">*</span></label>
-                        <input type="text" name="name" x-model="editModal.name" required
+                        <input type="text" name="name" x-model="editModal.name" :required="editModal.nodeTypeId !== nodeTypeIds.odp" :disabled="editModal.nodeTypeId === nodeTypeIds.odp"
                                class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
                     </div>
                 </div>
@@ -432,6 +449,12 @@
                         <label class="text-xs font-bold text-text-secondary">Kapasitas (keterangan)</label>
                         <input type="text" name="capacity_note" x-model="editModal.capacityNote" maxlength="100" placeholder="Contoh: 42U" :disabled="editModal.nodeTypeId !== nodeTypeIds.rak"
                                class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
+                    </div>
+
+                    <div class="space-y-1" x-show="[nodeTypeIds.olt_chassis, nodeTypeIds.switch_mini_pop].includes(editModal.nodeTypeId)">
+                        <label class="text-xs font-bold text-text-secondary">Kapasitas perangkat (slot)</label>
+                        <input type="number" name="capacity" min="1" max="1000" x-model="editModal.capacity" placeholder="Belum didata" :disabled="![nodeTypeIds.olt_chassis, nodeTypeIds.switch_mini_pop].includes(editModal.nodeTypeId)"
+                               class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs font-mono focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none">
                     </div>
 
                     <div class="space-y-1">
@@ -860,8 +883,22 @@ function ponSearchField(initialId) {
         active: -1,
         timer: null,
         seq: 0,
+        within: '',
+        pop: '',
         init() {
             this.url = this.$el.dataset.ponSearchUrl || null;
+        },
+        // Hanya MENULIS state (tidak membaca `this.*`), supaya x-effect
+        // pemanggilnya tidak jalan ulang tiap user mengetik.
+        applyPreset(preset) {
+            if (!preset) return;
+            this.selectedId = preset.id ? String(preset.id) : '';
+            this.selectedLabel = preset.label;
+            this.query = preset.label;
+            this.within = preset.within;
+            this.pop = preset.pop;
+            this.options = [];
+            this.open = false;
         },
         onInput() {
             this.selectedId = '';
@@ -879,6 +916,8 @@ function ponSearchField(initialId) {
             try {
                 const target = new URL(this.url, window.location.origin);
                 target.searchParams.set('q', this.query.trim());
+                if (this.within) target.searchParams.set('within', this.within);
+                if (this.pop) target.searchParams.set('pop', this.pop);
                 const response = await fetch(target, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
                 const data = response.ok ? await response.json() : { options: [] };
                 if (seq !== this.seq) return;
@@ -965,6 +1004,9 @@ function networkNodeManager(config) {
         selectedNodeId: config.selectedNodeId,
         inspectorUrls: config.inspectorUrls || {},
         selectedPosition: config.selectedPosition || null,
+        selectedPop: null,
+        createContext: null,
+        createOdpPreset: null,
         treeOpenIds: config.treeOpenIds || [],
         odpLoading: false,
         odpLoadError: false,
@@ -1029,7 +1071,20 @@ function networkNodeManager(config) {
         // Perangkat ber-Slot (OLT/Switch) dalam scope — hanya item pohon yang
         // dikirim server membawa URL `children_url`/`store_slot_url`.
         get creationDevices() {
-            return Object.values(this.hierarchyItems).filter(item => item.kind === 'node' && item.store_slot_url);
+            const devices = Object.values(this.hierarchyItems).filter(item => item.kind === 'node' && item.store_slot_url);
+            // Yang dipilih Rak atau POP (bukan perangkat): hanya perangkat di
+            // bawahnya. Sengaja tanpa jatuh ke "semua" saat kosong — nanti Slot
+            // masuk ke OLT tempat lain tanpa disadari.
+            const context = this.createContext;
+            if (!context || context.deviceId) return devices;
+            const anchor = context.rakId ? 'node:' + context.rakId : (context.popId ? 'pop:' + context.popId : null);
+            if (!anchor) return devices;
+            return devices.filter(device => {
+                for (let key = device.parent; key; key = this.hierarchyItems[key]?.parent) {
+                    if (key === anchor) return true;
+                }
+                return false;
+            });
         },
 
         get creationOlts() {
@@ -1037,8 +1092,13 @@ function networkNodeManager(config) {
         },
 
         get allowedCreationPops() {
-            const allowed = this.createType === 'server' ? ['pusat'] : this.createType === "switch_mini_pop" ? ["mini_pop"] : this.createType === "rak" ? ["mini_pop"] : ["cabang", "mini_pop"];
-            return this.creationPops.filter(pop => allowed.includes(pop.type));
+            const allowed = this.createType === "switch_mini_pop" || this.createType === "rak" ? ["mini_pop"] : ["cabang", "mini_pop"];
+            const pops = this.creationPops.filter(pop => allowed.includes(pop.type));
+            const contextPop = this.createContext?.popId;
+            // Dipersempit ke POP terpilih + anaknya; kalau tidak ada yang cocok
+            // (mis. tipe khusus Mini POP) tampilkan semua, jangan dropdown kosong.
+            const scoped = contextPop ? pops.filter(pop => pop.id === contextPop || pop.parent_id === contextPop) : [];
+            return scoped.length > 0 ? scoped : pops;
         },
 
         // Switch selalu di Rak; OLT hanya kalau POP-nya Mini POP (Cabang langsung).
@@ -1089,34 +1149,86 @@ function networkNodeManager(config) {
             this.createSlotId = '';
             this.createPonId = '';
             this.creationSlots = [];
+            this.applyCreateContext();
+        },
+
+        // Konteks = node/POP yang sedang dipilih, dibaca dari panel yang
+        // tampil (`data-create-context`, dihitung server).
+        readCreateContext() {
+            const host = this.selectedPop ? '#inspector-pop'
+                : (this.selectedPosition && this.selectedPosition.id === this.selectedNodeId ? '#inspector-position'
+                    : '#inspector-node-' + this.selectedNodeId);
+            const marker = document.querySelector(host + ' [data-create-context]');
+            try {
+                return marker ? JSON.parse(marker.dataset.createContext) : null;
+            } catch {
+                return null;
+            }
+        },
+
+        applyCreateContext() {
+            const context = this.createContext;
+            const type = this.createType;
+            this.createOdpPreset = type === 'odp' ? {
+                id: context?.odpParentId || '',
+                label: context?.odpParentLabel || '',
+                within: context?.within || '',
+                pop: context && !context.odpParentId && !context.within ? context.popId : '',
+            } : null;
+            if (!context || !type || type === 'odp') return;
+
+            if (type === 'slot' || type === 'pon') {
+                const devices = type === 'pon' ? this.creationOlts : this.creationDevices;
+                const target = devices.find(device => device.id === context.deviceId)
+                    || (!context.deviceId && devices.length === 1 ? devices[0] : null);
+                if (!target) return;
+                this.createDeviceId = String(target.id);
+                if (type === 'pon') {
+                    this.loadCreateOptions().then(() => this.$nextTick(() => {
+                        if (this.creationSlots.some(slot => slot.id === context.slotId)) this.createSlotId = String(context.slotId);
+                    }));
+                }
+                return;
+            }
+
+            // Opsi <select> dirender dulu, baru nilainya dipasang.
+            this.$nextTick(() => {
+                const pops = this.allowedCreationPops;
+                const pop = pops.find(item => item.id === context.popId) || (pops.length === 1 ? pops[0] : null);
+                if (!pop) return;
+                this.createPopId = String(pop.id);
+                this.$nextTick(() => {
+                    if (this.needsRak && this.availableRaks.some(rak => rak.id === context.rakId)) this.createRakId = String(context.rakId);
+                });
+            });
+        },
+
+        clearCreateContext() {
+            this.createContext = null;
+            this.chooseCreateType(this.createType);
         },
 
         openCreateModalRoot() {
+            this.createContext = this.readCreateContext();
             this.chooseCreateType('');
             this.showCreateModal = true;
         },
 
-        openAddChildModal(parentId, parentCode, parentName) {
-            const parent = this.hierarchyItems['node:' + parentId];
+        openAddChildModal(parentId) {
             this.openCreateModalRoot();
             // Sub-Node dari Rak = OLT di Rak itu (satu-satunya anak yang diizinkan aturan tipe).
-            const rak = this.creationRaks.find(item => String(item.id) === String(parentId));
-            if (rak) {
-                this.createType = "olt_chassis";
-                this.createPopId = String(rak.pop_id || "");
-                this.createRakId = String(rak.id);
-                return;
-            }
-            if (parent && parent.store_slot_url) {
-                this.createType = 'slot';
-                this.createDeviceId = String(parentId);
+            if (this.creationRaks.some(item => item.id === parentId)) {
+                this.chooseCreateType('olt_chassis');
+            } else if (this.hierarchyItems['node:' + parentId]?.store_slot_url) {
+                this.chooseCreateType('slot');
             }
         },
 
-        openEditModal(id, code, name, nodeTypeId, status, address, village, district, city, lat, lng, capacityNote) {
+        openEditModal(id, code, name, nodeTypeId, status, address, village, district, city, lat, lng, capacityNote, capacity) {
             this.editModal = {
                 open: true,
                 capacityNote: capacityNote || "",
+                capacity: capacity || "",
                 id: id,
                 code: code,
                 name: name,
@@ -1249,6 +1361,7 @@ function networkNodeManager(config) {
             this.odpLoadError = false;
             this.markNodeSeen(id);
             this.selectedPosition = null;
+            this.selectedPop = null;
             this.selectedNodeId = id;
             this.rememberSelection(id);
             this.portFilter = 'ALL';
@@ -1271,6 +1384,7 @@ function networkNodeManager(config) {
             this.odpLoadSeq++;
             this.odpLoading = false;
             this.odpLoadError = false;
+            this.selectedPop = null;
             this.selectedPosition = {
                 id: position.id,
                 type: position.type,
@@ -1283,6 +1397,17 @@ function networkNodeManager(config) {
             this.rememberSelection(position.id);
             this.activeMobileTab = 'inspector';
             this.$nextTick(() => document.getElementById('inspector-position')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+        },
+
+        selectPop(id, url) {
+            this.odpLoadSeq++;
+            this.odpLoading = false;
+            this.odpLoadError = false;
+            this.selectedPosition = null;
+            this.selectedNodeId = null;
+            this.selectedPop = { id, url };
+            this.activeMobileTab = 'inspector';
+            this.$nextTick(() => document.getElementById('inspector-pop')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
         },
 
         // ODP anak PON (pohon lazy / panel PON) membawa `inspector_url` sendiri.

@@ -61,16 +61,51 @@
 
 <?php if (app(\Illuminate\Contracts\Auth\Access\Gate::class)->check('customers.detail.installation.reject')): ?>
 <?php if(in_array($customer->status, ['waiting_installation', 'installation_in_progress', 'revision_installation'])): ?>
-<div id="cancel-installation-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+
+<?php $cancelInstallationReopen = $errors->any() && old('_reject_form') === 'installation_cancel'; ?>
+<div id="cancel-installation-modal" class="<?php echo e($cancelInstallationReopen ? '' : 'hidden'); ?> fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
  <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl w-full max-w-md p-5">
  <h4 class="text-xs font-bold text-slate-900 dark:text-slate-100 mb-1">Batalkan Pemasangan — Tidak Layak Lanjut</h4>
  <p class="text-[11px] text-slate-500 mb-4">Pelanggan akan diubah statusnya menjadi <strong>ditolak</strong> dan tidak bisa lanjut ke tahap aktivasi. Tindakan ini tidak bisa dibatalkan.</p>
  <form action="<?php echo e(route('customers.installation.cancel', $customer)); ?>" method="POST">
  <?php echo csrf_field(); ?>
+ <input type="hidden" name="_reject_form" value="installation_cancel">
+ <div class="mb-3">
+                <?php if (isset($component)) { $__componentOriginale4043e22bb414b38d6628d44c4feeaf9 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginale4043e22bb414b38d6628d44c4feeaf9 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.cancel-category-select','data' => ['id' => 'installation_cancel_category_id','labelClass' => 'block text-[11px] font-bold text-slate-400 mb-1','class' => 'w-full text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('cancel-category-select'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['id' => 'installation_cancel_category_id','label-class' => 'block text-[11px] font-bold text-slate-400 mb-1','class' => 'w-full text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginale4043e22bb414b38d6628d44c4feeaf9)): ?>
+<?php $attributes = $__attributesOriginale4043e22bb414b38d6628d44c4feeaf9; ?>
+<?php unset($__attributesOriginale4043e22bb414b38d6628d44c4feeaf9); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginale4043e22bb414b38d6628d44c4feeaf9)): ?>
+<?php $component = $__componentOriginale4043e22bb414b38d6628d44c4feeaf9; ?>
+<?php unset($__componentOriginale4043e22bb414b38d6628d44c4feeaf9); ?>
+<?php endif; ?>
+ </div>
  <label class="block text-[11px] font-bold text-slate-400 mb-1">Alasan <span class="text-rose-600">*</span></label>
  <textarea name="reason" rows="3" required
                       class="w-full text-xs border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2 mb-4 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200"
-                      placeholder="Contoh: Pelanggan menolak pemasangan, lokasi tidak sesuai, dll."></textarea>
+                      placeholder="Contoh: Pelanggan menolak pemasangan, lokasi tidak sesuai, dll."><?php echo e($cancelInstallationReopen ? old('reason') : ''); ?></textarea>
+ <?php if($cancelInstallationReopen): ?>
+ <?php $__errorArgs = ['reason'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="-mt-3 mb-3 text-xs text-rose-600 font-semibold"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?>
+ <?php endif; ?>
  <div class="flex justify-end gap-2">
  <button type="button" onclick="document.getElementById('cancel-installation-modal').classList.add('hidden')"
  class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer">Batal</button>
@@ -347,38 +382,15 @@
                     
  <div>
  <span class="block text-[11px] font-bold text-slate-400 mb-2">Foto dokumentasi pemasangan, speed test &amp; berita acara</span>
- <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
- <?php $__currentLoopData = [
+ <?php echo $__env->make('customers.partials._field-photo-grid', [
+                            'gridClass' => 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4',
+                            'photos' => [
                                 ['path' => $installation->installation_photo, 'title' => 'FOTO PEMASANGAN LAPANGAN', 'icon' => 'fa-wifi'],
+                                ['path' => $installation->contract_photo, 'title' => 'FOTO KONTRAK', 'icon' => 'fa-file-signature'],
                                 ['path' => $installation->signature_photo, 'title' => 'FOTO TTD PELANGGAN', 'icon' => 'fa-signature'],
                                 ['path' => $tech?->speedtest_photo, 'title' => 'FOTO BUKTI SPEED TEST', 'icon' => 'fa-gauge-high'],
-                            ]; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $photo): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
- <div class="border border-slate-200 dark:border-slate-700 rounded-xl p-3 bg-slate-50 dark:bg-slate-900/40 text-center">
- <?php $url = foto_publik($photo['path']); ?>
- <?php if($url): ?>
- <div class="h-32 rounded mb-2 overflow-hidden bg-slate-200 dark:bg-slate-700">
- <img src="<?php echo e($url); ?>" alt="<?php echo e($photo['title']); ?>" class="w-full h-32 object-cover">
- </div>
- <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <a href="<?php echo e($url); ?>" target="_blank" class="text-[11px] text-sky-600 font-bold hover:underline">Lihat Full Resolusi ↗</a>
- <?php elseif($photo['path']): ?>
- <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
- <i class="fa-solid fa-triangle-exclamation text-3xl mb-1 text-yellow-500"></i>
- <span class="text-[11px] font-mono">FILE TIDAK ADA</span>
- </div>
- <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <span class="text-[11px] text-yellow-600 dark:text-yellow-400 font-semibold">Berkas hilang di penyimpanan</span>
- <?php else: ?>
- <div class="h-32 bg-slate-200 dark:bg-slate-700 rounded mb-2 flex flex-col items-center justify-center text-slate-500">
- <i class="fa-solid <?php echo e($photo['icon']); ?> text-3xl mb-1 text-slate-400"></i>
- <span class="text-[11px] font-mono">Tidak ada file</span>
- </div>
- <span class="block text-xs font-bold text-slate-800 dark:text-slate-200"><?php echo e($photo['title']); ?></span>
- <span class="text-[11px] text-slate-400 font-semibold">Belum diunggah</span>
- <?php endif; ?>
- </div>
- <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
- </div>
+                            ],
+                        ], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
  </div>
  </div>
  </div>

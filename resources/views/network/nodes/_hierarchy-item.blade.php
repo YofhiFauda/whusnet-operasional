@@ -19,6 +19,7 @@
         $item['type'] === 'odp' => 'ODP',
         default => strtoupper(substr($item['type'], 0, 3)),
     };
+    $popPanelUrl = in_array($item['kind'], ['pop', 'mini_pop'], true) ? ($popPanelUrls[$item['id']] ?? null) : null;
     $capacity = $item['capacity'];
     $fullName = $item['name'] ? ($item['name'] !== $item['label'] ? "{$item['name']} ({$item['label']})" : $item['name']) : $item['label'];
     $itemTooltip = $fullName . ($item['breadcrumb'] ? " · {$item['breadcrumb']}" : '');
@@ -47,7 +48,8 @@
          x-data="{ isOpen: {{ $item['type'] === 'odp' ? 'false' : 'true' }}, toggle() { this.isOpen = ! this.isOpen } }"
          @tree-toggle-all.window="isOpen = $event.detail.open"
      @endif>
-    <div class="tree-node-item group flex items-center justify-between gap-1.5 sm:gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:bg-surface-muted {{ $isNode ? 'cursor-pointer' : '' }}"
+    <div class="tree-node-item group flex items-center justify-between gap-1.5 sm:gap-2 rounded-lg border border-transparent px-2 py-1.5 transition-colors hover:bg-surface-muted {{ $isNode || $popPanelUrl ? 'cursor-pointer' : '' }}"
+         @if($popPanelUrl) data-pop-panel-url="{{ $popPanelUrl }}" @click="selectPop({{ $item['id'] }}, $el.dataset.popPanelUrl)" :class="{ 'bg-sky-50 dark:bg-sky-950/60 border-l-2 border-l-sky-600 font-semibold shadow-2xs': selectedPop?.id === {{ $item['id'] }} }" @endif
          title="{{ $itemTooltip }}"
          @if($isNode) @click="selectNode({{ $item['id'] }}){{ $item['type'] === 'odp' ? '; isOpen = true' : '' }}" :class="{ 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-l-2 border-l-sky-600 font-semibold shadow-2xs': selectedNodeId === {{ $item['id'] }} }" @endif>
         <div class="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">

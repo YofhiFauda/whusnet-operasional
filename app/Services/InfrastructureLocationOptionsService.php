@@ -437,14 +437,15 @@ class InfrastructureLocationOptionsService
             ->when($term !== '', fn ($query) => $query->where(fn ($match) => $match
                 ->whereRaw("reference_number LIKE ? ESCAPE '!'", [$pattern])
                 ->orWhereHas('item', fn ($item) => $item->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]))
+                ->orWhereHas('infrastructureCable', fn ($cable) => $cable->whereRaw("code LIKE ? ESCAPE '!'", [$pattern]))
                 ->orWhereHas('toNetworkNode', fn ($node) => $node->whereRaw("code LIKE ? ESCAPE '!'", [$pattern])->orWhereRaw("path_label LIKE ? ESCAPE '!'", [$pattern]))))
-            ->with(['item', 'toNetworkNode'])
+            ->with(['item', 'toNetworkNode', 'infrastructureCable'])
             ->orderByDesc('id')
             ->limit(self::SEARCH_LIMIT)
             ->get()
             ->map(fn (InventoryTransaction $source): array => [
                 'id' => $source->id,
-                'label' => $source->reference_number.' · '.$source->item?->name.' · '.$source->qty.' '.$source->item?->unit.' · '.($source->toNetworkNode?->path_label ?? $source->toNetworkNode?->name),
+                'label' => $source->reference_number.($source->infrastructureCable ? ' · Kabel '.$source->infrastructureCable->code : '').' · '.$source->item?->name.' · '.$source->qty.' '.$source->item?->unit.' · '.($source->toNetworkNode?->path_label ?? $source->toNetworkNode?->name),
             ])->values()->all();
     }
 

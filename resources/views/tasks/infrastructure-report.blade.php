@@ -4,6 +4,7 @@
 
 @php
     $isOfficeRequest = $task->task_type === \App\Enums\TaskType::OREQ;
+    $isCorrectionPlan = ($infraPlan['action_type'] ?? null) === \App\Services\FopTaskInfrastructurePlanService::MATERIAL_CORRECTION;
     $infraUi = [
         'taskType' => $isOfficeRequest ? 'oreq' : 'infr',
         'rows' => old('infra_actions', []),
@@ -48,12 +49,14 @@
         'cables' => $infraCables->map(fn ($cable) => [
             'id' => $cable->id, 'label' => $cable->code . ' · ' . $cable->routeLabel() . ' · ' . $cable->status->label(),
             'name' => $cable->code . ' · ' . $cable->routeLabel(), 'status' => $cable->status->value,
+            'installed' => $infraCableStock[$cable->id] ?? [],
         ])->values()->all(),
         'scopeCableId' => $infraScopeCableId ? (string) $infraScopeCableId : '',
         // Rencana kerja FOP (ADHOC-330) — diterapkan sekali saat laporan
         // pertama dibuka; tidak saat form kembali dari validasi gagal.
         'plan' => $infraPlan,
-        'planApplicable' => ! $errors->any() && old('infra_actions') === null && old('infra_material_action') === null,
+        'planApplicable' => old('infra_actions') === null && blank(old('infra_not_done_reason')),
+        'notDoneReason' => old('infra_not_done_reason', ''),
     ];
 @endphp
 
@@ -106,43 +109,26 @@
                  ulang seksi ini saja tidak cukup untuk menghidupkannya. --}}
             @unless($isOfficeRequest)
             <section class="border-b border-border px-4 py-5 sm:px-6">
-                <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">02 · Apa yang dikerjakan?</p>
-                {{-- Begitu ada baris tindakan, jalurnya sudah jelas — pemilih jalur
-                     (±230px di HP) dilipat jadi satu baris (perampingan ADHOC-330). --}}
-                <p x-show="!modeChooserVisible()" x-cloak class="mt-1 flex items-center justify-between gap-2 text-sm text-text-secondary">
-                    <span>Jalur: <span class="font-medium text-text-main">Tindakan di jaringan</span></span>
-                    <button type="button" @click="showModes = true" class="min-h-10 shrink-0 text-xs font-semibold text-primary hover:underline">Ganti jalur</button>
-                </p>
-                <div x-show="modeChooserVisible()">
-                <p class="mt-1 text-sm text-text-secondary">Pilih jalur yang sesuai. Stok hanya berubah bila Anda mencatat pemakaian atau pelepasan barang.</p>
-                <div class="mt-4 grid gap-x-5 border-t border-border" :class="showAdvanced || mode === 'correction' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'">
-                    <button type="button" @click="setMode('actions')" :aria-pressed="mode === 'actions'"
-                            class="border-b border-border py-3 text-left text-sm font-semibold"
-                            :class="mode === 'actions' ? 'text-primary' : 'text-text-main hover:text-primary'">
-                        Tindakan di jaringan
-                        <span class="mt-1 block text-xs font-normal text-text-muted">Periksa, pasang, cabut, ganti, atau sambung port.</span>
-                    </button>
-                    <button type="button" @click="setMode('correction')" :aria-pressed="mode === 'correction'" x-show="showAdvanced || mode === 'correction'" x-cloak
-                            class="border-b border-border py-3 text-left text-sm font-semibold"
-                            :class="mode === 'correction' ? 'text-primary' : 'text-text-main hover:text-primary'">
-                        Koreksi / cabut material
-                        <span class="mt-1 block text-xs font-normal text-text-muted">Perbaiki catatan qty/roll atau cabut fisiknya.</span>
-                    </button>
-                    <button type="button" @click="setMode('none')" :aria-pressed="mode === 'none'"
-                            class="border-b border-border py-3 text-left text-sm font-semibold"
-                            :class="mode === 'none' ? 'text-primary' : 'text-text-main hover:text-primary'">
-                        Tanpa tindakan jaringan
-                        <span class="mt-1 block text-xs font-normal text-text-muted">{{ $isOfficeRequest ? 'Untuk pekerjaan kantor tanpa lokasi jaringan.' : 'Jika pekerjaan tidak mengubah titik jaringan.' }}</span>
-                    </button>
-                </div>
-                {{-- Koreksi material & "Titik jaringan lama" jarang dipakai (ADHOC-330 fase 2). --}}
-                <button type="button" @click="showAdvanced = !showAdvanced" :aria-expanded="showAdvanced"
-                        class="mt-2 min-h-10 text-xs font-medium text-primary hover:underline"
-                        x-text="showAdvanced ? 'Sembunyikan opsi lanjutan' : 'Opsi lanjutan: koreksi material, titik jaringan lama'"></button>
-                </div>
-                <p x-show="mode === 'none'" x-cloak class="mt-4 text-sm text-text-secondary">Tidak ada perubahan pada aset, slot, atau port jaringan. Bila bagian pelanggan di bawah diisi, pemakaian barang pelanggan tetap dicatat.</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-text-muted">02 · Tindakan dari FOP</p>
+                {{-- Tindakan ditetapkan FOP (keputusan user 2026-12-08): tidak ada
+                     pemilih jalur/jenis di sini, dan server menolak jenis lain. --}}
+                @if($infraPlan)
+                    <label class="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text-secondary">
+                        <input type="checkbox" x-model="notDone" @change="toggleNotDone()" class="h-4 w-4 rounded border-border">
+                        Tindakan ini tidak dikerjakan
+                    </label>
+                    <label x-show="notDone" x-cloak class="block text-sm font-medium text-text-secondary">Alasan tidak dikerjakan <span class="text-error">*</span>
+                        <textarea name="infra_not_done_reason" x-model="notDoneReason" :disabled="!notDone" rows="2" maxlength="500" placeholder="Contoh: akses tiang ditutup warga."
+                                  class="mt-1.5 w-full rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text-main"></textarea>
+                    </label>
+                @else
+                    <p class="mt-2 text-sm text-text-secondary">FOP belum menetapkan tindakan untuk task ini. Bila ada barang atau kabel yang perlu dicatat, minta FOP mengisinya di Task FOP lalu buka ulang laporan. Tanpa itu, laporan hanya berisi ringkasan dan foto.</p>
+                @endif
 
                 <fieldset x-show="mode === 'actions'" :disabled="mode !== 'actions'" x-cloak class="mt-5 min-w-0">
+                    <button type="button" @click="showAdvanced = !showAdvanced" :aria-expanded="showAdvanced" x-show="scope"
+                            class="mb-2 min-h-10 text-xs font-medium text-primary hover:underline"
+                            x-text="showAdvanced ? 'Sembunyikan opsi lanjutan' : 'Opsi lanjutan: titik jaringan lama'"></button>
                     <p x-show="planNotice" x-cloak role="status" class="mb-4 rounded-lg border border-primary-border bg-primary-soft px-3 py-2 text-sm text-text-main" x-text="planNotice"></p>
                     {{-- L1: lokasi diisi sekali di sini; scope getter `row` → `work`
                          supaya partial pemilih lokasi yang sama bisa dipakai. --}}
@@ -156,33 +142,6 @@
                     <div x-show="workEditing" x-data="{ get row() { return work } }">
                         @include('tasks.partials.infra-location-picker', ['isWork' => true])
                     </div>
-                    {{-- Belum ada baris: daftar lengkap berdeskripsi. Sudah ada baris:
-                         tombol ringkas 2 kolom tanpa deskripsi (±300px → ±110px). --}}
-                    <p class="text-sm font-semibold text-text-main" x-text="rows.length ? 'Tambah tindakan' : 'Pilih tindakan'"></p>
-                    <p x-show="!rows.length" class="mt-1 text-xs text-text-muted">Satu tindakan = satu lokasi dan satu hasil. Tambah lagi bila pekerjaan mencakup beberapa langkah.</p>
-                    <div class="mt-3 grid gap-x-6" :class="rows.length ? 'grid-cols-2 gap-x-3' : 'sm:grid-cols-2'">
-                        <template x-for="type in primaryActionTypes()" :key="type">
-                            <button type="button" @click="addAction(type)" class="flex items-start gap-3 border-b border-border text-left hover:text-primary"
-                                    :class="rows.length ? 'min-h-11 items-center gap-2 py-2' : 'min-h-14 py-2.5'">
-                                <span class="font-mono text-base text-primary">+</span>
-                                <span><span class="block text-sm font-semibold text-text-main" x-text="actionNames[type]"></span><span x-show="!rows.length" class="mt-0.5 block text-xs text-text-muted" x-text="actionHints[type]"></span></span>
-                            </button>
-                        </template>
-                    </div>
-                    <div x-show="otherActionTypes().length" class="mt-1">
-                        <button type="button" @click="showAllActions = !showAllActions" :aria-expanded="showAllActions"
-                                class="min-h-10 text-sm font-medium text-primary hover:underline"
-                                x-text="showAllActions ? 'Sembunyikan tindakan lain' : 'Tindakan lain (' + otherActionTypes().length + ')'"></button>
-                        <div x-show="showAllActions" x-cloak class="grid gap-x-6 sm:grid-cols-2">
-                            <template x-for="type in otherActionTypes()" :key="type">
-                                <button type="button" @click="addAction(type)" class="flex min-h-14 items-start gap-3 border-b border-border py-2.5 text-left hover:text-primary">
-                                    <span class="font-mono text-base text-primary">+</span>
-                                    <span><span class="block text-sm font-semibold text-text-main" x-text="actionNames[type]"></span><span class="mt-0.5 block text-xs text-text-muted" x-text="actionHints[type]"></span></span>
-                                </button>
-                            </template>
-                        </div>
-                    </div>
-                    <p x-show="rows.length === 0" class="mt-4 text-xs text-text-muted">Belum ada tindakan. Pilih satu di atas untuk mulai mengisi.</p>
                     <div x-ref="actionList" class="mt-5 divide-y divide-border border-t border-border">
                         <template x-for="(row, index) in rows" :key="row.action_key">
                             {{-- Akordeon (ADHOC-330 fase 2): satu baris terbuka, sisanya satu
@@ -193,7 +152,7 @@
                                 <input type="hidden" :name="'infra_actions['+index+'][action_type]'" :value="row.action_type">
                                 <div class="flex items-start justify-between gap-3">
                                     <button type="button" @click="toggleRow(row)" :aria-expanded="isOpen(row)" class="min-h-11 min-w-0 flex-1 text-left">
-                                        <span class="block text-xs font-semibold uppercase tracking-wider text-text-muted" x-text="'Tindakan ' + (index + 1)"></span>
+                                                                                <span x-show="rows.length > 1" class="block text-xs font-semibold uppercase tracking-wider text-text-muted" x-text="'Ke-' + (index + 1)"></span>
                                         <span class="mt-0.5 flex items-center gap-2">
                                             <span class="text-base font-semibold text-text-main" x-text="actionNames[row.action_type]"></span>
                                             <span class="text-xs font-semibold text-primary" x-text="isOpen(row) ? '▴ Tutup' : '▾ Ubah'"></span>
@@ -201,7 +160,8 @@
                                         <span x-show="!isOpen(row)" class="mt-0.5 block truncate text-xs text-text-secondary" x-text="rowSummary(row)"></span>
                                         <span class="mt-0.5 block text-xs font-medium" :class="rowError(row) ? 'text-warning' : 'text-success'" x-text="rowError(row) ? '⚠ Belum lengkap: ' + rowError(row) : '✓ Lengkap'"></span>
                                     </button>
-                                    <button type="button" @click="removeAction(index)" class="min-h-10 shrink-0 text-xs font-semibold text-error hover:underline">Hapus</button>
+                                    {{-- Baris pertama tidak bisa habis: tindakan dari FOP wajib diisi. --}}
+                                    <button type="button" x-show="canRemove(row)" @click="removeAction(index)" class="min-h-10 shrink-0 text-xs font-semibold text-error hover:underline">Hapus</button>
                                 </div>
                                 <div x-show="isOpen(row)" class="mt-3">
                                 <p class="mb-1 text-xs text-text-muted" x-text="actionHints[row.action_type]"></p>
@@ -224,6 +184,20 @@
                                             </div>
                                             <span x-show="!cables.length" class="mt-1 block text-xs font-normal text-text-muted">Belum ada kabel di Cabang ini. Minta FOP menambahkannya di Master Kabel.</span>
                                         </label>
+                                    </template>
+                                    <template x-if="row.action_type === 'cable_dismantle' && installedRolls(row).length">
+                                        <div class="min-w-0 sm:col-span-2">
+                                            <p class="text-sm font-medium text-text-secondary">Meter kabel yang kembali <span class="text-xs font-normal text-text-muted">(kosongkan bila tidak ada yang dibawa pulang)</span></p>
+                                            <template x-for="(stock, stockIndex) in installedRolls(row)" :key="stock.roll_id">
+                                                <div class="mt-1.5 flex w-full min-w-0 items-start gap-2">
+                                                    <p class="min-w-0 flex-1 break-words py-2.5 text-sm text-text-main" x-text="`${stock.code} · tercatat ${stock.meters} m`"></p>
+                                                    <input type="hidden" :name="`infra_actions[${index}][returns][${stockIndex}][roll_id]`" :value="stock.roll_id">
+                                                    <input type="number" min="0.01" step="0.01" :max="stock.meters" x-model="row.returnMeters[stock.roll_id]" :name="`infra_actions[${index}][returns][${stockIndex}][meters]`" placeholder="Meter" :aria-label="`Meter kembali ${stock.code}`"
+                                                           class="w-24 shrink-0 rounded-lg border border-border bg-surface px-3 py-2.5 text-sm text-text-main">
+                                                </div>
+                                            </template>
+                                            <span class="mt-1 block text-xs font-normal text-text-muted">Yang kembali diperiksa Gudang dulu, baru bisa dipakai lagi.</span>
+                                        </div>
                                     </template>
                                     {{-- Banyak roll per tarikan kabel (ADHOC-332 K5): tiap roll tetap satu
                                          transaksi sendiri, jadi jejak per roll di kabel tidak hilang. --}}
@@ -278,7 +252,7 @@
                                                 <option value="serial">Perangkat bernomor seri (SN)</option>
                                                 <option value="quantity">Barang satuan (qty)</option>
                                             </select>
-                                            <span class="mt-1 block text-xs font-normal text-text-muted">Kabel dari roll dicatat lewat tindakan «Pasang kabel».</span>
+                                            <span class="mt-1 block text-xs font-normal text-text-muted">Kabel dari roll dicatat lewat tombol «+ Kabel».</span>
                                             <span x-show="isCard(row)" class="mt-1 block text-xs font-normal text-text-muted">Kartu OLT harus memakai SN.</span>
                                         </label>
                                     </template>
@@ -382,8 +356,17 @@
                             </div>
                         </template>
                     </div>
+                    @if($infraPlan && ! $isCorrectionPlan)
+                        {{-- Jenis yang sama dengan tindakan FOP; khusus Pasang barang ada + Kabel. --}}
+                        <button type="button" @click="addAction(plan.action_type)" class="min-h-11 text-sm font-semibold text-primary hover:underline">
+                            {{ in_array($infraPlan['action_type'], ['install', 'retrieve', 'replace'], true) ? '+ Barang lagi' : '+ '.$infraPlan['label'].' lagi' }}
+                        </button>
+                        @if($infraPlan['action_type'] === 'install')
+                            <button type="button" @click="addAction('cable_install')" class="ml-4 min-h-11 text-sm font-semibold text-primary hover:underline">+ Kabel</button>
+                        @endif
+                    @endif
                 </fieldset>
-
+                @if($isCorrectionPlan)
                 <fieldset x-show="mode === 'correction'" :disabled="mode !== 'correction'" x-cloak class="mt-5 min-w-0">
                     <p class="text-sm font-semibold text-text-main">Perbaiki pencatatan material</p>
                     <p class="mt-1 text-xs text-text-muted">Gunakan transaksi pemasangan sebelumnya sebagai acuan. Koreksi tidak mengurangi stok tim untuk kedua kalinya.</p>
@@ -439,6 +422,7 @@
                         </label>
                     </div>
                 </fieldset>
+                @endif
             </section>
 
             @include('tasks.partials.customer-report-extra')
@@ -479,12 +463,13 @@
                     <template x-for="(row, index) in rows" :key="row.action_key">
                         <div class="py-3 text-sm">
                             <p class="font-semibold text-text-main" x-text="(index + 1) + '. ' + actionNames[row.action_type]"></p>
-                            <p class="mt-1 text-text-secondary"><span x-text="locationLabel(row)"></span> · <span x-text="assetSummary(row)"></span></p>
+                            <p class="mt-1 text-text-secondary" x-text="reviewDetail(row)"></p>
                             <p class="mt-1 text-text-muted" x-text="row.result_note"></p>
                             <p class="mt-1 text-xs font-medium text-primary" x-text="stockEffects[row.action_type]"></p>
                         </div>
                     </template>
                 </div>
+                @if($isCorrectionPlan)
                 <p x-show="mode === 'correction'" class="mt-3 text-sm text-text-secondary">
                     <span x-text="correction.action === 'retrieve' ? 'Pencabutan material' : 'Koreksi material'"></span>
                     · <span x-text="optionName(sources, correction.source)"></span>
@@ -492,10 +477,12 @@
                     <span x-show="correction.action === 'correct'">· <span x-text="correction.node_label"></span></span>
                 </p>
                 <p x-show="mode === 'correction'" class="mt-1 text-xs text-text-muted" x-text="correction.reason"></p>
+                @endif
                 @if($isOfficeRequest)
                     <p class="mt-4 text-xs text-text-muted">Setelah dikirim, laporan ini menyelesaikan task. Stok gudang tidak berubah, kecuali alat kerja yang dicatat.</p>
                 @else
                     <p x-show="mode === 'none'" class="mt-3 text-sm text-text-secondary">Tanpa perubahan aset jaringan, node, slot, atau port. Material pelanggan tetap dicatat bila diisi.</p>
+                    <p x-show="notDone" class="mt-1 text-sm text-text-main" x-text="'Tidak dikerjakan: ' + notDoneReason"></p>
                     <p class="mt-4 text-xs text-text-muted">Setelah dikirim, laporan ini menyelesaikan task dan menjadi catatan Inventaris serta Gudang sesuai tindakan di atas.</p>
                 @endif
             </section>
@@ -512,7 +499,9 @@
                 </div>
             </div>
         </div>
-        <input type="hidden" name="infra_material_action_key" value="{{ old('infra_material_action_key', $infraMaterialActionKey) }}">
+        @if($isCorrectionPlan)
+            <input type="hidden" name="infra_material_action_key" value="{{ old('infra_material_action_key', $infraMaterialActionKey) }}">
+        @endif
     </form>
 </div>
 @endsection

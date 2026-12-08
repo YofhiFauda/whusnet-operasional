@@ -493,9 +493,13 @@ class TicketCloseEscalateTest extends TestCase
 
         $response = $this->actingAs($this->helpdeskUser)->get(route('tickets.create'));
 
+        // Dicek di data antrean, bukan HTML: sejak tab Selesai Worksheet
+        // (2026-12-08) tiket yang ditutup hari ini memang tampil di halaman
+        // ini — tapi di tab Selesai, bukan di antrean aktif.
         $response->assertOk();
-        $response->assertDontSee($closed->ticket_number);
-        $response->assertSee($open->ticket_number);
+        $activeCodes = collect($response->viewData('initialTasks'))->pluck('code');
+        $this->assertNotContains($closed->ticket_number, $activeCodes);
+        $this->assertContains($open->ticket_number, $activeCodes);
     }
 
     public function test_worksheet_excludes_cancelled_fop_tickets(): void
@@ -584,10 +588,10 @@ class TicketCloseEscalateTest extends TestCase
 
     /**
      * Endpoint refresh worksheet (dipanggil Alpine pas nerima broadcast atau
-     * klik tombol Refresh manual) — bentuk respons WAJIB sama kayak initial
-     * load, plus total count TANPA kena cap (Gap #4).
+     * ganti filter) — bentuk respons WAJIB sama kayak initial load, plus
+     * `has_more` per tab buat tombol Selengkapnya (pengganti `total`, 2026-12-08).
      */
-    public function test_worksheet_json_endpoint_returns_tasks_and_total(): void
+    public function test_worksheet_json_endpoint_returns_tasks_and_has_more(): void
     {
         $this->submitTicket($this->helpdeskUser);
 
@@ -597,9 +601,9 @@ class TicketCloseEscalateTest extends TestCase
         $response->assertOk();
         $response->assertJsonStructure([
             'tasks' => [['id', 'code', 'priority', 'title', 'desc', 'time', 'cid', 'bucket', 'handler', 'actions']],
-            'total',
+            'has_more' => ['helpdesk', 'noc', 'fop'],
         ]);
-        $response->assertJsonPath('total', 1);
+        $response->assertJsonPath('has_more.helpdesk', false);
     }
 
     public function test_worksheet_json_endpoint_requires_permission(): void
@@ -609,29 +613,13 @@ class TicketCloseEscalateTest extends TestCase
             ->assertForbidden();
     }
 
-    // ── Gap #4: cap 30, indikator "masih ada lagi" ────────────────
+    // ── Gap #4: tiket di luar halaman pertama tetap bisa dibuka ───
+    // Dulu: cap 30 gabungan + "+N lainnya" tanpa jalan membuka. Sekarang per
+    // tab (default 10) + Selengkapnya — rinciannya WorksheetHelpdeskSelengkapnyaTest.
 
-    /**
-     * Cap panel (30) TETAP ada, tapi sekarang ada worksheetTotalCount yang gak
-     * kena cap — kalau lebih dari yang ditampilkan, Blade nampilin indikator
-     * "+N lainnya, Lihat Semua" (sebelumnya diem-diem ilang tanpa indikator).
-     */
-    public function test_worksheet_shows_more_indicator_when_over_display_cap(): void
+    public function test_worksheet_signals_more_when_over_page_size(): void
     {
-        // 31 tiket aktif > cap 30.
-        for ($i = 0; $i < 31; $i++) {
-            $this->submitTicket($this->helpdeskUser);
-        }
-
-        $response = $this->actingAs($this->helpdeskUser)->get(route('tickets.create'));
-
-        $response->assertOk();
-        $response->assertSee('worksheetTotalCount: 31', false);
-    }
-
-    public function test_worksheet_json_total_not_capped(): void
-    {
-        for ($i = 0; $i < 31; $i++) {
+        for ($i = 0; $i < 11; $i++) {
             $this->submitTicket($this->helpdeskUser);
         }
 
@@ -639,8 +627,8 @@ class TicketCloseEscalateTest extends TestCase
             ->getJson(route('tickets.worksheet-tasks'));
 
         $response->assertOk();
-        $response->assertJsonPath('total', 31);
-        $this->assertCount(30, $response->json('tasks'));
+        $response->assertJsonPath('has_more.helpdesk', true);
+        $this->assertCount(10, $response->json('tasks'));
     }
 
     // ── Gap #5: dupe-check server-side, gak kena cap panel ────────

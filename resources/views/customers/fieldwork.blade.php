@@ -35,6 +35,8 @@
     @endif
 </div>
 
+@include('customers.partials._document-preview-modal')
+
 <script>
     function openInstallationModal() {
         const modal = document.getElementById('installation-modal');

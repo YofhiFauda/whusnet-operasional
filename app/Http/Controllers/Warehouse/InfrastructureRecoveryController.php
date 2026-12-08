@@ -22,7 +22,7 @@ class InfrastructureRecoveryController extends Controller
             ->when(! $access->hasAllPopAccess($user), function ($query) use ($access, $user): void {
                 $query->whereHas('sourceTransaction', fn ($source) => $source->whereIn('to_pop_id', $access->getAllowedPopIds($user)));
             })
-            ->with('sourceTransaction.toNetworkNode', 'retrieveTransaction.fopTask.task', 'sourceTransaction.item')
+            ->with('sourceTransaction.toNetworkNode', 'retrieveTransaction.fopTask.task', 'sourceTransaction.item', 'sourceTransaction.infrastructureCable')
             ->orderByRaw("CASE WHEN status = 'pending_inspection' THEN 0 ELSE 1 END")
             ->latest('id')
             ->paginate(25);
@@ -33,7 +33,7 @@ class InfrastructureRecoveryController extends Controller
     public function show(InfrastructureRecovery $recovery, EffectiveAccessService $access): View
     {
         $this->assertInScope($recovery, $access);
-        $recovery->load('sourceTransaction.toNetworkNode', 'retrieveTransaction.fopTask.task', 'sourceTransaction.item');
+        $recovery->load('sourceTransaction.toNetworkNode', 'retrieveTransaction.fopTask.task', 'sourceTransaction.item', 'sourceTransaction.infrastructureCable');
 
         return view('warehouse.infrastructure-recoveries.show', compact('recovery'));
     }

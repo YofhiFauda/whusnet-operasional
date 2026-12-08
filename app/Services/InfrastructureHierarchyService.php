@@ -115,7 +115,7 @@ class InfrastructureHierarchyService
 
             $items['node:'.$node->id] = $this->item('node:'.$node->id, 'node', $node->id, $node->nodeType?->code ?? 'other',
                 $node->isPosition() ? $node->displayName() : $node->code, $parent, [
-                    'name' => $node->name,
+                    'name' => $node->subtitle(),
                     'type_id' => $node->node_type_id,
                     'anchor_pop_id' => $node->anchor_pop_id,
                     'type_label' => $node->nodeType?->name ?? 'Node',

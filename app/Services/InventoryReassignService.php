@@ -56,7 +56,7 @@ class InventoryReassignService
      * Custody QUANTITY/BATCH kembali ke gudang cabang — SELURUH sisa
      * `qty_remaining`, bukan sebagian.
      */
-    public function returnToWarehouse(TechnicianCustody $custody, Pop $cabang, string $reason, User $actor, ?string $notes = null): InventoryTransaction
+    public function returnToWarehouse(TechnicianCustody $custody, Pop $cabang, string $reason, ?User $actor, ?string $notes = null): InventoryTransaction
     {
         $this->assertReason($reason);
 
@@ -100,7 +100,7 @@ class InventoryReassignService
                 'to_pop_id' => $cabang->id,
                 'reason' => $reason,
                 'notes' => $notes,
-                'created_by' => $actor->id,
+                'created_by' => $actor?->id,
             ]);
         });
     }
@@ -108,7 +108,7 @@ class InventoryReassignService
     /**
      * Unit SERIALIZED kembali ke gudang cabang.
      */
-    public function returnSerialToWarehouse(InventorySerial $serial, Pop $cabang, string $reason, User $actor, ?string $notes = null): InventoryTransaction
+    public function returnSerialToWarehouse(InventorySerial $serial, Pop $cabang, string $reason, ?User $actor, ?string $notes = null): InventoryTransaction
     {
         $this->assertReason($reason);
 
@@ -144,7 +144,7 @@ class InventoryReassignService
                 'to_pop_id' => $cabang->id,
                 'reason' => $reason,
                 'notes' => $notes,
-                'created_by' => $actor->id,
+                'created_by' => $actor?->id,
             ]);
         });
     }
@@ -651,7 +651,7 @@ class InventoryReassignService
      * dengan sisa meter yang sama). Roll yang sudah DEPLETED (sisa 0) gak
      * ada gunanya dikembalikan — ditolak eksplisit, bukan silently no-op.
      */
-    public function returnRollToWarehouse(InventoryRoll $roll, Pop $cabang, string $reason, User $actor, ?string $notes = null): InventoryTransaction
+    public function returnRollToWarehouse(InventoryRoll $roll, Pop $cabang, string $reason, ?User $actor, ?string $notes = null): InventoryTransaction
     {
         $this->assertReason($reason);
 
@@ -694,7 +694,7 @@ class InventoryReassignService
                 'to_pop_id' => $cabang->id,
                 'reason' => $reason,
                 'notes' => $notes,
-                'created_by' => $actor->id,
+                'created_by' => $actor?->id,
             ]);
         });
     }

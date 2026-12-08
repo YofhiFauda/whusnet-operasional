@@ -15,6 +15,7 @@ use App\Enums\TaskType;
 use App\Models\Customer;
 use App\Models\FopTask;
 use App\Models\InfrastructureCable;
+use App\Models\InfrastructureRecovery;
 use App\Models\InventoryRoll;
 use App\Models\InventorySerial;
 use App\Models\InventoryTransaction;
@@ -486,6 +487,38 @@ class TaskInfrastructureHierarchicalLocationTest extends TestCase
         $this->assertSame(145.0, $cable->installedMeters());
         $lots = $cable->balances()->where('qty', '>', 0)->pluck('qty', 'lot_no')->map(fn ($qty) => (float) $qty)->all();
         $this->assertEquals([$rollA->roll_code => 100.0, $rollB->roll_code => 30.0, $rollC->roll_code => 15.0], $lots);
+    }
+
+    /**
+     * User 2026-12-08: pasang perangkat ber-SN sering sekalian menarik kabel.
+     * Tindakan FOP "Pasang barang" menerima baris kabel tambahan — tapi kabel
+     * saja (tanpa barang) tetap bukan tindakan yang ditugaskan.
+     */
+    #[Test]
+    public function pasang_barang_boleh_sekalian_mencatat_kabel(): void
+    {
+        $cable = $this->cableAB($this->odp('ODP-B', $this->ponA11));
+        $task = $this->task(['scope_mini_pop_id' => $this->miniA1->id]);
+        FopTask::where('task_id', $task->id)->update(['infra_plan_action_type' => 'install']);
+        $serial = $this->serial($this->item('RACK-K', InfrastructureLocationKind::MINI_POP), 'SN-KABEL');
+        $roll = $this->roll();
+        $install = $this->row('install', [...$this->miniPath(), 'loc_device' => 'none'], ['serial_id' => $serial->id]);
+        $pull = $this->row('cable_install', [], ['infrastructure_cable_id' => $cable->id, 'roll_id' => $roll->id, 'meters' => 20]);
+
+        $this->submit($task, [$pull])->assertSessionHasErrors('infra_actions');
+        $this->submit($task, [$install, $this->row('cable_repair', [], ['infrastructure_cable_id' => $cable->id])])
+            ->assertSessionHasErrors('infra_actions');
+
+        FopTask::where('task_id', $task->id)->update(['infra_plan_action_type' => 'replace']);
+        $this->submit($task, [$pull])->assertSessionHasErrors('infra_actions');
+        $this->assertSame(0, TaskInfrastructureAction::count());
+
+        FopTask::where('task_id', $task->id)->update(['infra_plan_action_type' => 'install']);
+        $this->submit($task, [$install, $pull])->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        $this->assertSame(SerialStatus::DEPLOYED, $serial->refresh()->status);
+        $this->assertEquals(80, $roll->refresh()->length_remaining);
+        $this->assertSame(2, TaskInfrastructureAction::count());
     }
 
     #[Test]
@@ -1080,6 +1113,82 @@ class TaskInfrastructureHierarchicalLocationTest extends TestCase
 
         $this->assertSame(CableStatus::DIBONGKAR, $cable->refresh()->status);
         $this->assertSame('cable_dismantle', TaskInfrastructureAction::sole()->action_type);
+    }
+
+    /**
+     * User 2026-12-08 (opsi B): meter yang kembali dari bongkaran diisi di
+     * laporan bongkar itu juga — dulu harus task "Cabut material" kedua, dan
+     * kalau lupa meternya menggantung di kabel yang sudah tidak ada.
+     */
+    #[Test]
+    public function bongkar_kabel_dengan_meter_kembali_masuk_antrian_periksa_gudang(): void
+    {
+        $cable = $this->cableAB($this->odp('ODP-B', $this->ponA11));
+        $task = $this->task();
+        [$rollA, $rollB] = [$this->roll(), $this->roll()];
+        $this->submit($task, [$this->row('cable_install', [], ['infrastructure_cable_id' => $cable->id, 'rolls' => [
+            ['roll_id' => $rollA->id, 'meters' => 40], ['roll_id' => $rollB->id, 'meters' => 30],
+        ]])])->assertSessionHasNoErrors()->assertSessionMissing('error');
+        // Roll A dipakai dua kali → dua transaksi pasang untuk satu roll.
+        $task->refresh()->update(['status' => TaskStatus::IN_PROGRESS->value]);
+        $this->submit($task, [$this->row('cable_repair', [], ['infrastructure_cable_id' => $cable->id, 'rolls' => [
+            ['roll_id' => $rollA->id, 'meters' => 15],
+        ]])])->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        $task->refresh()->update(['status' => TaskStatus::IN_PROGRESS->value]);
+        $this->actingAs($this->technician)->get(route('tasks.maintenance.report', $task))->assertOk()
+            ->assertViewHas('infraCableStock', fn ($stock) => collect($stock[$cable->id])->pluck('meters', 'roll_id')->all()
+                === [$rollA->id => 55.0, $rollB->id => 30.0]);
+
+        $dismantle = $this->row('cable_dismantle', [], ['infrastructure_cable_id' => $cable->id, 'returns' => [
+            ['roll_id' => $rollA->id, 'meters' => 50], ['roll_id' => $rollB->id, 'meters' => ''],
+        ]]);
+        $this->submit($task, [$dismantle])->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        $this->assertSame(CableStatus::DIBONGKAR, $cable->refresh()->status);
+        $recoveries = InfrastructureRecovery::query()->orderBy('id')->get();
+        $this->assertSame([40.0, 10.0], $recoveries->map(fn ($recovery) => (float) $recovery->qty)->all());
+        $this->assertSame(['pending_inspection'], $recoveries->pluck('status')->unique()->all());
+        $this->assertSame([$this->technician->id], $recoveries->pluck('technician_id')->unique()->all());
+        // Sisa yang tidak dilaporkan kembali tetap tercatat di kabel.
+        $this->assertSame(35.0, $cable->installedMeters());
+
+        // Kirim ulang tidak mencabut dua kali.
+        $task->refresh()->update(['status' => TaskStatus::IN_PROGRESS->value]);
+        $this->submit($task, [$dismantle])->assertSessionHasNoErrors();
+        $this->assertSame(2, InfrastructureRecovery::count());
+
+        // Pilihan catatan asal hanya terbuka selama task masih bisa dilaporkan.
+        $task->refresh()->update(['status' => TaskStatus::IN_PROGRESS->value]);
+        $this->actingAs($this->technician)->getJson(route('tasks.infrastructure.material-sources', [$task, 'q' => $cable->code]))
+            ->assertOk()->assertJsonPath('options.0.label', fn (string $label) => str_contains($label, 'Kabel '.$cable->code));
+        $this->loginAsAdmin();
+        $this->get(route('warehouse.infrastructure-recoveries.index'))->assertOk()->assertSee('Kabel '.$cable->code);
+        $this->get(route('warehouse.infrastructure-recoveries.show', $recoveries[0]))->assertOk()->assertSee('Kabel '.$cable->code);
+    }
+
+    #[Test]
+    public function meter_kembali_melebihi_catatan_kabel_atau_roll_asing_ditolak_utuh(): void
+    {
+        $cable = $this->cableAB($this->odp('ODP-B', $this->ponA11));
+        $task = $this->task();
+        [$rollA, $foreign] = [$this->roll(), $this->roll()];
+        $this->submit($task, [$this->row('cable_install', [], ['infrastructure_cable_id' => $cable->id, 'roll_id' => $rollA->id, 'meters' => 20])])
+            ->assertSessionHasNoErrors()->assertSessionMissing('error');
+
+        foreach ([
+            [['roll_id' => $rollA->id, 'meters' => 21]],
+            [['roll_id' => $foreign->id, 'meters' => 1]],
+            [['roll_id' => $rollA->id, 'meters' => 5], ['roll_id' => $rollA->id, 'meters' => 5]],
+        ] as $returns) {
+            $task->refresh()->update(['status' => TaskStatus::IN_PROGRESS->value]);
+            $response = $this->submit($task, [$this->row('cable_dismantle', [], ['infrastructure_cable_id' => $cable->id, 'returns' => $returns])]);
+            $session = $response->baseResponse->getSession();
+            $this->assertTrue($session->has('errors') || $session->has('error'));
+            $this->assertSame(CableStatus::AKTIF, $cable->refresh()->status);
+            $this->assertSame(0, InfrastructureRecovery::count());
+            $session->forget(['errors', 'error']);
+        }
     }
 
     /**

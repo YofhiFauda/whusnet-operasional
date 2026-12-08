@@ -115,22 +115,23 @@ class InfrastructurePositionController extends Controller
     public function storeSlot(Request $request, NetworkNode $node, InfrastructurePositionService $positions): RedirectResponse
     {
         $this->authorizeLocation($this->resolver->forNode($node));
-        // Kode & nama Slot diturunkan service (`derivedCode()`); `code`/`label`
-        // kiriman TIDAK diterima — dulu divalidasi lalu diam-diam dibuang,
-        // sehingga form menjanjikan kode yang tidak pernah tersimpan.
+        // `code` = Kode Titik manual (opsional; kosong = otomatis dari induk).
+        // Nama tetap diturunkan service; `label` kiriman tidak diterima.
         $validated = $request->validate([
             'number' => ['required', 'integer', 'min:1', 'max:999'],
+            'code' => ['nullable', 'string', 'max:120'],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'is_logical' => ['nullable', 'boolean'],
         ]);
 
         $this->domain(fn () => $positions->createSlot($node, (int) $validated['number'], [
+            'code' => $validated['code'] ?? null,
             'capacity' => $validated['capacity'] ?? null,
             'is_logical' => (bool) ($validated['is_logical'] ?? false),
             'status' => InfrastructureRecordStatus::TERVERIFIKASI,
         ]), 'number');
 
-        return $this->redirectToNodeContext($request, redirect()->route('network.nodes.show', $node)->with('success', "Slot {$validated['number']} ditambahkan."));
+        return $this->redirectToNodeContext($request, redirect()->route('network.nodes.show', $node)->with('success', "Slot {$validated['number']} ditambahkan."), $node->id);
     }
 
     public function updateDeviceCapacity(Request $request, NetworkNode $node, InfrastructurePositionService $positions): RedirectResponse
@@ -165,6 +166,7 @@ class InfrastructurePositionController extends Controller
         $hasCapacity = $position->isSlot() || $position->isPon();
         $validated = $request->validate([
             'number' => ['required', 'integer', 'min:1', 'max:999'],
+            'code' => ['nullable', 'string', 'max:120'],
             'capacity' => [$hasCapacity ? 'required' : 'prohibited', 'integer', 'min:1', $position->isSlot() ? 'max:9999' : 'max:100000'],
             'red_zone_threshold' => [$position->isPon() ? 'required' : 'prohibited', 'integer', 'min:1', 'max:100'],
         ]);
@@ -183,17 +185,19 @@ class InfrastructurePositionController extends Controller
         $isPon = $slot->slotKind() === InfrastructureSlotKind::OLT;
         $validated = $request->validate([
             'number' => ['required', 'integer', 'min:1', 'max:999'],
+            'code' => ['nullable', 'string', 'max:120'],
             'capacity' => [$isPon ? 'nullable' : 'prohibited', 'integer', 'min:1', 'max:100000'],
             'red_zone_threshold' => [$isPon ? 'nullable' : 'prohibited', 'integer', 'min:1', 'max:100'],
         ]);
 
         $this->domain(fn () => $positions->createPort($slot, (int) $validated['number'], [
+            'code' => $validated['code'] ?? null,
             'capacity' => isset($validated['capacity']) ? (int) $validated['capacity'] : null,
             'red_zone_threshold' => isset($validated['red_zone_threshold']) ? (int) $validated['red_zone_threshold'] : null,
             'status' => InfrastructureRecordStatus::TERVERIFIKASI,
         ]), 'number');
 
-        return $this->redirectToNodeContext($request, redirect()->route('network.infrastructure-slots.show', $slot)->with('success', $slot->slotKind()->portKind()->label()." {$validated['number']} ditambahkan."));
+        return $this->redirectToNodeContext($request, redirect()->route('network.infrastructure-slots.show', $slot)->with('success', $slot->slotKind()->portKind()->label()." {$validated['number']} ditambahkan."), $slot->id);
     }
 
     /**

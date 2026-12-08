@@ -1575,6 +1575,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/network/peta/node/{node}/anak', [InfrastructureMapController::class, 'children'])->name('network.map.children');
         Route::get('/network/peta/node/{node}/anak-semua', [InfrastructureMapController::class, 'childrenBatch'])->name('network.map.children-batch');
         Route::get('/network/nodes', [NetworkNodeController::class, 'index'])->name('network.nodes.index');
+        Route::get('/network/pops/{pop}/panel', [NetworkNodeController::class, 'popPanel'])->name('network.pops.panel');
         // Statis SEBELUM `{node}` — kalau tidak, "pon-search" ditelan route model binding.
         Route::get('/network/nodes/pon-search', [NetworkNodeController::class, 'ponSearch'])->name('network.nodes.pon-search');
         Route::get('/network/nodes/search', [NetworkNodeController::class, 'search'])->name('network.nodes.search');
@@ -1943,6 +1944,14 @@ Route::middleware('auth')->group(function () {
             ->name('tickets.return-to-helpdesk');
         // Route `tickets.oncheck-noc` DIHAPUS (ADHOC-06) — tiket yang dikirim
         // ke NOC langsung diproses, gak ada langkah "terima dulu".
+    });
+
+    // Ganti tanggal permintaan pelanggan. OR fop_tasks.update: sesudah tiket di
+    // FOP, yang berwenang FOP (dicek ulang di controller).
+    Route::middleware('permission:tickets.update|fop_tasks.update')->group(function () {
+        Route::put('/tickets/{ticket}/client-request-date', [TicketController::class, 'changeClientRequestDate'])
+            ->whereNumber('ticket')
+            ->name('tickets.client-request-date');
     });
 
     // Batalkan tiket pra-FOP — permission terpisah dari tickets.update biar

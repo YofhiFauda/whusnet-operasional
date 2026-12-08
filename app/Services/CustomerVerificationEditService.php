@@ -12,6 +12,8 @@ use App\Models\District;
 use App\Models\InternetPackage;
 use App\Models\User;
 use App\Models\Village;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Edit data pelanggan LANGSUNG dari layar Verifikasi (Registrasi/Survey/
@@ -162,9 +164,30 @@ class CustomerVerificationEditService
      */
     public function updateSurveyData(CustomerSurvey $survey, array $data, User $actor): CustomerSurvey
     {
+        $reason = $data['requested_installation_date_reason'] ?? null;
+        unset($data['requested_installation_date_reason']);
+
+        $oldDate = $survey->requested_installation_date?->toDateString();
+        $changesDate = array_key_exists('requested_installation_date', $data);
+        $newDate = $changesDate && $data['requested_installation_date']
+            ? Carbon::parse($data['requested_installation_date'])->toDateString()
+            : null;
+
+        // Menggeser (atau menghapus) janji yang sudah ada memindahkan batas SLA,
+        // jadi harus beralasan. Mengisi pertama kali tidak.
+        if ($changesDate && $oldDate !== null && $oldDate !== $newDate && blank($reason)) {
+            throw ValidationException::withMessages([
+                'requested_installation_date_reason' => 'Alasan ganti tanggal wajib diisi.',
+            ]);
+        }
+
         $oldValues = $survey->only(array_keys($data));
 
         $survey->update($data);
+
+        if ($changesDate) {
+            app(ClientRequestDateService::class)->recordSurveyChange($survey, $oldDate, $reason);
+        }
 
         $this->logChange(
             $survey->customer,

@@ -78,6 +78,9 @@
     </div>
 
     {{-- ══ 2. Jadwal & SLA Notice (Jika Ada) ══ --}}
+    @if(! $isHistory && $task->isScheduledPastClientDate())
+        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/40">Jadwal lewat batas SLA</span>
+    @endif
     @if($task->client_request_date && !$isHistory)
         <div class="flex items-center gap-1.5 text-xs">
             @if($task->client_request_date->lte(\Illuminate\Support\Carbon::today()))
@@ -88,7 +91,7 @@
             @else
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/50">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                    <span>Jadwal Klien: {{ $task->client_request_date->format('d/m/Y') }}</span>
+                    <span>Permintaan: {{ $task->client_request_date->format('d/m/Y') }}</span>
                 </span>
             @endif
         </div>

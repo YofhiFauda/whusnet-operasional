@@ -34,6 +34,11 @@
                 </div>
             @endif
 
+            <div x-show="createContext" data-create-context-note class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 dark:border-sky-900 bg-sky-50 dark:bg-sky-950/50 px-3 py-2 text-[11px] text-sky-800 dark:text-sky-300">
+                <span>Mengikuti pilihan: <strong class="font-mono" x-text="createContext?.label"></strong></span>
+                <button type="button" @click="clearCreateContext()" class="font-semibold underline cursor-pointer">Kosongkan</button>
+            </div>
+
             {{-- 1. Device Type Selector — baca dari $nodeTypes (tipe aktif network_node_types,
                  bukan array hardcode) supaya tipe baru yang dibuat admin lewat Master Tipe
                  Node otomatis muncul di sini tanpa sentuh Blade/JS lagi. `createType` diisi
@@ -49,7 +54,7 @@
                          bukan tipe yang dibuat lewat form node umum (NetworkNodeController::store()
                          malah menolaknya, lihat positionTypeCodes()). Tanpa ini tombolnya dobel
                          dengan SLOT/PON statis dan submit-nya pasti gagal validasi. --}}
-                    @foreach($nodeTypes->reject(fn ($type) => $type->code === 'odp' || in_array($type->code, \App\Models\NetworkNode::positionTypeCodes(), true)) as $nodeType)
+                    @foreach($nodeTypes->reject(fn ($type) => in_array($type->code, ['odp', 'server'], true) || in_array($type->code, \App\Models\NetworkNode::positionTypeCodes(), true)) as $nodeType)
                         <button type="button" data-device-type="{{ $nodeType->code }}" @click="chooseCreateType('{{ $nodeType->code }}')" @disabled(! auth()->user()->hasPermission('network_nodes.create'))
                                 :class="createType === '{{ $nodeType->code }}' ? 'border-sky-600 bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 font-bold shadow-2xs' : 'border-border bg-surface text-text-secondary hover:bg-surface-muted font-semibold'"
                                 class="rounded-lg border p-2.5 text-xs text-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
@@ -77,7 +82,6 @@
 
             {{-- Context Guidance --}}
             <div x-show="createType" class="p-3 rounded-lg bg-surface-muted/50 border border-border text-[11px] text-text-secondary leading-relaxed">
-                <p x-show="createType === 'server'"><strong>Server</strong> ditempatkan di <strong>POP Pusat</strong> sebagai akar topologi pusat jaringan.</p>
                 <p x-show="createType === 'switch_mini_pop'"><strong>Switch</strong> dipasang di dalam <strong>Rak</strong> pada <strong>Mini POP</strong>, lalu memiliki <strong>SLOT</strong> dan <strong>Port Switch</strong>.</p>
                 <p x-show="createType === 'olt_chassis'"><strong>OLT</strong> di <strong>Mini POP</strong> wajib dipasang di dalam <strong>Rak</strong>; di <strong>Cabang</strong> langsung. Lalu memiliki <strong>SLOT</strong> dan <strong>PON</strong>.</p>
                 <p x-show="createType === 'rak'"><strong>Rak</strong> ditempatkan di <strong>Mini POP</strong>. <strong>OLT</strong> dan <strong>Switch</strong> di Mini POP dipasang di dalam Rak.</p>
@@ -91,6 +95,7 @@
             @can('network_nodes.create')
             <form x-show="!['slot','pon'].includes(createType) && createType" method="POST" action="{{ route('network.nodes.store') }}" class="space-y-4 pt-1">
                 @csrf
+                <input type="hidden" name="master_node" :value="selectedNodeId">
                 <input type="hidden" name="device_type" :value="createType">
                 <input type="hidden" name="node_type_id" :value="nodeTypeIds[createType] || ''">
 
@@ -128,7 +133,7 @@
                 <div x-show="createType === 'odp'" data-odp-pon-search
                      data-pon-search-url="{{ route('network.nodes.pon-search') }}"
                      x-data="ponSearchField(@js(old('device_type') === 'odp' ? old('parent_id') : null))"
-                     @click.outside="open = false" class="relative">
+                     @click.outside="open = false" x-effect="applyPreset(createOdpPreset)" class="relative">
                     <label for="create-odp-pon-search" class="block text-xs font-semibold text-text-secondary mb-1">2. PON induk <span class="text-rose-500">*</span></label>
                     <input type="hidden" name="parent_id" :value="selectedId" :disabled="createType !== 'odp'">
                     <input id="create-odp-pon-search" type="text" autocomplete="off" x-model="query"
@@ -150,7 +155,7 @@
                         <li x-show="!loading && options.length === 0" class="px-3 py-2 text-[11px] text-text-muted">Tidak ada PON yang cocok dalam scope Anda.</li>
                     </ul>
                     <p class="mt-1 text-[11px]" :class="selectedId ? 'text-emerald-600 dark:text-emerald-400' : 'text-text-muted'"
-                       x-text="selectedId ? 'PON terpilih: ' + (selectedLabel || ('#' + selectedId)) : 'Pilih satu PON dari hasil pencarian (maks. 20 ditampilkan — persempit dengan mengetik).'"></p>
+                       x-text="selectedId ? 'Induk terpilih: ' + (selectedLabel || ('#' + selectedId)) : 'Pilih satu PON dari hasil pencarian (maks. 20 ditampilkan — persempit dengan mengetik).'"></p>
                     <p class="mt-1 text-[11px] text-text-muted">ODP wajib anak langsung PON — tidak lagi ditambatkan ke POP. PON juga bisa ditambah ODP langsung dari halaman Detail PON.</p>
                 </div>
 
@@ -160,9 +165,9 @@
                         <input name="code" value="{{ old('code') }}" required maxlength="50" placeholder="Contoh: ODP-SIMAN-01"
                                class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs font-mono uppercase text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
                     </div>
-                    <div>
+                    <div x-show="createType !== 'odp'">
                         <label class="block text-xs font-semibold text-text-secondary mb-1">Nama Titik <span class="text-rose-500">*</span></label>
-                        <input name="name" value="{{ old('name') }}" required maxlength="150" placeholder="Nama Titik atau Lokasi"
+                        <input name="name" value="{{ old('name') }}" :required="createType !== 'odp'" :disabled="createType === 'odp'" maxlength="150" placeholder="Nama Titik atau Lokasi"
                                 class="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-text-main focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none">
                     </div>
                 </div>
@@ -212,6 +217,7 @@
             @can('network_nodes.update')
             <form x-show="createType === 'slot'" method="POST" :action="createSlotAction" hx-boost="false" class="space-y-4 pt-1">
                 @csrf
+                <input type="hidden" name="master_node" :value="selectedNodeId">
                 <input type="hidden" name="device_type" value="slot">
                 <div>
                     <label class="block text-xs font-semibold text-text-secondary mb-1">2. Perangkat induk (OLT / Switch) <span class="text-rose-500">*</span></label>
@@ -222,9 +228,9 @@
                             <option :value="device.id" x-text="device.breadcrumb"></option>
                         </template>
                     </select>
+                    <p class="mt-1 text-[11px] text-text-muted" x-show="createContext && creationDevices.length === 0">Belum ada OLT/Switch di pilihan ini. Tekan "Kosongkan" untuk melihat semua.</p>
                 </div>
-                {{-- Kode & nama Slot diturunkan otomatis (`{kode perangkat}-S{n}`);
-                     tidak ada isian kode/label bebas. --}}
+                @include('network.nodes._position-code-field', ['value' => null])
                 <div>
                     <label class="block text-xs font-semibold text-text-secondary mb-1">Nomor SLOT <span class="text-rose-500">*</span></label>
                     <input name="number" type="number" min="1" max="999" value="{{ old('number') }}" required placeholder="Contoh: 1"
@@ -244,6 +250,7 @@
             {{-- Form C: PON --}}
             <form x-show="createType === 'pon'" method="POST" :action="createPonAction" hx-boost="false" class="space-y-4 pt-1">
                 @csrf
+                <input type="hidden" name="master_node" :value="selectedNodeId">
                 <input type="hidden" name="device_type" value="pon">
                 {{-- Slot dimuat per OLT lewat `children_url` item perangkat; target
                      POST = `store_port_url` Slot terpilih (keduanya dari server). --}}
@@ -257,6 +264,7 @@
                                 <option :value="device.id" x-text="device.breadcrumb"></option>
                             </template>
                         </select>
+                        <p class="mt-1 text-[11px] text-text-muted" x-show="createContext && creationOlts.length === 0">Belum ada OLT di pilihan ini. Tekan "Kosongkan" untuk melihat semua.</p>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-text-secondary mb-1">3. Slot OLT induk <span class="text-rose-500">*</span></label>
@@ -269,6 +277,7 @@
                         </select>
                     </div>
                 </div>
+                @include('network.nodes._position-code-field', ['value' => null])
                 <div>
                     <label class="block text-xs font-semibold text-text-secondary mb-1">Nomor PON <span class="text-rose-500">*</span></label>
                     <input name="number" type="number" min="1" max="999" value="{{ old('number') }}" required placeholder="Contoh: 1"
