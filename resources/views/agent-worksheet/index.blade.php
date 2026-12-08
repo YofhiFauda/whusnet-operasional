@@ -10,7 +10,11 @@
     <div class="space-y-1">
         <h1 class="text-lg sm:text-xl font-bold text-text-main tracking-tight leading-tight">Worksheet Agent</h1>
         <p class="text-xs text-text-muted leading-normal">
-            Bagi pelanggan Anda ke agent, pantau uang yang mereka pegang, dan hitung setoran mereka.
+            @if ($isKolektor)
+                Bagi pelanggan Anda ke agent, pantau uang yang mereka pegang, dan hitung setoran mereka.
+            @else
+                Semua agent penagih dalam cabang Anda, beserta kolektor induk, uang yang mereka pegang, dan setoran yang menunggu dihitung induknya.
+            @endif
         </p>
     </div>
 
@@ -20,8 +24,10 @@
 
     <div class="bg-surface border border-border rounded-lg overflow-hidden shadow-xs">
         <div class="p-3.5 border-b border-border bg-surface-muted/30 flex items-center justify-between gap-3">
-            <h3 class="text-xs font-semibold text-text-main uppercase tracking-wider">Agent Saya ({{ $agents->count() }})</h3>
-            <span class="text-[11px] text-text-muted">Pelanggan belum dibagikan: <strong class="text-text-main">{{ $unassignedCount }}</strong></span>
+            <h3 class="text-xs font-semibold text-text-main uppercase tracking-wider">{{ $isKolektor ? 'Agent Saya' : 'Daftar Agent' }} ({{ $agents->count() }})</h3>
+            @if ($isKolektor)
+                <span class="text-[11px] text-text-muted">Pelanggan belum dibagikan: <strong class="text-text-main">{{ $unassignedCount }}</strong></span>
+            @endif
         </div>
 
         <div class="divide-y divide-border">
@@ -30,7 +36,12 @@
                    class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-surface-muted/40 transition-colors">
                     <div class="min-w-0">
                         <div class="text-sm font-semibold text-text-main truncate">{{ $row['user']->name }}</div>
-                        <div class="text-[11px] text-text-muted">{{ $row['customers'] }} pelanggan</div>
+                        <div class="text-[11px] text-text-muted">
+                            {{ $row['customers'] }} pelanggan
+                            @unless ($isKolektor)
+                                · induk: <span class="text-text-main">{{ $row['parent']?->name ?? '-' }}</span>
+                            @endunless
+                        </div>
                         @if ($row['pending'] > 0)
                             <span class="inline-flex mt-1 px-1.5 py-0.5 text-[10px] font-semibold rounded border bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800">{{ $row['pending'] }} setoran menunggu dihitung</span>
                         @endif
@@ -47,7 +58,13 @@
                     </div>
                 </a>
             @empty
-                <div class="p-8 text-center text-xs text-text-muted">Anda belum punya agent. Minta admin membuat akun agent dengan Anda sebagai kolektor induk.</div>
+                <div class="p-8 text-center text-xs text-text-muted">
+                    @if ($isKolektor)
+                        Anda belum punya agent. Minta admin membuat akun agent dengan Anda sebagai kolektor induk.
+                    @else
+                        Belum ada agent di cabang Anda. Buat user ber-role Agent dan pilih kolektor induknya di menu Users.
+                    @endif
+                </div>
             @endforelse
         </div>
     </div>

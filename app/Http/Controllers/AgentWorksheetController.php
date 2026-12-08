@@ -44,29 +44,44 @@ class AgentWorksheetController extends Controller
 
     public function index(Request $request): View
     {
-        $kolektor = $request->user();
-        abort_unless($kolektor->hasRole('kolektor'), 403, 'Worksheet Agent hanya untuk kolektor.');
+        $viewer = $request->user();
+        $isKolektor = $viewer->hasRole('kolektor');
 
-        $agents = $kolektor->agents()->orderBy('name')->get()->map(fn (User $agent) => [
+        // Admin/owner/pop_admin ikut mendapat daftar (bukan cuma lewat Detail
+        // Kolektor) — syaratnya sama dengan authorizeViewer() di show(), supaya
+        // daftar tak menampilkan agent yang halamannya akan menolak dibuka.
+        abort_unless($isKolektor || $viewer->hasPermission('collector_worksheet.view'), 403, 'Worksheet Agent hanya untuk kolektor dan admin.');
+
+        $agentUsers = $isKolektor
+            ? $viewer->agents()->orderBy('name')->get()
+            : $this->balance->agentsVisibleTo($viewer);
+
+        $agents = $agentUsers->map(fn (User $agent) => [
             'user' => $agent,
+            'parent' => $agent->parentCollector,
             'balance' => $this->balance->balance($agent),
             'shortfall' => $this->balance->outstandingShortfall($agent),
             'customers' => Customer::where('collecting_agent_id', $agent->id)->count(),
+            // Setoran agent selalu ditujukan ke kolektor induknya; untuk admin
+            // yang dihitung tetap antrean milik induk itu.
             'pending' => CollectorDeposit::where('collector_id', $agent->id)
-                ->where('recipient_id', $kolektor->id)
+                ->where('recipient_id', $isKolektor ? $viewer->id : $agent->parent_collector_id)
                 ->where('status', DepositStatus::MENUNGGU_VERIFIKASI->value)
                 ->count(),
         ]);
 
-        $unassignedCount = Customer::query()
-            ->applyUserScope($kolektor)
-            ->where('collector_id', $kolektor->id)
-            ->whereNull('collecting_agent_id')
-            ->count();
+        // "Pelanggan belum dibagikan" cuma bermakna untuk kolektor sendiri.
+        $unassignedCount = $isKolektor
+            ? Customer::query()
+                ->applyUserScope($viewer)
+                ->where('collector_id', $viewer->id)
+                ->whereNull('collecting_agent_id')
+                ->count()
+            : null;
 
-        $activityChannels = $this->activityChannels($kolektor);
+        $activityChannels = $this->activityChannels($viewer);
 
-        return view('agent-worksheet.index', compact('kolektor', 'agents', 'unassignedCount', 'activityChannels'));
+        return view('agent-worksheet.index', compact('isKolektor', 'agents', 'unassignedCount', 'activityChannels'));
     }
 
     public function show(Request $request, User $agent): View
