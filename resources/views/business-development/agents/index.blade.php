@@ -265,6 +265,7 @@
                     <tr class="bg-slate-50/80 dark:bg-slate-900/40 border-b border-slate-200/70 dark:border-slate-700/60 text-slate-500 dark:text-slate-400 uppercase text-[10px] font-bold tracking-wider">
                         <th class="px-4 py-3 w-44">Kode Agent</th>
                         <th class="px-4 py-3">Nama Mitra Agent</th>
+                        <th class="px-4 py-3 w-52">Akun Penagih</th>
                         <th class="px-4 py-3 w-48">Nomor Telepon</th>
                         <th class="px-4 py-3 w-32">Status</th>
                         <th class="px-4 py-3 text-right w-44">Aksi</th>
@@ -312,6 +313,16 @@
                                         </div>
                                     </div>
                                 </div>
+                            </td>
+
+                            {{-- Akun Penagih: tautan agents.user_id (diisi di form Users) --}}
+                            <td class="px-4 py-3.5">
+                                @if($agent->user)
+                                    <div class="font-medium text-slate-800 dark:text-slate-200">{{ $agent->user->name }}</div>
+                                    <div class="text-[11px] text-slate-400 dark:text-slate-500">Induk: {{ $agent->user->parentCollector?->name ?? '—' }}</div>
+                                @else
+                                    <span class="text-slate-400 dark:text-slate-500 italic">Belum punya akun penagih</span>
+                                @endif
                             </td>
 
                             {{-- Telepon --}}
@@ -382,7 +393,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-12 text-center">
+                            <td colspan="6" class="px-4 py-12 text-center">
                                 <div class="max-w-sm mx-auto space-y-3">
                                     <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-700/60 text-slate-400 dark:text-slate-500 flex items-center justify-center mx-auto">
                                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -484,8 +495,13 @@
                             @endif
                         </div>
                         <div>
-                            <span class="text-[10px] uppercase font-semibold text-slate-400 block">Peran</span>
-                            <span class="text-slate-700 dark:text-slate-300 font-medium">Mitra Referral</span>
+                            <span class="text-[10px] uppercase font-semibold text-slate-400 block">Akun Penagih</span>
+                            @if($agent->user)
+                                <span class="text-slate-700 dark:text-slate-300 font-medium">{{ $agent->user->name }}</span>
+                                <span class="text-[10px] text-slate-400 block">Induk: {{ $agent->user->parentCollector?->name ?? '—' }}</span>
+                            @else
+                                <span class="text-slate-400 dark:text-slate-500 italic">Belum punya akun penagih</span>
+                            @endif
                         </div>
                     </div>
 
