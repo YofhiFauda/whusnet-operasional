@@ -47,14 +47,14 @@ class DeviceRetrievalPhotoController extends Controller
         // Foto percobaan yang ditolak dihapus setelah 30 hari (retensi K5).
         abort_if($retrieval->photo_purged_at !== null, 404);
 
-        return $this->respond($retrieval->condition_photo);
+        return $this->respond($request, $retrieval->condition_photo);
     }
 
     public function log(Request $request, DeviceRetrievalLog $log): StreamedResponse
     {
         $this->authorizePhoto($request, $log->customer, $log->task);
 
-        return $this->respond($log->condition_photo);
+        return $this->respond($request, $log->condition_photo);
     }
 
     private function authorizePhoto(Request $request, ?Customer $customer, ?Task $task): void
@@ -71,11 +71,31 @@ class DeviceRetrievalPhotoController extends Controller
         abort_unless(Customer::applyUserScope($user)->whereKey($customer->id)->exists(), 403);
     }
 
-    private function respond(?string $path): StreamedResponse
+    /**
+     * `?ukuran=thumb` (dipakai kotak kecil di 6 halaman) menyajikan thumbnail
+     * ±50 KB kalau ada; kalau belum ada jatuh ke foto asli — halaman tidak
+     * pernah rusak karena thumbnail. Cek izin di atas SAMA untuk keduanya.
+     *
+     * Cache browser `private` hanya untuk URL berversi (`v`): tanpa itu foto
+     * privat diunduh ulang di tiap kunjungan; dengan versi dari path, foto
+     * pengganti otomatis mendapat URL baru.
+     */
+    private function respond(Request $request, ?string $path): StreamedResponse
     {
         $disk = DeviceRetrievalPhoto::diskFor($path);
         abort_unless($disk !== null, 404);
 
-        return Storage::disk($disk)->response($path);
+        $servedPath = $request->query('ukuran') === 'thumb'
+            ? (DeviceRetrievalPhoto::thumbnailPathFor($path) ?? $path)
+            : $path;
+        $servedDisk = $servedPath === $path ? $disk : DeviceRetrievalPhoto::DISK;
+
+        $response = Storage::disk($servedDisk)->response($servedPath);
+
+        if ($request->filled('v')) {
+            $response->headers->set('Cache-Control', 'private, max-age=604800');
+        }
+
+        return $response;
     }
 }

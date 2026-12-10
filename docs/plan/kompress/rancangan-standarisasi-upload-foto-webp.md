@@ -2,6 +2,8 @@
 
 **Status:** Rancangan, belum diimplementasikan. Dibuat 2026-10-29; direvisi setelah tinjauan celah alur asinkron.
 
+> **Catatan 2026-12-08:** kompresi di server tidak mengurangi waktu upload teknisi di sinyal lemah. Jalur utama sekarang diusulkan di `rancangan-kompresi-foto-sisi-perangkat.md` (kompres di HP + upload latar); dokumen ini berperan sebagai fallback server.
+
 ## Tujuan dan ruang lingkup
 
 Pengguna dapat mengunggah JPG/JPEG, PNG, atau WebP sampai 10 MB per file. Sesudah form dikirim, sistem menangani konversi dan kompresi tanpa langkah tambahan dari pengguna. JPG/JPEG dan PNG disimpan sebagai WebP. WebP yang sudah sampai dengan 1 MiB tidak dikompresi ulang; WebP yang lebih besar diproses dengan target sampai dengan 1 MiB, dengan kebijakan pengecualian bukti yang tetap terbaca.

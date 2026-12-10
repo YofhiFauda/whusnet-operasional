@@ -54,6 +54,29 @@
         $showTicketDetail = $isTicketOriginType && $ticket && auth()->user()->hasPermission('tickets.view');
     @endphp
 
+    {{-- ══ Rekomendasi Teknisi NOC (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md) ══ --}}
+    @if($fopTask->recommendation_status)
+        <div class="bg-white dark:bg-slate-800 border border-amber-200 dark:border-amber-900/50 rounded shadow-sm px-4 py-3 text-[11px] font-ui flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <p class="font-semibold text-slate-800 dark:text-slate-200">
+                    Rekomendasi teknisi dari {{ $fopTask->recommender?->name ?? 'NOC' }}:
+                    {{ $fopTask->recommendedTechnicians()->pluck('name')->implode(', ') ?: '—' }}
+                    · usulan {{ $fopTask->recommended_task_date ? \App\Support\IndonesianDate::date($fopTask->recommended_task_date) : '—' }}
+                </p>
+                <p class="text-slate-500 dark:text-slate-400 mt-0.5">
+                    {{ $fopTask->recommendation_status->label() }}
+                    @if($fopTask->recommendation_reviewed_at)
+                        oleh {{ $fopTask->recommendationReviewer?->name ?? 'sistem' }} · {{ $fopTask->recommendation_reviewed_at->format('d/m/Y H:i') }}
+                    @endif
+                    @if($fopTask->recommendation_reject_reason)
+                        — {{ $fopTask->recommendation_reject_reason }}
+                    @endif
+                </p>
+            </div>
+            <a href="{{ route('fop-tasks.recommendation.show', $fopTask) }}" class="text-xs font-semibold text-blue-600 hover:underline whitespace-nowrap">Buka tinjauan →</a>
+        </div>
+    @endif
+
     {{-- ══ Info Task ══ --}}
     <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded shadow-sm overflow-hidden">
         <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
@@ -671,6 +694,7 @@
                 $retrievalOutcome = $retrieval?->outcome;
                 // Foto privat lewat controller ber-permission (bukan /storage publik).
                 $retrievalPhotoUrl = $retrieval?->photoUrl();
+                $retrievalPhotoThumb = $retrieval?->photoThumbUrl();
             @endphp
             @if($retrieval)
             <div class="grid grid-cols-2 gap-4 p-4 text-[11px] font-ui">
@@ -733,7 +757,7 @@
                 <div class="col-span-2">
                     <p class="text-slate-400 dark:text-slate-500 uppercase tracking-wider text-[10px] mb-1">Foto Kondisi Alat</p>
                     <a href="{{ $retrievalPhotoUrl }}" target="_blank" class="inline-block">
-                        <img src="{{ $retrievalPhotoUrl }}" alt="Foto Kondisi Alat" class="h-28 w-28 object-cover rounded border border-slate-200 dark:border-slate-700">
+                        <img src="{{ $retrievalPhotoThumb }}" loading="lazy" decoding="async" alt="Foto Kondisi Alat" class="h-28 w-28 object-cover rounded border border-slate-200 dark:border-slate-700">
                     </a>
                     <a href="{{ $retrievalPhotoUrl }}" target="_blank" class="block mt-1 text-blue-600 hover:underline">Foto Kondisi Alat →</a>
                 </div>

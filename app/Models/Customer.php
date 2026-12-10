@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\Gender;
+use App\Enums\TaskStatus;
+use App\Enums\TaskType;
 use App\Enums\WorkflowTransition;
 use App\Models\Concerns\RecordsAuditLogs;
 use App\Services\CustomerValidationService;
@@ -15,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 
 #[Fillable([
@@ -637,6 +640,25 @@ class Customer extends Model
     public function latestSurvey(): HasOne
     {
         return $this->hasOne(CustomerSurvey::class)->latestOfMany();
+    }
+
+    /**
+     * Kapan survey pelanggan selesai — titik mulai SLA pemasangan. Task survey
+     * `selesai` didahulukan; survey yang dilaporkan tanpa dijadwalkan FOP
+     * Task-nya DIBATALKAN, jadi waktunya cuma ada di data survey. Jangan baca
+     * `tasks` saja: countdown berhenti di "Belum Mulai".
+     */
+    public function surveyCompletedAt(): ?Carbon
+    {
+        $this->loadMissing('tasks');
+
+        $surveyTask = $this->tasks
+            ->where('task_type', TaskType::SURVEY)
+            ->where('status', TaskStatus::SELESAI)
+            ->sortByDesc('completed_at')
+            ->first();
+
+        return $surveyTask?->completed_at ?? $this->loadMissing('latestSurvey')->latestSurvey?->completed_at;
     }
 
     /**

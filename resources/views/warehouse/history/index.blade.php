@@ -486,6 +486,8 @@
                     'source_doc' => $txn->reference_number ?? ('ID-'.$txn->id),
                     'notes' => $txn->notes ?? ($txn->reason ?? 'Tidak ada catatan tambahan.'),
                     'evidence_url' => $txn->evidence_file_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($txn->evidence_file_path) : null,
+                    // Kotak pratinjau pakai thumbnail; klik membuka foto asli (BAP perlu terbaca).
+                    'evidence_thumb_url' => $txn->evidence_file_path ? (foto_thumb($txn->evidence_file_path) ?? \Illuminate\Support\Facades\Storage::disk('public')->url($txn->evidence_file_path)) : null,
                     'url' => $detailRoute,
                 ];
 
@@ -916,9 +918,12 @@
                 <div x-show="activeDetail?.evidence_url" class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2 bg-slate-50/50 dark:bg-slate-800/30">
                     <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bukti Fisik &amp; BAP</p>
                     <div class="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-900/5">
-                        <img :src="activeDetail?.evidence_url"
-                             alt="Bukti fisik BAP"
-                             class="w-full max-h-64 object-contain mx-auto">
+                        <a :href="activeDetail?.evidence_url" target="_blank" rel="noopener" title="Buka foto asli">
+                            <img :src="activeDetail?.evidence_thumb_url"
+                                 alt="Bukti fisik BAP"
+                                 decoding="async"
+                                 class="w-full max-h-64 object-contain mx-auto cursor-zoom-in">
+                        </a>
                     </div>
                 </div>
 

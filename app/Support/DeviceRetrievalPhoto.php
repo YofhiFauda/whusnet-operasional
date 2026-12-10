@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use App\Services\PhotoThumbnailService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -66,6 +68,41 @@ class DeviceRetrievalPhoto
 
         foreach ([self::DISK, self::LEGACY_DISK] as $disk) {
             Storage::disk($disk)->delete($path);
+            // Thumbnail ikut dihapus: retensi 30 hari (K5) menghapus foto karena
+            // memuat lokasi pelanggan — versi kecilnya memuat hal yang sama.
+            PhotoThumbnailService::delete($disk, $path);
         }
+    }
+
+    /**
+     * Parameter route foto. Versi thumbnail membawa `ukuran=thumb` + `v`
+     * (sidik path): controller hanya memberi cache browser untuk URL yang
+     * berversi, supaya foto yang diganti tidak tertahan cache lama.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function urlParameters(Model $model, ?string $path, bool $thumbnail): array
+    {
+        if (! $thumbnail) {
+            return [$model];
+        }
+
+        return [$model, 'ukuran' => 'thumb', 'v' => substr(md5((string) $path), 0, 10)];
+    }
+
+    /**
+     * Path thumbnail yang boleh disajikan, atau null (sajikan foto asli).
+     * Thumbnail HANYA dari disk privat: foto lama yang masih di `public`
+     * belum dibuatkan thumbnail (jangan bikin salinan publik baru).
+     */
+    public static function thumbnailPathFor(?string $path): ?string
+    {
+        $path = trim((string) $path);
+
+        if ($path === '' || ! PhotoThumbnailService::exists(self::DISK, $path)) {
+            return null;
+        }
+
+        return PhotoThumbnailService::thumbPath($path);
     }
 }

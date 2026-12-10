@@ -178,3 +178,127 @@ self.addEventListener('pushsubscriptionchange', function (event) {
             })
     );
 });
+
+// ---------------------------------------------------------------------------
+// Upload latar foto — Background Sync (Lapis 3,
+// docs/plan/kompress/rancangan-kompresi-foto-sisi-perangkat.md §5).
+//
+// resources/js/staged-upload.js menyimpan foto yang belum terkirim di
+// IndexedDB lalu mendaftarkan sync `whusnet-staged-upload` saat upload gagal
+// atau halaman ditutup. Browser membangunkan SW ini begitu sinyal kembali —
+// walau tab Whusnet sudah ditutup — dan SW mengirim foto itu ke staging.
+// Token hasilnya ditulis balik ke record; saat teknisi membuka form lagi,
+// fotonya tampil "Terkirim di latar ✓" tanpa upload ulang.
+//
+// SW TIDAK pernah mengirim laporan (form) — hanya foto ke staging. Simpan
+// tetap ditekan teknisi (keputusan user 2026-12-09: opsi C ditolak).
+//
+// Skema DB (nama, versi, store, bentuk record) WAJIB sama dengan
+// staged-upload.js. Hanya Chrome/Edge Android & desktop yang punya
+// SyncManager; Safari tidak pernah memicu event ini.
+// ---------------------------------------------------------------------------
+
+const STAGED_DB = 'whusnet-staged-uploads';
+const STAGED_DB_VERSION = 2;
+const STAGED_STORE = 'photos';
+const STAGED_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+
+function stagedOpenDb() {
+    return new Promise(function (resolve, reject) {
+        const req = indexedDB.open(STAGED_DB, STAGED_DB_VERSION);
+        req.onupgradeneeded = function () {
+            ['photos', 'drafts'].forEach(function (name) {
+                if (!req.result.objectStoreNames.contains(name)) {
+                    req.result.createObjectStore(name, { keyPath: 'key' });
+                }
+            });
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+    });
+}
+
+function stagedTx(db, mode, fn) {
+    return new Promise(function (resolve, reject) {
+        const tx = db.transaction(STAGED_STORE, mode);
+        const req = fn(tx.objectStore(STAGED_STORE));
+        tx.oncomplete = function () { resolve(req ? req.result : undefined); };
+        tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error); };
+    });
+}
+
+async function stagedUploadPending() {
+    const db = await stagedOpenDb();
+    const records = await stagedTx(db, 'readonly', function (store) { return store.getAll(); });
+    let retryLater = false;
+
+    for (const rec of records) {
+        if (rec.token || rec.submittedAt || !rec.blob || !rec.uploadUrl || !rec.csrf) {
+            continue;
+        }
+        if (Date.now() - rec.createdAt > STAGED_MAX_AGE_MS) {
+            continue;
+        }
+        // Hanya ke origin sendiri — URL berasal dari atribut yang dirender
+        // server, tapi SW tidak boleh dipakai mengirim foto ke tempat lain.
+        if (new URL(rec.uploadUrl, self.location.origin).origin !== self.location.origin) {
+            continue;
+        }
+
+        let response;
+        try {
+            const body = new FormData();
+            body.append('file', new File([rec.blob], rec.name, { type: rec.type }));
+            response = await fetch(rec.uploadUrl, {
+                method: 'POST',
+                body: body,
+                credentials: 'same-origin',
+                headers: { 'X-CSRF-TOKEN': rec.csrf, Accept: 'application/json' },
+            });
+        } catch (e) {
+            retryLater = true; // jaringan masih putus
+            continue;
+        }
+
+        if (response.status === 429 || response.status >= 500) {
+            retryLater = true;
+            continue;
+        }
+        if (!response.ok) {
+            // 419/401 (sesi habis) / 422 (ditolak): dibiarkan untuk halaman —
+            // teknisi melihat pesannya saat form dibuka lagi.
+            continue;
+        }
+
+        const json = await response.json().catch(function () { return {}; });
+        if (!json.token) {
+            continue;
+        }
+        // Baca ulang: halaman mungkin sudah mengirim/mengganti foto ini selama
+        // upload berjalan — jangan timpa token atau foto yang lebih baru.
+        await stagedTx(db, 'readwrite', function (store) {
+            const get = store.get(rec.key);
+            get.onsuccess = function () {
+                const latest = get.result;
+                if (latest && !latest.token && latest.createdAt === rec.createdAt) {
+                    latest.token = json.token;
+                    latest.sentBy = 'sw';
+                    store.put(latest);
+                }
+            };
+            return get;
+        });
+    }
+
+    if (retryLater) {
+        // Promise ditolak → browser menjadwalkan ulang sync dengan backoff.
+        throw new Error('Sebagian foto belum terkirim, dicoba lagi nanti.');
+    }
+}
+
+self.addEventListener('sync', function (event) {
+    if (event.tag === 'whusnet-staged-upload') {
+        event.waitUntil(stagedUploadPending());
+    }
+});

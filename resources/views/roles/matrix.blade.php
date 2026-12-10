@@ -1006,7 +1006,7 @@ foreach ($features as $f) {
 
 @section('scripts')
 <script>
-    let formSubmitted = false;
+    var formSubmitted = false;
     function handleFormSubmit(form) {
         if (formSubmitted) return false;
         formSubmitted = true;

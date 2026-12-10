@@ -8,6 +8,8 @@
  <meta name="description" content="<?php echo $__env->yieldContent('meta_description', 'Sistem Billing dan Operasional ISP Whusnet'); ?>">
  <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
     
+ <meta name="photo-upload-max-kb" content="<?php echo e(\App\Support\UploadLimit::PHOTO_MAX_KB); ?>">
+    
  <meta name="user-id" content="<?php echo e(auth()->id()); ?>">
  <?php if(auth()->guard()->check()): ?>
     
@@ -1637,7 +1639,8 @@
 
         
         
-        <main id="main-content" tabindex="-1" <?php if(Request::routeIs('network.map.*')): ?> data-pull-to-refresh="off" <?php endif; ?> class="flex-1 overflow-y-auto scroll-smooth focus:outline-none <?php echo e(Request::routeIs('network.map.*') ? '' : 'p-4 sm:p-6 lg:p-5 xl:p-8'); ?>">
+        
+        <main id="main-content" tabindex="-1" data-form-has-errors="<?php echo e((isset($errors) && $errors->any()) || session()->has('error') ? '1' : '0'); ?>" data-form-has-old-input="<?php echo e(session()->hasOldInput() ? '1' : '0'); ?>" <?php if(Request::routeIs('network.map.*')): ?> data-pull-to-refresh="off" <?php endif; ?> class="flex-1 overflow-y-auto scroll-smooth focus:outline-none <?php echo e(Request::routeIs('network.map.*') ? '' : 'p-4 sm:p-6 lg:p-5 xl:p-8'); ?>">
             
             <?php if(! Request::routeIs('network.map.*') && filled(config('webpush.vapid.public_key'))): ?>
                 <?php if (isset($component)) { $__componentOriginal24abd27bb07f05f18200a12d59db9eb0 = $component; } ?>

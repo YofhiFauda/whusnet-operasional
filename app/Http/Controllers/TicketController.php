@@ -14,6 +14,7 @@ use App\Models\TicketAttachment;
 use App\Models\TicketIssueCategory;
 use App\Models\User;
 use App\Services\ClientRequestDateService;
+use App\Services\FopTaskRecommendationService;
 use App\Services\TicketService;
 use App\Support\IndonesianDate;
 use App\Support\LikeSearch;
@@ -812,11 +813,20 @@ class TicketController extends Controller
         $validated = $request->validate([
             'target' => ['required', 'string', Rule::in(['noc', 'fop'])],
             'reason' => ['nullable', 'string', 'max:1000'],
+            // Rekomendasi teknisi NOC — cuma bermakna untuk target=fop. Izin
+            // (`tickets.recommend`) & kelayakan teknisi dicek di
+            // FopTaskRecommendationService::normalize(), bukan di sini.
+            'recommended_technicians' => ['nullable', 'array'],
+            'recommended_technicians.*' => ['integer', 'exists:users,id'],
+            'recommended_task_date' => ['nullable', 'date'],
         ]);
 
         try {
             if ($validated['target'] === TicketHandler::FOP->value) {
-                $fopTask = $this->ticketService->escalateToFop($ticket, auth()->user(), $validated['reason'] ?? null);
+                $fopTask = $this->ticketService->escalateToFop($ticket, auth()->user(), $validated['reason'] ?? null, [
+                    'technician_ids' => $validated['recommended_technicians'] ?? [],
+                    'task_date' => $validated['recommended_task_date'] ?? null,
+                ]);
                 $message = "Ticket {$ticket->ticket_number} dikirim ke FOP, Task FOP {$fopTask->task_number} dibuat.";
             } else {
                 $this->ticketService->escalateToNoc($ticket, auth()->user(), $validated['reason'] ?? null);
@@ -834,6 +844,20 @@ class TicketController extends Controller
         }
 
         return redirect()->route('tickets.show', $ticket)->with('success', $message);
+    }
+
+    /**
+     * Daftar teknisi aktif + beban task-nya pada tanggal usulan — isi picker
+     * rekomendasi di dialog Assign FOP (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md).
+     */
+    public function recommendationTechnicians(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['date' => ['required', 'date']]);
+
+        return response()->json([
+            'date' => Carbon::parse($validated['date'])->toDateString(),
+            'technicians' => app(FopTaskRecommendationService::class)->technicianWorkload($validated['date']),
+        ]);
     }
 
     /**

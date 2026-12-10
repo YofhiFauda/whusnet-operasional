@@ -62,6 +62,8 @@
                     <span>Terdaftar pada <strong class="font-mono text-slate-700 dark:text-slate-300">{{ \App\Support\IndonesianDate::dateTime($customer->created_at) }}</strong></span>
                     <span>·</span>
                     <span>POP: <strong class="text-slate-700 dark:text-slate-300">{{ $customer->pop?->name ?? '—' }}</strong></span>
+                    <span>·</span>
+                    @include('customer-registration-verifications.partials.survey-timer', ['compact' => false])
                 </div>
             </div>
         </div>

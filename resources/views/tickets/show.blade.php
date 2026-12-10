@@ -368,7 +368,11 @@
 
             @if($ticketActions['can_escalate_fop'])
             <button type="button"
+                @if(auth()->user()->hasPermission('tickets.recommend'))
+                onclick="openRecommendFopDetail('{{ route('tickets.escalate', $ticket) }}', @js($ticket->ticket_number))"
+                @else
                 onclick="confirmTicketDetailAction('{{ route('tickets.escalate', $ticket) }}', 'fop', 'Kirim Tiket ke FOP', 'Catatan buat FOP (opsional)', false, 'Kirim tiket ini ke FOP? Task FOP baru akan dibuat.')"
+                @endif
                 class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 active:scale-95 transition-all cursor-pointer shadow-xs">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                 Kirim ke FOP
@@ -927,6 +931,9 @@
 
     {{-- Action Confirmation Dialog Modal --}}
     @include('tickets.partials.action-dialog')
+    @if(auth()->user()->hasPermission('tickets.recommend'))
+        @include('tickets.partials.recommend-fop-dialog')
+    @endif
 </div>
 @endsection
 
@@ -1133,6 +1140,42 @@
     /**
      * Action Confirmation Handler
      */
+    /**
+     * Kirim ke FOP + rekomendasi teknisi (pemegang tickets.recommend) —
+     * docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md. Form biasa (bukan
+     * fetch) supaya error validasi balik lewat redirect seperti aksi lain di sini.
+     */
+    function openRecommendFopDetail(url, code) {
+        window.openRecommendFopDialog({
+            code,
+            onConfirm: (payload) => {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = url;
+                form.classList.add('no-confirm');
+
+                const field = (name, value) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = name;
+                    input.value = value;
+                    form.appendChild(input);
+                };
+
+                field('_token', document.querySelector('meta[name="csrf-token"]').content);
+                field('target', 'fop');
+                field('reason', payload.reason || '');
+                (payload.recommended_technicians || []).forEach(id => field('recommended_technicians[]', id));
+                if (payload.recommended_task_date) {
+                    field('recommended_task_date', payload.recommended_task_date);
+                }
+
+                document.body.appendChild(form);
+                form.submit();
+            },
+        });
+    }
+
     function confirmTicketDetailAction(url, target, title, label, required, confirmText) {
         window.confirmTicketAction({
             title,

@@ -383,16 +383,16 @@
      operasional.md §2.1 no. 2 & 11). --}}
 @push('scripts')
     <script>
-        const HIDE_INVOICE_STATUS_BADGE = @json(($statusGroup ?? '') === 'belum_lunas');
+        var HIDE_INVOICE_STATUS_BADGE = @json(($statusGroup ?? '') === 'belum_lunas');
 
-        const INVOICE_STATUS_LABELS = {
+        var INVOICE_STATUS_LABELS = {
             belum_dibayar: 'Belum Dibayar',
             sebagian: 'Sebagian',
             lunas: 'Lunas',
             batal: 'Batal',
         };
 
-        const INVOICE_STATUS_BADGE_CLASSES = {
+        var INVOICE_STATUS_BADGE_CLASSES = {
             lunas: 'bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-400 border-green-100 dark:border-green-500/20',
             sebagian: 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-100 dark:border-amber-500/20',
             batal: 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-400 border-red-100 dark:border-red-500/20',

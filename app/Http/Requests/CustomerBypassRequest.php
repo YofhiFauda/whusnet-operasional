@@ -22,6 +22,16 @@ class CustomerBypassRequest extends CustomerRegistrationRequest
         return (bool) $this->user()?->hasPermission('customers.registration.bypass');
     }
 
+    /**
+     * Di Bypass field ini = Tanggal Aktivasi pelanggan lama yang sudah
+     * terpasang — memang dipilih user (boleh mundur), jadi jangan ikut
+     * dikunci ke hari ini seperti Registrasi biasa.
+     */
+    protected function locksRegistrationDateToToday(): bool
+    {
+        return false;
+    }
+
     public function rules(): array
     {
         $rules = parent::rules();

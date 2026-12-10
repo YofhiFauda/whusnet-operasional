@@ -440,7 +440,8 @@ class FopDashboardController extends Controller
                     'overdue_survey' => $this->countOverdueCustomers(TaskType::SURVEY, $surveyStatuses, $hasAllPopAccess, $allowedPopIds),
                     'overdue_installation' => $this->countOverdueCustomers(
                         TaskType::PEMASANGAN,
-                        ['waiting_installation', 'installation_in_progress', 'verification_admin', 'waiting_acc', 'surveyed'],
+                        // `verification_admin` tidak ikut: pemasangannya sudah selesai.
+                        ['waiting_installation', 'installation_in_progress', 'waiting_acc', 'surveyed'],
                         $hasAllPopAccess,
                         $allowedPopIds,
                     ),
@@ -509,9 +510,7 @@ class FopDashboardController extends Controller
             return now()->greaterThan(FopTask::requestDateDeadline($requested, $slaHours));
         }
 
-        return $customer->tasks->contains(
-            fn (Task $task) => $task->completed_at?->lessThan(now()->subDays(3)) ?? false
-        );
+        return $customer->surveyCompletedAt()?->lessThan(now()->subDays(3)) ?? false;
     }
 
     /**

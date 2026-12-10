@@ -3,9 +3,11 @@
 namespace App\Observers;
 
 use App\Enums\TaskStatus;
+use App\Enums\TechnicianRecommendationStatus;
 use App\Enums\TicketHistoryAction;
 use App\Models\FopTask;
 use App\Models\Ticket;
+use App\Services\FopTaskRecommendationService;
 
 /**
  * Menjaga jejak sisi Ticketing tetap sinkron sama Task FOP.
@@ -28,6 +30,36 @@ use App\Models\Ticket;
  */
 class FopTaskObserver
 {
+    /**
+     * Rekomendasi teknisi NOC yang masih MENUNGGU ditutup otomatis begitu
+     * FopTask keluar dari Draft lewat jalur LAIN (assign manual, assign tim,
+     * bulk, batal) — kalau tidak, badge "Rekomendasi NOC" menggantung dan FOP
+     * masih bisa "menyetujui" task yang sudah dijadwalkan. Ditaruh di observer
+     * supaya semua jalur masuk ikut tertutup tanpa tiap controller harus ingat.
+     * Setujui sendiri aman: FopTaskRecommendationService::approve() mengubah
+     * status rekomendasi DULU sebelum status FopTask berubah.
+     * (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md §5.6)
+     */
+    public function updating(FopTask $fopTask): void
+    {
+        if (! $fopTask->isDirty('status') || ! $fopTask->hasPendingRecommendation()) {
+            return;
+        }
+
+        $original = $fopTask->getOriginal('status');
+        $originalValue = $original instanceof TaskStatus ? $original->value : $original;
+        if ($originalValue !== TaskStatus::DRAFT->value) {
+            return;
+        }
+
+        $fopTask->recommendation_status = TechnicianRecommendationStatus::DITOLAK;
+        $fopTask->recommendation_reviewed_by = auth()->id();
+        $fopTask->recommendation_reviewed_at = now();
+        $fopTask->recommendation_reject_reason = $fopTask->status === TaskStatus::DIBATALKAN
+            ? FopTaskRecommendationService::AUTO_REASON_CANCELLED
+            : FopTaskRecommendationService::AUTO_REASON_MANUAL;
+    }
+
     public function updated(FopTask $fopTask): void
     {
         if (! $fopTask->wasChanged('status')) {

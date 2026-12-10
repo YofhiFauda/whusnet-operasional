@@ -783,7 +783,9 @@
 
                 @php
                     $surveyPhotoUrl = $surveyReport ? foto_publik($surveyReport->survey_photo) : null;
+                    $surveyPhotoThumb = $surveyReport ? foto_thumb($surveyReport->survey_photo) : null;
                     $surveyHousePhotoUrl = $surveyReport ? foto_publik($surveyReport->house_photo) : null;
+                    $surveyHousePhotoThumb = $surveyReport ? foto_thumb($surveyReport->house_photo) : null;
                 @endphp
                 @if($surveyPhotoUrl || $surveyHousePhotoUrl)
                 <div x-data class="bg-surface border border-border rounded-xl overflow-hidden shadow-xs select-none">
@@ -796,7 +798,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5">
                         @if($surveyPhotoUrl)
                         <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $surveyPhotoUrl }}', label: 'Foto ODP Survey' })" class="group relative block w-full rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                            <img src="{{ $surveyPhotoUrl }}" alt="Foto ODP Survey" class="h-full w-full object-cover">
+                            <img src="{{ $surveyPhotoThumb }}" loading="lazy" decoding="async" alt="Foto ODP Survey" class="h-full w-full object-cover">
                             <div class="absolute inset-0 flex items-end justify-center p-2 bg-slate-900/0 group-hover:bg-slate-900/60 backdrop-blur-0 group-hover:backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300">
                                 <span class="text-white text-[10px] font-bold text-center font-ui">Foto ODP Survey</span>
                             </div>
@@ -804,7 +806,7 @@
                         @endif
                         @if($surveyHousePhotoUrl)
                         <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $surveyHousePhotoUrl }}', label: 'Foto Rumah Pelanggan' })" class="group relative block w-full rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                            <img src="{{ $surveyHousePhotoUrl }}" alt="Foto Rumah Customer" class="h-full w-full object-cover">
+                            <img src="{{ $surveyHousePhotoThumb }}" loading="lazy" decoding="async" alt="Foto Rumah Customer" class="h-full w-full object-cover">
                             <div class="absolute inset-0 flex items-end justify-center p-2 bg-slate-900/0 group-hover:bg-slate-900/60 backdrop-blur-0 group-hover:backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300">
                                 <span class="text-white text-[10px] font-bold text-center font-ui">Foto Rumah Pelanggan</span>
                             </div>
@@ -876,8 +878,11 @@
 
                 @php
                     $installPhotoUrl = $installReport ? foto_publik($installReport->installation_photo) : null;
+                    $installPhotoThumb = $installReport ? foto_thumb($installReport->installation_photo) : null;
                     $contractPhotoUrl = $installReport ? foto_publik($installReport->contract_photo) : null;
+                    $contractPhotoThumb = $installReport ? foto_thumb($installReport->contract_photo) : null;
                     $signaturePhotoUrl = $installReport ? foto_publik($installReport->signature_photo) : null;
+                    $signaturePhotoThumb = $installReport ? foto_thumb($installReport->signature_photo) : null;
                 @endphp
                 @if($installPhotoUrl || $contractPhotoUrl || $signaturePhotoUrl)
                 <div x-data class="bg-surface border border-border rounded-xl overflow-hidden shadow-xs select-none">
@@ -890,7 +895,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5">
                         @if($installPhotoUrl)
                         <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $installPhotoUrl }}', label: 'Foto Bukti Pemasangan' })" class="group relative block w-full rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                            <img src="{{ $installPhotoUrl }}" alt="Foto Pemasangan" class="h-full w-full object-cover">
+                            <img src="{{ $installPhotoThumb }}" loading="lazy" decoding="async" alt="Foto Pemasangan" class="h-full w-full object-cover">
                             <div class="absolute inset-0 flex items-end justify-center p-2 bg-slate-900/0 group-hover:bg-slate-900/60 backdrop-blur-0 group-hover:backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300">
                                 <span class="text-white text-[10px] font-bold text-center font-ui">Foto Pemasangan</span>
                             </div>
@@ -898,7 +903,7 @@
                         @endif
                         @if($contractPhotoUrl)
                         <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $contractPhotoUrl }}', label: 'Foto Kontrak / BA' })" class="group relative block w-full rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                            <img src="{{ $contractPhotoUrl }}" alt="Foto Kontrak/BA" class="h-full w-full object-cover">
+                            <img src="{{ $contractPhotoThumb }}" loading="lazy" decoding="async" alt="Foto Kontrak/BA" class="h-full w-full object-cover">
                             <div class="absolute inset-0 flex items-end justify-center p-2 bg-slate-900/0 group-hover:bg-slate-900/60 backdrop-blur-0 group-hover:backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300">
                                 <span class="text-white text-[10px] font-bold text-center font-ui">Foto Kontrak / BA</span>
                             </div>
@@ -906,7 +911,7 @@
                         @endif
                         @if($signaturePhotoUrl)
                         <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $signaturePhotoUrl }}', label: 'Foto Tanda Tangan' })" class="group relative block w-full rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                            <img src="{{ $signaturePhotoUrl }}" alt="Foto Tanda Tangan" class="h-full w-full object-cover">
+                            <img src="{{ $signaturePhotoThumb }}" loading="lazy" decoding="async" alt="Foto Tanda Tangan" class="h-full w-full object-cover">
                             <div class="absolute inset-0 flex items-end justify-center p-2 bg-slate-900/0 group-hover:bg-slate-900/60 backdrop-blur-0 group-hover:backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300">
                                 <span class="text-white text-[10px] font-bold text-center font-ui">Tanda Tangan</span>
                             </div>
@@ -1018,7 +1023,9 @@
 
                 @php
                     $opmPhotoUrl = $maintenanceReport ? foto_publik($maintenanceReport->opm_photo) : null;
+                    $opmPhotoThumb = $maintenanceReport ? foto_thumb($maintenanceReport->opm_photo) : null;
                     $maintSpeedtestPhotoUrl = $maintenanceReport ? foto_publik($maintenanceReport->speedtest_photo) : null;
+                    $maintSpeedtestPhotoThumb = $maintenanceReport ? foto_thumb($maintenanceReport->speedtest_photo) : null;
                 @endphp
                 @if($opmPhotoUrl || $maintSpeedtestPhotoUrl)
                 <div x-data class="bg-surface border border-border rounded-xl overflow-hidden shadow-xs select-none">
@@ -1031,7 +1038,7 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5">
                         @if($opmPhotoUrl)
                         <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $opmPhotoUrl }}', label: 'Foto OPM' })" class="group relative block w-full rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                            <img src="{{ $opmPhotoUrl }}" alt="Foto OPM" class="h-full w-full object-cover">
+                            <img src="{{ $opmPhotoThumb }}" loading="lazy" decoding="async" alt="Foto OPM" class="h-full w-full object-cover">
                             <div class="absolute inset-0 flex items-end justify-center p-2 bg-slate-900/0 group-hover:bg-slate-900/60 backdrop-blur-0 group-hover:backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300">
                                 <span class="text-white text-[10px] font-bold text-center font-ui">Foto OPM</span>
                             </div>
@@ -1039,7 +1046,7 @@
                         @endif
                         @if($maintSpeedtestPhotoUrl)
                         <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $maintSpeedtestPhotoUrl }}', label: 'Foto Speedtest' })" class="group relative block w-full rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                            <img src="{{ $maintSpeedtestPhotoUrl }}" alt="Foto Speedtest" class="h-full w-full object-cover">
+                            <img src="{{ $maintSpeedtestPhotoThumb }}" loading="lazy" decoding="async" alt="Foto Speedtest" class="h-full w-full object-cover">
                             <div class="absolute inset-0 flex items-end justify-center p-2 bg-slate-900/0 group-hover:bg-slate-900/60 backdrop-blur-0 group-hover:backdrop-blur-[2px] opacity-0 group-hover:opacity-100 transition-all duration-300">
                                 <span class="text-white text-[10px] font-bold text-center font-ui">Foto Speedtest</span>
                             </div>

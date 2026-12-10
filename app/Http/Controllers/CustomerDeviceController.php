@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\CustomerDevice;
 use App\Models\CustomerTechnicalDetail;
+use App\Support\RedamanInput;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -34,6 +35,9 @@ class CustomerDeviceController extends Controller
         ]);
 
         // Validasi field teknis jaringan (customer_technical_details)
+        // Redaman diketik `-19,5` (koma Indonesia) — lihat RedamanInput.
+        $request->merge(RedamanInput::fromRequest($request, 'initial_attenuation', 'actual_attenuation'));
+
         $techValidated = $request->validate([
             'olt_number' => 'nullable|string|max:50',
             'olt_slot' => 'nullable|string|max:20',
@@ -51,8 +55,8 @@ class CustomerDeviceController extends Controller
             'branch_number' => 'nullable|string|max:50',
             'pop_number' => 'nullable|string|max:50',
             'router_number' => 'nullable|string|max:50',
-            'initial_attenuation' => 'nullable|string|max:50',
-            'actual_attenuation' => 'nullable|string|max:50',
+            'initial_attenuation' => RedamanInput::RULE,
+            'actual_attenuation' => RedamanInput::RULE,
         ]);
 
         if (! auth()->user()->hasPermission('customers.detail.devices.update_sensitive')) {

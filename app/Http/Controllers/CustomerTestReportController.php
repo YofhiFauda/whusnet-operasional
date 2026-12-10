@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\CustomerTechnicalDetail;
 use App\Services\FileUploadService;
+use App\Support\RedamanInput;
 use App\Support\UploadLimit;
 use Illuminate\Http\Request;
 
@@ -13,6 +14,9 @@ class CustomerTestReportController extends Controller
     public function store(Request $request, Customer $customer)
     {
         abort_unless(auth()->user()->hasPermission('customers.detail.installation.update'), 403);
+
+        // Redaman diketik `-19,5` (koma Indonesia) — lihat RedamanInput.
+        $request->merge(RedamanInput::fromRequest($request, 'initial_attenuation', 'actual_attenuation'));
 
         $validated = $request->validate([
             'test_date' => 'required|date',
@@ -24,8 +28,8 @@ class CustomerTestReportController extends Controller
             'packet_loss_percent' => 'nullable|numeric|min:0|max:100',
             'quality_score' => 'nullable|integer|min:1|max:5',
             'speedtest_photo' => 'nullable|image|'.UploadLimit::rule(),
-            'actual_attenuation' => 'nullable|string|max:50',
-            'initial_attenuation' => 'nullable|string|max:50',
+            'actual_attenuation' => RedamanInput::RULE,
+            'initial_attenuation' => RedamanInput::RULE,
         ]);
 
         // Calculate speed conformity if package exists

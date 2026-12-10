@@ -380,6 +380,7 @@
                                         · oleh {{ $customer->creator->name }}
                                     @endif
                                 </span>
+                                <span class="block mt-1">@include('customer-registration-verifications.partials.survey-timer')</span>
                             </td>
 
                             {{-- Status --}}
@@ -490,6 +491,7 @@
                         <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
                             {{ \App\Support\IndonesianDate::dateTime($customer->created_at) }}
                         </span>
+                        @include('customer-registration-verifications.partials.survey-timer')
                         <a href="{{ route('customer-registration-verifications.show', $customer) }}"
                            class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition-colors">
                             <span>Tinjau Registrasi</span>

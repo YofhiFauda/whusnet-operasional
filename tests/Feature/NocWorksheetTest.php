@@ -479,6 +479,28 @@ class NocWorksheetTest extends TestCase
         $response->assertDontSee('absolute right-0 bottom-full', false);
     }
 
+    /**
+     * Bug visual user 2026-12-09: menu Tindakan melayang di tengah kartu tanpa
+     * tombolnya. Satu `menuStyle` dipakai semua menu lewat `:style`; dulu
+     * string → Alpine menimpa seluruh atribut style termasuk `display: none`
+     * x-show, jadi buka satu menu = menu kartu lain ikut tampil bertumpuk dan
+     * tertinggal setelah ditutup. Harus object (cuma top/left yang di-set).
+     *
+     * Batas test: ini cuma menjaga bentuk kode yang dirender. Perilakunya
+     * (hanya menu aktif yang tampil, tidak ada sisa setelah tutup/scroll/Esc,
+     * mode kartu & tabel) dibuktikan lewat uji Playwright — merah di kode
+     * lama (card-38 & card-40 tetap tampil), hijau setelah perbaikan.
+     */
+    public function test_menu_tindakan_tidak_tertinggal_melayang_setelah_ditutup(): void
+    {
+        $this->submitTicketToNoc();
+
+        $html = $this->actingAs($this->nocUser)->get(route('noc.worksheet'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('menuStyle: {},', $html);
+        $this->assertDoesNotMatchRegularExpression('/this\.menuStyle\s*=\s*[\'"`]/', $html);
+    }
+
     private function submitTicketDirectToFopByHelpdesk(): Ticket
     {
         $this->actingAs($this->helpdeskUser)->post(route('tickets.store'), [

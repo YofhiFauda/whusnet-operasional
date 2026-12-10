@@ -27,6 +27,7 @@ use App\Services\InitialInvoiceService;
 use App\Services\TeknisiWorkloadService;
 use App\Services\TelegramBotService;
 use App\Support\LikeSearch;
+use App\Support\RedamanInput;
 use App\Support\RupiahInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -879,6 +880,9 @@ class CustomerVerificationController extends Controller
         $this->authorizeCustomerPopScope($user, $customer);
         abort_unless(in_array($customer->status, self::DEVICE_EDIT_STAGES, true), 422, 'Data Pemasangan pelanggan ini cuma bisa diedit dari sini saat status Validasi Admin.');
 
+        // Redaman diketik `-19,5` (koma Indonesia) — lihat RedamanInput.
+        $request->merge(RedamanInput::fromRequest($request, 'initial_attenuation'));
+
         $validated = $request->validate([
             'device_type' => 'nullable|string|in:modem,ont,onu,router,other',
             'brand' => 'nullable|string|max:100',
@@ -897,7 +901,7 @@ class CustomerVerificationController extends Controller
             'olt_port' => 'nullable|string|max:50',
             'vlan' => 'nullable|string|max:20',
             'router_number' => 'nullable|string|max:50',
-            'initial_attenuation' => 'nullable|numeric',
+            'initial_attenuation' => RedamanInput::RULE,
             'installation_note' => 'nullable|string',
         ]);
 
@@ -917,13 +921,16 @@ class CustomerVerificationController extends Controller
         $this->authorizeCustomerPopScope($user, $customer);
         abort_unless(in_array($customer->status, self::DEVICE_EDIT_STAGES, true), 422, 'Data Pengujian pelanggan ini cuma bisa diedit dari sini saat status Validasi Admin.');
 
+        // Redaman diketik `-19,5` (koma Indonesia) — lihat RedamanInput.
+        $request->merge(RedamanInput::fromRequest($request, 'actual_attenuation'));
+
         $validated = $request->validate([
             'test_download' => 'nullable|numeric|min:0',
             'test_upload' => 'nullable|numeric|min:0',
             'latency_ms' => 'nullable|numeric|min:0',
             'jitter_ms' => 'nullable|numeric|min:0',
             'packet_loss_percent' => 'nullable|numeric|min:0|max:100',
-            'actual_attenuation' => 'nullable|numeric',
+            'actual_attenuation' => RedamanInput::RULE,
         ]);
 
         app(CustomerVerificationEditService::class)->updateTestReport($customer, $validated, $user);

@@ -10,6 +10,8 @@ window.addEventListener('beforeunload', () => {
 
 import './bootstrap';
 import './image-source-picker';
+import './image-compress';
+import './staged-upload';
 import './webpush';
 import './pull-to-refresh';
 

@@ -48,8 +48,8 @@
 <script>
     // URL POST dibaca dari tombol pembuka (data-store-url), bukan dirakit di
     // sini — aturan "target aksi dirender server-side" (ADHOC-20).
-    let pgStoreUrl = null;
-    let pgCategory = null;
+    var pgStoreUrl = null;
+    var pgCategory = null;
 
     function openPackageGroupModal(storeUrl, category) {
         pgStoreUrl = storeUrl || null;

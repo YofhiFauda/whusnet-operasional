@@ -46,7 +46,9 @@
 
     // Photo URLs (validated with foto_publik)
     $opmPhotoUrl = $maintenance ? foto_publik($maintenance->opm_photo) : null;
+    $opmPhotoThumb = $maintenance ? foto_thumb($maintenance->opm_photo) : null;
     $speedtestPhotoUrl = $maintenance ? foto_publik($maintenance->speedtest_photo) : null;
+    $speedtestPhotoThumb = $maintenance ? foto_thumb($maintenance->speedtest_photo) : null;
 
     // Material/SN/alat kerja menempel di FopTask (bukan task_maintenances) —
     // resolusi anchor sama persis Detail Task (tasks/show.blade.php), supaya
@@ -493,7 +495,7 @@
                                 <span class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 block">Foto OPM / Redaman</span>
                                 <div class="relative group cursor-pointer overflow-hidden rounded-md border border-slate-200 dark:border-slate-700"
                                      @click="$dispatch('open-image-preview', { url: '{{ $opmPhotoUrl }}', label: 'Foto OPM / Redaman - {{ $task->task_number }}' })">
-                                    <img src="{{ $opmPhotoUrl }}" alt="Foto OPM" class="h-28 w-full object-cover group-hover:scale-105 transition-transform duration-200">
+                                    <img src="{{ $opmPhotoThumb }}" loading="lazy" decoding="async" alt="Foto OPM" class="h-28 w-full object-cover group-hover:scale-105 transition-transform duration-200">
                                     <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[11px] font-semibold">
                                         Klik untuk Perbesar
                                     </div>
@@ -506,7 +508,7 @@
                                 <span class="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-400 block">Foto Speedtest</span>
                                 <div class="relative group cursor-pointer overflow-hidden rounded-md border border-slate-200 dark:border-slate-700"
                                      @click="$dispatch('open-image-preview', { url: '{{ $speedtestPhotoUrl }}', label: 'Foto Speedtest - {{ $task->task_number }}' })">
-                                    <img src="{{ $speedtestPhotoUrl }}" alt="Foto Speedtest" class="h-28 w-full object-cover group-hover:scale-105 transition-transform duration-200">
+                                    <img src="{{ $speedtestPhotoThumb }}" loading="lazy" decoding="async" alt="Foto Speedtest" class="h-28 w-full object-cover group-hover:scale-105 transition-transform duration-200">
                                     <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[11px] font-semibold">
                                         Klik untuk Perbesar
                                     </div>

@@ -73,6 +73,11 @@
                 </div>
             </div>
         @endif
+        {{-- Rekomendasi teknisi dari NOC yang menunggu keputusan FOP
+             (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md). Task tetap
+             Draft tanpa teknisi sampai disetujui — badge ini satu-satunya
+             penanda di papan. --}}
+        @include('fop_tasks.partials.recommendation-badge', ['task' => $task])
     </div>
 </td>
 <td class="px-3.5 py-3 whitespace-nowrap align-top" id="team-cell-{{ $task->id }}">

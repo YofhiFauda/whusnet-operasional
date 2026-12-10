@@ -631,21 +631,32 @@ untuk ketiganya — jangan bikin command terpisah buat salah satunya (keputusan
 user 2026-11-02, "1 command aja biar semuanya teratasi").
 
 ```bash
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --dry-run
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>"           # dry-run
 php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --apply
 ```
 
-**Selalu `--dry-run` dulu** (default tanpa `--apply` — cetak daftar perubahan,
-tidak menulis apa pun), baca hasilnya, baru `--apply`.
+**Selalu dry-run dulu** — command ini **tidak punya opsi `--dry-run`**
+(kalau ditulis, command error "option does not exist"). Dry-run = jalankan
+TANPA `--apply`: cetak daftar perubahan, tidak menulis apa pun. Baca hasilnya,
+baru ulangi dengan `--apply`.
 
-**Syarat kolom Excel** (header harus ada, nama kolom paket punya trailing
-space di sumbernya — `"paket "`):
+**Syarat kolom Excel** — nama header dibaca PERSIS (spasi depan/belakang
+dibuang, huruf besar/kecil TIDAK). Header lain diabaikan diam-diam:
 
 | Kolom | Isi |
 |---|---|
 | `Nama` | Nama pelanggan — dicocokkan EXACT (dinormalisasi) ke `customers.full_name` di dalam `pop_id` yang sama. Nama ganda/ambigu (>1 match) dilewati, dilaporkan, TIDAK ditebak. |
-| `Paket` | Nominal harga bulanan (angka) |
-| `paket ` (ada spasi di belakang) | Kode paket katalog (`package_code`), mis. `NetP110`, `Net138` |
+| `Harga` (atau `Paket` di file lama) | Nominal harga bulanan (angka). Kalau `Harga` ada, `Harga` yang dipakai. |
+| `Nama Paket` (atau `paket` huruf kecil di file lama) | Kode paket katalog (`package_code`), mis. `NetP110`, `Net138`. Header `PAKET` (kapital) **tidak terbaca**. |
+| `CID` (opsional) | CID pelanggan. Header **harus bernama `CID`** — kolom `ID Pelanggan` (mis. Excel Siman) **TIDAK dibaca**, sehingga semua baris dicocokkan lewat **nama saja**. |
+
+> ⚠️ **Jebakan nama kembar (kasus Mulyono Kauman, Siman 2026-12-10).** Kalau
+> kolom CID tidak terbaca, dua baris Excel bernama sama (`Mulyono` Pijeran
+> dan `Mulyono ` Kauman) sama-sama jatuh ke SATU pelanggan sistem bernama
+> `Mulyono`. Pelanggan satunya (`Mulyono Kauman` di sistem) dianggap "tidak
+> ada di Excel" dan **ikut diputus `--terminate-missing`**. Sebelum apply,
+> wajib cek [nama kembar di Excel](#cek-wajib-sebelum-apply) dan samakan
+> nama di Excel dengan nama lengkap di sistem.
 
 **Diskriminator paket**: dibandingkan HARGA **+** SPEED paket saat ini vs
 target hasil resolve kode Excel — reassign cuma kalau salah satu beda. Jangan
@@ -708,13 +719,21 @@ berapa lama pun migrasinya berjalan.
 Kalau CID gak ketemu di Pop ini, atau kode paketnya gak ada di katalog —
 dilaporkan di tabel "Dilewati", TIDAK ditebak/dipaksa.
 
+> ⚠️ **Kunci `manual_overrides` = CID yang tersimpan di DATABASE, bukan CID
+> yang tertulis di Excel.** Kalau CID persis tidak ketemu, command mencoba
+> mencocokkan akhiran `RQ…` saja — **tanpa cek nama & tanpa cek status**.
+> CID Excel yang salah (mis. `D2X1ERQ000040`, akhiran RQ000040 ternyata
+> milik William Dwi Putra) bisa memasang paket ke **orang lain**. Cek tiap
+> CID baru di config ke database dulu (lihat
+> [Cek wajib sebelum apply](#cek-wajib-sebelum-apply)).
+
 **Tidak pernah disentuh**: invoice `sebagian`/`lunas` (cuma `belum_dibayar`
 `paid_amount=0`), kolom Collector, pelanggan yang namanya ambigu/tidak
 ketemu. Aman diulang — dry-run ulang pasca-apply harus hasilnya 0 diubah.
 
 ```bash
 # Verifikasi idempoten setelah apply:
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --dry-run   # harus 0 diubah
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>"   # tanpa --apply, harus 0 diubah
 ```
 
 #### `--terminate-missing` — putus langganan otomatis buat pelanggan luar Excel (2026-11-05)
@@ -834,6 +853,65 @@ cuma koreksi harga/paket.)
 - **Dilewati** — nama ambigu, CID tak ketemu, aktif setelah tanggal putus,
   pelanggan Bisnis. Selesaikan manual atau lewat config, lalu ulangi langkah 1.
 
+##### Cek wajib sebelum apply
+
+Tiga cek ini lahir dari kesalahan nyata Siman 2026-12-10. Jalankan di
+`php artisan tinker` (di production: terminal container `app` di Coolify).
+
+**a. CID di Excel BUKAN sumber kebenaran — database dulu.** Excel kolektor
+bisa memuat CID basi. Contoh: Excel Siman menulis Anang Kurniawan
+`D2X6ARQ000011` (nomor legacy **Sandya**), padahal database production
+sudah benar `D2X6CRQ001364`. Sebelum menyimpulkan "CID di database salah",
+cek dulu:
+
+```php
+$pairs = ['CID-DI-EXCEL' => 'CID-YANG-DIDUGA-BENAR' /* , ... */];
+foreach ($pairs as $excel => $benar) {
+    $a = App\Models\Customer::where('cid', $excel)->first();
+    $b = App\Models\Customer::where('cid', $benar)->first();
+    echo str_pad($excel, 15).' => '.($a ? "#{$a->id} {$a->full_name} [{$a->status}]" : '-')
+       .' | '.str_pad($benar, 15).' => '.($b ? "#{$b->id} {$b->full_name} [{$b->status}]" : '-').PHP_EOL;
+}
+```
+
+| CID Excel | CID benar | Artinya | Tindakan |
+|---|---|---|---|
+| `-` | ada | Database sudah benar, Excel yang salah | Betulkan Excel/config saja. **Jangan ubah database.** |
+| ada | `-` | Database memang salah | Berhenti, eskalasi ke developer — CID dihitung dari REQ ID + Mini POP + Distribusi, tidak boleh ditimpa manual |
+| ada | ada (orang sama) | Pelanggan tercatat dobel | Berhenti, eskalasi — butuh keputusan baris mana yang dipakai |
+
+**b. Semua CID di config ada PERSIS di database.** Kunci `manual_overrides`,
+`keep_cids`, `manual_terminate_cids` yang tidak ketemu persis akan dicocokkan
+lewat akhiran `RQ…` (tanpa cek nama) dan bisa kena orang lain:
+
+```php
+$cfg = json_decode(file_get_contents(base_path('docs/database/excel/paket-internet/<config>.json')), true);
+$popId = App\Models\Pop::where('name', '<Cabang>')->where('type', 'cabang')->value('id');
+$cids = array_merge(array_keys($cfg['manual_overrides'] ?? []), $cfg['keep_cids'] ?? [],
+    array_is_list($cfg['manual_terminate_cids'] ?? []) ? ($cfg['manual_terminate_cids'] ?? []) : array_keys($cfg['manual_terminate_cids']));
+$hilang = array_values(array_filter($cids, fn ($c) => ! App\Models\Customer::where('pop_id', $popId)->where('cid', $c)->exists()));
+print_r($hilang);   // harus kosong — kalau tidak, betulkan CID-nya di config
+```
+
+**c. Tidak ada nama kembar di Excel** (selama kolom `CID` tidak terbaca,
+pencocokan murni lewat nama — lihat jebakan Mulyono di atas):
+
+```php
+$nama = [];
+foreach (Spatie\SimpleExcel\SimpleExcelReader::create(base_path('docs/database/excel/paket-internet/<file>.xlsx'))->getRows() as $r) {
+    $r = array_combine(array_map('trim', array_keys($r)), array_values($r));
+    $n = mb_strtolower(trim((string) ($r['Nama'] ?? '')));
+    if ($n !== '') { $nama[$n] = ($nama[$n] ?? 0) + 1; }
+}
+print_r(array_filter($nama, fn ($x) => $x > 1));   // harus kosong
+```
+
+Kalau ada: ubah nama di Excel jadi nama lengkap **persis seperti di sistem**
+(mis. `Mulyono` → `Mulyono Kauman`), lalu ulangi dry-run. Tabel "Akan Diputus
+Langganan" juga wajib dibaca dengan curiga: nama yang mirip nama lain di Excel
+(`Mulyono Kauman` vs `Mulyono`) hampir pasti salah cocok, bukan berhenti
+langganan.
+
 **3. Apply** — perintah yang SAMA persis dengan dry-run terakhir + `--apply`.
 
 **4. Cek hasil**
@@ -845,7 +923,10 @@ cuma koreksi harga/paket.)
 
 **Catatan**
 - Pelanggan yang sudah `terminated` dilewati diam-diam — command ini tidak
-  bisa membetulkan tanggal putus yang SUDAH tercatat salah.
+  bisa membetulkan tanggal putus yang SUDAH tercatat salah, dan **tidak
+  mengaktifkan kembali** pelanggan yang salah diputus (mis. Mulyono Kauman
+  #9360 di Siman). Menjalankan ulang tidak memulihkannya; pemulihan harus
+  ditangani terpisah.
 - Alasan putus otomatis "Rekonsiliasi Data Excel" (dibuat sekali, bisa
   diedit di Master Alasan Putus Langganan), denda selalu 0.
 - Tanpa `--terminate-missing`, tanpa `manual_terminate_cids`, dan tanpa sheet

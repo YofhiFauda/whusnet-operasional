@@ -771,7 +771,9 @@ class DeviceRetrievalHistoryAndWalkInTest extends TestCase
             // Foto kondisi terlampir: thumbnail lewat rute privat ber-permission
             // (bukan URL /storage publik — Review Penarikan Alat, Q3).
             ->assertSee('Foto Kondisi Alat')
-            ->assertSee('<img src="'.route('device-retrievals.photo', $this->task->deviceRetrieval).'"', false)
+            // Kotak kecil memuat versi thumbnail dari rute privat yang sama
+            // (rancangan-thumbnail-tampilan-foto.md).
+            ->assertSee('<img src="'.e($this->task->deviceRetrieval->photoThumbUrl()).'"', false)
             ->assertDontSee('storage/'.$photoPath, false)
             // Bukan lagi fallback "tidak punya laporan" maupun format Maintenance.
             ->assertDontSee('Tipe task ini tidak punya laporan lapangan terstruktur')

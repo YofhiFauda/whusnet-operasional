@@ -145,13 +145,13 @@ class DashboardFopOverdueTanpaFopTaskTest extends TestCase
     #[Test]
     public function pelanggan_tertahan_sebelum_ada_task_fop_tetap_terhitung_overdue(): void
     {
-        foreach (['waiting_acc', 'surveyed', 'waiting_installation', 'verification_admin'] as $status) {
+        foreach (['waiting_acc', 'surveyed', 'waiting_installation'] as $status) {
             $this->surveyDone($this->customer($status), '2026-12-03 10:00:00');
         }
         // Survey baru selesai 2 hari lalu: batas 3 hari belum lewat.
         $this->surveyDone($this->customer('waiting_acc'), '2026-12-06 10:00:00');
 
-        $this->assertSame(4, $this->stats()['overdue_installation']);
+        $this->assertSame(3, $this->stats()['overdue_installation']);
     }
 
     #[Test]
@@ -191,9 +191,9 @@ class DashboardFopOverdueTanpaFopTaskTest extends TestCase
     }
 
     #[Test]
-    public function task_fop_yang_sudah_selesai_tidak_menyembunyikan_pelanggan_menunggu_verifikasi(): void
+    public function task_fop_yang_sudah_selesai_tidak_menyembunyikan_pelanggan_yang_masih_menunggu(): void
     {
-        $customer = $this->surveyDone($this->customer('verification_admin'), '2026-12-01 10:00:00');
+        $customer = $this->surveyDone($this->customer('waiting_installation'), '2026-12-01 10:00:00');
         $this->fopTask($customer, TaskType::PEMASANGAN, ['status' => TaskStatus::SELESAI->value]);
 
         $this->assertSame(1, $this->stats()['overdue_installation']);

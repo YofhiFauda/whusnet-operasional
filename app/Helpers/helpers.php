@@ -1,6 +1,7 @@
 <?php
 
 use App\Helpers\FormatHelper;
+use App\Services\PhotoThumbnailService;
 use Illuminate\Support\Facades\Storage;
 
 if (! function_exists('format_rupiah')) {
@@ -77,5 +78,30 @@ if (! function_exists('foto_publik')) {
         }
 
         return asset('storage/'.$path);
+    }
+}
+
+if (! function_exists('foto_thumb')) {
+    /**
+     * URL untuk TAMPILAN KECIL foto disk `public` (kotak/grid/kartu): thumbnail
+     * ±50 KB kalau sudah ada, kalau belum jatuh ke `foto_publik()` (foto asli).
+     * Null kalau fotonya sendiri tidak ada — jadi aman dipakai di `@if` yang sama.
+     *
+     * Hanya untuk atribut `src` gambar kecil. Lightbox / pratinjau / tautan
+     * "buka foto" TETAP pakai `foto_publik()` — verifikator perlu file asli
+     * untuk membaca SN, angka OPM, tanda tangan.
+     * docs/plan/kompress/rancangan-thumbnail-tampilan-foto.md
+     */
+    function foto_thumb(?string $path): ?string
+    {
+        // Cek asli DULU: thumbnail bisa tertinggal (yatim) setelah foto aslinya
+        // dihapus — jangan sampai halaman menampilkan foto yang sudah tidak ada.
+        $originalUrl = foto_publik($path);
+
+        if ($originalUrl === null) {
+            return null;
+        }
+
+        return PhotoThumbnailService::publicUrl($path) ?? $originalUrl;
     }
 }

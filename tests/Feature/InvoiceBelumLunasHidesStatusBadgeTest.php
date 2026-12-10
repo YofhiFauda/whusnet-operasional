@@ -55,7 +55,7 @@ class InvoiceBelumLunasHidesStatusBadgeTest extends TestCase
         $response->assertSee('INV-BDG-0002');
         $response->assertDontSee('id="invoice-status-badge-'.$this->unpaid->id.'"', false);
         $response->assertDontSee('id="invoice-status-badge-'.$this->partial->id.'"', false);
-        $response->assertSee('const HIDE_INVOICE_STATUS_BADGE = true', false);
+        $response->assertSee('var HIDE_INVOICE_STATUS_BADGE = true', false);
     }
 
     /**
@@ -100,7 +100,7 @@ class InvoiceBelumLunasHidesStatusBadgeTest extends TestCase
         $response->assertOk();
         $response->assertSee('id="invoice-status-badge-'.$this->unpaid->id.'"', false);
         $response->assertSee('id="invoice-status-badge-'.$this->partial->id.'"', false);
-        $response->assertSee('const HIDE_INVOICE_STATUS_BADGE = false', false);
+        $response->assertSee('var HIDE_INVOICE_STATUS_BADGE = false', false);
     }
 
     public function test_badge_tetap_tampil_saat_filter_manual_status_belum_dibayar(): void

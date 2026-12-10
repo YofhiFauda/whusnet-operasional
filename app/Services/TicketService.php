@@ -468,10 +468,19 @@ class TicketService
      * di mana FopTask kebentuk buat tiket yang gak lewat halaman Task FOP.
      * Selalu Draft-unassigned, sama kayak perilaku auto-sync lama — FOP yang
      * nentuin penjadwalan teknisi belakangan lewat /fop-tasks.
+     *
+     * $recommendation (opsional, pemegang `tickets.recommend` — bawaan NOC):
+     * teknisi + tanggal usulan yang disimpan di FopTask sebagai SARAN, FopTask
+     * tetap Draft tanpa teknisi sampai FOP menyetujuinya
+     * (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md).
+     *
+     * @param  array{technician_ids?: array<int|string>|null, task_date?: string|null}|null  $recommendation
      */
-    public function escalateToFop(Ticket $ticket, User $actor, ?string $reason = null): FopTask
+    public function escalateToFop(Ticket $ticket, User $actor, ?string $reason = null, ?array $recommendation = null): FopTask
     {
-        $fopTask = DB::transaction(function () use ($ticket, $actor, $reason) {
+        $recommendation = app(FopTaskRecommendationService::class)->normalize($recommendation, $actor);
+
+        $fopTask = DB::transaction(function () use ($ticket, $actor, $reason, $recommendation) {
             // lockForUpdate() — lihat penjelasan di close().
             $ticket = Ticket::whereKey($ticket->id)->lockForUpdate()->firstOrFail();
 
@@ -489,6 +498,10 @@ class TicketService
 
             $fromHandler = $ticket->handler->value;
             $fopTask = $this->syncToFopTask($ticket, $customer, $actor);
+
+            if ($recommendation !== null) {
+                app(FopTaskRecommendationService::class)->attach($fopTask, $recommendation, $actor);
+            }
 
             $ticket->fop_task_id = $fopTask->id;
             $ticket->handler = TicketHandler::FOP;
@@ -517,10 +530,14 @@ class TicketService
         // Titik ini terminal buat sisi Ticketing (handler=FOP) — FOP baru tau
         // ada kerjaan lewat lonceng ini atau buka /fop-tasks manual, gak ada
         // jalur lain lagi dari Ticketing.
+        $hasRecommendation = $recommendation !== null;
         $this->notifyRoleUsersInPop('fop', $fopTask->pop_id,
             'FopTask Baru dari Tiket: '.$fopTask->task_number,
-            "Tiket {$ticket->ticket_number} dikirim {$actor->name} ke FOP, jadi {$fopTask->task_number}. Perlu ditugaskan teknisi.",
-            route('fop-tasks.index', [], false),
+            "Tiket {$ticket->ticket_number} dikirim {$actor->name} ke FOP, jadi {$fopTask->task_number}. "
+                .($hasRecommendation ? 'Ada rekomendasi teknisi dari NOC — mohon ditinjau.' : 'Perlu ditugaskan teknisi.'),
+            $hasRecommendation
+                ? route('fop-tasks.recommendation.show', $fopTask, false)
+                : route('fop-tasks.index', [], false),
             push: in_array($ticket->priority, [FopTaskPriority::HIGH, FopTaskPriority::URGENT], true),
             pushTitle: 'Perlu Teknisi: '.$fopTask->task_number,
             pushMessage: "Eskalasi dari tiket {$ticket->ticket_number}. Segera tugaskan teknisi."

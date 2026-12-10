@@ -48,7 +48,7 @@
     // bukan dirakit di sini — konsisten dengan aturan "target aksi dirender
     // server-side" (ADHOC-20): kalau atributnya gagal terisi, tombol Simpan
     // gagal jelas lewat pcError, bukan diam-diam POST ke URL halaman lain.
-    let pcStoreUrl = null;
+    var pcStoreUrl = null;
 
     function openPackageCategoryModal(storeUrl) {
         pcStoreUrl = storeUrl || null;

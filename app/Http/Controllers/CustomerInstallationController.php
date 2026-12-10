@@ -45,6 +45,7 @@ use App\Services\TaskMaterialService;
 use App\Services\TaskService;
 use App\Services\TaskWorkToolService;
 use App\Services\TelegramBotService;
+use App\Support\RedamanInput;
 use App\Support\RupiahInput;
 use App\Support\SafeUrl;
 use App\Support\UploadLimit;
@@ -558,6 +559,9 @@ class CustomerInstallationController extends Controller
             'Anda bukan anggota tim yang ditugaskan untuk pemasangan pelanggan ini.'
         );
 
+        // Redaman diketik `-19,5` (koma Indonesia) — lihat RedamanInput.
+        $request->merge(RedamanInput::fromRequest($request, 'initial_attenuation', 'actual_attenuation'));
+
         $validated = $request->validate([
             // Device info
             'device_type' => 'required|string|in:modem,ont,onu,router,other',
@@ -591,8 +595,8 @@ class CustomerInstallationController extends Controller
             'latency_ms' => 'nullable|numeric',
             'packet_loss_percent' => 'nullable|numeric',
             'speedtest_photo' => 'nullable|image|'.UploadLimit::rule(),
-            'actual_attenuation' => 'nullable|string|max:50',
-            'initial_attenuation' => 'nullable|string|max:50',
+            'actual_attenuation' => RedamanInput::RULE,
+            'initial_attenuation' => RedamanInput::RULE,
 
             // Installation details
             'installation_status' => 'required|string|in:scheduled,in_progress,completed,failed',
@@ -1110,6 +1114,11 @@ class CustomerInstallationController extends Controller
         $hasManagedOdp = $this->managedOdpNodeIds($customer)->isNotEmpty();
         $managedOdpPorts = $this->odpPortsFor($customer);
 
+        // Redaman diketik `-19,5` (koma Indonesia) — dulu lolos `string` lalu
+        // MySQL menolak di kolom decimal: Aktivasi gagal + SQL error mentah ke
+        // teknisi (uji end-user 2026-12-09). Lihat RedamanInput.
+        $request->merge(RedamanInput::fromRequest($request, 'initial_attenuation'));
+
         $validated = $request->validate([
             // Informasi Perangkat Aktif + Nomor/Port ODP — SATU-SATUNYA syarat
             // wajib buat tombol Aktivasi (ADHOC). Nomor/Slot/Port OLT sengaja
@@ -1144,7 +1153,7 @@ class CustomerInstallationController extends Controller
             'olt_slot' => 'nullable|string|max:20',
             'olt_port' => 'nullable|string|max:50',
             'vlan' => 'nullable|string|max:20',
-            'initial_attenuation' => 'nullable|string|max:50',
+            'initial_attenuation' => RedamanInput::RULE,
 
             // WAJIB & dibatasi ke custody tim ini (koreksi lanjutan ADHOC-54)
             // — kalau $eligibleSerialIds kosong (teknisi belum ambil barang
@@ -1645,6 +1654,9 @@ class CustomerInstallationController extends Controller
             }
         }
 
+        // Redaman diketik `-19,5` (koma Indonesia) — lihat RedamanInput.
+        $request->merge(RedamanInput::fromRequest($request, 'actual_attenuation'));
+
         $validated = $request->validate([
             'test_upload' => 'required|numeric',
             'test_download' => 'required|numeric',
@@ -1652,7 +1664,7 @@ class CustomerInstallationController extends Controller
             'latency_ms' => 'nullable|numeric',
             'packet_loss_percent' => 'nullable|numeric',
             'speedtest_photo' => 'nullable|image|'.UploadLimit::rule(),
-            'actual_attenuation' => 'nullable|string|max:50',
+            'actual_attenuation' => RedamanInput::RULE,
             'completed_at' => 'nullable|date',
         ]);
 

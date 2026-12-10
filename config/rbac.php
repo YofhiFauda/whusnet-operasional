@@ -435,6 +435,9 @@ return [
             ActionCode::DELETE->value,
             ActionCode::UPDATE_SENSITIVE->value,
             ActionCode::CANCEL->value,
+            // Setujui / tolak rekomendasi teknisi dari NOC — satu keputusan,
+            // satu permission (pola sama device_retrieval_review.review).
+            ActionCode::REVIEW->value,
         ],
 
         'sla_timeline' => [
@@ -457,6 +460,9 @@ return [
             // Proses tiket yang sedang dipegang pihak lain (pra-FOP saja),
             // lihat Ticket::canBeHandledBy().
             ActionCode::ACT_ANY->value,
+            // Sertakan rekomendasi teknisi + tanggal saat Assign FOP
+            // (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md).
+            ActionCode::RECOMMEND->value,
         ],
 
         // Arsip Ticket Selesai & Dibatalkan — dulu numpang `tickets.view` lewat
@@ -1067,6 +1073,8 @@ return [
         'tickets.update' => 'Aksi Ticket (Selesai/Assign NOC/Assign FOP/Oncheck/Kembalikan)',
         'tickets.cancel' => 'Batalkan Ticket (pra-FOP)',
         'tickets.act_any' => 'Proses Ticket Milik Pihak Lain (pra-FOP)',
+        'tickets.recommend' => 'Rekomendasikan Teknisi saat Assign FOP',
+        'fop_tasks.review' => 'Setujui / Tolak Rekomendasi Teknisi NOC',
         'tickets.selesai.view' => 'Lihat Halaman Ticket Selesai',
         'tickets.dibatalkan.view' => 'Lihat Halaman Ticket Dibatalkan',
         'tickets.history.view' => 'Lihat Halaman History Ticketing (semua tiket)',

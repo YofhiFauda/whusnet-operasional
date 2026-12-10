@@ -447,13 +447,13 @@
                         <div x-show="!editingPhotos" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <!-- Foto Rumah -->
                             <div class="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg p-3.5 flex flex-col justify-between shadow-xs text-center">
-                                @php $fotoRumahUrl = foto_publik($customer->latestSurvey?->house_photo); @endphp
+                                @php $fotoRumahUrl = foto_publik($customer->latestSurvey?->house_photo); $fotoRumahThumb = foto_thumb($customer->latestSurvey?->house_photo); @endphp
                                 @if($fotoRumahUrl)
                                     <div>
                                         <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Foto Rumah</span>
                                         <div class="relative rounded-md overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
                                             <img class="max-h-36 max-w-full rounded-md object-contain mx-auto cursor-pointer"
-                                                 src="{{ $fotoRumahUrl }}"
+                                                 src="{{ $fotoRumahThumb }}" loading="lazy" decoding="async"
                                                  alt="Preview Foto Rumah"
                                                  onclick="window.open('{{ $fotoRumahUrl }}', '_blank')">
                                         </div>
@@ -474,13 +474,13 @@
 
                             <!-- Foto ODP -->
                             <div class="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-lg p-3.5 flex flex-col justify-between shadow-xs text-center">
-                                @php $fotoOdpUrl = foto_publik($customer->latestSurvey?->survey_photo); @endphp
+                                @php $fotoOdpUrl = foto_publik($customer->latestSurvey?->survey_photo); $fotoOdpThumb = foto_thumb($customer->latestSurvey?->survey_photo); @endphp
                                 @if($fotoOdpUrl)
                                     <div>
                                         <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Foto ODP Terdekat</span>
                                         <div class="relative rounded-md overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50">
                                             <img class="max-h-36 max-w-full rounded-md object-contain mx-auto cursor-pointer"
-                                                 src="{{ $fotoOdpUrl }}"
+                                                 src="{{ $fotoOdpThumb }}" loading="lazy" decoding="async"
                                                  alt="Preview Foto ODP"
                                                  onclick="window.open('{{ $fotoOdpUrl }}', '_blank')">
                                         </div>
@@ -686,6 +686,8 @@
                     <!-- STEP 5 PANEL: Laporan Pemasangan & Perangkat -->
                     <div id="step-panel-5" class="step-panel space-y-4 hidden">
                     <form id="form-pemasangan" action="{{ route('customers.installation.pemasangan', $customer->id) }}" method="POST" enctype="multipart/form-data" class="space-y-4"
+                          {{-- Upload latar foto (Lapis 2 kompresi, rancangan-kompresi-foto-sisi-perangkat.md §4) --}}
+                          data-staged-upload data-staged-upload-url="{{ route('uploads.staging.store') }}"
                           x-data="{ modemAcquisition: @js(old('modem_acquisition_choice', $installation->modem_acquisition_choice ?? '')) }">
                         @csrf
                         <input type="hidden" name="return_to" value="{{ $returnTo }}">
@@ -1088,7 +1090,7 @@
                                         ['field' => 'contract_photo', 'icon' => 'file-text', 'label' => 'FOTO KONTRAK', 'hint' => 'Form Fisik Bertanda Tangan', 'cta' => 'Pilih Foto Kontrak', 'alt' => 'Preview Foto Kontrak'],
                                         ['field' => 'signature_photo', 'icon' => 'signature', 'label' => 'FOTO TTD PELANGGAN', 'hint' => 'Bukti Serah Terima', 'cta' => 'Pilih Foto TTD', 'alt' => 'Preview Foto TTD'],
                                     ] as $photo)
-                                        @php $existingFotoUrl = foto_publik($installation->{$photo['field']} ?? null); @endphp
+                                        @php $existingFotoUrl = foto_publik($installation->{$photo['field']} ?? null); $existingFotoThumb = foto_thumb($installation->{$photo['field']} ?? null); @endphp
                                         <div class="border border-dashed @error($photo['field']) border-rose-400 bg-rose-50/20 @else border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 @enderror rounded-lg p-3 text-center transition-all shadow-xs flex flex-col justify-between relative">
                                             
                                             <!-- Default Empty Placeholder -->
@@ -1106,7 +1108,7 @@
                                             @if($existingFotoUrl)
                                                 <div id="existing-preview-{{ $photo['field'] }}" class="py-1.5 flex flex-col items-center justify-center">
                                                     <div class="relative inline-block w-full">
-                                                        <img class="max-h-24 max-w-full rounded-md object-contain border border-slate-200 dark:border-slate-700 mx-auto cursor-pointer" src="{{ $existingFotoUrl }}" alt="{{ $photo['alt'] }}" onclick="window.open('{{ $existingFotoUrl }}', '_blank')">
+                                                        <img class="max-h-24 max-w-full rounded-md object-contain border border-slate-200 dark:border-slate-700 mx-auto cursor-pointer" src="{{ $existingFotoThumb }}" loading="lazy" decoding="async" alt="{{ $photo['alt'] }}" onclick="window.open('{{ $existingFotoUrl }}', '_blank')">
                                                     </div>
                                                     <span class="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 mt-1">
                                                         <x-ui.icon name="check" class="w-3 h-3" /> Sudah Tersimpan
@@ -1193,7 +1195,8 @@
                         @error('extra_devices')
                             <p class="text-[11px] text-rose-600 dark:text-rose-400 font-semibold">{{ $message }}</p>
                         @enderror
-                        <form id="form-speedtest" action="{{ route('customers.installation.speedtest', $customer->id) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <form id="form-speedtest" action="{{ route('customers.installation.speedtest', $customer->id) }}" method="POST" enctype="multipart/form-data" class="space-y-4"
+                              data-staged-upload data-staged-upload-url="{{ route('uploads.staging.store') }}">
                             @csrf
                             <input type="hidden" name="return_to" value="{{ $returnTo }}">
                             <input type="hidden" name="completed_at" id="hidden_completed_at">
@@ -1405,7 +1408,21 @@
         // form.submit() tidak memicu event `submit`, jadi listener global yang
         // melucuti masking [data-rupiah] (Harga Jual Modem) tidak jalan.
         window.Rupiah && window.Rupiah.normalisasiForm(form);
-        form.submit();
+        submitAfterPhotos(form);
+    }
+
+    // form.submit() juga melewati penjaga kompres (Lapis 1) dan upload latar
+    // (Lapis 2) yang memasang diri di event `submit`. Tanpa menunggu, Simpan
+    // saat foto masih diperkecil mengirim foto ASLI (bisa > 5 MB → ditolak),
+    // dan foto yang masih mengunggah di latar tidak ikut tersimpan.
+    // `dataset.submitting` mencegah klik ganda selama menunggu jadi dua kiriman.
+    function submitAfterPhotos(form) {
+        if (form.dataset.submitting === '1') {
+            return;
+        }
+        form.dataset.submitting = '1';
+        const ready = window.photoUploads ? window.photoUploads.ready(form) : Promise.resolve();
+        ready.then(() => form.submit(), () => form.submit());
     }
 
     // Meter roll > sisa roll ⇒ Aktivasi diblok di klien (server juga menolak).
@@ -1501,7 +1518,7 @@
 
     function handleSpeedtestSubmit() {
         stopTimerAndGetCompletedAt();
-        document.getElementById('form-speedtest').submit();
+        submitAfterPhotos(document.getElementById('form-speedtest'));
     }
 
     var formFields = {

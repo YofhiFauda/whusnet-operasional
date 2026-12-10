@@ -326,6 +326,7 @@ class RolePermissionSeeder extends Seeder
                 'ticket_issue_categories.update',
                 'ticket_issue_categories.view',
                 'tickets.act_any', // NOC boleh proses tiket yang masih di meja Helpdesk
+                'tickets.recommend', // Rekomendasi teknisi saat Assign FOP (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md)
                 'tickets.cancel',
                 'tickets.create',
                 'tickets.dibatalkan.view',
@@ -540,6 +541,7 @@ class RolePermissionSeeder extends Seeder
                 'fop_tasks.cancel',
                 'fop_tasks.create',
                 'fop_tasks.delete',
+                'fop_tasks.review', // Tinjau rekomendasi teknisi dari NOC
                 'fop_tasks.update',
                 'fop_tasks.view',
                 'master_distribusi.create',

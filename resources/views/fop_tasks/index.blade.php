@@ -17,6 +17,16 @@
                 <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight font-ui">Task FOP</h1>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-ui">Kelola penugasan, status, dan prioritas task FOP yang sedang berjalan.</p>
+            {{-- Filter cepat rekomendasi teknisi NOC (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md) --}}
+            @php $filteringRecommendation = request('recommendation') === 'menunggu'; @endphp
+            @if(($pendingRecommendationCount ?? 0) > 0 || $filteringRecommendation)
+                <a href="{{ $filteringRecommendation ? route('fop-tasks.index') : route('fop-tasks.index', ['recommendation' => 'menunggu']) }}"
+                   data-recommendation-filter
+                   class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors {{ $filteringRecommendation ? 'bg-amber-600 text-white border-amber-600 hover:bg-amber-700' : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60 hover:bg-amber-100' }}">
+                    Rekomendasi NOC menunggu tinjauan: <span data-recommendation-pending-count>{{ $pendingRecommendationCount }}</span>
+                    @if($filteringRecommendation) <span aria-hidden="true">✕</span> @endif
+                </a>
+            @endif
         </div>
         
         {{-- Desktop Action Buttons --}}
@@ -1640,6 +1650,10 @@
         </div>
     </div>
 </div>
+
+{{-- Drawer tinjau rekomendasi teknisi NOC — di luar komponen halaman (punya x-data
+     sendiri, teleport ke body). --}}
+@include('fop_tasks.partials.recommendation-drawer')
 
 <script>
     function fopTaskPageHandler() {

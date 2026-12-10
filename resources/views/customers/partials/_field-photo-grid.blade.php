@@ -23,7 +23,7 @@
                         data-title="{{ $photo['title'] }}"
                         class="block w-full h-32 rounded mb-2 overflow-hidden bg-slate-200 dark:bg-slate-700 cursor-zoom-in"
                         title="Pratinjau {{ $photo['title'] }}">
-                    <img src="{{ $url }}" alt="{{ $photo['title'] }}" class="w-full h-32 object-cover">
+                    <img src="{{ foto_thumb($photo['path']) }}" loading="lazy" decoding="async" alt="{{ $photo['title'] }}" class="w-full h-32 object-cover">
                 </button>
                 <span class="block text-xs font-bold text-slate-800 dark:text-slate-200">{{ $photo['title'] }}</span>
                 <button type="button"

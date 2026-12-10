@@ -131,4 +131,12 @@ enum ActionCode: string
      * cuma gerbang fitur, ini gerbang kepemilikan tiket.
      */
     case ACT_ANY = 'act_any';
+
+    /**
+     * Mengusulkan teknisi + tanggal yang nanti DIPUTUSKAN pihak lain (NOC
+     * merekomendasikan saat Assign FOP, FOP meninjau lewat `fop_tasks.review`).
+     * SENGAJA bukan ASSIGN: perekomendasi tidak pernah menjadwalkan sendiri —
+     * docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md.
+     */
+    case RECOMMEND = 'recommend';
 }

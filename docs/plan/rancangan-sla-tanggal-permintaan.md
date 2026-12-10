@@ -149,3 +149,12 @@ Tanggal permintaan adalah **titik mulai** SLA, bukan batas akhir. Batas = tangga
 Form data survey di Verifikasi dan Laporan Pemasangan dulu bisa menggeser tanggal tanpa alasan, dan perubahannya tidak ikut ke Task FOP. Sekarang (`CustomerVerificationEditService::updateSurveyData()`): mengganti atau mengosongkan tanggal yang sudah ada wajib beralasan; mengisi pertama kali tidak; Task FOP pemasangan yang masih terbuka ikut berubah; riwayat tampil di halaman Verifikasi. Sekalian: format tanggal riwayat, popup "Konfirmasi Ubah" (route jadi PUT), label papan FOP "Permintaan — tanggal".
 
 Dicek di browser (database uji terpisah): alur tiket sampai papan FOP, antrean verifikasi, dan kedua form data survey. Dashboard FOP hanya lewat test otomatis.
+
+### Susulan: countdown saat menunggu ACC (user, 2026-12-09)
+
+- SLA tidak dijeda selama menunggu admin; berhenti hanya saat pekerjaannya selesai.
+- Waktu survey selesai dibaca dari `Customer::surveyCompletedAt()` (Task survey `selesai`, kalau tidak ada dari data survey). Survey yang dilaporkan tanpa dijadwalkan dulu tampil "Belum Mulai".
+- `verification_admin` keluar dari overdue pemasangan dashboard FOP.
+- Verifikasi Registrasi menampilkan sisa SLA survey.
+
+Test: `CountdownSlaMenungguAccTest`.
