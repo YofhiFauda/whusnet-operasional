@@ -239,7 +239,7 @@
                         <a href="{{ $logPhotoUrl }}" target="_blank" rel="noopener"
                            class="group relative inline-block w-8 h-8 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 hover:ring-2 hover:ring-sky-500 transition-all"
                            title="Lihat Foto Bukti">
-                            <img src="{{ $logPhotoUrl }}" alt="Foto" class="w-full h-full object-cover">
+                            <img src="{{ $log->photoThumbUrl() }}" loading="lazy" decoding="async" alt="Foto" class="w-full h-full object-cover">
                         </a>
                         @else
                         <span class="text-slate-300 dark:text-slate-600 text-xs">-</span>

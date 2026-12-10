@@ -161,17 +161,40 @@
                         <div class="p-4 space-y-3">
                             <form action="{{ route('agent-worksheet.show', $agent->id) }}" method="GET" class="flex gap-2">
                                 <input type="hidden" name="tab" value="assign">
-                                <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, kode, atau CID..."
-                                       class="flex-1 text-xs px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:border-primary">
+                                <div class="relative flex-1">
+                                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari nama, kode, atau CID..."
+                                           class="w-full text-xs pl-8 pr-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:border-primary">
+                                    <svg class="w-3.5 h-3.5 text-text-muted absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                                </div>
                                 <button type="submit" class="bg-primary hover:bg-primary-hover text-white text-xs font-medium py-2 px-3.5 rounded-lg transition-colors cursor-pointer">Cari</button>
                             </form>
 
-                            <form action="{{ route('agent-worksheet.assign', $agent->id) }}" method="POST" class="space-y-3">
+                            {{-- "Pilih semua" sebatas halaman ini (50 baris): server hanya
+                                 menerima id yang benar-benar dilihat dan dicentang. --}}
+                            <form action="{{ route('agent-worksheet.assign', $agent->id) }}" method="POST" class="space-y-3"
+                                  x-data="{
+                                      jumlah: 0,
+                                      semua: false,
+                                      kotak() { return Array.from(this.$root.querySelectorAll('input[data-candidate]')); },
+                                      hitung() {
+                                          this.jumlah = this.kotak().filter(c => c.checked).length;
+                                          this.semua = this.jumlah > 0 && this.jumlah === this.kotak().length;
+                                      },
+                                      pilihSemua(nilai) { this.kotak().forEach(c => c.checked = nilai); this.hitung(); },
+                                  }"
+                                  x-init="hitung()">
                                 @csrf
+                                @if ($candidates->isNotEmpty())
+                                    <label class="flex items-center gap-2 text-xs font-semibold text-text-main cursor-pointer">
+                                        <input type="checkbox" :checked="semua" @change="pilihSemua($event.target.checked)"
+                                               class="rounded border-border text-primary focus:ring-primary cursor-pointer">
+                                        <span>Pilih semua di halaman ini ({{ $candidates->count() }})</span>
+                                    </label>
+                                @endif
                                 <div class="divide-y divide-border max-h-80 overflow-y-auto border border-border rounded-lg custom-scrollbar">
                                     @forelse ($candidates as $customer)
                                         <label class="px-3.5 py-2.5 flex items-center gap-3 hover:bg-surface-muted/40 cursor-pointer transition-colors">
-                                            <input type="checkbox" name="customer_ids[]" value="{{ $customer->id }}" class="rounded border-border text-primary focus:ring-primary">
+                                            <input type="checkbox" name="customer_ids[]" value="{{ $customer->id }}" data-candidate @change="hitung()" class="rounded border-border text-primary focus:ring-primary">
                                             <div class="min-w-0">
                                                 <div class="text-xs font-semibold text-text-main truncate">{{ $customer->full_name }}</div>
                                                 <div class="text-[10px] text-text-muted">{{ $customer->cid ?? $customer->customer_code }} &bull; {{ $customer->pop->name ?? '-' }}</div>
@@ -183,7 +206,7 @@
                                 </div>
                                 @if ($candidates->isNotEmpty())
                                     <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium py-2 rounded-lg transition-colors cursor-pointer">
-                                        Assign Terpilih ke {{ $agent->name }}
+                                        Assign Terpilih ke {{ $agent->name }} <span x-show="jumlah > 0" x-cloak>(<span x-text="jumlah"></span>)</span>
                                     </button>
                                 @endif
                                 <div>{{ $candidates->links() }}</div>

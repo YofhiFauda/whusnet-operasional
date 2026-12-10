@@ -58,6 +58,8 @@
     </div>
 
     <form id="maintenance-form" action="{{ route('tasks.maintenance.store', $task) }}" method="POST" enctype="multipart/form-data" class="no-confirm"
+          {{-- Upload latar foto (Lapis 2 kompresi, docs/plan/kompress/rancangan-kompresi-foto-sisi-perangkat.md §4) --}}
+          data-staged-upload data-staged-upload-url="{{ route('uploads.staging.store') }}"
           x-data="{ modemOwnership: @js(old('modem_ownership_choice', 'tidak_ganti')), infraRows: @js(old('infra_actions', [])), addInfraRow() { this.infraRows.push({ action_key: window.crypto?.randomUUID?.() ?? 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.floor(Math.random() * 16); return (c === 'x' ? r : (r & 3 | 8)).toString(16); }), action_type: 'inspect', network_node_id: '' }); } }">
         @csrf
 

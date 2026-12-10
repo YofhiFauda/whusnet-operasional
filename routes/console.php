@@ -34,6 +34,9 @@ Schedule::command('isolir:sync-cases')->dailyAt('00:25');
 // Retensi 30 hari foto percobaan penarikan alat yang DITOLAK (Review
 // Penarikan Alat, keputusan user K5). '00:40' — sesudah prune notifikasi.
 Schedule::command('device-retrieval:prune-photos')->dailyAt('00:40');
+// Salinan foto upload latar (Lapis 2 kompresi) yang tokennya sudah lewat 24 jam.
+// '00:45' — sesudah prune foto penarikan alat.
+Schedule::command('uploads:prune-staging')->dailyAt('00:45');
 Schedule::command('fop-tasks:check-sla-breach')->everyThirtyMinutes();
 // '01:15' — hindari bentrok dgn billing:generate-monthly-invoices (01:00,
 // cuma tanggal 1) dan notifications:prune-read (00:30).

@@ -334,7 +334,9 @@
 
             @php
                 $surveyPhotoUrl = foto_publik($survey->survey_photo);
+                $surveyPhotoThumb = foto_thumb($survey->survey_photo);
                 $surveyHousePhotoUrl = foto_publik($survey->house_photo);
+                $surveyHousePhotoThumb = foto_thumb($survey->house_photo);
             @endphp
             @if($surveyPhotoUrl || $surveyHousePhotoUrl)
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -342,7 +344,7 @@
                 <div>
                     <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Lokasi / Survey</h4>
                     <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center inline-block w-full">
-                        <img src="{{ $surveyPhotoUrl }}" alt="Foto Survey" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('{{ $surveyPhotoUrl }}', 'Foto Survey')">
+                        <img src="{{ $surveyPhotoThumb }}" loading="lazy" decoding="async" alt="Foto Survey" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('{{ $surveyPhotoUrl }}', 'Foto Survey')">
                     </div>
                 </div>
                 @endif
@@ -350,7 +352,7 @@
                 <div>
                     <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Rumah</h4>
                     <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center inline-block w-full">
-                        <img src="{{ $surveyHousePhotoUrl }}" alt="Foto Rumah" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('{{ $surveyHousePhotoUrl }}', 'Foto Rumah')">
+                        <img src="{{ $surveyHousePhotoThumb }}" loading="lazy" decoding="async" alt="Foto Rumah" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('{{ $surveyHousePhotoUrl }}', 'Foto Rumah')">
                     </div>
                 </div>
                 @endif
@@ -699,8 +701,11 @@
             @if($installation)
             @php
                 $installationPhotoUrl = foto_publik($installation->installation_photo);
+                $installationPhotoThumb = foto_thumb($installation->installation_photo);
                 $contractPhotoUrl = foto_publik($installation->contract_photo);
+                $contractPhotoThumb = foto_thumb($installation->contract_photo);
                 $signaturePhotoUrl = foto_publik($installation->signature_photo);
+                $signaturePhotoThumb = foto_thumb($installation->signature_photo);
             @endphp
             @if($installationPhotoUrl || $contractPhotoUrl || $signaturePhotoUrl)
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -708,7 +713,7 @@
                 <div>
                     <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Pemasangan</h4>
                     <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
-                        <img src="{{ $installationPhotoUrl }}" 
+                        <img src="{{ $installationPhotoThumb }}" loading="lazy" decoding="async" 
                              alt="Foto Pemasangan" 
                              class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
                              onclick="openPhotoLightbox('{{ $installationPhotoUrl }}', 'Foto Pemasangan')">
@@ -719,7 +724,7 @@
                 <div>
                     <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Kontrak</h4>
                     <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
-                        <img src="{{ $contractPhotoUrl }}" 
+                        <img src="{{ $contractPhotoThumb }}" loading="lazy" decoding="async" 
                              alt="Foto Kontrak" 
                              class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
                              onclick="openPhotoLightbox('{{ $contractPhotoUrl }}', 'Foto Kontrak')">
@@ -730,7 +735,7 @@
                 <div>
                     <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto TTD Pelanggan</h4>
                     <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
-                        <img src="{{ $signaturePhotoUrl }}" 
+                        <img src="{{ $signaturePhotoThumb }}" loading="lazy" decoding="async" 
                              alt="Foto TTD Pelanggan" 
                              class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
                              onclick="openPhotoLightbox('{{ $signaturePhotoUrl }}', 'Foto TTD Pelanggan')">
@@ -892,7 +897,7 @@
             <div>
                 <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Hasil Speedtest</h4>
                 <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 inline-block">
-                    <img src="{{ $speedtestPhotoUrl }}"
+                    <img src="{{ foto_thumb($techDetail->speedtest_photo) }}" loading="lazy" decoding="async"
                          alt="Foto Speedtest"
                          class="max-h-64 max-w-full rounded-lg object-contain border border-border shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
                          onclick="openPhotoLightbox('{{ $speedtestPhotoUrl }}', 'Foto Speedtest')">
@@ -1624,12 +1629,20 @@
     }
 
     // ── CALCULATION LOGIC ──────────────────────────────────────────────
+    // Level teratas jangan pakai const/let: hx-boost menjalankan ulang script
+    // ini, "already declared" membatalkan seluruhnya (tab macet).
+    //
     // PREVIEW SAJA. Angka final dihitung ulang server di
     // App\Services\InitialInvoiceService — rumus di sini wajib dijaga identik
     // supaya yang dilihat admin sama dengan yang tersimpan, tapi kalau menyimpang
     // yang menang tetap server.
-    const rupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n));
-    const namaBulan = (d) => new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
+    function rupiah(n) {
+        return 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n));
+    }
+
+    function namaBulan(d) {
+        return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
+    }
 
     // Admin mengedit field prorata manual → tandai dirty supaya calculateFees()
     // berhenti menimpanya, sampai tanggal aktivasi diganti lagi

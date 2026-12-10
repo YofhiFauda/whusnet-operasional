@@ -1,0 +1,11 @@
+{
+    "_catatan": "2026-12-10 review manual user: kiri = CID salah di production, kanan = CID benar (dicek ke legacy siman_db). Dipakai app:customer-cid-fix --pop-name=Siman. D2X1ERQ000040→D2X6CRQ001345 dan D2X6CRQ001345→D1X6BRQ000274 DIKELUARKAN (2026-12-10): D2X1ERQ000040 tidak ada di production (RQ000040 = William Dwi Putra D1X6ARQ000040, sudah benar) — keduanya salah tulis di Excel kolektor saja, bukan di database.",
+    "D2X6ARQ000011": "D2X6CRQ001364",
+    "D2X11ARQ000015": "D2X6CRQ001350",
+    "D2X11ARQ000016": "D2X6CRQ001351",
+    "D2X11ARQ000017": "D2X6CRQ001352",
+    "D2X11ARQ000021": "D2X6CRQ001366",
+    "D2X6ARQ000012": "D2X6CRQ001349",
+    "D20RQ000034": "D00RQ000937",
+    "D1X1BRQ000087": "D1X6CRQ001250"
+}

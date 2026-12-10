@@ -261,6 +261,9 @@
             @empty
                 <span class="text-slate-500 dark:text-slate-400 text-xs italic">Belum ada teknisi yang di-assign</span>
             @endforelse
+            @unless($isHistory)
+                @include('fop_tasks.partials.recommendation-badge', ['task' => $task])
+            @endunless
         </div>
     </div>
 

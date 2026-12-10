@@ -23,6 +23,7 @@
     $isThisRetrievalOld = (int) old('retrieval_id') === $attempt->id;
     $openForm = $isThisRetrievalOld ? old('review_form') : null;
     $photoUrl = $attempt->photoUrl();
+    $photoThumb = $attempt->photoThumbUrl();
     $technicians = $attempt->task?->teamMembers->map(fn ($m) => $m->user?->name)->filter()->implode(', ');
     [$badgeClass, $dotClass] = match ($status) {
         \App\Enums\DeviceRetrievalReviewStatus::MENUNGGU => ['badge badge-warning', 'bg-amber-50 text-amber-600 ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/60'],
@@ -73,7 +74,7 @@
                 <button type="button" @click="$dispatch('open-image-preview', { url: @js($photoUrl), label: @js('Foto percobaan #'.$number) })"
                         class="group relative block h-24 w-24 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
                         aria-label="Perbesar foto percobaan #{{ $number }}">
-                    <img src="{{ $photoUrl }}" alt="Foto percobaan #{{ $number }}" class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" loading="lazy">
+                    <img src="{{ $photoThumb }}" decoding="async" alt="Foto percobaan #{{ $number }}" class="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" loading="lazy">
                 </button>
                 @else
                 <div class="flex h-24 w-24 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 dark:border-slate-600 p-2 text-center text-[10px] leading-tight text-slate-400 dark:text-slate-500">

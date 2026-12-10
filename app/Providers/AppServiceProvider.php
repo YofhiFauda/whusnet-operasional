@@ -254,6 +254,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(20)->by(($request->bearerToken() ?? 'anon').'|'.$request->ip());
         });
 
+        // Upload latar foto (Lapis 2 kompresi). Satu laporan pemasangan ±6 foto;
+        // 60/menit per user jauh di atas pemakaian wajar termasuk retry saat
+        // sinyal naik-turun, tapi menahan skrip yang membanjiri disk staging.
+        RateLimiter::for('staged-upload', function (Request $request) {
+            return Limit::perMinute(60)->by('staged-upload|'.($request->user()?->id ?? $request->ip()));
+        });
+
         // API Portal Pelanggan (docs/api/api-portal-pelanggan/, Fase 0). Limiter
         // beda kelas risiko — pola RateLimiter::for-nya sama seperti tiga di atas.
         //

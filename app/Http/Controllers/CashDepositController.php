@@ -129,7 +129,10 @@ class CashDepositController extends Controller
             'account_number' => 'nullable|string|max:50',
             'reference_no' => 'nullable|string|max:100',
             'note' => 'nullable|string|max:1000',
-            'proof' => 'nullable|file|mimes:jpg,jpeg,png,pdf|'.UploadLimit::rule(),
+            // webp: foto WebP ≤ 1 MB dari galeri (mis. simpanan WhatsApp) tidak
+            // diubah image-compress.js — dikirim apa adanya; rule `image` di form
+            // foto lain sudah menerimanya.
+            'proof' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|'.UploadLimit::rule(),
             'idempotency_key' => 'nullable|string|max:191',
             // PENANDA halaman asal, bukan URL. Tujuannya dipilih dari daftar
             // tertutup di kembaliKe() — URL redirect yang datang mentah dari

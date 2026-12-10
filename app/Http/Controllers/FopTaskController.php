@@ -6,6 +6,7 @@ use App\Enums\FopTaskPriority;
 use App\Enums\NotificationType;
 use App\Enums\TaskStatus;
 use App\Enums\TaskType;
+use App\Enums\TechnicianRecommendationStatus;
 use App\Enums\WorkflowTransition;
 use App\Events\FopTaskUpdated;
 use App\Events\TaskScheduled;
@@ -23,6 +24,7 @@ use App\Notifications\AppNotification;
 use App\Services\ClientRequestDateService;
 use App\Services\CustomerWorkflowService;
 use App\Services\EffectiveAccessService;
+use App\Services\FopTaskAssignmentService;
 use App\Services\FopTaskInfrastructurePlanService;
 use App\Services\FopTaskInfrastructureScopeService;
 use App\Services\FopTaskProvisioningService;
@@ -81,6 +83,14 @@ class FopTaskController extends Controller
         ])
             ->applyUserScope()
             ->whereNotIn('status', [TaskStatus::SELESAI, TaskStatus::DIBATALKAN]);
+
+        // Filter cepat rekomendasi teknisi NOC yang menunggu tinjauan
+        // (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md). Tanpa ini task
+        // berrekomendasi gampang tenggelam di halaman 2+ papan (paginate 20) —
+        // ketahuan saat uji browser 2026-12-09.
+        if ($request->input('recommendation') === TechnicianRecommendationStatus::MENUNGGU->value) {
+            $query->where('recommendation_status', TechnicianRecommendationStatus::MENUNGGU->value);
+        }
 
         // Search filter
         if ($request->filled('search')) {
@@ -154,6 +164,11 @@ class FopTaskController extends Controller
         }
 
         $fopTasks = $query->with(['team:id,name', 'pop:id,name'])->paginate(20)->withQueryString();
+
+        // Chip header papan — jumlah rekomendasi NOC menunggu dalam POP scope user.
+        $pendingRecommendationCount = FopTask::applyUserScope()
+            ->where('recommendation_status', TechnicianRecommendationStatus::MENUNGGU->value)
+            ->count();
 
         // display_id itu accessor (bukan kolom) — gak otomatis ikut kebawa pas
         // di-json_encode() buat modal Edit, jadi WAJIB di-append manual per baris.
@@ -236,7 +251,7 @@ class FopTaskController extends Controller
         // Rencana kerja INFR (ADHOC-330): paket aktif + jenis tindakan.
         $infraPlanOptions = app(FopTaskInfrastructurePlanService::class)->formOptions();
 
-        return view('fop_tasks.index', compact('fopTasks', 'activeSort', 'villages', 'pops', 'cabangPops', 'technicians', 'categories', 'manualCategories', 'canEditFopTaskType', 'teams', 'teamConflicts', 'todayTeams', 'todayWorkloadByTech', 'infraPlanOptions'));
+        return view('fop_tasks.index', compact('fopTasks', 'pendingRecommendationCount', 'activeSort', 'villages', 'pops', 'cabangPops', 'technicians', 'categories', 'manualCategories', 'canEditFopTaskType', 'teams', 'teamConflicts', 'todayTeams', 'todayWorkloadByTech', 'infraPlanOptions'));
     }
 
     /**
@@ -809,108 +824,15 @@ class FopTaskController extends Controller
             }
 
             if ($request->has('technicians')) {
-                $technicians = $validated['technicians'] ?? [];
-                $newTechnicianIds = collect($technicians)->sort()->values()->all();
-
-                if ($newTechnicianIds !== $oldTechnicianIds) {
-                    $fopTask->team_id = null;
-                    if ($fopTask->manual_override_at !== null) {
-                        $fopTask->manual_override_at = null;
-                    }
-                    $fopTask->save();
-                }
-
-                $fopTask->technicians()->sync($technicians);
-
-                // BUG FIX: tiket yang asalnya Draft (biasanya dari Ticketing —
-                // belum ada teknisi/Task eksekusi) dan baru di-assign teknisi di
-                // SINI (lewat modal Edit di tabel, bukan form Create) sebelumnya
-                // status-nya gak pernah ikut naik ke Terjadwal — modal Edit
-                // ngirim 'status' hidden = nilai lama ('draft'), dan blok status
-                // di atas cuma nulis ulang nilai yang sama. Akibatnya Task
-                // eksekusi kebuat + teknisi ke-assign beneran, tapi
-                // fop_tasks.status nyangkut 'draft' selamanya, dan Ticket yang
-                // nyambung ke tiket ini macet di bucket "Ticket Masuk"
-                // (Ticket::scopeInBucket() baca kolom ini apa adanya).
-                $isDraftBump = $originalStatus === TaskStatus::DRAFT->value
-                    && $fopTask->status === TaskStatus::DRAFT
-                    && ! empty($technicians);
-
-                if ($isDraftBump) {
-                    $fopTask->status = TaskStatus::TERJADWAL;
-                    $fopTask->save();
-
-                    FopTaskStatusHistory::create([
-                        'fop_task_id' => $fopTask->id,
-                        'from_status' => TaskStatus::DRAFT->value,
-                        'to_status' => TaskStatus::TERJADWAL->value,
-                        'changed_by' => auth()->id(),
-                        'changed_at' => now(),
-                    ]);
-                }
-
-                // PENDING ikut dibangunkan di sini — task yang dipending
-                // (TaskService::releaseTeamAndSetPending()) lalu di-assign
-                // ulang tim lewat modal Edit ini kena bug yang sama kayak
-                // Draft di atas: modal gak punya field status buat FOP ubah
-                // manual (lihat komentar modal.isEdit di blade), jadi tanpa
-                // ini status nyangkut 'pending' SELAMANYA walau tim udah
-                // lengkap, dan TaskService::start() nolak mulai task selain
-                // status Terjadwal — teknisi gak akan pernah bisa mulai kerja
-                // lagi.
-                //
-                // BEDA dari fix Draft: di sini Task eksekusi SUDAH ada
-                // ($fopTask->task_id terisi), jadi status-nya TIDAK di-set
-                // manual di sini — cukup titipkan 'status' ke TaskService::
-                // update() di bawah dan biarkan TaskObserver::updated() (satu-
-                // satunya penulis sync Task->FopTask) yang mengangkat
-                // fop_tasks.status + nulis fop_task_status_history dengan
-                // from_status yang akurat ('pending', bukan 'terjadwal' kalau
-                // kita keburu ubah sendiri duluan). Nulis manual DI SINI JUGA
-                // bikin riwayat dobel — satu dari sini, satu lagi otomatis
-                // dari observer.
-                $resumesFromPending = $originalStatus === TaskStatus::PENDING->value
-                    && $fopTask->status === TaskStatus::PENDING
-                    && ! empty($technicians)
-                    && $fopTask->task_id;
-
-                if ($resumesFromPending) {
-                    $fopTask->pending_reason = null;
-                    $fopTask->save();
-                }
-
-                if (! empty($technicians) || $fopTask->task_id) {
-                    // Title dibuat polos — prefix "[Nama Team]" diisi oleh
-                    // FopTaskTeamService::rebuildTeamsForDate() setelah ini (bukan ditebak di sini).
-                    //
-                    // description CUMA dari issue — lihat komentar senada di store()
-                    // di atas soal kenapa fop_task->notes gak boleh ikut digabung.
-                    $taskData = [
-                        'customer_id' => $fopTask->customer_id,
-                        'pop_id' => $fopTask->pop_id,
-                        'task_type' => $fopTask->category->value,
-                        'title' => 'FOP: '.$fopTask->tugas,
-                        'description' => $fopTask->issue,
-                        'team_member_ids' => $technicians,
-                        'scheduled_at' => $fopTask->task_date,
-                        'conflict_override' => true,
-                    ];
-
-                    if ($resumesFromPending) {
-                        $taskData['status'] = TaskStatus::TERJADWAL->value;
-                        $taskData['pending_reason'] = null;
-                    }
-
-                    if (! $fopTask->task_id && ! empty($technicians)) {
-                        // createForFopTask(), bukan create(): Survey/PSB memakai
-                        // Task antrean yang sudah ada — lihat docblock-nya.
-                        $task = app(TaskService::class)->createForFopTask($fopTask, $taskData, auth()->user());
-                        $fopTask->task_id = $task->id;
-                        $fopTask->save();
-                    } elseif ($fopTask->task_id) {
-                        app(TaskService::class)->update($fopTask->task, $taskData, auth()->user());
-                    }
-                }
+                // Jalur assign yang SAMA dipakai Setujui Rekomendasi NOC —
+                // lihat FopTaskAssignmentService.
+                app(FopTaskAssignmentService::class)->syncTechnicians(
+                    $fopTask,
+                    $validated['technicians'] ?? [],
+                    $oldTechnicianIds,
+                    $originalStatus,
+                    auth()->user(),
+                );
             }
 
             $newValues = $fopTask->load('technicians')->toArray();

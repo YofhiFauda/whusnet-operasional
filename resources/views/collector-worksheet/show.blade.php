@@ -850,7 +850,9 @@
                                                  @drop.prevent="isDragging = false; handleDrop($event)"
                                                  :class="{ 'border-primary bg-primary/5': isDragging }">
 
-                                                <input type="file" name="files[]" id="receipt_files" multiple required accept="image/*,application/pdf"
+                                                {{-- data-no-compress: QR kwitansi dibaca server dari berkas
+                                                     ini (QrReceiptNumberReader); jangan diperkecil di HP. --}}
+                                                <input type="file" name="files[]" id="receipt_files" multiple required accept="image/*,application/pdf" data-no-compress
                                                        @change="pilih($event)"
                                                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
 

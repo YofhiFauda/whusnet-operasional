@@ -6,6 +6,7 @@ use App\Enums\CReqCategory;
 use App\Enums\FopTaskPriority;
 use App\Enums\TaskStatus;
 use App\Enums\TaskType;
+use App\Enums\TechnicianRecommendationStatus;
 use App\Traits\HasPopScope;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'task_number',
@@ -42,6 +44,14 @@ use Illuminate\Support\Carbon;
     'team_id',
     'handling_sla_hours',
     'sla_breach_notified_at',
+    'recommendation_status',
+    'recommended_technician_ids',
+    'recommended_task_date',
+    'recommended_by',
+    'recommended_at',
+    'recommendation_reviewed_by',
+    'recommendation_reviewed_at',
+    'recommendation_reject_reason',
 ])]
 class FopTask extends Model
 {
@@ -63,6 +73,11 @@ class FopTask extends Model
             'scope_infrastructure_port_id' => 'integer',
             'scope_infrastructure_cable_id' => 'integer',
             'scope_snapshot' => 'array',
+            'recommendation_status' => TechnicianRecommendationStatus::class,
+            'recommended_technician_ids' => 'array',
+            'recommended_task_date' => 'date',
+            'recommended_at' => 'datetime',
+            'recommendation_reviewed_at' => 'datetime',
         ];
     }
 
@@ -148,6 +163,48 @@ class FopTask extends Model
     public function team(): BelongsTo
     {
         return $this->belongsTo(FopTaskTeam::class, 'team_id');
+    }
+
+    /**
+     * NOC yang menyertakan rekomendasi teknisi saat Assign FOP
+     * (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md).
+     */
+    public function recommender(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recommended_by');
+    }
+
+    public function recommendationReviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'recommendation_reviewed_by');
+    }
+
+    /**
+     * Rekomendasi yang masih menunggu keputusan FOP. Hanya bermakna selama
+     * FopTask masih Draft tanpa teknisi — begitu keluar dari Draft lewat jalur
+     * lain, FopTaskObserver menutupnya otomatis.
+     */
+    public function hasPendingRecommendation(): bool
+    {
+        return $this->recommendation_status === TechnicianRecommendationStatus::MENUNGGU;
+    }
+
+    /**
+     * User teknisi yang direkomendasikan, urut sesuai pilihan NOC. Id yang
+     * usernya sudah dihapus tidak ikut (kolomnya JSON, tanpa FK).
+     *
+     * @return Collection<int, User>
+     */
+    public function recommendedTechnicians(): Collection
+    {
+        $ids = array_map('intval', $this->recommended_technician_ids ?? []);
+        if ($ids === []) {
+            return collect();
+        }
+
+        $users = User::whereIn('id', $ids)->get()->keyBy('id');
+
+        return collect($ids)->map(fn (int $id) => $users->get($id))->filter()->values();
     }
 
     /**
@@ -267,19 +324,7 @@ class FopTask extends Model
         }
 
         if ($this->category === TaskType::PEMASANGAN && $this->customer) {
-            // NB: ini Collection::where (in-memory), bukan query builder — 'task_type'
-            // & 'status' attribute-nya di-cast ke enum (TaskType/TaskStatus), jadi
-            // bandingnya harus ke enum instance, BUKAN ->value string. Enum vs
-            // string loose-compare gak pernah match (sama kelas bug kayak §0) —
-            // sebelum fix ini, $surveyTask SELALU null (2 kondisi ini dulu gak
-            // pernah match sekaligus).
-            $surveyTask = $this->customer->tasks
-                ->where('task_type', TaskType::SURVEY)
-                ->where('status', TaskStatus::SELESAI)
-                ->sortByDesc('completed_at')
-                ->first();
-
-            $ref = $surveyTask?->completed_at ?? $this->customer->updated_at;
+            $ref = $this->customer->surveyCompletedAt() ?? $this->customer->updated_at;
 
             return Carbon::parse($ref)->addHours($this->handlingSlaHours());
         }

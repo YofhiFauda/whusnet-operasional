@@ -1,11 +1,12 @@
 {
   "config": {
     "argv": [
-      "/home/yopi/.nvm/versions/node/v24.20.0/bin/node",
+      "/usr/bin/node",
       "/home/yopi/whusnet/whusnet-operasional/node_modules/.bin/playwright",
       "test",
-      "tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-      "--project=desktop-hd"
+      "tests/Browser/scenarios/staged-upload.spec.js",
+      "--project=desktop-hd",
+      "--list"
     ],
     "configFile": "/home/yopi/whusnet/whusnet-operasional/playwright.config.js",
     "rootDir": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios",
@@ -18,18 +19,14 @@
     "grep": {},
     "grepInvert": null,
     "maxFailures": 0,
-    "metadata": {
-      "actualWorkers": 2
-    },
+    "metadata": {},
     "preserveOutput": "always",
     "projects": [
       {
         "outputDir": "/home/yopi/whusnet/whusnet-operasional/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 2
-        },
+        "metadata": {},
         "id": "desktop-hd",
         "name": "desktop-hd",
         "testDir": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios",
@@ -43,9 +40,7 @@
         "outputDir": "/home/yopi/whusnet/whusnet-operasional/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 2
-        },
+        "metadata": {},
         "id": "laptop",
         "name": "laptop",
         "testDir": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios",
@@ -59,9 +54,7 @@
         "outputDir": "/home/yopi/whusnet/whusnet-operasional/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 2
-        },
+        "metadata": {},
         "id": "tablet",
         "name": "tablet",
         "testDir": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios",
@@ -75,9 +68,7 @@
         "outputDir": "/home/yopi/whusnet/whusnet-operasional/test-results",
         "repeatEach": 1,
         "retries": 0,
-        "metadata": {
-          "actualWorkers": 2
-        },
+        "metadata": {},
         "id": "mobile",
         "name": "mobile",
         "testDir": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios",
@@ -122,622 +113,341 @@
   },
   "suites": [
     {
-      "title": "gudang/01-akses-dan-navigasi.spec.js",
-      "file": "gudang/01-akses-dan-navigasi.spec.js",
+      "title": "staged-upload.spec.js",
+      "file": "staged-upload.spec.js",
       "column": 0,
       "line": 0,
-      "specs": [],
-      "suites": [
+      "specs": [
         {
-          "title": "WH-E2E-01 Akses & navigasi gudang",
-          "file": "gudang/01-akses-dan-navigasi.spec.js",
-          "line": 12,
-          "column": 6,
-          "specs": [
+          "title": "foto besar diperkecil lalu terkirim di latar; Simpan hanya membawa token tanpa file",
+          "ok": true,
+          "tags": [],
+          "tests": [
             {
-              "title": "owner: dashboard gudang tampil dengan judul, tab, dan tanpa error server",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "desktop-hd",
-                  "projectName": "desktop-hd",
-                  "results": [
-                    {
-                      "workerIndex": 0,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 4392,
-                      "error": {
-                        "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n",
-                        "stack": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n\n    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:16:16",
-                        "location": {
-                          "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                          "column": 16,
-                          "line": 16
-                        },
-                        "snippet": "\u001b[0m \u001b[90m 14 |\u001b[39m     \u001b[36mconst\u001b[39m health \u001b[33m=\u001b[39m watchPageHealth(page)\u001b[33m;\u001b[39m\n \u001b[90m 15 |\u001b[39m     \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'OWNER'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 16 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mindex)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 17 |\u001b[39m\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'h1'\u001b[39m)\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m 19 |\u001b[39m\u001b[0m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                            "column": 16,
-                            "line": 16
-                          },
-                          "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 14 |\u001b[39m     \u001b[36mconst\u001b[39m health \u001b[33m=\u001b[39m watchPageHealth(page)\u001b[33m;\u001b[39m\n \u001b[90m 15 |\u001b[39m     \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'OWNER'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 16 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mindex)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 17 |\u001b[39m\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'h1'\u001b[39m)\u001b[33m.\u001b[39mfirst())\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\n \u001b[90m 19 |\u001b[39m\u001b[0m\n\u001b[2m    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:16:16\u001b[22m"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-10-07T07:53:30.137Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-d4404--tab-dan-tanpa-error-server-desktop-hd/test-failed-1.png"
-                        },
-                        {
-                          "name": "video",
-                          "contentType": "video/webm",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-d4404--tab-dan-tanpa-error-server-desktop-hd/video.webm"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-d4404--tab-dan-tanpa-error-server-desktop-hd/error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                        "column": 16,
-                        "line": 16
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "ab3f484390938fc8e7df-9049e039f110e2c91d7f",
-              "file": "gudang/01-akses-dan-navigasi.spec.js",
-              "line": 13,
-              "column": 3
-            },
-            {
-              "title": "owner: dari dashboard ke Stok langsung lewat link navigasi",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "desktop-hd",
-                  "projectName": "desktop-hd",
-                  "results": [
-                    {
-                      "workerIndex": 1,
-                      "parallelIndex": 1,
-                      "status": "failed",
-                      "duration": 4387,
-                      "error": {
-                        "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n",
-                        "stack": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n\n    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:30:16",
-                        "location": {
-                          "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                          "column": 16,
-                          "line": 30
-                        },
-                        "snippet": "\u001b[0m \u001b[90m 28 |\u001b[39m   test(\u001b[32m'owner: dari dashboard ke Stok langsung lewat link navigasi'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 29 |\u001b[39m     \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'OWNER'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 30 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mindex)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 31 |\u001b[39m\n \u001b[90m 32 |\u001b[39m     \u001b[36mconst\u001b[39m stockLink \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'a[href$=\"/warehouse/stock\"], a:has-text(\"Kelola Stok\"), a:has-text(\"Stok\")'\u001b[39m)\u001b[33m.\u001b[39mfirst()\u001b[33m;\u001b[39m\n \u001b[90m 33 |\u001b[39m     \u001b[36mawait\u001b[39m expect(stockLink\u001b[33m,\u001b[39m \u001b[32m'Link \"Stok\" tidak ditemukan di navigasi gudang'\u001b[39m)\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\u001b[0m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                            "column": 16,
-                            "line": 30
-                          },
-                          "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 28 |\u001b[39m   test(\u001b[32m'owner: dari dashboard ke Stok langsung lewat link navigasi'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 29 |\u001b[39m     \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'OWNER'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 30 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mindex)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 31 |\u001b[39m\n \u001b[90m 32 |\u001b[39m     \u001b[36mconst\u001b[39m stockLink \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'a[href$=\"/warehouse/stock\"], a:has-text(\"Kelola Stok\"), a:has-text(\"Stok\")'\u001b[39m)\u001b[33m.\u001b[39mfirst()\u001b[33m;\u001b[39m\n \u001b[90m 33 |\u001b[39m     \u001b[36mawait\u001b[39m expect(stockLink\u001b[33m,\u001b[39m \u001b[32m'Link \"Stok\" tidak ditemukan di navigasi gudang'\u001b[39m)\u001b[33m.\u001b[39mtoBeVisible()\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:30:16\u001b[22m"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-10-07T07:53:29.911Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-bed34-angsung-lewat-link-navigasi-desktop-hd/test-failed-1.png"
-                        },
-                        {
-                          "name": "video",
-                          "contentType": "video/webm",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-bed34-angsung-lewat-link-navigasi-desktop-hd/video.webm"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-bed34-angsung-lewat-link-navigasi-desktop-hd/error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                        "column": 16,
-                        "line": 30
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "ab3f484390938fc8e7df-f5387e3c18e8a0f4a81f",
-              "file": "gudang/01-akses-dan-navigasi.spec.js",
-              "line": 28,
-              "column": 3
-            },
-            {
-              "title": "pop_admin: baris stok tidak memuat cabang di luar scope",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "desktop-hd",
-                  "projectName": "desktop-hd",
-                  "results": [
-                    {
-                      "workerIndex": 2,
-                      "parallelIndex": 1,
-                      "status": "failed",
-                      "duration": 820,
-                      "error": {
-                        "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse/stock\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse/stock\", waiting until \"load\"\u001b[22m\n",
-                        "stack": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse/stock\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse/stock\", waiting until \"load\"\u001b[22m\n\n    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:44:16",
-                        "location": {
-                          "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                          "column": 16,
-                          "line": 44
-                        },
-                        "snippet": "\u001b[0m \u001b[90m 42 |\u001b[39m\n \u001b[90m 43 |\u001b[39m     \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'POP_ADMIN'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 44 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mstock)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 45 |\u001b[39m\n \u001b[90m 46 |\u001b[39m     \u001b[36mconst\u001b[39m stockRows \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'tbody tr, .block.lg\\\\:hidden .rounded-2xl, [data-stock-item]'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 47 |\u001b[39m     \u001b[36mawait\u001b[39m expectSeededRows(stockRows\u001b[33m,\u001b[39m \u001b[32m'stok'\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                            "column": 16,
-                            "line": 44
-                          },
-                          "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse/stock\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse/stock\", waiting until \"load\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 42 |\u001b[39m\n \u001b[90m 43 |\u001b[39m     \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'POP_ADMIN'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 44 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mstock)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 45 |\u001b[39m\n \u001b[90m 46 |\u001b[39m     \u001b[36mconst\u001b[39m stockRows \u001b[33m=\u001b[39m page\u001b[33m.\u001b[39mlocator(\u001b[32m'tbody tr, .block.lg\\\\:hidden .rounded-2xl, [data-stock-item]'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 47 |\u001b[39m     \u001b[36mawait\u001b[39m expectSeededRows(stockRows\u001b[33m,\u001b[39m \u001b[32m'stok'\u001b[39m)\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:44:16\u001b[22m"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-10-07T07:53:37.058Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-fbb0c-memuat-cabang-di-luar-scope-desktop-hd/test-failed-1.png"
-                        },
-                        {
-                          "name": "video",
-                          "contentType": "video/webm",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-fbb0c-memuat-cabang-di-luar-scope-desktop-hd/video.webm"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-fbb0c-memuat-cabang-di-luar-scope-desktop-hd/error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                        "column": 16,
-                        "line": 44
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "ab3f484390938fc8e7df-266308bbea6171b037b5",
-              "file": "gudang/01-akses-dan-navigasi.spec.js",
-              "line": 39,
-              "column": 3
-            },
-            {
-              "title": "teknisi: tidak boleh membuka form transfer (izin gudang tidak ada)",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "desktop-hd",
-                  "projectName": "desktop-hd",
-                  "results": [
-                    {
-                      "workerIndex": 3,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 735,
-                      "error": {
-                        "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse/transfers/create\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse/transfers/create\", waiting until \"load\"\u001b[22m\n",
-                        "stack": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse/transfers/create\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse/transfers/create\", waiting until \"load\"\u001b[22m\n\n    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:57:33",
-                        "location": {
-                          "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                          "column": 33,
-                          "line": 57
-                        },
-                        "snippet": "\u001b[0m \u001b[90m 55 |\u001b[39m   test(\u001b[32m'teknisi: tidak boleh membuka form transfer (izin gudang tidak ada)'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 56 |\u001b[39m     \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'TEKNISI'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 57 |\u001b[39m     \u001b[36mconst\u001b[39m response \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mtransferCreate)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 58 |\u001b[39m\n \u001b[90m 59 |\u001b[39m     \u001b[36mconst\u001b[39m blocked \u001b[33m=\u001b[39m response\u001b[33m.\u001b[39mstatus() \u001b[33m===\u001b[39m \u001b[35m403\u001b[39m \u001b[33m||\u001b[39m response\u001b[33m.\u001b[39mstatus() \u001b[33m===\u001b[39m \u001b[35m404\u001b[39m \u001b[33m||\u001b[39m \u001b[33m!\u001b[39mpage\u001b[33m.\u001b[39murl()\u001b[33m.\u001b[39mincludes(\u001b[32m'/transfers/create'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 60 |\u001b[39m     expect(blocked\u001b[33m,\u001b[39m \u001b[32m`Teknisi mendapat ${response.status()} dan halaman ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoBeTruthy()\u001b[33m;\u001b[39m\u001b[0m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                            "column": 33,
-                            "line": 57
-                          },
-                          "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse/transfers/create\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse/transfers/create\", waiting until \"load\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 55 |\u001b[39m   test(\u001b[32m'teknisi: tidak boleh membuka form transfer (izin gudang tidak ada)'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 56 |\u001b[39m     \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'TEKNISI'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 57 |\u001b[39m     \u001b[36mconst\u001b[39m response \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mtransferCreate)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                 \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 58 |\u001b[39m\n \u001b[90m 59 |\u001b[39m     \u001b[36mconst\u001b[39m blocked \u001b[33m=\u001b[39m response\u001b[33m.\u001b[39mstatus() \u001b[33m===\u001b[39m \u001b[35m403\u001b[39m \u001b[33m||\u001b[39m response\u001b[33m.\u001b[39mstatus() \u001b[33m===\u001b[39m \u001b[35m404\u001b[39m \u001b[33m||\u001b[39m \u001b[33m!\u001b[39mpage\u001b[33m.\u001b[39murl()\u001b[33m.\u001b[39mincludes(\u001b[32m'/transfers/create'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 60 |\u001b[39m     expect(blocked\u001b[33m,\u001b[39m \u001b[32m`Teknisi mendapat ${response.status()} dan halaman ${page.url()}`\u001b[39m)\u001b[33m.\u001b[39mtoBeTruthy()\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:57:33\u001b[22m"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-10-07T07:53:37.061Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-da693-sfer-izin-gudang-tidak-ada--desktop-hd/test-failed-1.png"
-                        },
-                        {
-                          "name": "video",
-                          "contentType": "video/webm",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-da693-sfer-izin-gudang-tidak-ada--desktop-hd/video.webm"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-da693-sfer-izin-gudang-tidak-ada--desktop-hd/error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                        "column": 33,
-                        "line": 57
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "ab3f484390938fc8e7df-8c4bc3c27f0bca719362",
-              "file": "gudang/01-akses-dan-navigasi.spec.js",
-              "line": 55,
-              "column": 3
-            },
-            {
-              "title": "dashboard gudang tidak scroll horizontal di 1920x1080",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "desktop-hd",
-                  "projectName": "desktop-hd",
-                  "results": [
-                    {
-                      "workerIndex": 4,
-                      "parallelIndex": 0,
-                      "status": "failed",
-                      "duration": 872,
-                      "error": {
-                        "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n",
-                        "stack": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n\n    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:67:18",
-                        "location": {
-                          "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                          "column": 18,
-                          "line": 67
-                        },
-                        "snippet": "\u001b[0m \u001b[90m 65 |\u001b[39m       \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'OWNER'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 66 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetViewportSize({ width\u001b[33m:\u001b[39m vp\u001b[33m.\u001b[39mwidth\u001b[33m,\u001b[39m height\u001b[33m:\u001b[39m vp\u001b[33m.\u001b[39mheight })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 67 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mindex)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 68 |\u001b[39m\n \u001b[90m 69 |\u001b[39m       \u001b[36mconst\u001b[39m overflow \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m horizontalOverflowPx(page)\u001b[33m;\u001b[39m\n \u001b[90m 70 |\u001b[39m       \u001b[36mawait\u001b[39m attachMetrics(testInfo\u001b[33m,\u001b[39m \u001b[32m`overflow-${vp.name}`\u001b[39m\u001b[33m,\u001b[39m { overflowPx\u001b[33m:\u001b[39m overflow })\u001b[33m;\u001b[39m\u001b[0m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                            "column": 18,
-                            "line": 67
-                          },
-                          "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 65 |\u001b[39m       \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'OWNER'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 66 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetViewportSize({ width\u001b[33m:\u001b[39m vp\u001b[33m.\u001b[39mwidth\u001b[33m,\u001b[39m height\u001b[33m:\u001b[39m vp\u001b[33m.\u001b[39mheight })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 67 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mindex)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 68 |\u001b[39m\n \u001b[90m 69 |\u001b[39m       \u001b[36mconst\u001b[39m overflow \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m horizontalOverflowPx(page)\u001b[33m;\u001b[39m\n \u001b[90m 70 |\u001b[39m       \u001b[36mawait\u001b[39m attachMetrics(testInfo\u001b[33m,\u001b[39m \u001b[32m`overflow-${vp.name}`\u001b[39m\u001b[33m,\u001b[39m { overflowPx\u001b[33m:\u001b[39m overflow })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:67:18\u001b[22m"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-10-07T07:53:38.607Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-300f4-oll-horizontal-di-1920x1080-desktop-hd/test-failed-1.png"
-                        },
-                        {
-                          "name": "video",
-                          "contentType": "video/webm",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-300f4-oll-horizontal-di-1920x1080-desktop-hd/video.webm"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-300f4-oll-horizontal-di-1920x1080-desktop-hd/error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                        "column": 18,
-                        "line": 67
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "ab3f484390938fc8e7df-c8c6dcd7e0671b186bd7",
-              "file": "gudang/01-akses-dan-navigasi.spec.js",
-              "line": 64,
-              "column": 5
-            },
-            {
-              "title": "dashboard gudang tidak scroll horizontal di 1366x768",
-              "ok": false,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "desktop-hd",
-                  "projectName": "desktop-hd",
-                  "results": [
-                    {
-                      "workerIndex": 5,
-                      "parallelIndex": 1,
-                      "status": "failed",
-                      "duration": 870,
-                      "error": {
-                        "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n",
-                        "stack": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n\n    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:67:18",
-                        "location": {
-                          "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                          "column": 18,
-                          "line": 67
-                        },
-                        "snippet": "\u001b[0m \u001b[90m 65 |\u001b[39m       \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'OWNER'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 66 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetViewportSize({ width\u001b[33m:\u001b[39m vp\u001b[33m.\u001b[39mwidth\u001b[33m,\u001b[39m height\u001b[33m:\u001b[39m vp\u001b[33m.\u001b[39mheight })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 67 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mindex)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 68 |\u001b[39m\n \u001b[90m 69 |\u001b[39m       \u001b[36mconst\u001b[39m overflow \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m horizontalOverflowPx(page)\u001b[33m;\u001b[39m\n \u001b[90m 70 |\u001b[39m       \u001b[36mawait\u001b[39m attachMetrics(testInfo\u001b[33m,\u001b[39m \u001b[32m`overflow-${vp.name}`\u001b[39m\u001b[33m,\u001b[39m { overflowPx\u001b[33m:\u001b[39m overflow })\u001b[33m;\u001b[39m\u001b[0m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                            "column": 18,
-                            "line": 67
-                          },
-                          "message": "Error: page.goto: net::ERR_SSL_PROTOCOL_ERROR at http://localhost:8000/warehouse\nCall log:\n\u001b[2m  - navigating to \"http://localhost:8000/warehouse\", waiting until \"load\"\u001b[22m\n\n\n\u001b[0m \u001b[90m 65 |\u001b[39m       \u001b[36mawait\u001b[39m loginAs(page\u001b[33m,\u001b[39m \u001b[32m'OWNER'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 66 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetViewportSize({ width\u001b[33m:\u001b[39m vp\u001b[33m.\u001b[39mwidth\u001b[33m,\u001b[39m height\u001b[33m:\u001b[39m vp\u001b[33m.\u001b[39mheight })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 67 |\u001b[39m       \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[33mGUDANG_ROUTES\u001b[39m\u001b[33m.\u001b[39mindex)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                  \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 68 |\u001b[39m\n \u001b[90m 69 |\u001b[39m       \u001b[36mconst\u001b[39m overflow \u001b[33m=\u001b[39m \u001b[36mawait\u001b[39m horizontalOverflowPx(page)\u001b[33m;\u001b[39m\n \u001b[90m 70 |\u001b[39m       \u001b[36mawait\u001b[39m attachMetrics(testInfo\u001b[33m,\u001b[39m \u001b[32m`overflow-${vp.name}`\u001b[39m\u001b[33m,\u001b[39m { overflowPx\u001b[33m:\u001b[39m overflow })\u001b[33m;\u001b[39m\u001b[0m\n\u001b[2m    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:67:18\u001b[22m"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-10-07T07:53:38.673Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-12afc-roll-horizontal-di-1366x768-desktop-hd/test-failed-1.png"
-                        },
-                        {
-                          "name": "video",
-                          "contentType": "video/webm",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-12afc-roll-horizontal-di-1366x768-desktop-hd/video.webm"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-12afc-roll-horizontal-di-1366x768-desktop-hd/error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js",
-                        "column": 18,
-                        "line": 67
-                      }
-                    }
-                  ],
-                  "status": "unexpected"
-                }
-              ],
-              "id": "ab3f484390938fc8e7df-91c701280f677c00d52d",
-              "file": "gudang/01-akses-dan-navigasi.spec.js",
-              "line": 64,
-              "column": 5
-            },
-            {
-              "title": "dashboard gudang tidak scroll horizontal di 1024x768",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "desktop-hd",
-                  "projectName": "desktop-hd",
-                  "results": [
-                    {
-                      "workerIndex": 6,
-                      "parallelIndex": 0,
-                      "status": "interrupted",
-                      "duration": 704,
-                      "error": {
-                        "message": "Error: page.waitForURL: Test ended.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================",
-                        "stack": "Error: page.waitForURL: Test ended.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================\n    at loginAs (/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs:29:14)\n    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:65:7",
-                        "location": {
-                          "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs",
-                          "column": 14,
-                          "line": 29
-                        },
-                        "snippet": "\u001b[90m   at \u001b[39m../helpers/gudang-helpers.mjs:29\n\n\u001b[0m \u001b[90m 27 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mfill(\u001b[32m'input[name=\"password\"]'\u001b[39m\u001b[33m,\u001b[39m password)\u001b[33m;\u001b[39m\n \u001b[90m 28 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'button[type=\"submit\"]'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 29 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForURL((url) \u001b[33m=>\u001b[39m \u001b[33m!\u001b[39murl\u001b[33m.\u001b[39mpathname\u001b[33m.\u001b[39mincludes(\u001b[32m'/login'\u001b[39m)\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m15000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 30 |\u001b[39m }\n \u001b[90m 31 |\u001b[39m\n \u001b[90m 32 |\u001b[39m \u001b[90m/**\u001b[39m\u001b[0m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs",
-                            "column": 14,
-                            "line": 29
-                          },
-                          "message": "Error: page.waitForURL: Test ended.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================\n\n\u001b[90m   at \u001b[39m../helpers/gudang-helpers.mjs:29\n\n\u001b[0m \u001b[90m 27 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mfill(\u001b[32m'input[name=\"password\"]'\u001b[39m\u001b[33m,\u001b[39m password)\u001b[33m;\u001b[39m\n \u001b[90m 28 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'button[type=\"submit\"]'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 29 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForURL((url) \u001b[33m=>\u001b[39m \u001b[33m!\u001b[39murl\u001b[33m.\u001b[39mpathname\u001b[33m.\u001b[39mincludes(\u001b[32m'/login'\u001b[39m)\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m15000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 30 |\u001b[39m }\n \u001b[90m 31 |\u001b[39m\n \u001b[90m 32 |\u001b[39m \u001b[90m/**\u001b[39m\u001b[0m\n\u001b[2m    at loginAs (/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs:29:14)\u001b[22m\n\u001b[2m    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:65:7\u001b[22m"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-10-07T07:53:40.106Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-3ac10-roll-horizontal-di-1024x768-desktop-hd/test-failed-1.png"
-                        },
-                        {
-                          "name": "video",
-                          "contentType": "video/webm",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-3ac10-roll-horizontal-di-1024x768-desktop-hd/video.webm"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-3ac10-roll-horizontal-di-1024x768-desktop-hd/error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs",
-                        "column": 14,
-                        "line": 29
-                      }
-                    }
-                  ],
-                  "status": "skipped"
-                }
-              ],
-              "id": "ab3f484390938fc8e7df-d46dff5c2ae280d69b22",
-              "file": "gudang/01-akses-dan-navigasi.spec.js",
-              "line": 64,
-              "column": 5
-            },
-            {
-              "title": "dashboard gudang tidak scroll horizontal di 375x812",
-              "ok": true,
-              "tags": [],
-              "tests": [
-                {
-                  "timeout": 30000,
-                  "annotations": [],
-                  "expectedStatus": "passed",
-                  "projectId": "desktop-hd",
-                  "projectName": "desktop-hd",
-                  "results": [
-                    {
-                      "workerIndex": 7,
-                      "parallelIndex": 1,
-                      "status": "interrupted",
-                      "duration": 672,
-                      "error": {
-                        "message": "Error: page.waitForURL: Test ended.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================",
-                        "stack": "Error: page.waitForURL: Test ended.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================\n    at loginAs (/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs:29:14)\n    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:65:7",
-                        "location": {
-                          "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs",
-                          "column": 14,
-                          "line": 29
-                        },
-                        "snippet": "\u001b[90m   at \u001b[39m../helpers/gudang-helpers.mjs:29\n\n\u001b[0m \u001b[90m 27 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mfill(\u001b[32m'input[name=\"password\"]'\u001b[39m\u001b[33m,\u001b[39m password)\u001b[33m;\u001b[39m\n \u001b[90m 28 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'button[type=\"submit\"]'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 29 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForURL((url) \u001b[33m=>\u001b[39m \u001b[33m!\u001b[39murl\u001b[33m.\u001b[39mpathname\u001b[33m.\u001b[39mincludes(\u001b[32m'/login'\u001b[39m)\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m15000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 30 |\u001b[39m }\n \u001b[90m 31 |\u001b[39m\n \u001b[90m 32 |\u001b[39m \u001b[90m/**\u001b[39m\u001b[0m"
-                      },
-                      "errors": [
-                        {
-                          "location": {
-                            "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs",
-                            "column": 14,
-                            "line": 29
-                          },
-                          "message": "Error: page.waitForURL: Test ended.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================\n\n\u001b[90m   at \u001b[39m../helpers/gudang-helpers.mjs:29\n\n\u001b[0m \u001b[90m 27 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mfill(\u001b[32m'input[name=\"password\"]'\u001b[39m\u001b[33m,\u001b[39m password)\u001b[33m;\u001b[39m\n \u001b[90m 28 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'button[type=\"submit\"]'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 29 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mwaitForURL((url) \u001b[33m=>\u001b[39m \u001b[33m!\u001b[39murl\u001b[33m.\u001b[39mpathname\u001b[33m.\u001b[39mincludes(\u001b[32m'/login'\u001b[39m)\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m15000\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 30 |\u001b[39m }\n \u001b[90m 31 |\u001b[39m\n \u001b[90m 32 |\u001b[39m \u001b[90m/**\u001b[39m\u001b[0m\n\u001b[2m    at loginAs (/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs:29:14)\u001b[22m\n\u001b[2m    at /home/yopi/whusnet/whusnet-operasional/tests/Browser/scenarios/gudang/01-akses-dan-navigasi.spec.js:65:7\u001b[22m"
-                        }
-                      ],
-                      "stdout": [],
-                      "stderr": [],
-                      "retry": 0,
-                      "startTime": "2026-10-07T07:53:40.150Z",
-                      "annotations": [],
-                      "attachments": [
-                        {
-                          "name": "screenshot",
-                          "contentType": "image/png",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-366fa-croll-horizontal-di-375x812-desktop-hd/test-failed-1.png"
-                        },
-                        {
-                          "name": "video",
-                          "contentType": "video/webm",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-366fa-croll-horizontal-di-375x812-desktop-hd/video.webm"
-                        },
-                        {
-                          "name": "error-context",
-                          "contentType": "text/markdown",
-                          "path": "/home/yopi/whusnet/whusnet-operasional/test-results/gudang-01-akses-dan-naviga-366fa-croll-horizontal-di-375x812-desktop-hd/error-context.md"
-                        }
-                      ],
-                      "errorLocation": {
-                        "file": "/home/yopi/whusnet/whusnet-operasional/tests/Browser/helpers/gudang-helpers.mjs",
-                        "column": 14,
-                        "line": 29
-                      }
-                    }
-                  ],
-                  "status": "skipped"
-                }
-              ],
-              "id": "ab3f484390938fc8e7df-ff1df00a7a39cbd81ed8",
-              "file": "gudang/01-akses-dan-navigasi.spec.js",
-              "line": 64,
-              "column": 5
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
             }
-          ]
+          ],
+          "id": "4a68ca1ea4036222860e-6cae91c578ca19d19103",
+          "file": "staged-upload.spec.js",
+          "line": 119,
+          "column": 1
+        },
+        {
+          "title": "sinyal putus: upload diulang sendiri sampai terkirim, foto tidak dipilih ulang",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-467fc1de4306517ade0d",
+          "file": "staged-upload.spec.js",
+          "line": 143,
+          "column": 1
+        },
+        {
+          "title": "Simpan ditekan saat foto masih mengunggah: ditahan lalu terkirim sendiri dengan token",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-96e16b8d916edb620b4f",
+          "file": "staged-upload.spec.js",
+          "line": 156,
+          "column": 1
+        },
+        {
+          "title": "halaman ditutup/refresh: foto dipulihkan dari HP, yang sudah bertoken tidak diupload ulang",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-0b76ef8d91caf3d580b5",
+          "file": "staged-upload.spec.js",
+          "line": 194,
+          "column": 1
+        },
+        {
+          "title": "halaman ditutup sebelum terkirim: dibuka lagi → upload dilanjutkan",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-133b938348190c2e1047",
+          "file": "staged-upload.spec.js",
+          "line": 207,
+          "column": 1
+        },
+        {
+          "title": "setelah simpan berhasil, simpanan HP dibuang (tidak dipulihkan lagi)",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-789451d6115e0754c36a",
+          "file": "staged-upload.spec.js",
+          "line": 224,
+          "column": 1
+        },
+        {
+          "title": "gagal validasi setelah simpan: foto dipulihkan dengan token yang sama",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-5a94f20e599d54d25320",
+          "file": "staged-upload.spec.js",
+          "line": 238,
+          "column": 1
+        },
+        {
+          "title": "server menolak foto (422): foto dikembalikan ke input dan ikut tombol Simpan",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-ddaf2993e2a818815aef",
+          "file": "staged-upload.spec.js",
+          "line": 254,
+          "column": 1
+        },
+        {
+          "title": "mode pesawat di tengah upload: upload diputus, status jujur, lanjut sendiri saat sinyal kembali",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-46c1334068cfcc73a70a",
+          "file": "staged-upload.spec.js",
+          "line": 272,
+          "column": 1
+        },
+        {
+          "title": "jalur form.submit() (Pemasangan/Speedtest): menunggu kompres + upload latar, lalu terkirim dengan token",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-5752e050726b3618f7aa",
+          "file": "staged-upload.spec.js",
+          "line": 291,
+          "column": 1
+        },
+        {
+          "title": "dibuka lewat tautan Task Saya (hx-boost, tanpa page load): foto & isian tetap dipulihkan",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-debccd2f7baab5b2d260",
+          "file": "staged-upload.spec.js",
+          "line": 318,
+          "column": 1
+        },
+        {
+          "title": "isian teks yang belum disimpan dipulihkan setelah refresh; kata sandi tidak ikut",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-8abd4aa5e80206719e5f",
+          "file": "staged-upload.spec.js",
+          "line": 342,
+          "column": 1
+        },
+        {
+          "title": "\"Buang isian ini\" mengembalikan nilai awal halaman dan menghapus draft",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-b7f0f37f81053695811f",
+          "file": "staged-upload.spec.js",
+          "line": 360,
+          "column": 1
+        },
+        {
+          "title": "simpan berhasil: draft dibuang; gagal validasi: draft tidak menimpa old()",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-de632cc17ef9f7527796",
+          "file": "staged-upload.spec.js",
+          "line": 378,
+          "column": 1
+        },
+        {
+          "title": "halaman ditutup saat foto belum terkirim: service worker mengirimnya, form dibuka lagi → \"Terkirim di latar\"",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-58839ac23b8398a4e367",
+          "file": "staged-upload.spec.js",
+          "line": 411,
+          "column": 1
+        },
+        {
+          "title": "browser tanpa Background Sync (iPhone/Safari, izin dimatikan): teks jujur \"biarkan halaman ini terbuka\"",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop-hd",
+              "projectName": "desktop-hd",
+              "results": [],
+              "status": "skipped"
+            }
+          ],
+          "id": "4a68ca1ea4036222860e-f860b01fa664995e4dfd",
+          "file": "staged-upload.spec.js",
+          "line": 459,
+          "column": 1
         }
       ]
     }
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-10-07T07:53:25.666Z",
-    "duration": 15316.606999999998,
+    "startTime": "2026-12-09T05:52:17.923Z",
+    "duration": 66.71000000000004,
     "expected": 0,
-    "skipped": 2,
-    "unexpected": 6,
+    "skipped": 16,
+    "unexpected": 0,
     "flaky": 0
   }
 }

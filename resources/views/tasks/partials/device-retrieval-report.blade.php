@@ -24,6 +24,7 @@
     };
     // Foto privat (disk local) lewat controller ber-permission — bukan URL /storage publik.
     $conditionPhotoUrl = $retrieval?->photoUrl();
+    $conditionPhotoThumb = $retrieval?->photoThumbUrl();
     $accessoryLabels = collect($retrieval?->accessories ?? [])
         ->map(fn ($key) => \App\Models\TaskDeviceRetrieval::ACCESSORY_LABELS[$key] ?? $key)
         ->values();
@@ -91,7 +92,7 @@
             </div>
             <div class="p-3.5">
                 <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $conditionPhotoUrl }}', label: 'Foto Kondisi Alat' })" class="group relative block w-40 rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                    <img src="{{ $conditionPhotoUrl }}" alt="Foto Kondisi Alat" class="h-full w-full object-cover">
+                    <img src="{{ $conditionPhotoThumb }}" loading="lazy" decoding="async" alt="Foto Kondisi Alat" class="h-full w-full object-cover">
                 </button>
             </div>
         </div>
@@ -117,7 +118,7 @@
         </div>
         <div class="p-3.5">
             <button type="button" @click="$dispatch('open-image-preview', { url: '{{ $conditionPhotoUrl }}', label: 'Foto Bukti Lokasi' })" class="group relative block w-40 rounded-lg overflow-hidden aspect-square bg-slate-100 dark:bg-slate-800 border border-border hover:border-sky-500 transition-all cursor-pointer">
-                <img src="{{ $conditionPhotoUrl }}" alt="Foto Bukti Lokasi" class="h-full w-full object-cover">
+                <img src="{{ $conditionPhotoThumb }}" loading="lazy" decoding="async" alt="Foto Bukti Lokasi" class="h-full w-full object-cover">
             </button>
         </div>
     </div>

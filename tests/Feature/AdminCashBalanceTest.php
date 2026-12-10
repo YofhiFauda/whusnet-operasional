@@ -11,6 +11,8 @@ use App\Services\CashDepositService;
 use App\Services\CollectorDepositService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\BuildsCashLedgerScenario;
 use Tests\TestCase;
 
@@ -205,6 +207,33 @@ class AdminCashBalanceTest extends TestCase
         $this->actingAs($this->admin)
             ->post(route('cash-deposits.store'), ['channel' => 'tunai_brankas', 'redirect_to' => 'worksheet'])
             ->assertRedirect(route('collector-worksheet.index'));
+    }
+
+    /**
+     * Bukti setor WebP ≤ 1 MB dari galeri tidak diubah
+     * resources/js/image-compress.js, jadi sampai ke server tetap WebP. Rule
+     * lama `mimes:jpg,jpeg,png,pdf` menolaknya — setoran gagal hanya karena
+     * format foto.
+     */
+    public function test_bukti_setor_webp_dari_galeri_diterima(): void
+    {
+        Storage::fake('local');
+        $this->payAtOffice('POS-W', 100000);
+
+        $this->actingAs($this->admin)
+            ->post(route('cash-deposits.store'), [
+                'channel' => 'transfer_bank',
+                'bank_name' => 'BRI',
+                'reference_no' => 'TRX-0001',
+                'proof' => UploadedFile::fake()->image('bukti-setor.webp'),
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('cash-deposits.index'));
+
+        $kas = CashDeposit::query()->realDeposits()->firstOrFail();
+        $this->assertNotNull($kas->proof_path);
+        $this->assertStringEndsWith('.webp', $kas->proof_path);
+        Storage::disk('local')->assertExists($kas->proof_path);
     }
 
     public function test_setor_tanpa_penanda_tetap_ke_halaman_setoran_kas(): void

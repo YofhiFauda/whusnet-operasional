@@ -447,7 +447,7 @@
  <button type="button"
  :id="'pop-opt-' + selectablePops.findIndex(p => p.id === item.id)"
  @click="selectPop(item)"
- @mouseenter="popHighlightedIndex = selectablePops.findIndex(p => p.id === item.id)"
+ @mousemove="onPopMouseMove($event, item)"
  class="w-full text-left px-2 py-1.5 rounded-md transition-all flex items-center justify-between gap-2 cursor-pointer group"
  :class="{
                                                             'pl-5': item.indent,
@@ -503,6 +503,15 @@
  class="w-full text-xs rounded-lg border border-border bg-surface px-2.5 py-1.5 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium">
  </div>
 
+ <div>
+ <label class="block text-[10px] font-bold uppercase tracking-wider text-text-secondary mb-1">
+                            Tanggal Permintaan Pelanggan <span class="normal-case font-normal text-text-muted">(opsional, jika minta dikunjungi tanggal tertentu)</span>
+ </label>
+ <input type="date" x-model="clientRequestDate" min="<?php echo e(now()->toDateString()); ?>"
+ class="w-full text-xs rounded-lg border border-border bg-surface px-2.5 py-1.5 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium">
+ <p x-show="errors.client_request_date" x-cloak class="mt-1 text-[10px] text-error" x-text="errors.client_request_date"></p>
+ </div>
+
                     
  <div x-show="selected && duplicateTickets.length > 0" x-cloak
  class="flex items-start gap-2 p-2.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
@@ -535,7 +544,6 @@
  <template x-for="c in issueCategories" :key="c.id">
  <option :value="c.id" x-text="c.name"></option>
  </template>
- <option value="lainnya">Lainnya (isi manual)</option>
  </select>
  <svg class="h-3.5 w-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
@@ -632,10 +640,10 @@
  <template x-for="tab in tabs" :key="tab.value">
  <button type="button" @click="setTab(tab.value)"
  :class="taskFilter === tab.value ? 'bg-surface text-text-main font-bold shadow-sm' : 'hover:text-text-main'"
- class="flex-1 min-w-0 py-1.5 px-1.5 sm:px-2 rounded-md transition-all duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer">
+ class="flex-auto min-w-0 py-1.5 px-1.5 sm:px-2 rounded-md transition-all duration-200 flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer">
                         
- <span class="truncate sm:hidden" x-text="tab.shortLabel"></span>
- <span class="truncate hidden sm:inline" x-text="tab.label"></span>
+ <span class="truncate 2xl:hidden" x-text="tab.shortLabel"></span>
+ <span class="truncate hidden 2xl:inline" x-text="tab.label"></span>
  <span class="shrink-0 px-1.5 py-px rounded-full text-[10px] font-bold font-mono text-white" :class="tab.badgeClass" x-text="tabCounts[tab.value]"></span>
  </button>
  </template>
@@ -643,7 +651,7 @@
 
  <div class="w-full lg:w-auto shrink-0 flex items-center gap-2 lg:ml-auto queue-toolbar-controls">
                 
- <div class="relative flex-1 min-w-0 lg:flex-none lg:min-w-[130px] lg:max-w-[180px]">
+ <div class="relative flex-1 min-w-0 lg:flex-none lg:min-w-[150px] lg:max-w-[240px]">
  <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-text-muted">
  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -662,40 +670,100 @@
  </div>
 
                 
- <select x-model="filterPriority" title="Filter prioritas"
- class="shrink-0 w-24 sm:w-auto sm:max-w-[9.5rem] truncate bg-surface-muted dark:bg-slate-900 border border-border text-xs font-medium rounded-lg px-2 py-1.5 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+ <div class="relative shrink-0" @click.outside="filterPanelOpen = false">
+ <button type="button" @click="filterPanelOpen = !filterPanelOpen" title="Filter & tampilan"
+ :aria-expanded="filterPanelOpen"
+ :class="activeFilterCount > 0 ? 'border-sky-400 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300' : 'border-border bg-surface-muted dark:bg-slate-900 text-text-main hover:text-sky-600'"
+ class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer">
+ <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18l-7 8.5V19l-4 2v-8.5L3 4z" />
+ </svg>
+ <span class="hidden sm:inline">Filter</span>
+ <span x-show="activeFilterCount > 0" x-cloak class="px-1.5 py-px rounded-full text-[10px] font-bold font-mono bg-sky-600 text-white" x-text="activeFilterCount"></span>
+ </button>
+
+ <div x-show="filterPanelOpen" x-cloak
+ x-transition:enter="transition ease-out duration-150"
+ x-transition:enter-start="opacity-0 -translate-y-1"
+ x-transition:enter-end="opacity-100 translate-y-0"
+ class="absolute right-0 top-full mt-1 z-40 w-72 rounded-lg border border-border bg-surface p-3 space-y-3 shadow-md ring-1 ring-black/5 dark:ring-white/10">
+
+ <div class="space-y-1.5">
+ <div class="flex items-center justify-between">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">Tanggal</label>
+ <button type="button" @click="setDateToday()" class="text-[10px] font-semibold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer">Hari ini</button>
+ </div>
+ <div class="grid grid-cols-2 gap-2">
+ <div>
+ <span class="block text-[9px] text-text-muted mb-0.5">Dari</span>
+ <input type="date" x-model="dateFrom" @change="applyDateFilter()"
+ class="w-full text-xs rounded-lg border border-border bg-surface-muted dark:bg-slate-900 px-2 py-1.5 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+ </div>
+ <div>
+ <span class="block text-[9px] text-text-muted mb-0.5">Sampai <span class="italic">(opsional)</span></span>
+ <input type="date" x-model="dateTo" :min="dateFrom || null" @change="applyDateFilter()"
+ class="w-full text-xs rounded-lg border border-border bg-surface-muted dark:bg-slate-900 px-2 py-1.5 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+ </div>
+ </div>
+ <p class="text-[10px] text-text-muted leading-snug">
+                                Isi <b>Dari</b> saja untuk satu tanggal. Tab Ticket/NOC/FOP menyaring tanggal <b>dibuat</b><?php if($canViewSelesai): ?>, tab Selesai tanggal <b>selesai</b><?php endif; ?>.
+ </p>
+ </div>
+
+ <div class="space-y-1.5">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">Prioritas</label>
+ <select x-model="filterPriority"
+ class="w-full bg-surface-muted dark:bg-slate-900 border border-border text-xs font-medium rounded-lg px-2 py-1.5 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/30">
  <option value="ALL">Semua Prioritas</option>
  <option value="Urgent">🔴 Urgent</option>
  <option value="High">🟠 High</option>
  <option value="Medium">🟡 Medium</option>
  <option value="low">🔵 Low</option>
  </select>
-
-                
- <div class="hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg bg-surface-muted dark:bg-slate-900 border border-border">
- <button type="button" @click="setViewMode('table')" title="Tampilan tabel padat"
- :class="viewMode === 'table' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-sm' : 'text-text-muted hover:text-text-main'"
- class="p-1.5 rounded-md transition-all duration-200 cursor-pointer">
- <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
- <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M3 10h18M3 15h18M3 20h18" />
- </svg>
- </button>
- <button type="button" @click="setViewMode('cards')" title="Tampilan kartu"
- :class="viewMode === 'cards' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-sm' : 'text-text-muted hover:text-text-main'"
- class="p-1.5 rounded-md transition-all duration-200 cursor-pointer">
- <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
- <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
- </svg>
- </button>
  </div>
 
-                
- <button type="button" @click="refreshWorksheet()" :disabled="refreshing" title="Refresh antrean tiket"
- class="p-1.5 rounded-lg text-text-muted hover:text-sky-600 dark:hover:text-sky-400 hover:bg-surface-muted dark:hover:bg-slate-900 disabled:opacity-50 transition-colors cursor-pointer">
- <svg class="h-4 w-4" :class="refreshing ? 'animate-spin' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
- <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+ <div class="space-y-1.5">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">Jumlah per muat</label>
+ <select x-model.number="pageSize"
+ class="w-full bg-surface-muted dark:bg-slate-900 border border-border text-xs font-medium rounded-lg px-2 py-1.5 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/30">
+ <template x-for="size in pageSizes" :key="size">
+ <option :value="size" x-text="size + ' tiket per tab'" :selected="size === pageSize"></option>
+ </template>
+ </select>
+ </div>
+
+                        
+ <div class="space-y-1.5 hidden lg:block">
+ <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">Tampilan</label>
+ <div class="grid grid-cols-2 gap-1 p-0.5 rounded-lg bg-surface-muted dark:bg-slate-900 border border-border">
+ <button type="button" @click="setViewMode('table')"
+ :class="viewMode === 'table' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-sm' : 'text-text-muted hover:text-text-main'"
+ class="inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer">
+ <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h18M3 10h18M3 15h18M3 20h18" />
  </svg>
+ Tabel
  </button>
+ <button type="button" @click="setViewMode('cards')"
+ :class="viewMode === 'cards' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-sm' : 'text-text-muted hover:text-text-main'"
+ class="inline-flex items-center justify-center gap-1.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer">
+ <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+ <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" />
+ </svg>
+ Kartu
+ </button>
+ </div>
+ </div>
+
+ <div class="pt-2 border-t border-border/60 flex items-center justify-between">
+ <button type="button" @click="resetFilters()" :disabled="activeFilterCount === 0"
+ class="text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:underline disabled:opacity-40 disabled:no-underline cursor-pointer disabled:cursor-default">
+                                Reset filter
+ </button>
+ <span x-show="refreshing" x-cloak class="text-[10px] text-text-muted">Memuat…</span>
+ </div>
+ </div>
+ </div>
                     
  </div>
  </div>
@@ -709,7 +777,7 @@
  </svg>
  </div>
  <h3 class="text-sm font-bold text-text-main">Belum ada tiket di tab ini.</h3>
- <p class="text-xs text-text-muted mt-1 max-w-sm" x-text="searchQuery || filterPriority !== 'ALL' ? 'Tidak ada tiket yang cocok dengan kata kunci pencarian atau filter yang dipilih.' : 'Antrean tiket pada tab ini sedang kosong atau semua tiket sudah diproses.'"></p>
+ <p class="text-xs text-text-muted mt-1 max-w-sm" x-text="searchQuery || activeFilterCount > 0 ? 'Tidak ada tiket yang cocok dengan kata kunci pencarian atau filter yang dipilih.' : (taskFilter === 'selesai' ? 'Belum ada tiket yang selesai hari ini.' : 'Antrean tiket pada tab ini sedang kosong atau semua tiket sudah diproses.')"></p>
  </div>
  </template>
 
@@ -861,7 +929,7 @@
  Kembalikan
  </button>
                                             
- <button type="button" x-show="task.is_batch"
+ <button type="button" x-show="task.is_batch && task.bucket !== 'selesai'"
  @click="toggleBatchExpand(task)"
  class="px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all duration-200 cursor-pointer shrink-0 shadow-2xs inline-flex items-center gap-1">
  <svg class="h-3 w-3 shrink-0 transition-transform" :class="expandedBatchTicketId === task.id ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
@@ -948,7 +1016,7 @@
  <div x-show="activeViewMode === 'cards' && filteredTasks.length > 0" class="border border-border bg-surface shadow-xs divide-y divide-border overflow-hidden">
  <template x-for="(task, index) in sortedTasks" :key="task.id">
                     
- <div class="ticket-card flex flex-col 2xl:flex-row items-stretch 2xl:items-center justify-between gap-2.5 p-3 2xl:py-2.5 border-l-4 bg-surface hover:bg-surface-muted/60 dark:hover:bg-slate-800/40 transition-colors duration-150 group relative z-0"
+ <div class="ticket-card flex flex-col @6xl:flex-row @6xl:flex-wrap items-stretch @6xl:items-center justify-between gap-2.5 p-3 @6xl:py-2.5 border-l-4 bg-surface hover:bg-surface-muted/60 dark:hover:bg-slate-800/40 transition-colors duration-150 group relative z-0"
  :data-ticket-row="task.id"
  :class="{
                              'border-l-rose-500': task.priority === 'Urgent',
@@ -963,11 +1031,11 @@
                         
  <div @click="openTicketDetail(task.id)" role="button" tabindex="0"
  @keydown.enter="openTicketDetail(task.id)"
- class="flex-1 min-w-0 cursor-pointer ticket-card-inner grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 2xl:flex 2xl:flex-row 2xl:items-center 2xl:gap-2.5">
+ class="flex-1 min-w-0 cursor-pointer ticket-card-inner grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-2 @6xl:grid-cols-[230px_250px_minmax(0,1fr)_92px] @6xl:items-center @6xl:gap-x-4">
 
                             
                             
- <div class="ticket-card-col1 flex items-center gap-1.5 flex-wrap min-w-0 md:col-span-2 md:pb-2 md:border-b md:border-border/70 2xl:col-span-1 2xl:pb-0 2xl:border-b-0 2xl:shrink-0 2xl:min-w-[210px]">
+ <div class="ticket-card-col1 flex items-center gap-1.5 flex-wrap min-w-0 md:col-span-2 md:pb-2 md:border-b md:border-border/70 @6xl:col-span-1 @6xl:pb-0 @6xl:border-b-0 @6xl:gap-y-1">
  <span class="text-xs font-bold font-mono text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800/60 px-2 py-0.5 rounded shadow-2xs" x-text="task.code"></span>
                                 
  <span class="px-1.5 py-0.5 text-[9px] font-bold rounded uppercase shrink-0"
@@ -978,6 +1046,9 @@
                                     }"
  x-text="task.priority">
  </span>
+
+                                
+ <span class="hidden @6xl:block basis-full h-0" aria-hidden="true"></span>
 
                                 
  <span class="px-1.5 py-0.5 text-[9px] font-bold rounded border shrink-0" x-show="task.sla_label" :class="task.sla_badge_class" x-text="task.sla_label"></span>
@@ -1001,7 +1072,7 @@
  </span>
 
                                 
- <span class="2xl:hidden ml-auto shrink-0 flex items-center gap-1 text-[10px] text-text-muted font-mono">
+ <span class="@6xl:hidden ml-auto shrink-0 flex items-center gap-1 text-[10px] text-text-muted font-mono">
  <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
  <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
  </svg>
@@ -1010,17 +1081,17 @@
  </div>
 
                             
- <div class="min-w-0 2xl:w-auto 2xl:min-w-[190px] 2xl:max-w-[240px] 2xl:shrink-0">
+ <div class="min-w-0">
  <div class="text-xs font-bold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate" x-text="task.customer_name"></div>
  <template x-if="!task.is_batch">
- <div class="flex items-center gap-2 text-[11px] text-text-muted mt-0.5 flex-wrap">
- <span class="font-mono text-sky-600 dark:text-sky-400 font-semibold" x-text="'CID: ' + task.cid"></span>
- <span class="text-text-muted">•</span>
- <span class="flex items-center gap-1 font-mono text-[10px]">
+ <div class="flex items-center gap-2 text-[11px] text-text-muted mt-0.5 min-w-0">
+ <span class="font-mono text-sky-600 dark:text-sky-400 font-semibold shrink-0" x-text="'CID: ' + task.cid"></span>
+ <span class="text-text-muted shrink-0">•</span>
+ <span class="flex items-center gap-1 font-mono text-[10px] min-w-0">
  <svg class="h-3 w-3 shrink-0 text-text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
  <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
  </svg>
- <span x-text="task.customer_phone"></span>
+ <span class="truncate" :title="task.customer_phone" x-text="task.customer_phone"></span>
  </span>
  </div>
  </template>
@@ -1030,7 +1101,7 @@
  </div>
  </template>
                                 
- <div class="2xl:hidden mt-0.5 flex items-center gap-1 text-[10px] text-text-muted min-w-0">
+ <div class="@6xl:hidden mt-0.5 flex items-center gap-1 text-[10px] text-text-muted min-w-0">
  <svg class="h-3 w-3 shrink-0 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
  <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
  <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -1041,23 +1112,29 @@
 
                             
                             
- <div class="ticket-card-col3 min-w-0 pr-1 md:border-l md:border-border/70 md:pl-4 2xl:w-auto 2xl:flex-1 2xl:border-l-0 2xl:pl-0">
+ <div class="ticket-card-col3 min-w-0 pr-1 md:border-l md:border-border/70 md:pl-4 @6xl:border-l-0 @6xl:pl-0">
                                 
- <div class="flex items-center gap-2 min-w-0">
+ <div class="flex items-center gap-2 min-w-0 overflow-hidden">
  <template x-if="task.issue_category">
  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-muted dark:bg-slate-800 text-text-secondary border border-border shrink-0 truncate max-w-[60%]" x-text="task.issue_category"></span>
  </template>
+                                    
  <template x-if="task.is_batch">
- <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-800 shrink-0 inline-flex items-center gap-1">
- <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
+ <button type="button" @click.stop="toggleBatchExpand(task)" @keydown.enter.stop
+ :aria-expanded="expandedBatchTicketId === task.id"
+ title="Lihat / tambah pelanggan terdampak"
+ class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300 border border-violet-300 dark:border-violet-800 hover:bg-violet-200 dark:hover:bg-violet-900 shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors">
+ <svg class="h-3 w-3 shrink-0 transition-transform" :class="expandedBatchTicketId === task.id ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+ <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
+ </svg>
  <span x-text="'BATCH (' + (task.batch_members ? task.batch_members.length : 0) + ')'"></span>
- </span>
+ </button>
  </template>
  <h4 x-show="task.title && task.title !== task.issue_category"
  class="text-xs font-bold text-text-main truncate" x-text="task.title"></h4>
  </div>
                                 
- <p class="text-[11px] text-text-muted mt-0.5 italic leading-snug line-clamp-2 2xl:line-clamp-1" x-text="task.desc" :title="task.desc"></p>
+ <p class="text-[11px] text-text-muted mt-0.5 italic leading-snug line-clamp-2 @6xl:line-clamp-1" x-text="task.desc" :title="task.desc"></p>
                                 
                                 
  <div class="flex items-center gap-2 flex-wrap text-[10px] text-text-muted font-medium mt-0.5" x-show="task.escalated_noc_by || task.escalated_fop_by || task.returned_to_helpdesk_by || task.closed_by">
@@ -1069,7 +1146,7 @@
  </div>
 
                             
- <div class="hidden 2xl:block shrink-0 text-right min-w-[85px]">
+ <div class="hidden @6xl:block text-right whitespace-nowrap">
  <span class="text-[10px] text-text-muted font-mono flex items-center justify-end gap-1">
  <svg class="h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
  <circle cx="12" cy="12" r="9"></circle><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
@@ -1080,19 +1157,11 @@
  </div>
 
                         
- <div x-show="(task.actions && (task.actions.can_close || task.actions.can_escalate_noc || task.actions.can_escalate_fop || task.actions.can_return_to_helpdesk)) || task.is_batch"
- class="pt-2 2xl:pt-0 border-t 2xl:border-t-0 border-border/60 flex items-center justify-end gap-2 w-full 2xl:w-auto">
+ <div x-show="task.actions && (task.actions.can_close || task.actions.can_escalate_noc || task.actions.can_escalate_fop || task.actions.can_return_to_helpdesk)"
+ class="pt-2 @6xl:pt-0 border-t @6xl:border-t-0 border-border/60 flex items-center justify-end gap-2 w-full @6xl:w-auto @6xl:min-w-[236px] @6xl:shrink-0">
                             
                             
  <div class="flex items-center gap-1.5 w-full sm:w-auto justify-stretch sm:justify-end flex-wrap">
- <button type="button" x-show="task.is_batch"
- @click="toggleBatchExpand(task)"
- class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
- <svg class="h-3 w-3 shrink-0 transition-transform" :class="expandedBatchTicketId === task.id ? 'rotate-90' : ''" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
- <path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6" />
- </svg>
- <span x-text="expandedBatchTicketId === task.id ? 'Tutup' : 'Pelanggan (' + (task.batch_members ? task.batch_members.length : 0) + ')'"></span>
- </button>
  <button type="button" x-show="task.actions?.can_close" :disabled="actionLoadingId === task.id"
  @click="closeTicket(task)"
  class="flex-1 sm:flex-initial text-center justify-center inline-flex items-center px-3 py-1.5 rounded-md text-[10px] font-bold uppercase tracking-wide bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 transition-all duration-200 cursor-pointer shadow-2xs shrink-0">
@@ -1118,16 +1187,17 @@
 
                         
  <div x-show="task.is_batch && expandedBatchTicketId === task.id" x-cloak
- class="w-full pt-3 mt-2 border-t border-violet-200/80 dark:border-violet-900/50 bg-violet-50/40 dark:bg-violet-950/20 -mx-3 -mb-3 p-3 space-y-2.5">
+ class="basis-full w-full rounded-lg border border-violet-200/80 dark:border-violet-900/50 bg-violet-50/40 dark:bg-violet-950/20 p-3 space-y-2.5">
  <div class="flex items-center justify-between gap-2 flex-wrap">
  <span class="text-[11px] font-black uppercase tracking-wider text-violet-700 dark:text-violet-300 flex items-center gap-1.5">
  <span class="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse"></span>
                                     Daftar Pelanggan Terdampak (<span x-text="task.batch_members ? task.batch_members.length : 0"></span>)
  </span>
- <button type="button" @click="openBatchModal(task)"
+                                
+ <button type="button" @click="openBatchModal(task)" x-show="task.bucket !== 'selesai'"
  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wide bg-violet-600 text-white hover:bg-violet-700 active:scale-95 transition-all cursor-pointer shadow-2xs">
  <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-                                    + Tambah Pelanggan
+                                    Tambah Pelanggan
  </button>
  </div>
  <div class="space-y-1.5 pt-0.5" x-show="task.batch_members && task.batch_members.length > 0">
@@ -1175,17 +1245,24 @@
  </div>
 
             
- <template x-if="worksheetTotalCount > tasks.length">
- <p class="block text-center text-xs font-semibold text-text-muted py-3 border-t border-border/60 mt-3">
- <span x-text="'+ ' + (worksheetTotalCount - tasks.length) + ' tiket aktif lainnya (di luar 30 terbaru)'"></span>
- </p>
- </template>
+ <div x-show="hasMore[taskFilter]" x-cloak class="flex justify-center pt-3 mt-3 border-t border-border/60">
+ <button type="button" @click="loadMore()" :disabled="loadingMore"
+ class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg border border-border bg-surface text-xs font-semibold text-sky-600 dark:text-sky-400 hover:bg-surface-muted disabled:opacity-60 cursor-pointer disabled:cursor-wait transition-colors">
+ <span x-text="loadingMore ? 'Memuat…' : ('Selengkapnya (+' + pageSize + ')')"></span>
+ </button>
+ </div>
 
             
- <p class="mt-3 text-[10px] text-text-muted italic">
+ <p class="mt-3 text-[10px] text-text-muted italic" x-show="taskFilter !== 'selesai'">
                 Menampilkan <span x-text="filteredTasks.length"></span> tiket.
                 Selesai &amp; Dibatalkan gak masuk antrean kerja — ada di halaman sendiri.
  </p>
+ <?php if($canViewSelesai): ?>
+ <p class="mt-3 text-[10px] text-text-muted italic" x-show="taskFilter === 'selesai'" x-cloak>
+                    Menampilkan <span x-text="filteredTasks.length"></span> tiket yang selesai <span x-text="dateFrom ? (dateTo ? (dateFrom + ' s/d ' + dateTo) : dateFrom) : 'hari ini'"></span>.
+ <a href="<?php echo e(route('tickets.selesai')); ?>" class="not-italic font-semibold text-sky-600 dark:text-sky-400 hover:underline">Lihat semua di Halaman Selesai →</a>
+ </p>
+ <?php endif; ?>
  </div>
  </div>
  </div>
@@ -1221,10 +1298,13 @@
             popTypeFilter: 'all',
             popHighlightedIndex: 0,
             reporterPhone: '',
+            clientRequestDate: '',
             // Daftar POP buat dropdown manual — {id, name}, disuplai server
             // (Pop::forUser()), beda dari allowedPopIds yang cuma ID buat
             // subscribe channel realtime.
             allowedPops: <?php echo json_encode($allowedPops, 15, 512) ?>,
+            // Posisi mouse terakhir di daftar POP — lihat onPopMouseMove().
+            popLastMouse: null,
             attachments: [],
             showExtra: false,
             toast: { show: false, type: 'success', message: '' },
@@ -1233,6 +1313,26 @@
             taskFilter: 'helpdesk',
             actionLoadingId: null,
             refreshing: false,
+            // Panel Filter header + filter Tanggal (Y-m-d dari <input type=date>).
+            // '' = tanpa filter (antrean aktif semua, tab Selesai hari ini).
+            filterPanelOpen: false,
+            dateFrom: '',
+            dateTo: '',
+            // Nomor urut request worksheet — respons lama yang datang belakangan
+            // (user ganti tanggal cepat) gak boleh menimpa hasil terbaru.
+            worksheetRequestSeq: 0,
+            // Jumlah per muat (panel Filter) — dimuat PER TAB, default 10.
+            // Disimpan di localStorage sama kayak viewMode. Nilai di luar
+            // pilihan server (mis. sisa versi lama) jatuh ke 10.
+            pageSizes: <?php echo json_encode($worksheetPageSizes, 15, 512) ?>,
+            pageSize: (() => {
+                const saved = Number(localStorage.getItem('ticket-page-size'));
+                return <?php echo json_encode($worksheetPageSizes, 15, 512) ?>.includes(saved) ? saved : 10;
+            })(),
+            // Per tab: masih ada lanjutan di server? (tombol Selengkapnya)
+            hasMore: <?php echo json_encode($initialHasMore, 15, 512) ?>,
+            loadingMore: false,
+            searchDebounce: null,
 
             // Sort kolom panel kanan (docs/plan/analisa-percepatan-alur-helpdesk-noc.md
             // §6.1) — clientside di atas `filteredTasks`, null = urutan asli dari
@@ -1279,12 +1379,12 @@
             // kedip ganti mode pas halaman dimuat.
             viewMode: localStorage.getItem('ticket-view-mode') === 'cards' ? 'cards' : 'table',
 
-            // Filter prioritas panel kanan — client-side atas array `tasks`.
-            // Nilainya WAJIB sama persis App\Enums\FopTaskPriority (perhatikan
+            // Filter prioritas panel kanan — disaring di server (refreshWorksheet),
+            // diulang di filteredTasks buat tiket yang disisipkan lokal. Nilainya WAJIB sama persis App\Enums\FopTaskPriority (perhatikan
             // 'low' huruf kecil, sisanya kapital — itu memang value enumnya).
             filterPriority: 'ALL',
 
-            // Input pencarian cepat panel kanan (nomor tiket, nama, CID, desa, keluhan)
+            // Cari tiket — disaring di server (TicketController::applyWorksheetSearch()), debounce 300ms
             searchQuery: '',
 
             // Layar sempit (< lg) — dipaksa mode kartu lewat activeViewMode.
@@ -1305,6 +1405,11 @@
                 { value: 'helpdesk', label: 'Ticket', shortLabel: 'Ticket', badgeClass: 'bg-slate-700 dark:bg-slate-600' },
                 { value: 'noc', label: 'Assign NOC', shortLabel: 'NOC', badgeClass: 'bg-amber-600' },
                 { value: 'fop', label: 'Assign FOP', shortLabel: 'FOP', badgeClass: 'bg-sky-600' },
+                // Tab Selesai = tiket yang selesai HARI INI (bukan per handler) —
+                // cuma muncul kalau user punya permission Halaman Selesai.
+                <?php if($canViewSelesai): ?>
+                { value: 'selesai', label: 'Selesai', shortLabel: 'Selesai', badgeClass: 'bg-emerald-600' },
+                <?php endif; ?>
             ],
 
             // Panel form kebuka/kelipat — dibaca SEBELUM render pertama
@@ -1325,10 +1430,11 @@
             // Item baru hasil submit di-prepend lokal (optimistik) di submitForm(),
             // update dari aktor lain masuk lewat broadcast Reverb (initEchoListeners()).
             tasks: <?php echo json_encode($initialTasks, 15, 512) ?>,
-
-            // Total tiket aktif TANPA kena cap panel (Gap #4) — dibandingin sama
-            // tasks.length buat nampilin indikator "+N lainnya".
-            worksheetTotalCount: <?php echo e($worksheetTotalCount); ?>,
+            // Tiket selesai hari ini (tab Selesai) — array terpisah dari `tasks`
+            // karena tab lain menyaring per `handler`, dan tiket selesai tetap
+            // punya handler helpdesk/noc/fop. Kosong kalau tanpa permission.
+            doneTasks: <?php echo json_encode($initialDoneTasks, 15, 512) ?>,
+            canViewSelesai: <?php echo json_encode($canViewSelesai, 15, 512) ?>,
 
             // POP yang kelihatan user — subscribe Echo.private('tickets.{popId}')
             // per POP ini (Gap #3).
@@ -1347,6 +1453,20 @@
                     this.setFormOpen(true);
                 }
                 this.initEchoListeners();
+                // Cari & Prioritas disaring di SERVER (bukan cuma atas tiket
+                // yang sudah dimuat) — tiket di luar halaman pertama tetap ketemu.
+                this.$watch('filterPriority', () => this.refreshWorksheet());
+                this.$watch('searchQuery', () => {
+                    clearTimeout(this.searchDebounce);
+                    this.searchDebounce = setTimeout(() => this.refreshWorksheet(), 300);
+                });
+                this.$watch('pageSize', (size) => {
+                    localStorage.setItem('ticket-page-size', String(size));
+                    this.refreshWorksheet();
+                });
+                // Server merender halaman pertama dengan ukuran default (10) —
+                // dia gak tahu pilihan di localStorage. Kalau beda, muat ulang.
+                if (this.pageSize !== 10) this.refreshWorksheet();
                 const narrow = window.matchMedia('(max-width: 1023px)');
                 const updateNarrow = () => { this.narrowViewport = narrow.matches; };
                 window.pageListen(narrow, 'change', updateNarrow);
@@ -1386,27 +1506,143 @@
                     }
                     popIds.forEach(popId => {
                         window.pageEcho(`tickets.${popId}`)
-                            .listen('.TicketQueueUpdated', () => this.refreshWorksheet());
+                            .listen('.TicketQueueUpdated', () => this.refreshWorksheet({ keepLoaded: true }));
                     });
                 };
                 setup();
             },
 
-            async refreshWorksheet() {
+            // Query string filter aktif — path-nya tetap dari route() (server),
+            // klien cuma menambah parameter.
+            worksheetUrl(extra = {}) {
+                const url = new URL('<?php echo e(route('tickets.worksheet-tasks')); ?>', window.location.origin);
+                const params = {
+                    from: this.dateFrom || null,
+                    to: this.dateFrom && this.dateTo ? this.dateTo : null,
+                    priority: this.filterPriority !== 'ALL' ? this.filterPriority : null,
+                    q: (this.searchQuery || '').trim() || null,
+                    ...extra,
+                };
+                Object.entries(params).forEach(([key, value]) => {
+                    if (value !== null && value !== undefined && value !== '') url.searchParams.set(key, value);
+                });
+                return url;
+            },
+
+            loadedCount(tab) {
+                return tab === 'selesai'
+                    ? this.doneTasks.length
+                    : this.tasks.filter(t => t.handler === tab).length;
+            },
+
+            /**
+             * Muat ulang halaman pertama semua tab dengan filter aktif.
+             * `keepLoaded` (refresh realtime): minta sebanyak yang sudah dibuka
+             * user per tab, biar hasil "Selengkapnya" gak ikut hilang tiap ada
+             * tiket baru dari aktor lain. Ganti filter = mulai lagi dari pageSize.
+             */
+            async refreshWorksheet({ keepLoaded = false } = {}) {
+                const seq = ++this.worksheetRequestSeq;
                 this.refreshing = true;
                 try {
-                    const res = await fetch('<?php echo e(route('tickets.worksheet-tasks')); ?>', {
+                    const limits = {};
+                    ['helpdesk', 'noc', 'fop', 'selesai'].forEach(tab => {
+                        limits[`limits[${tab}]`] = keepLoaded
+                            ? Math.min(500, Math.max(this.pageSize, this.loadedCount(tab)))
+                            : this.pageSize;
+                    });
+                    const res = await fetch(this.worksheetUrl(limits), {
                         headers: { 'Accept': 'application/json' },
                     });
-                    if (!res.ok) return;
+                    if (!res.ok || seq !== this.worksheetRequestSeq) return;
                     const body = await res.json();
+                    if (seq !== this.worksheetRequestSeq) return;
                     this.tasks = body.tasks;
-                    this.worksheetTotalCount = body.total;
+                    this.doneTasks = body.done || [];
+                    this.hasMore = body.has_more || {};
                 } catch (e) {
-                    // Diam-diam gagal — tombol Refresh manual tetap bisa dicoba lagi.
+                    // Diam-diam gagal — broadcast berikutnya / ganti filter memuat ulang.
                 } finally {
-                    this.refreshing = false;
+                    if (seq === this.worksheetRequestSeq) this.refreshing = false;
                 }
+            },
+
+            /**
+             * Tombol "Selengkapnya" — halaman berikutnya tab aktif, filter
+             * sama. Dibuang kalau filter keburu berubah selagi memuat (seq).
+             * Dedupe per id: tiket baru dari aktor lain menggeser offset.
+             */
+            async loadMore() {
+                const tab = this.taskFilter;
+                if (this.loadingMore || !this.hasMore[tab]) return;
+                const seq = this.worksheetRequestSeq;
+                this.loadingMore = true;
+                try {
+                    const res = await fetch(this.worksheetUrl({ tab, offset: this.loadedCount(tab), limit: this.pageSize }), {
+                        headers: { 'Accept': 'application/json' },
+                    });
+                    if (!res.ok || seq !== this.worksheetRequestSeq) return;
+                    const body = await res.json();
+                    if (seq !== this.worksheetRequestSeq) return;
+                    const list = tab === 'selesai' ? this.doneTasks : this.tasks;
+                    const known = new Set(list.map(t => t.id));
+                    list.push(...body.items.filter(t => !known.has(t.id)));
+                    this.hasMore = { ...this.hasMore, [tab]: body.has_more };
+                } catch (e) {
+                    this.showToast('Gagal memuat tiket berikutnya, coba lagi.');
+                } finally {
+                    this.loadingMore = false;
+                }
+            },
+
+            // Filter Tanggal: Sampai tanpa Dari = satu tanggal itu; Sampai
+            // sebelum Dari = ikut Dari (server menolak keduanya 422).
+            applyDateFilter() {
+                if (this.dateTo && !this.dateFrom) {
+                    this.dateFrom = this.dateTo;
+                    this.dateTo = '';
+                }
+                if (this.dateFrom && this.dateTo && this.dateTo < this.dateFrom) {
+                    this.dateTo = this.dateFrom;
+                }
+                if (this.dateTo === this.dateFrom) {
+                    this.dateTo = '';
+                }
+                this.refreshWorksheet();
+            },
+
+            setDateToday() {
+                this.dateFrom = this.todayIso();
+                this.dateTo = '';
+                this.applyDateFilter();
+            },
+
+            resetFilters() {
+                const hadDate = !!this.dateFrom;
+                const hadPriority = this.filterPriority !== 'ALL';
+                this.dateFrom = '';
+                this.dateTo = '';
+                // Prioritas berubah => $watch yang memuat ulang; jangan dobel request.
+                this.filterPriority = 'ALL';
+                if (hadDate && !hadPriority) this.refreshWorksheet();
+            },
+
+            todayIso() {
+                const d = new Date();
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            },
+
+            get activeFilterCount() {
+                return (this.filterPriority !== 'ALL' ? 1 : 0) + (this.dateFrom ? 1 : 0);
+            },
+
+            // Tiket yang baru dibuat/ditutup dari halaman ini (hari ini) cuma
+            // boleh langsung disisipkan ke daftar kalau rentang filter memuat
+            // hari ini — kalau tidak, dia memang bukan isi daftar itu.
+            get dateRangeIncludesToday() {
+                if (!this.dateFrom) return true;
+                const today = this.todayIso();
+                return this.dateFrom <= today && today <= (this.dateTo || this.dateFrom);
             },
 
             get selectedCategorySlaSource() {
@@ -1483,6 +1719,18 @@
                 return list;
             },
 
+            // Highlight dari mouse cuma kalau kursor BENAR-BENAR bergerak.
+            // Dulu pakai @mouseenter: tiap ↑/↓ men-scroll daftar, item yang
+            // kebetulan lewat di bawah kursor diam memicu mouseenter dan
+            // menimpa index keyboard — highlight loncat balik, Enter memilih
+            // item di bawah kursor. Browser juga kirim mousemove sintetis saat
+            // scroll, tapi koordinatnya sama, jadi diabaikan di sini.
+            onPopMouseMove(e, item) {
+                if (this.popLastMouse && this.popLastMouse.x === e.clientX && this.popLastMouse.y === e.clientY) return;
+                this.popLastMouse = { x: e.clientX, y: e.clientY };
+                this.popHighlightedIndex = this.selectablePops.findIndex(p => p.id === item.id);
+            },
+
             get selectablePops() {
                 return this.displayPopList.filter(item => !item.is_header);
             },
@@ -1556,13 +1804,14 @@
                 localStorage.setItem('ticket-view-mode', mode);
             },
 
-            // Jumlah tiket per tab — SENGAJA tanpa filter prioritas, biar badge
-            // tetap nunjukin antrean penuh tiap tab walau list sedang disaring.
+            // Jumlah per tab = yang SUDAH DIMUAT (sesuai filter aktif), bukan
+            // total di server — keputusan user 2026-12-08. "Selengkapnya" menambah.
             get tabCounts() {
                 return {
                     helpdesk: this.tasks.filter(t => t.handler === 'helpdesk').length,
                     noc: this.tasks.filter(t => t.handler === 'noc').length,
                     fop: this.tasks.filter(t => t.handler === 'fop').length,
+                    selesai: this.doneTasks.length,
                 };
             },
 
@@ -1741,7 +1990,11 @@
                             this.tasks[idx] = body.ticket;
                         } else {
                             this.tasks.splice(idx, 1);
-                            this.worksheetTotalCount = Math.max(0, this.worksheetTotalCount - 1);
+                            // Ditutup Helpdesk/NOC = selesai hari ini — langsung
+                            // pindah ke tab Selesai tanpa nunggu refresh.
+                            if (this.canViewSelesai && body.ticket.bucket === 'selesai' && this.dateRangeIncludesToday) {
+                                this.doneTasks.unshift(body.ticket);
+                            }
                         }
                     }
 
@@ -1758,27 +2011,14 @@
             },
 
             // Filter per TAB = per `handler` (di tangan siapa tiketnya), BUKAN
-            // per bucket/status pengerjaan. Juga mendukung filter prioritas & pencarian cepat (searchQuery).
+            // per bucket/status pengerjaan. Cari & tanggal sudah disaring server;
+            // prioritas diulang di sini buat tiket yang disisipkan lokal (submit).
             get filteredTasks() {
-                const q = (this.searchQuery || '').toLowerCase().trim();
+                const isDoneTab = this.taskFilter === 'selesai';
 
-                return this.tasks.filter(t => {
-                    if (t.handler !== this.taskFilter) return false;
+                return (isDoneTab ? this.doneTasks : this.tasks).filter(t => {
+                    if (!isDoneTab && t.handler !== this.taskFilter) return false;
                     if (this.filterPriority !== 'ALL' && t.priority !== this.filterPriority) return false;
-
-                    if (q) {
-                        const code = (t.code || '').toLowerCase();
-                        const name = (t.customer_name || t.customer?.name || '').toLowerCase();
-                        const cid = (t.cid || t.customer?.cid || '').toLowerCase();
-                        const phone = (t.customer_phone || t.phone || '').toLowerCase();
-                        const address = (t.address || t.customer?.village || '').toLowerCase();
-                        const pop = (t.pop || '').toLowerCase();
-                        const odp = (t.odp || '').toLowerCase();
-                        const title = (t.title || '').toLowerCase();
-                        const desc = (t.desc || '').toLowerCase();
-
-                        return code.includes(q) || name.includes(q) || cid.includes(q) || phone.includes(q) || address.includes(q) || pop.includes(q) || odp.includes(q) || title.includes(q) || desc.includes(q);
-                    }
 
                     return true;
                 });
@@ -1847,8 +2087,14 @@
 
                 this.focusedTicketId = list[next].id;
 
+                // Baris tabel & kartu DUA-DUANYA ada di DOM (x-show cuma
+                // display:none), tabel duluan. querySelector() biasa selalu
+                // dapat baris tabel — di mode Kartu itu elemen tersembunyi,
+                // scrollIntoView-nya diam, fokus pindah tapi daftar gak ikut
+                // scroll (bug 2026-12-08; di < 1024px mode Kartu dipaksa).
                 this.$nextTick(() => {
-                    document.querySelector(`[data-ticket-row="${this.focusedTicketId}"]`)
+                    [...document.querySelectorAll(`[data-ticket-row="${this.focusedTicketId}"]`)]
+                        .find(el => el.offsetParent !== null)
                         ?.scrollIntoView({ block: 'nearest' });
                 });
             },
@@ -2072,6 +2318,7 @@
                 this.errors = {};
                 this.popId = '';
                 this.reporterPhone = '';
+                this.clientRequestDate = '';
                 this.popPickerOpen = false;
                 this.popSearchQuery = '';
                 this.popTypeFilter = 'all';
@@ -2098,6 +2345,13 @@
                         e.preventDefault();
                         this.closeBatchModal();
                     }
+                    return;
+                }
+
+                // Panel Filter header terbuka: Esc menutup panel saja.
+                if (this.filterPanelOpen && e.key === 'Escape') {
+                    e.preventDefault();
+                    this.filterPanelOpen = false;
                     return;
                 }
 
@@ -2232,7 +2486,7 @@
 
                 // Validasi Proaktif Sisi Klien
                 if (!this.ticketType) {
-                    this.errors.type = 'Pilih klasifikasi ticket (MTN / C-REQ).';
+                    this.errors.type = 'Pilih klasifikasi ticket (MTN / C-REQ / O-REQ / INFR REQ).';
                     this.showToast('Pilih Ticket Type terlebih dahulu.', 'error');
                     return;
                 }
@@ -2274,6 +2528,7 @@
                     formData.append('pop_id', this.popId);
                 }
                 if (this.reporterPhone) formData.append('reporter_phone', this.reporterPhone);
+                if (this.clientRequestDate) formData.append('client_request_date', this.clientRequestDate);
                 if (this.issueCategoryId && this.issueCategoryId !== 'lainnya') {
                     formData.append('issue_category_id', this.issueCategoryId);
                 }
@@ -2321,8 +2576,9 @@
 
                     const body = await res.json();
                     this.showToast(`${body.ticket.code} dibuat & disinkronkan ke FOP.`);
-                    this.tasks.unshift(body.ticket);
-                    this.worksheetTotalCount++;
+                    if (this.dateRangeIncludesToday) {
+                        this.tasks.unshift(body.ticket);
+                    }
                     this.resetForm();
                 } catch (e) {
                     // fetch() sendiri gagal (network putus/timeout) — beda dari

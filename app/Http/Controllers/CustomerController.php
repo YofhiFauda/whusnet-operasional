@@ -74,6 +74,7 @@ use App\Services\NumberSequenceService;
 use App\Services\TelegramBotService;
 use App\Services\TicketService;
 use App\Support\IndonesianDate;
+use App\Support\RedamanInput;
 use App\Support\RupiahInput;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -850,6 +851,9 @@ class CustomerController extends Controller
         $serviceHasInvoices = $customer->customerService
             && Invoice::where('customer_service_id', $customer->customerService->id)->exists();
 
+        // Redaman diketik `-19,5` (koma Indonesia) — lihat RedamanInput.
+        $request->merge(RedamanInput::fromRequest($request, 'initial_attenuation'));
+
         $validated = $request->validate([
             'full_name' => 'required|string|max:150',
             'identity_number' => 'nullable|string|max:50',
@@ -1018,7 +1022,7 @@ class CustomerController extends Controller
             'olt_port' => 'nullable|string|max:50',
             'vlan' => 'nullable|string|max:20',
             'router_number' => 'nullable|string|max:50',
-            'initial_attenuation' => 'nullable|numeric',
+            'initial_attenuation' => RedamanInput::RULE,
 
             // Status
             'status' => 'required|string|max:50',

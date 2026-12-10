@@ -126,6 +126,47 @@ class PaymentInputTest extends TestCase
         ]);
     }
 
+    /**
+     * Bukti WebP ≤ 1 MB dari galeri (mis. simpanan WhatsApp) tidak diubah
+     * resources/js/image-compress.js, jadi sampai ke server tetap WebP. Dulu
+     * rule `mimes:jpg,jpeg,png,pdf` menolaknya ("format salah"), padahal form
+     * foto lain (rule `image`) menerimanya.
+     */
+    public function test_bukti_pembayaran_webp_dari_galeri_diterima(): void
+    {
+        Storage::fake('public');
+
+        $role = Role::where('name', 'Admin')->firstOrFail();
+        $finance = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
+        $pop = $this->createPop('POP-PAY-W', 'PAYW', 'POP Payment WebP');
+        $finance->pops()->attach($pop->id);
+        $scope = UserRoleScope::create([
+            'user_id' => $finance->id,
+            'role_id' => $role->id,
+            'scope_type' => ScopeType::SELECTED_POP,
+        ]);
+        UserRoleScopeTarget::create([
+            'user_role_scope_id' => $scope->id,
+            'pop_id' => $pop->id,
+        ]);
+        $invoice = $this->createInvoice($pop, 'INV-202606-8009');
+
+        $response = $this->actingAs($finance)->post(route('invoices.payments.store', $invoice->id), [
+            'payment_date' => '2026-06-13',
+            'payment_method' => 'transfer',
+            'bank_account_id' => BankAccount::factory()->create()->id,
+            'amount' => 150000,
+            'proof_file' => UploadedFile::fake()->image('bukti.webp'),
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect(route('invoices.show', $invoice->id));
+
+        $payment = Payment::firstOrFail();
+        $this->assertStringEndsWith('.webp', $payment->proof_file);
+        Storage::disk('public')->assertExists($payment->proof_file);
+    }
+
     public function test_payment_appears_on_customer_detail(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->first()

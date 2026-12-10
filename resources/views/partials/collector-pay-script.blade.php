@@ -15,11 +15,11 @@
          halaman ("/collector-worklist/pay", bukan "\/collector-worklist\/pay").
          Bukan kosmetik: ada test yang mengunci halaman kolektor menunjuk rute
          self-service, dan URL ter-escape bikin jaminan itu tak bisa dibaca. --}}
-    const CB_STORE_URL = @json($storeUrl, JSON_UNESCAPED_SLASHES);
-    const CB_KEY_PREFIX = @json($keyPrefix);
-    const CB_COLSPAN = {{ $colspan }};
-    const CB_EMPTY_MESSAGE = @json($emptyMessage);
-    const CB_RELOAD_ON_SUCCESS = @json($reloadOnSuccess ?? false);
+    var CB_STORE_URL = @json($storeUrl, JSON_UNESCAPED_SLASHES);
+    var CB_KEY_PREFIX = @json($keyPrefix);
+    var CB_COLSPAN = {{ $colspan }};
+    var CB_EMPTY_MESSAGE = @json($emptyMessage);
+    var CB_RELOAD_ON_SUCCESS = @json($reloadOnSuccess ?? false);
 
     // Idempotency key melekat pada ISI KIRIMAN, bukan pada tab.
     //
@@ -39,7 +39,7 @@
     // sendiri (aman dari (2)). Begitu sukses, tanda tangannya dibuang supaya
     // pembayaran berikutnya dengan angka identik â€” cicilan 50rb dua kali di
     // hari yang sama â€” tetap dianggap kiriman baru.
-    const cbPendingKeys = new Map();
+    var cbPendingKeys = new Map();
 
     function cbSignature(rows) {
         return rows
@@ -271,7 +271,7 @@
     // Konfirmasi lebih bayar sebelum kiriman dikirim â€” modal yang sama
     // maksudnya dengan form Bayar admin. `submit` baru jalan kalau kasir
     // menekan Lanjutkan; Batal membiarkan baris tetap bisa diubah.
-    let cbPendingSubmit = null;
+    var cbPendingSubmit = null;
 
     function cbConfirmOverpay(trs, submit) {
         const overpay = trs.reduce((sum, tr) => sum + cbOverpayOf(tr), 0);

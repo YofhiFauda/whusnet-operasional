@@ -374,7 +374,7 @@
 
                                 <div id="preview-container-foto_rumah" style="display: {{ $fotoRumahUrl ? '' : 'none' }};" class="py-2 flex flex-col items-center justify-center">
                                     <div class="relative inline-block w-full">
-                                        <img id="preview-img-foto_rumah" class="max-h-32 max-w-full rounded-lg object-contain border border-slate-200 dark:border-slate-700 shadow-sm mx-auto" src="{{ $fotoRumahUrl ?? '' }}" alt="Preview Foto Rumah">
+                                        <img id="preview-img-foto_rumah" class="max-h-32 max-w-full rounded-lg object-contain border border-slate-200 dark:border-slate-700 shadow-sm mx-auto" src="{{ foto_thumb($customer->foto_rumah) ?? '' }}" decoding="async" alt="Preview Foto Rumah">
                                         <button type="button" onclick="clearFile('foto_rumah')" class="absolute -top-2.5 -right-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-md hover:scale-110 transition-transform focus:outline-none cursor-pointer" title="Hapus File">
                                             <x-ui.icon name="x" class="w-3 h-3" />
                                         </button>
@@ -421,7 +421,7 @@
 
                                 <div id="preview-container-foto_kontrak" style="display: {{ $fotoKontrakUrl ? '' : 'none' }};" class="py-2 flex flex-col items-center justify-center">
                                     <div class="relative inline-block w-full">
-                                        <img id="preview-img-foto_kontrak" class="max-h-32 max-w-full rounded-lg object-contain border border-slate-200 dark:border-slate-700 shadow-sm mx-auto {{ $isPdf ? 'hidden' : '' }}" src="{{ ! $isPdf ? $fotoKontrakUrl : '' }}" alt="Preview Foto Kontrak">
+                                        <img id="preview-img-foto_kontrak" class="max-h-32 max-w-full rounded-lg object-contain border border-slate-200 dark:border-slate-700 shadow-sm mx-auto {{ $isPdf ? 'hidden' : '' }}" src="{{ ! $isPdf ? foto_thumb($customer->foto_kontrak) : '' }}" decoding="async" alt="Preview Foto Kontrak">
 
                                         <!-- PDF Icon Preview -->
                                         <div id="preview-pdf-foto_kontrak" class="h-28 w-28 mx-auto bg-red-500/10 border border-red-500/20 rounded-lg flex flex-col items-center justify-center text-red-500 shadow-sm {{ ! $isPdf ? 'hidden' : '' }}">

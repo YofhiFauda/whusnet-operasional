@@ -1786,7 +1786,7 @@
                                         class="relative p-4 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-center h-36 border-b border-slate-200 dark:border-slate-700 cursor-zoom-in w-full"
                                         title="Pratinjau {{ $document->typeLabel() }}">
                                     @if($document->isImage())
-                                        <img src="{{ route('customers.documents.show', $document->id) }}" alt="{{ $document->typeLabel() }}" class="max-h-28 max-w-full rounded object-contain shadow-sm">
+                                        <img src="{{ $document->thumbUrl() }}" loading="lazy" decoding="async" alt="{{ $document->typeLabel() }}" class="max-h-28 max-w-full rounded object-contain shadow-sm">
                                     @else
                                         <object data="{{ route('customers.documents.show', $document->id) }}#toolbar=0&navpanes=0&view=FitH" type="application/pdf" class="w-full h-28 rounded bg-white pointer-events-none" tabindex="-1" aria-hidden="true">
                                             <div class="h-24 w-24 mx-auto bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg flex flex-col items-center justify-center text-rose-600 shadow-sm">
@@ -1995,14 +1995,14 @@
             return 'Rp ' + Number(value).toLocaleString('id-ID', { maximumFractionDigits: 0 });
         }
 
-        const CUSTOMER_INVOICE_STATUS_LABELS = {
+        var CUSTOMER_INVOICE_STATUS_LABELS = {
             belum_dibayar: 'Belum Dibayar',
             sebagian: 'Sebagian',
             lunas: 'Lunas',
             batal: 'Batal',
         };
 
-        const CUSTOMER_INVOICE_STATUS_BADGE_CLASSES = {
+        var CUSTOMER_INVOICE_STATUS_BADGE_CLASSES = {
             lunas: 'bg-emerald-50 text-emerald-600 border-emerald-200',
             sebagian: 'bg-sky-50 text-sky-600 border-sky-200',
             belum_dibayar: 'bg-amber-50 text-amber-600 border-amber-200',

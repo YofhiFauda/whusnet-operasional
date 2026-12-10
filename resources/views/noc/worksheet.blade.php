@@ -879,6 +879,9 @@
          ========================================================================= --}}
     @include('tickets.partials.detail-drawer')
     @include('tickets.partials.action-dialog')
+    @if(auth()->user()->hasPermission('tickets.recommend'))
+        @include('tickets.partials.recommend-fop-dialog')
+    @endif
 
 </div>
 @endsection
@@ -909,7 +912,15 @@
             // atau ke ATAS kalau ruang bawah tidak cukup. Sama dengan komponen
             // components/row-action-menu.blade.php (JANGAN tulis tag komponennya
             // di komentar ini — Blade tetap mengompilasinya walau di dalam <script>).
-            menuStyle: '',
+            //
+            // menuStyle WAJIB object, bukan string (bug visual 2026-12-09): satu
+            // menuStyle dipakai SEMUA menu (`:style` tiap baris & kartu). Binding
+            // `:style` string menimpa seluruh atribut style — termasuk
+            // `display: none` milik x-show — di semua menu sekaligus, jadi buka
+            // satu menu = menu baris lain ikut tampil bertumpuk; setelah ditutup
+            // mereka tertinggal melayang di tengah kartu. Object hanya mengisi
+            // top/left dan membiarkan display diurus x-show.
+            menuStyle: {},
 
             toggleActionMenu(id, event) {
                 if (event) event.stopPropagation();
@@ -921,7 +932,7 @@
 
                 // Diambil SEKARANG — currentTarget kosong lagi setelah handler selesai.
                 const rect = event?.currentTarget?.getBoundingClientRect();
-                this.menuStyle = 'top: -9999px; left: -9999px';
+                this.menuStyle = { top: '-9999px', left: '-9999px' };
                 this.activeActionMenu = id;
 
                 this.$nextTick(() => {
@@ -935,7 +946,7 @@
                         ? Math.max(8, rect.top - 6 - height)
                         : rect.bottom + 6;
 
-                    this.menuStyle = `top: ${top}px; left: ${left}px`;
+                    this.menuStyle = { top: `${top}px`, left: `${left}px` };
                 });
             },
 
@@ -1010,6 +1021,18 @@
         }[action];
 
         if (!map || !map.url) {
+            return;
+        }
+
+        // Pemegang tickets.recommend (bawaan NOC) dapat dialog Assign FOP yang
+        // bisa menyertakan rekomendasi teknisi (dialog-nya cuma di-include untuk
+        // mereka). Flag dari server, bukan cek keberadaan fungsi — window bisa
+        // bertahan antar navigasi tanpa reload.
+        if (action === 'fop' && @json(auth()->user()->hasPermission('tickets.recommend'))) {
+            window.openRecommendFopDialog({
+                code,
+                onConfirm: (payload) => performTicketAction(id, map.url, { ...map.payload, ...payload }),
+            });
             return;
         }
 

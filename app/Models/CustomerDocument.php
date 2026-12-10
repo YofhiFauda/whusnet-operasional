@@ -50,4 +50,19 @@ class CustomerDocument extends Model
     {
         return in_array(strtolower(pathinfo($this->file_path, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png', 'webp'], true);
     }
+
+    /**
+     * URL thumbnail (lewat controller yang sama — cek permission + POP scope)
+     * untuk kartu kecil di tab Dokumen. Pratinjau/unduh tetap URL asli.
+     * `v` = sidik path supaya controller boleh memberi cache browser tanpa
+     * risiko foto pengganti tertahan cache lama.
+     */
+    public function thumbUrl(): string
+    {
+        return route('customers.documents.show', [
+            'document' => $this->id,
+            'ukuran' => 'thumb',
+            'v' => substr(md5((string) $this->file_path), 0, 10),
+        ]);
+    }
 }

@@ -108,15 +108,23 @@ class DeviceRetrievalLog extends Model
      * ini, bukan `Storage::disk('public')->url($log->photoPath())` — disk
      * public sudah tidak dipakai untuk foto penarikan alat.
      */
-    public function photoUrl(): ?string
+    public function photoUrl(bool $thumbnail = false): ?string
     {
         if ($this->condition_photo) {
             return DeviceRetrievalPhoto::exists($this->condition_photo)
-                ? route('device-retrieval-logs.photo', $this)
+                ? route('device-retrieval-logs.photo', DeviceRetrievalPhoto::urlParameters($this, $this->condition_photo, $thumbnail))
                 : null;
         }
 
-        return $this->task?->deviceRetrieval?->photoUrl();
+        return $this->task?->deviceRetrieval?->photoUrl($thumbnail);
+    }
+
+    /**
+     * URL thumbnail untuk kotak/grid kecil. Klik/pratinjau tetap `photoUrl()`.
+     */
+    public function photoThumbUrl(): ?string
+    {
+        return $this->photoUrl(true);
     }
 
     /**

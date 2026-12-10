@@ -31,6 +31,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content, viewport-fit=cover">
     <meta name="description" content="@yield('meta_description', 'Sistem Billing dan Operasional ISP Whusnet')">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    {{-- Dibaca resources/js/image-compress.js: foto yang gagal diperkecil di HP
+         dan melebihi batas ini ditolak sebelum upload, bukan sesudahnya. --}}
+    <meta name="photo-upload-max-kb" content="{{ \App\Support\UploadLimit::PHOTO_MAX_KB }}">
     {{-- Dibaca resources/js/webpush.js untuk menjawab cek push service worker. --}}
     <meta name="user-id" content="{{ auth()->id() }}">
     @auth
@@ -1725,7 +1728,16 @@
         {{-- Peta Infrastruktur butuh kanvas penuh tanpa margin/scroll halaman
              (topologi di-pan di dalam, drawer detail buka-tutup sendiri) —
              satu-satunya rute yang melepas padding+scroll <main> default. --}}
-        <main id="main-content" tabindex="-1" @if (Request::routeIs('network.map.*')) data-pull-to-refresh="off" @endif class="flex-1 overflow-y-auto scroll-smooth focus:outline-none {{ Request::routeIs('network.map.*') ? '' : 'p-4 sm:p-6 lg:p-5 xl:p-8' }}">
+        {{-- data-form-has-errors dibaca resources/js/staged-upload.js: halaman yang tampil
+             dengan error = simpan gagal → foto & isian dipulihkan, bukan dibuang.
+             Dua bentuk gagal: error validasi ($errors) DAN flash `error` dari catch
+             controller ("Terjadi kesalahan: …", tanpa withInput) — yang kedua dulu
+             terlewat: uji end-user 2026-12-09, Aktivasi gagal → 3 foto + seluruh
+             ketikan teknisi ikut dibuang dari HP.
+             data-form-has-old-input: form diisi ulang lewat old()? Kalau tidak (catch
+             controller tanpa withInput), draft di HP yang dipasang, bukan disimpan saja.
+             Di <main> (ikut ditukar hx-boost), bukan <meta> di <head> yang tidak ditukar. --}}
+        <main id="main-content" tabindex="-1" data-form-has-errors="{{ (isset($errors) && $errors->any()) || session()->has('error') ? '1' : '0' }}" data-form-has-old-input="{{ session()->hasOldInput() ? '1' : '0' }}" @if (Request::routeIs('network.map.*')) data-pull-to-refresh="off" @endif class="flex-1 overflow-y-auto scroll-smooth focus:outline-none {{ Request::routeIs('network.map.*') ? '' : 'p-4 sm:p-6 lg:p-5 xl:p-8' }}">
             {{-- Tanpa VAPID_PUBLIC_KEY server, subscribe PASTI gagal — nawarin
                  popup cuma bikin user ketemu error di tiap halaman. --}}
             @if (! Request::routeIs('network.map.*') && filled(config('webpush.vapid.public_key')))

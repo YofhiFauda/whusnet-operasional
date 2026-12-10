@@ -66,7 +66,7 @@ $functionalCategories = [
         'icon' => 'credit-card',
         'badge' => 'bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-400 border-violet-200 dark:border-violet-800',
         'features' => [
-            'invoices', 'payments', 'kolektor', 'collector_worksheet', 'cash_deposit',
+            'invoices', 'payments', 'kolektor', 'agent_worksheet', 'collector_worksheet', 'cash_deposit',
             'collector_report', 'collector_payment_report', 'modem_sale_reconciliation',
             'billing_waivers', 'creq_billing_verification', 'customer_balance',
             'receipt_settings', 'master_rekening',
@@ -151,6 +151,7 @@ $featureMeta = [
     'invoices' => ['name' => 'Tagihan & Billing Bulanan', 'desc' => 'Penerbitan tagihan rutin bulanan, rincian biaya, penyesuaian nominal, dan pencetakan invoice.'],
     'payments' => ['name' => 'Pencatatan Pembayaran & Kasir', 'desc' => 'Input pembayaran tagihan, penerimaan uang kasir, upload bukti bayar, dan verifikasi.'],
     'kolektor' => ['name' => 'Worklist Penagihan Kolektor', 'desc' => 'Tampilan khusus penagih lapangan (Kolektor) untuk mencatat uang tagihan yang diterima di tempat.'],
+    'agent_worksheet' => ['name' => 'Worksheet Agent Penagih', 'desc' => 'Kolektor (dan admin sebagai cadangan) mengelola agent penagih di bawahnya: bagi pelanggan, pantau uang, dan hitung setoran. Worklist agent sendiri memakai izin Worklist Penagihan Kolektor.'],
     'collector_worksheet' => ['name' => 'Pengawasan Admin Kolektor', 'desc' => 'Dashboard monitor admin untuk memantau setoran kas penagihan dari para kolektor.'],
     'cash_deposit' => ['name' => 'Setoran Kas Admin ke Owner / Bank', 'desc' => 'Uang yang sudah diterima admin (dari setoran kolektor + pembayaran tunai di kantor) diteruskan ke Owner atau rekening bank, lalu diperiksa.'],
     'reports' => ['name' => 'Laporan Operasional & Keuangan', 'desc' => 'Laporan rekapitulasi pembayaran, piutang pelanggan, statistik aktivasi, dan cetak laporan.'],
@@ -367,6 +368,10 @@ $permissionDescMap = [
     'kolektor.pay' => 'Catat pembayaran dari worklist SENDIRI. Bukan hak bayar invoice umum — kolektornya diambil dari user login.',
     'kolektor.deposit' => 'Setor seluruh saldo hasil tagihan ke admin. Dipisah dari mencatat bayar agar hak pegang kas bisa dicabut sendiri.',
     'kolektor.visit' => 'Catat kunjungan tanpa uang (tidak ada orang / menolak / janji bayar). Kontrol anti-fraud modul kolektor.',
+    'agent_worksheet.view' => 'Buka Worksheet Agent. Kolektor hanya melihat agentnya sendiri; admin melihat agent dalam cabangnya.',
+    'agent_worksheet.assign' => 'Bagi pelanggan ke agent dan melepasnya kembali ke kolektor induk.',
+    'agent_worksheet.validate' => 'Hitung uang fisik setoran agent dan kembalikan pembayaran agent yang salah input. Hanya kolektor induk agent itu yang bisa memakainya atas setoran tersebut.',
+    'agent_worksheet.approve' => 'Hapus buku kurang setor agent. Sengaja tidak diberikan ke kolektor: yang menemukan selisih tidak menutup kerugiannya sendiri.',
     'collector_worksheet.view' => 'Buka Worksheet Admin Kolektor: daftar kolektor, progres, dan unduh berkas kwitansi.',
     'collector_worksheet.assign' => 'Assign pelanggan ke kolektor dan melepas assignment-nya.',
     'collector_worksheet.validate' => 'Cross check & verifikasi setoran kolektor. Verifikator tidak boleh sama dengan penyetor.',
@@ -1001,7 +1006,7 @@ foreach ($features as $f) {
 
 @section('scripts')
 <script>
-    let formSubmitted = false;
+    var formSubmitted = false;
     function handleFormSubmit(form) {
         if (formSubmitted) return false;
         formSubmitted = true;

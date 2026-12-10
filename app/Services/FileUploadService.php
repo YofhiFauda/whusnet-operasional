@@ -61,7 +61,7 @@ class FileUploadService
 
         $fileName = self::getUniqueFileName($folder, $baseName, $ext);
 
-        return $file->storeAs($folder, $fileName, 'public');
+        return self::store($file, $folder, $fileName, 'public');
     }
 
     /**
@@ -87,7 +87,7 @@ class FileUploadService
         $baseName = "{$prefix}_{$customerId}_{$customerName}";
         $fileName = self::getUniqueFileName($folder, $baseName, $ext);
 
-        return $file->storeAs($folder, $fileName, 'public');
+        return self::store($file, $folder, $fileName, 'public');
     }
 
     /**
@@ -121,7 +121,7 @@ class FileUploadService
         $baseName = "{$prefix}_{$customerId}_{$customerName}";
         $fileName = self::getUniqueFileName($folder, $baseName, $ext);
 
-        return $file->storeAs($folder, $fileName, 'public');
+        return self::store($file, $folder, $fileName, 'public');
     }
 
     /**
@@ -147,7 +147,7 @@ class FileUploadService
         $baseName = "{$prefix}_{$customerId}_{$customerName}";
         $fileName = self::getUniqueFileName($folder, $baseName, $ext);
 
-        return $file->storeAs($folder, $fileName, 'public');
+        return self::store($file, $folder, $fileName, 'public');
     }
 
     /**
@@ -178,7 +178,7 @@ class FileUploadService
             $counter++;
         }
 
-        return $file->storeAs($folder, $fileName, DeviceRetrievalPhoto::DISK);
+        return self::store($file, $folder, $fileName, DeviceRetrievalPhoto::DISK);
     }
 
     /**
@@ -197,7 +197,7 @@ class FileUploadService
         $baseName = "kabel-melintang-{$prefix}_{$customerId}_{$customerName}";
         $fileName = self::getUniqueFileName($folder, $baseName, $ext);
 
-        return $file->storeAs($folder, $fileName, 'public');
+        return self::store($file, $folder, $fileName, 'public');
     }
 
     /**
@@ -230,7 +230,7 @@ class FileUploadService
         $baseName = "{$prefix}_{$dateStr}_{$customerId}_{$customerName}";
         $fileName = self::getUniqueFileName($folder, $baseName, $ext);
 
-        return $file->storeAs($folder, $fileName, 'public');
+        return self::store($file, $folder, $fileName, 'public');
     }
 
     /**
@@ -250,7 +250,27 @@ class FileUploadService
 
         $fileName = self::getUniqueFileName($folder, $baseName, $ext);
 
-        return $file->storeAs($folder, $fileName, 'public');
+        return self::store($file, $folder, $fileName, 'public');
+    }
+
+    /**
+     * Simpan file lalu langsung buatkan thumbnail tampilan (disk yang sama).
+     *
+     * Satu titik untuk SEMUA jalur upload foto: thumbnail dibuat saat simpan,
+     * bukan saat halaman dibuka — kunjungan pertama verifikator tidak menanggung
+     * resize, dan thumbnail disajikan statis. Gagal bikin thumbnail tidak
+     * menggagalkan simpan (PhotoThumbnailService tidak pernah melempar);
+     * tampilan jatuh ke foto asli. PDF/non-gambar dilewati.
+     */
+    private static function store(UploadedFile $file, string $folder, string $fileName, string $disk): string
+    {
+        $path = $file->storeAs($folder, $fileName, $disk);
+
+        if ($path) {
+            PhotoThumbnailService::generate($disk, $path);
+        }
+
+        return $path;
     }
 
     /**

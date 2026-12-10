@@ -49,6 +49,25 @@ class CustomerRegistrationRequest extends FormRequest
             'discount_amount',
             'other_fee',
         ));
+
+        // Tanggal Registrasi = hari pendaftaran dicatat, bukan pilihan user.
+        // Input di form cuma readonly sebagai info; nilai dari klien SELALU
+        // ditimpa di sini supaya request palsu/form lama gak bisa memundurkan
+        // atau memajukan tanggal daftar (dipakai laporan & Ringkasan Waktu).
+        // Tanggal yang memang dipilih user punya field sendiri: Request
+        // Pemasangan (requested_installation_date) & Bypass (lihat
+        // CustomerBypassRequest::locksRegistrationDateToToday()).
+        if ($this->locksRegistrationDateToToday()) {
+            $this->merge(['registration_date' => today()->toDateString()]);
+        }
+    }
+
+    /**
+     * Registrasi biasa mengunci tanggal daftar ke hari ini.
+     */
+    protected function locksRegistrationDateToToday(): bool
+    {
+        return true;
     }
 
     /**

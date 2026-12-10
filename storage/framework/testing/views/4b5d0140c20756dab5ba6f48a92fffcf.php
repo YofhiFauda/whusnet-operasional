@@ -265,11 +265,24 @@ if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
  </div>
- <div>
+ <div x-data="{ original: <?php echo \Illuminate\Support\Js::from($survey->requested_installation_date?->toDateString() ?? '')->toHtml() ?>, date: <?php echo \Illuminate\Support\Js::from(old('requested_installation_date', $survey->requested_installation_date?->toDateString()) ?? '')->toHtml() ?> }">
  <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Request Pemasangan Pelanggan</label>
- <input type="date" name="requested_installation_date" value="<?php echo e(old('requested_installation_date', $survey->requested_installation_date?->toDateString())); ?>"
+ <input type="date" name="requested_installation_date" x-model="date" value="<?php echo e(old('requested_installation_date', $survey->requested_installation_date?->toDateString())); ?>"
  class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main font-mono focus:outline-none focus:ring-2 focus:ring-primary/20">
  <?php $__errorArgs = ['requested_installation_date'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 font-semibold mt-1"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?>
+ <label class="block mt-2" x-show="original && date !== original" x-cloak>
+ <span class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-text-muted">Alasan Ganti Tanggal *</span>
+ <input type="text" name="requested_installation_date_reason" maxlength="500" value="<?php echo e(old('requested_installation_date_reason')); ?>"
+ :required="original !== '' && date !== original" class="w-full text-sm px-3 py-2 border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20">
+ </label>
+ <?php $__errorArgs = ['requested_installation_date_reason'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
 if (isset($message)) { $__messageOriginal = $message; }
@@ -337,6 +350,11 @@ unset($__errorArgs, $__bag); ?>
  </div>
  </div>
 
+            
+ <?php if($requestDateHistory->isNotEmpty()): ?>
+ <?php echo $__env->make('partials.client-request-date', ['date' => $survey->requested_installation_date, 'history' => $requestDateHistory, 'changeUrl' => null], array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+ <?php endif; ?>
+
  <?php echo $__env->make('verifications.partials.materials', [
                 'title' => 'Estimasi Material Hasil Survey',
                 'emptyText' => 'Surveyor tidak mencatat estimasi material.',
@@ -350,7 +368,9 @@ unset($__errorArgs, $__bag); ?>
 
  <?php
                 $surveyPhotoUrl = foto_publik($survey->survey_photo);
+                $surveyPhotoThumb = foto_thumb($survey->survey_photo);
                 $surveyHousePhotoUrl = foto_publik($survey->house_photo);
+                $surveyHousePhotoThumb = foto_thumb($survey->house_photo);
             ?>
  <?php if($surveyPhotoUrl || $surveyHousePhotoUrl): ?>
  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -358,7 +378,7 @@ unset($__errorArgs, $__bag); ?>
  <div>
  <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Lokasi / Survey</h4>
  <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center inline-block w-full">
- <img src="<?php echo e($surveyPhotoUrl); ?>" alt="Foto Survey" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('<?php echo e($surveyPhotoUrl); ?>', 'Foto Survey')">
+ <img src="<?php echo e($surveyPhotoThumb); ?>" loading="lazy" decoding="async" alt="Foto Survey" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('<?php echo e($surveyPhotoUrl); ?>', 'Foto Survey')">
  </div>
  </div>
  <?php endif; ?>
@@ -366,7 +386,7 @@ unset($__errorArgs, $__bag); ?>
  <div>
  <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Rumah</h4>
  <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center inline-block w-full">
- <img src="<?php echo e($surveyHousePhotoUrl); ?>" alt="Foto Rumah" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('<?php echo e($surveyHousePhotoUrl); ?>', 'Foto Rumah')">
+ <img src="<?php echo e($surveyHousePhotoThumb); ?>" loading="lazy" decoding="async" alt="Foto Rumah" class="max-h-48 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90" onclick="openPhotoLightbox('<?php echo e($surveyHousePhotoUrl); ?>', 'Foto Rumah')">
  </div>
  </div>
  <?php endif; ?>
@@ -733,8 +753,11 @@ unset($__errorArgs, $__bag); ?>
  <?php if($installation): ?>
  <?php
                 $installationPhotoUrl = foto_publik($installation->installation_photo);
+                $installationPhotoThumb = foto_thumb($installation->installation_photo);
                 $contractPhotoUrl = foto_publik($installation->contract_photo);
+                $contractPhotoThumb = foto_thumb($installation->contract_photo);
                 $signaturePhotoUrl = foto_publik($installation->signature_photo);
+                $signaturePhotoThumb = foto_thumb($installation->signature_photo);
             ?>
  <?php if($installationPhotoUrl || $contractPhotoUrl || $signaturePhotoUrl): ?>
  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -742,7 +765,7 @@ unset($__errorArgs, $__bag); ?>
  <div>
  <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Pemasangan</h4>
  <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
- <img src="<?php echo e($installationPhotoUrl); ?>" 
+ <img src="<?php echo e($installationPhotoThumb); ?>" loading="lazy" decoding="async" 
  alt="Foto Pemasangan" 
  class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
  onclick="openPhotoLightbox('<?php echo e($installationPhotoUrl); ?>', 'Foto Pemasangan')">
@@ -753,7 +776,7 @@ unset($__errorArgs, $__bag); ?>
  <div>
  <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Kontrak</h4>
  <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
- <img src="<?php echo e($contractPhotoUrl); ?>" 
+ <img src="<?php echo e($contractPhotoThumb); ?>" loading="lazy" decoding="async" 
  alt="Foto Kontrak" 
  class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
  onclick="openPhotoLightbox('<?php echo e($contractPhotoUrl); ?>', 'Foto Kontrak')">
@@ -764,7 +787,7 @@ unset($__errorArgs, $__bag); ?>
  <div>
  <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto TTD Pelanggan</h4>
  <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 text-center">
- <img src="<?php echo e($signaturePhotoUrl); ?>" 
+ <img src="<?php echo e($signaturePhotoThumb); ?>" loading="lazy" decoding="async" 
  alt="Foto TTD Pelanggan" 
  class="h-32 object-contain mx-auto rounded-lg shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
  onclick="openPhotoLightbox('<?php echo e($signaturePhotoUrl); ?>', 'Foto TTD Pelanggan')">
@@ -941,7 +964,7 @@ unset($__errorArgs, $__bag); ?>
  <div>
  <h4 class="text-xs font-bold text-text-muted uppercase tracking-wider mb-4">Foto Hasil Speedtest</h4>
  <div class="bg-surface-muted dark:bg-transparent border border-border rounded-xl p-4 inline-block">
- <img src="<?php echo e($speedtestPhotoUrl); ?>"
+ <img src="<?php echo e(foto_thumb($techDetail->speedtest_photo)); ?>" loading="lazy" decoding="async"
  alt="Foto Speedtest"
  class="max-h-64 max-w-full rounded-lg object-contain border border-border shadow-sm cursor-pointer hover:opacity-90 transition-opacity"
  onclick="openPhotoLightbox('<?php echo e($speedtestPhotoUrl); ?>', 'Foto Speedtest')">
@@ -1494,8 +1517,9 @@ unset($__errorArgs, $__bag); ?>
 </div>
 
 
-<div id="rejectModal" class="fixed inset-0 z-[100] flex items-center justify-center hidden bg-black/50 backdrop-blur-sm transition-opacity opacity-0 duration-300">
- <div class="bg-surface rounded-xl border border-border shadow-2xl w-full max-w-md overflow-hidden transform scale-95 transition-transform duration-300">
+<?php $rejectReopen = $errors->any() && old('_reject_form') === 'verification_reject'; ?>
+<div id="rejectModal" class="fixed inset-0 z-[100] flex items-center justify-center <?php echo e($rejectReopen ? '' : 'hidden opacity-0'); ?> bg-black/50 backdrop-blur-sm transition-opacity duration-300">
+ <div class="bg-surface rounded-xl border border-border shadow-2xl w-full max-w-md overflow-hidden transform <?php echo e($rejectReopen ? '' : 'scale-95'); ?> transition-transform duration-300">
  <div class="flex justify-between items-center px-6 py-4 border-b border-border bg-error-bg">
  <h3 class="text-lg font-bold text-error">Tolak Pelanggan</h3>
  <button type="button" onclick="closeRejectModal()" class="text-text-muted hover:text-text-main transition-colors focus:outline-none rounded-md hover:bg-surface-muted p-1 cursor-pointer">
@@ -1504,13 +1528,46 @@ unset($__errorArgs, $__bag); ?>
  </div>
  <form id="rejectForm" method="POST" action="<?php echo e(route('customers.verification.reject', $customer->id)); ?>">
  <?php echo csrf_field(); ?>
+ <input type="hidden" name="_reject_form" value="verification_reject">
  <div class="p-6">
  <p class="text-sm text-error bg-error-bg/60 border border-error-border rounded-lg px-3 py-2 mb-4 font-medium">
                     Ini keputusan <span class="font-bold">final</span>. Pelanggan tidak bisa dibuka lagi — masuk daftar Pelanggan Gagal, dan kalau mau lanjut harus registrasi ulang dari awal.
  </p>
  <div class="mb-4">
+                    <?php if (isset($component)) { $__componentOriginale4043e22bb414b38d6628d44c4feeaf9 = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginale4043e22bb414b38d6628d44c4feeaf9 = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.cancel-category-select','data' => ['id' => 'reject_cancel_category_id','labelClass' => 'block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2','class' => 'w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component->withName('cancel-category-select'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
+<?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['id' => 'reject_cancel_category_id','label-class' => 'block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2','class' => 'w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginale4043e22bb414b38d6628d44c4feeaf9)): ?>
+<?php $attributes = $__attributesOriginale4043e22bb414b38d6628d44c4feeaf9; ?>
+<?php unset($__attributesOriginale4043e22bb414b38d6628d44c4feeaf9); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginale4043e22bb414b38d6628d44c4feeaf9)): ?>
+<?php $component = $__componentOriginale4043e22bb414b38d6628d44c4feeaf9; ?>
+<?php unset($__componentOriginale4043e22bb414b38d6628d44c4feeaf9); ?>
+<?php endif; ?>
+ </div>
+ <div class="mb-4">
  <label for="reject_reason" class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">Alasan Penolakan <span class="text-red-500">*</span></label>
- <textarea name="reason" id="reject_reason" rows="3" class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" required placeholder="Contoh: Pelanggan tidak memenuhi kriteria / belum melunasi pembayaran."></textarea>
+ <textarea name="reason" id="reject_reason" rows="3" class="w-full text-sm px-3 py-2 border border-border bg-surface text-text-main rounded-lg focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25" required placeholder="Contoh: Pelanggan tidak memenuhi kriteria / belum melunasi pembayaran."><?php echo e($rejectReopen ? old('reason') : ''); ?></textarea>
+ <?php if($rejectReopen): ?>
+ <?php $__errorArgs = ['reason'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?><p class="text-xs text-rose-600 font-semibold mt-1"><?php echo e($message); ?></p><?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?>
+ <?php endif; ?>
  </div>
  </div>
 
@@ -1599,12 +1656,20 @@ unset($__errorArgs, $__bag); ?>
     }
 
     // ── CALCULATION LOGIC ──────────────────────────────────────────────
+    // Level teratas jangan pakai const/let: hx-boost menjalankan ulang script
+    // ini, "already declared" membatalkan seluruhnya (tab macet).
+    //
     // PREVIEW SAJA. Angka final dihitung ulang server di
     // App\Services\InitialInvoiceService — rumus di sini wajib dijaga identik
     // supaya yang dilihat admin sama dengan yang tersimpan, tapi kalau menyimpang
     // yang menang tetap server.
-    const rupiah = (n) => 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n));
-    const namaBulan = (d) => new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
+    function rupiah(n) {
+        return 'Rp ' + new Intl.NumberFormat('id-ID').format(Math.round(n));
+    }
+
+    function namaBulan(d) {
+        return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
+    }
 
     // Admin mengedit field prorata manual → tandai dirty supaya calculateFees()
     // berhenti menimpanya, sampai tanggal aktivasi diganti lagi

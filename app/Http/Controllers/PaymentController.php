@@ -644,7 +644,10 @@ class PaymentController extends Controller
                     }
                 },
             ],
-            'proof_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf|'.UploadLimit::rule(),
+            // webp: foto WebP ≤ 1 MB dari galeri (mis. simpanan WhatsApp) tidak
+            // diubah image-compress.js — dikirim apa adanya; rule `image` di form
+            // foto lain sudah menerimanya.
+            'proof_file' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|'.UploadLimit::rule(),
             'note' => 'required_if:payment_method,lainnya|nullable|string|max:1000',
         ];
 

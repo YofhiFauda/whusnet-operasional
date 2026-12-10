@@ -174,6 +174,11 @@ class ActionSeeder extends Seeder
                 'name' => 'Act Any',
                 'description' => 'Memproses tiket pra-FOP walau bukan pemegangnya',
             ],
+            [
+                'code' => ActionCode::RECOMMEND,
+                'name' => 'Recommend',
+                'description' => 'Mengusulkan teknisi + tanggal yang nanti ditinjau pihak lain',
+            ],
         ];
 
         foreach ($actions as $action) {

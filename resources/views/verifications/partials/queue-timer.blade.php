@@ -12,7 +12,7 @@
     </span>
 @elseif ($customer->status === 'waiting_installation' || $customer->status === 'waiting_acc' || $customer->status === 'surveyed')
     @php
-        $surveyCompletedAt = $customer->tasks->first()?->completed_at;
+        $surveyCompletedAt = $customer->surveyCompletedAt();
         // Task pemasangan di FOP, kalau sudah ada, adalah sumber batasnya.
         $fopTask = $customer->fopTasks->first()?->setRelation('customer', $customer);
         // Belum ada task: rumus yang sama dipakai dari tanggal permintaan survey.

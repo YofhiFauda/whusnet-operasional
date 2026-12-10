@@ -10,6 +10,7 @@
 @php
     // Foto privat lewat controller ber-permission (bukan URL /storage publik).
     $photoUrl = $retrievalLog?->photoUrl() ?? $taskDeviceRetrieval?->photoUrl();
+    $photoThumb = $retrievalLog?->photoThumbUrl() ?? $taskDeviceRetrieval?->photoThumbUrl();
     $accessories = $taskDeviceRetrieval?->accessories ?? $retrievalLog?->accessories ?? [];
     $accessoryLabels = \App\Models\TaskDeviceRetrieval::ACCESSORY_LABELS;
 @endphp
@@ -162,7 +163,7 @@
                 <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-700/80 flex flex-col sm:flex-row items-start sm:items-center gap-4">
                     <a href="{{ $photoUrl }}" target="_blank" rel="noopener"
                        class="group relative block w-full sm:w-44 h-32 rounded-xl overflow-hidden border border-slate-300 dark:border-slate-700 shadow-sm shrink-0 bg-slate-200 dark:bg-slate-800">
-                        <img src="{{ $photoUrl }}" alt="Foto Kondisi Alat" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200">
+                        <img src="{{ $photoThumb }}" decoding="async" alt="Foto Kondisi Alat" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200">
                         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-bold transition-opacity">
                             Buka Ukuran Penuh ↗
                         </div>

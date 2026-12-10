@@ -98,12 +98,20 @@ class TaskDeviceRetrieval extends Model
      * URL foto lewat controller ber-permission (bukan URL publik) — null kalau
      * tidak ada foto, sudah dihapus retensi 30 hari, atau file-nya hilang.
      */
-    public function photoUrl(): ?string
+    public function photoUrl(bool $thumbnail = false): ?string
     {
         if ($this->photo_purged_at || ! DeviceRetrievalPhoto::exists($this->condition_photo)) {
             return null;
         }
 
-        return route('device-retrievals.photo', $this);
+        return route('device-retrievals.photo', DeviceRetrievalPhoto::urlParameters($this, $this->condition_photo, $thumbnail));
+    }
+
+    /**
+     * URL thumbnail untuk kotak/grid kecil. Klik/pratinjau tetap `photoUrl()`.
+     */
+    public function photoThumbUrl(): ?string
+    {
+        return $this->photoUrl(true);
     }
 }

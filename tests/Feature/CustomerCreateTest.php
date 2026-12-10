@@ -247,7 +247,6 @@ class CustomerCreateTest extends TestCase
             'full_name',
             'identity_number',
             'primary_phone',
-            'registration_date',
             'pop_id',
             'address',
             'city_id',
@@ -255,6 +254,9 @@ class CustomerCreateTest extends TestCase
             'village_id',
             'internet_package_id',
         ]);
+        // registration_date gak lagi error: server mengisinya hari ini
+        // (dikunci, lihat CustomerRegistrationDateLockedToTodayTest).
+        $response->assertSessionDoesntHaveErrors('registration_date');
     }
 
     public function test_customer_creation_with_valid_file_uploads_stores_them_on_disk(): void

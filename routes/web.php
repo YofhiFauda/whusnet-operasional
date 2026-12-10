@@ -49,6 +49,7 @@ use App\Http\Controllers\DeviceRetrievalReviewController;
 use App\Http\Controllers\FopAnalyticsController;
 use App\Http\Controllers\FopDashboardController;
 use App\Http\Controllers\FopTaskController;
+use App\Http\Controllers\FopTaskRecommendationController;
 use App\Http\Controllers\ImportReportController;
 use App\Http\Controllers\InfrastructureLocationOptionsController;
 use App\Http\Controllers\InvoiceController;
@@ -99,6 +100,7 @@ use App\Http\Controllers\QrScanController;
 use App\Http\Controllers\QrTicketController;
 use App\Http\Controllers\RolePermissionController;
 use App\Http\Controllers\SalesOmsetDashboardController;
+use App\Http\Controllers\StagedUploadController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskCreqBillingController;
 use App\Http\Controllers\TaskDeviceRetrievalController;
@@ -142,6 +144,7 @@ use App\Http\Controllers\Warehouse\WarehouseSwitchPopController;
 use App\Http\Controllers\Warehouse\WarehouseTraceabilityController;
 use App\Http\Controllers\Warehouse\WarehouseTransferController;
 use App\Http\Controllers\Warehouse\WarehouseUsageController;
+use App\Http\Middleware\ResolveStagedUploads;
 use App\Models\City;
 use App\Models\District;
 use App\Models\Pop;
@@ -230,6 +233,14 @@ Route::middleware('auth')->group(function () {
     Route::post('/webpush/unsubscribe', [PushSubscriptionController::class, 'unsubscribe'])->name('webpush.unsubscribe');
     Route::get('/webpush/subscriptions', [PushSubscriptionController::class, 'subscriptions'])->name('webpush.subscriptions');
     Route::post('/webpush/test', [PushSubscriptionController::class, 'sendTest'])->name('webpush.test');
+
+    // Upload latar foto (Lapis 2 kompresi, docs/plan/kompress/rancangan-kompresi-
+    // foto-sisi-perangkat.md §4.2). Tanpa permission khusus: staging cuma
+    // menyimpan foto milik user itu sendiri di disk privat, dan baru berarti
+    // setelah dipasang ke form yang route-nya punya permission sendiri.
+    Route::post('/uploads/staging', [StagedUploadController::class, 'store'])
+        ->middleware('throttle:staged-upload')
+        ->name('uploads.staging.store');
 
     // Otorisasi banyak channel Echo dalam SATU request (audit Lighthouse
     // 2026-11-24: dulu 33× POST /broadcasting/auth per load halaman). Izin
@@ -1422,8 +1433,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/customers/{customer}/installation/report', [CustomerInstallationController::class, 'report'])->name('customers.installation.report');
         Route::post('/customers/{customer}/installation/start', [CustomerInstallationController::class, 'start'])->name('customers.installation.start');
         Route::post('/customers/{customer}/installation', [CustomerInstallationController::class, 'store'])->name('customers.installation.store');
-        Route::post('/customers/{customer}/installation/pemasangan', [CustomerInstallationController::class, 'storePemasangan'])->name('customers.installation.pemasangan');
-        Route::post('/customers/{customer}/installation/speedtest', [CustomerInstallationController::class, 'storeSpeedtest'])->name('customers.installation.speedtest');
+        Route::post('/customers/{customer}/installation/pemasangan', [CustomerInstallationController::class, 'storePemasangan'])->middleware(ResolveStagedUploads::class)->name('customers.installation.pemasangan');
+        Route::post('/customers/{customer}/installation/speedtest', [CustomerInstallationController::class, 'storeSpeedtest'])->middleware(ResolveStagedUploads::class)->name('customers.installation.speedtest');
         Route::post('/customers/{customer}/installation/additional-devices', [CustomerInstallationAdditionalDeviceController::class, 'store'])->name('customers.installation.additional-devices.store');
         Route::put('/customers/{customer}/installation/identity', [CustomerInstallationController::class, 'updateIdentity'])->name('customers.installation.update-identity');
         Route::put('/customers/{customer}/installation/package', [CustomerInstallationController::class, 'updatePackage'])->name('customers.installation.update-package');
@@ -1679,7 +1690,7 @@ Route::middleware('auth')->group(function () {
 
     // Maintenance Report
     Route::get('/tasks/{task}/maintenance-report', [TaskMaintenanceController::class, 'report'])->name('tasks.maintenance.report');
-    Route::post('/tasks/{task}/maintenance-report', [TaskMaintenanceController::class, 'store'])->name('tasks.maintenance.store');
+    Route::post('/tasks/{task}/maintenance-report', [TaskMaintenanceController::class, 'store'])->middleware(ResolveStagedUploads::class)->name('tasks.maintenance.store');
     Route::get('/tasks/{task}/infrastructure/location-options', [InfrastructureLocationOptionsController::class, 'taskOptions'])->name('tasks.infrastructure.location-options');
     Route::get('/tasks/{task}/infrastructure/location-assets', [InfrastructureLocationOptionsController::class, 'taskAssets'])->name('tasks.infrastructure.location-assets');
     Route::get('/tasks/{task}/infrastructure/location-search', [InfrastructureLocationOptionsController::class, 'taskSearch'])->name('tasks.infrastructure.location-search');
@@ -1760,6 +1771,24 @@ Route::middleware('auth')->group(function () {
         Route::delete('/fop-tasks/{fop_task}', [FopTaskController::class, 'destroy'])->name('fop-tasks.destroy');
     });
 
+    // Rekomendasi teknisi dari NOC (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md).
+    // Halaman tinjau juga terbuka buat pemegang fop_tasks.view (NOC perekomendasi
+    // membuka tautan notifikasi hasil keputusan); tombol Setujui/Tolak cuma
+    // dirender + diterima untuk fop_tasks.review.
+    Route::middleware('permission:fop_tasks.view|fop_tasks.review')->group(function () {
+        Route::get('/fop-tasks/{fop_task}/recommendation', [FopTaskRecommendationController::class, 'show'])
+            ->whereNumber('fop_task')
+            ->name('fop-tasks.recommendation.show');
+    });
+    Route::middleware('permission:fop_tasks.review')->group(function () {
+        Route::post('/fop-tasks/{fop_task}/recommendation/approve', [FopTaskRecommendationController::class, 'approve'])
+            ->whereNumber('fop_task')
+            ->name('fop-tasks.recommendation.approve');
+        Route::post('/fop-tasks/{fop_task}/recommendation/reject', [FopTaskRecommendationController::class, 'reject'])
+            ->whereNumber('fop_task')
+            ->name('fop-tasks.recommendation.reject');
+    });
+
     // ── Ticketing (internal perusahaan) ───────────────────────────
     // Beda dari Task FOP (internal FOP): tiket di sini diajukan role mana pun
     // (helpdesk/NOC/sales/admin) dan otomatis memunculkan FopTask baru.
@@ -1774,6 +1803,11 @@ Route::middleware('auth')->group(function () {
     // kalau cuma salah satu yang dilonggarkan jalur FOP tetap 403.
     Route::middleware('permission:tickets.create|fop_tasks.create')->group(function () {
         Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    });
+    // Picker rekomendasi teknisi di dialog Assign FOP (docs/plan/fop/rancangan-rekomendasi-teknisi-noc.md).
+    Route::middleware('permission:tickets.recommend')->group(function () {
+        Route::get('/api/tickets/recommendation-technicians', [TicketController::class, 'recommendationTechnicians'])
+            ->name('tickets.recommendation-technicians');
     });
     Route::middleware('permission:tickets.create')->group(function () {
         // Didaftarkan sebelum /tickets/{bucket} & /tickets/{ticket} — kalau di
