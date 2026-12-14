@@ -12,7 +12,7 @@ use Illuminate\View\View;
 
 /**
  * Master Rekening Bank (ADHOC-95) — rekening resmi tujuan pembayaran
- * Transfer. GLOBAL (tanpa POP scope), satu daftar untuk semua cabang.
+ * Transfer. GLOBAL (tanpa Region scope), satu daftar untuk semua region.
  *
  * Sengaja tanpa delete: payment menunjuk ke baris ini lewat
  * `bank_account_id`. Rekening yang tak dipakai lagi dinonaktifkan — hilang

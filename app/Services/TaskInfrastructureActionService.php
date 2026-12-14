@@ -25,7 +25,7 @@ use InvalidArgumentException;
  *
  * 1. Lokasi kerja akhir ditentukan `InfrastructureReportLocationParser`
  *    (dropdown bertingkat) atau, untuk baris format lama, `network_node_id`
- *    — keduanya lalu wajib lolos irisan scope (aktor ∩ Cabang task ∩ subtree).
+ *    — keduanya lalu wajib lolos irisan scope (aktor ∩ Region task ∩ subtree).
  * 2. SN lama, SN baru, port, dan target sambungan diperiksa terhadap
  *    lokasi/scope yang sama. Kabel (ADHOC-326) punya aksi sendiri
  *    (`cable_*`): lokasinya ujung A kabel, ujung B dicek setelah adopsi —
@@ -420,7 +420,7 @@ class TaskInfrastructureActionService
                     // A. Dulu ditolak "Node tujuan harus anak langsung", dan
                     // Master Node juga melarang ODP di bawah ODP — kasus
                     // TASK-20261124-000327 tak bisa dicatat di area mana pun.
-                    // Lewat `move()` supaya penjaga siklus, scope Cabang
+                    // Lewat `move()` supaya penjaga siklus, scope Region
                     // aktor, dan audit pindah node tetap satu jalur.
                     app(NetworkNodeService::class)->move($target, $node, null, $actor);
                     $target = NetworkNode::query()->with('nodeType')->findOrFail($target->id);

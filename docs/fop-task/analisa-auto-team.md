@@ -35,11 +35,11 @@ Pada TIM FOP dapat menunjuk Penanggung jawab dari TIM 1 tersebut
 
 ### 11. pada /tasks-saya dengan Default hanya ada button Mulai Survey, Mulai Pemasangan, Mulai Maintenance, dll, dan Ketika tombol Mulai tadi di tekan maka Tombolnya akan menjadi 2 yaitu ada Detail dan isi Laporan dan nanti di Bawah Card tersebut terdapat Card yang dimana teradpat Koordinat dengan tombol Maps
 
-### 12. FOP atau role lain yang berwenang bisa cancel Survey atau Pemasangan karena suatu alasan (seperti data ganda, rumah di renovasi, salah input POP, dll)
+### 12. FOP atau role lain yang berwenang bisa cancel Survey atau Pemasangan karena suatu alasan (seperti data ganda, rumah di renovasi, salah input Region, dll)
 
 ### 13. Pada saat Survey terdapat kolom untuk request hari pemasangan. Jika terdapat request hari pemasangan akan masuk Task namun berada di paling bawah, dan ketika sudah hari pemasangan maka akan berada di paling atas (untuk SLA nanti didiskusikan bagaimana caranya)
 
-### 14. Untuk penjadwalan FOP di modal Tambah Task FOP, ketika Task tersebut Survey, Pemasangan, Deac, Relokasi, C-REQ harus menyertakan ID Pelanggan di kolom Penugasan/Pelanggan. Ketika ID Pelanggan terisi maka POP dan Area(Desa) mengikuti data dari pelanggan tersebut. Sedangkan untuk O-REQ dan INFR REQ, itu bisa request POP dan Area(Desa) secara manual
+### 14. Untuk penjadwalan FOP di modal Tambah Task FOP, ketika Task tersebut Survey, Pemasangan, Deac, Relokasi, C-REQ harus menyertakan ID Pelanggan di kolom Penugasan/Pelanggan. Ketika ID Pelanggan terisi maka Region dan Area(Desa) mengikuti data dari pelanggan tersebut. Sedangkan untuk O-REQ dan INFR REQ, itu bisa request Region dan Area(Desa) secara manual
 
 ### 15. saya akana konfirmasi untuk survey dan pemasangan harus bberdasarkan alur registrai, survey dan pemasangan. tidak boleh menambah atau mengedit task dengan tipe survey atau pemasangan di TASK FOP. untuk Tambah Task hilangkan Survey dan Pemasangan, untuk edit task buat survey dan pemasngan menjadi disable
 
@@ -405,7 +405,7 @@ FOP Buat Task
 - Auto-sync pelanggan → FopTask (survey/PSB dari status customer)
 - Kalkulasi prioritas dinamis berbasis SLA
 - Guard permission RBAC per aksi
-- POP-scope isolation untuk FOP
+- Region-scope isolation untuk FOP
 - Riwayat (`/fop-tasks/history`) untuk audit
 - Batas maksimal 3 teknisi per task eksekusi (di level `tasks`)
 
@@ -554,12 +554,12 @@ Task dengan `client_request_date` di masa depan diselipkan ke bawah (section "Up
 - Kalau gak ada cron harian, transisi dari "Upcoming" ke "Hari Ini" cuma kejadian pas ada request baru/refresh — untuk kasus ini sebenarnya cukup aman karena sorting dihitung ulang tiap kali halaman di-load (bukan berdasarkan job terjadwal), jadi begitu tanggal sistem sudah berubah, urutan otomatis benar tanpa perlu cron.
 - **SLA untuk kasus ini** ditunda dulu sesuai permintaan anda — dibahas terpisah, karena beda dengan SLA siklus pending/lapor-nanti di poin 10 (di sini task belum pernah dikerjakan sama sekali, cuma nunggu tanggal jadwal).
 
-### 14. Customer ID Wajib per Tipe Task + Auto-fill POP/Area
+### 14. Customer ID Wajib per Tipe Task + Auto-fill Region/Area
 
 **Kondisi kode saat ini:**
 - `Customer` model sudah punya `pop_id` dan `village_id`.
 - Endpoint pencarian customer (`GET /api/tasks/search-customers`) **sudah mengembalikan** `pop_id` dan `village_id` per customer.
-- **Bug/gap ditemukan:** fungsi Alpine `selectCustomer()` di `fop_tasks/index.blade.php` cuma nge-set `tugas` dan `customer_id` — **tidak** copy `pop_id`/`village_id` ke form, padahal datanya sudah tersedia dari API. Jadi auto-fill POP/Area **belum jalan** meski infrastrukturnya sudah 90% ada.
+- **Bug/gap ditemukan:** fungsi Alpine `selectCustomer()` di `fop_tasks/index.blade.php` cuma nge-set `tugas` dan `customer_id` — **tidak** copy `pop_id`/`village_id` ke form, padahal datanya sudah tersedia dari API. Jadi auto-fill Region/Area **belum jalan** meski infrastrukturnya sudah 90% ada.
 - `TaskType` enum sudah punya semua tipe yang disebut: `SURVEY`, `PSB` (Pemasangan), `DEAC`, `RELOKASI`, `CREQ` (C-REQ), `OREQ` (O-REQ), `INFR` (INFR REQ). `SURVEY` dan `PEMASANGAN` saat ini sudah `autoOnlyValues()` — **ini dikonfirmasi memang harus tetap begitu**, bukan bug yang perlu dibuka.
 
 **Dikonfirmasi:** Survey dan Pemasangan **wajib murni ikut alur Registrasi → Survey → Pemasangan** (auto-sync dari status pelanggan). **Tidak boleh** ditambah atau diedit manual sebagai Task FOP.
@@ -576,8 +576,8 @@ Task dengan `client_request_date` di masa depan diselipkan ke bawah (section "Up
 **Dampak:**
 - Perlu guard di level Policy/Controller, bukan cuma sembunyikan dropdown di UI — kalau cuma disembunyikan di frontend, API `store`/`update` tetap bisa diakali lewat request langsung. Validasi backend jadi wajib, bukan opsional.
 - Task Survey/Pemasangan yang sudah kepalang dibuat manual (data lama, kalau ada) perlu diaudit — apakah dibiarkan sebagai legacy exception atau dipaksa convert/hapus.
-- Field POP/Area di form edit perlu logic disabled kondisional berdasarkan `category`, bukan cuma berdasarkan ada-tidaknya `customer_id` — nambah 1 state check lagi di Alpine.
-- Karena auto-team & rebuild pakai teknisi (bukan POP) buat grouping, perubahan ini tidak berdampak ke logic Auto-Team.
+- Field Region/Area di form edit perlu logic disabled kondisional berdasarkan `category`, bukan cuma berdasarkan ada-tidaknya `customer_id` — nambah 1 state check lagi di Alpine.
+- Karena auto-team & rebuild pakai teknisi (bukan Region) buat grouping, perubahan ini tidak berdampak ke logic Auto-Team.
 
 ---
 
@@ -1055,9 +1055,9 @@ Test suite: `tests/Feature/FopTaskStatusSyncTest.php` 10/10 hijau. Regression ch
 **Checklist:**
 - [x] ~~Mapping `task_type` → label tombol (`Mulai Survey`/`Mulai Pemasangan`/`Mulai Maintenance`)~~ — **SUDAH ADA** (baris 205-239), tinggal regression test.
 - [x] ~~Timer/SLA (`started_at`) mulai persis saat tombol "Mulai X" diklik~~ — **SUDAH ADA** (`TaskStatusController::start()`), tinggal regression test.
-- [x] Pastikan info pelanggan (nama/alamat/POP) selalu tampil baik sebelum/sesudah mulai.
+- [x] Pastikan info pelanggan (nama/alamat/Region) selalu tampil baik sebelum/sesudah mulai.
 - [x] Gate link "Buka Detail" — sembunyikan/disable sebelum mulai.
-- [x] Tampilkan sub-card koordinat (Latitude & Longitude) dan button Maps di bawah alamat/POP ketika status bukan `terjadwal`.
+- [x] Tampilkan sub-card koordinat (Latitude & Longitude) dan button Maps di bawah alamat/Region ketika status bukan `terjadwal`.
 - [x] "Isi Laporan" (`own.blade.php`) diarahkan ke dialog `Lapor Sekarang`/`Lapor Nanti` (Task 6) — **SUDAH** (dikerjakan saat eksekusi Task 6).
 - [x] Sinkron perubahan ke `own-card.blade.php` (partial AJAX) — selalu tampilkan info pelanggan, tambahkan sub-card koordinat + button Maps, dan sinkronkan dialog `Lapor Sekarang`/`Lapor Nanti`.
 
@@ -1077,7 +1077,7 @@ Test suite: `tests/Feature/FopTaskStatusSyncTest.php` 10/10 hijau. Regression ch
 
 > ⚠️ **Line number di section ini udah DRIFT** (per 2026-07-15, akumulasi dari fix reject-sync-gap + status-label-unifikasi + Task 9/10 di sesi-sesi sebelumnya) — jangan percaya baris literal di bawah, cross-check dulu ke kode aktual sebelum eksekusi (sesuai "Aturan umum" di `sprint-prompts.md`: kalau beda, STOP & laporkan). Logic/konsep Task 12 sendiri TIDAK kena dampak substansi dari perubahan Reschedule→Pending — cuma nomor barisnya yang basi.
 
-**Tujuan (scope asli):** FOP/role berwenang bisa cancel Task dengan alasan wajib (data ganda, rumah direnovasi, salah input POP, dll) — sesuai kebutuhan poin 12. **Scope SEKARANG (2026-07-21):** cuma berlaku buat task_type MTN/DEAC/RELOKASI/C-REQ/O-REQ/INFR REQ — SURVEY/PEMASANGAN **DIKECUALIKAN TOTAL**, cancel 2 kategori itu udah gak lewat jalur ini sama sekali (lihat addendum OBSOLETE di atas + `docs/fop-task/flowchart.md` § 12).
+**Tujuan (scope asli):** FOP/role berwenang bisa cancel Task dengan alasan wajib (data ganda, rumah direnovasi, salah input Region, dll) — sesuai kebutuhan poin 12. **Scope SEKARANG (2026-07-21):** cuma berlaku buat task_type MTN/DEAC/RELOKASI/C-REQ/O-REQ/INFR REQ — SURVEY/PEMASANGAN **DIKECUALIKAN TOTAL**, cancel 2 kategori itu udah gak lewat jalur ini sama sekali (lihat addendum OBSOLETE di atas + `docs/fop-task/flowchart.md` § 12).
 
 **Kondisi kode saat ini:** status `dibatalkan` + `cancelled_at` sudah ada di `FopTaskController::store`/`update`. Belum ada kolom alasan dedicated. `TaskPolicy::cancel()` + `FopTaskController::update()` UDAH block cancel buat category SURVEY/PSB (2026-07-21) — guard ini di LUAR scope Task 12, dikerjain terpisah, jangan disentuh/dilonggarkan pas ngerjain sisa Task 12 di bawah.
 
@@ -1133,9 +1133,9 @@ Test suite: `tests/Feature/FopTaskStatusSyncTest.php` 10/10 hijau. Regression ch
 
 ---
 
-### Task 14 — Customer ID Wajib per Tipe Task + Lock Survey/Pemasangan + Auto-fill POP/Area
+### Task 14 — Customer ID Wajib per Tipe Task + Lock Survey/Pemasangan + Auto-fill Region/Area
 
-**Status:** `Done (partial)` — 2026-07-16. Cuma bagian **lock edit Survey/Pemasangan** (poin 1-3 di file-list) yang dikerjakan sesi ini, sesuai scope yang diminta eksplisit. Bagian **wajib `customer_id` utk DEAC/RELOKASI/CREQ + POP/Area manual utk OREQ/INFR** (checklist poin 6-8 di bawah) **BELUM dikerjakan** — tetap `To Do`, jangan dianggap kelar.
+**Status:** `Done (partial)` — 2026-07-16. Cuma bagian **lock edit Survey/Pemasangan** (poin 1-3 di file-list) yang dikerjakan sesi ini, sesuai scope yang diminta eksplisit. Bagian **wajib `customer_id` utk DEAC/RELOKASI/CREQ + Region/Area manual utk OREQ/INFR** (checklist poin 6-8 di bawah) **BELUM dikerjakan** — tetap `To Do`, jangan dianggap kelar.
 
 > **Realisasi vs draft awal (deviasi, dicatat biar gak dianggap bug):**
 > - **Guard `update()` diubah dari presence-based jadi diff-based.** Draft awal narasinya "tolak kalau field `category`/`customer_id`/`pop_id`/`village_id` ADA di request". Ternyata itu SALAH kalau diimplementasi mentah — form modal Edit selalu ngirim ulang `category` & `customer_id` lewat hidden input (biar field lain yang gak dikunci tetap bisa disave di request yang sama), jadi cek presence doang bakal nolak SEMUA edit ke record Survey/PSB, termasuk edit field yang harusnya boleh (jadwal, assignment teknisi, dst). Fix: bandingkan nilai baru vs nilai `$fopTask` existing (diff), bukan cuma presence — cuma tolak (422) kalau nilainya BENERAN beda. Lihat `FopTaskController::update()` baris ~274-320.
@@ -1143,9 +1143,9 @@ Test suite: `tests/Feature/FopTaskStatusSyncTest.php` 10/10 hijau. Regression ch
 > - **Bug `selectCustomer()` — SUDAH ke-fix penuh (update 2026-07-16, susulan).** Klaim di poin "Kondisi kode nyata" bawah ini ("API `search-customers` sudah return keduanya") **TERBUKTI SALAH** pas dicek langsung ke `TaskController::searchCustomers()` — response API awalnya cuma punya `id`, `label`, `pop_id`. Blocker `village_id` yang sempet dicatat di sini **udah ditutup**: `village_id` udah ke-`select()` di query (`Customer::select(...)` sudah include `village_id` dari awal), cuma gak ikut ditulis ke array response — fix-nya cuma nambah 1 baris `'village_id' => $c->village_id` di `TaskController::searchCustomers()` (file ini TADINYA di luar file-list Task 14, sekarang ikut disentuh atas permintaan eksplisit susulan). `selectCustomer()` di blade sekarang copy `pop_id` DAN `village_id` ke `modal.data`. Regresi `--filter=Task` 128/128 tetap hijau setelah fix ini.
 > - Verifikasi: test sementara (dibuat → dijalanin → dihapus, gak masuk suite permanen) mastiin field terkunci ketolak 422 dan field gak terkunci (termasuk resubmit kategori sama) tetap bisa disave. Regresi penuh: `--filter=FopTask` 80/80 hijau, `--filter=Task` 128/128 hijau.
 
-> ⚠️ **Line number di section ini udah DRIFT CUKUP JAUH** (per 2026-07-15) — dicek langsung: `store()` Rule::in sekarang baris **179** (dulu ditulis 155), `update()` Rule::enum sekarang baris **272** (dulu 247), `canEditFopTaskType` sekarang baris **120** & **842** (dulu 114/573). Jangan pakai nomor baris di narasi/file-list di bawah sebagai acuan — cross-check ulang ke kode aktual dulu (sesuai "Aturan umum" di `sprint-prompts.md`). Logic/konsep Task 14 sendiri (lock Survey/Pemasangan di edit, auto-fill POP/Area) TIDAK kena dampak substansi dari perubahan Reschedule→Pending — cuma nomor barisnya yang basi, akumulasi dari beberapa sesi perubahan sebelumnya (fix reject-sync-gap, status-label-unifikasi, dst).
+> ⚠️ **Line number di section ini udah DRIFT CUKUP JAUH** (per 2026-07-15) — dicek langsung: `store()` Rule::in sekarang baris **179** (dulu ditulis 155), `update()` Rule::enum sekarang baris **272** (dulu 247), `canEditFopTaskType` sekarang baris **120** & **842** (dulu 114/573). Jangan pakai nomor baris di narasi/file-list di bawah sebagai acuan — cross-check ulang ke kode aktual dulu (sesuai "Aturan umum" di `sprint-prompts.md`). Logic/konsep Task 14 sendiri (lock Survey/Pemasangan di edit, auto-fill Region/Area) TIDAK kena dampak substansi dari perubahan Reschedule→Pending — cuma nomor barisnya yang basi, akumulasi dari beberapa sesi perubahan sebelumnya (fix reject-sync-gap, status-label-unifikasi, dst).
 
-**Tujuan:** Modal Tambah/Edit Task FOP: Survey & Pemasangan gak bisa ditambah/diedit manual (murni dari alur registrasi); Deac/Relokasi/C-REQ wajib `customer_id` dengan POP/Area auto-fill; O-REQ/INFR REQ boleh request POP/Area manual — sesuai kebutuhan poin 14 & 15 (konfirmasi).
+**Tujuan:** Modal Tambah/Edit Task FOP: Survey & Pemasangan gak bisa ditambah/diedit manual (murni dari alur registrasi); Deac/Relokasi/C-REQ wajib `customer_id` dengan Region/Area auto-fill; O-REQ/INFR REQ boleh request Region/Area manual — sesuai kebutuhan poin 14 & 15 (konfirmasi).
 
 **Kondisi kode nyata (scope jauh lebih sempit dari draft awal — sebagian besar sudah jalan):**
 - `TaskType` enum (`app/Enums/TaskType.php`) sudah punya `autoOnlyValues()` (baris 130-133, isinya `[SURVEY, PEMASANGAN]`) dan `manualValues()`/`manualOptions()` (136-152) — komentarnya eksplisit: *"gak boleh dipilih manual saat buat/edit task (baik di /tasks maupun /fop-tasks)"*.
@@ -1161,24 +1161,24 @@ Test suite: `tests/Feature/FopTaskStatusSyncTest.php` 10/10 hijau. Regression ch
 | `app/Http/Controllers/FopTaskController.php` | **Rubah** — `update()`: (a) validasi `category` diganti `Rule::in()` scoped ke `manualValues()` + nilai kategori existing record (bukan `manualValues()` polos, biar resubmit nilai sama gak keblokir validasi). (b) guard baru setelah `$validated` terbentuk: kalau `$fopTask->category` existing ada di `autoOnlyValues()`, bandingkan (diff, bukan presence) `category`/`customer_id`/`pop_id`/`village_id` baru vs lama — 422 kalau beneran beda, terlepas permission `fop_tasks.update_sensitive`. |
 | `app/Http/Controllers/TaskController.php` | **Rubah (susulan, 2026-07-16)** — `searchCustomers()`: tambah `'village_id' => $c->village_id` ke array response JSON (kolomnya udah ke-`select()` dari awal, cuma gak ditulis ke output). Nutup blocker `village_id` yang sebelumnya dicatat gak bisa difix karena di luar file-list Task 14 — sekarang difix atas permintaan eksplisit. |
 
-**Belum dikerjakan (tetap `To Do`, checklist poin 6-8 di bawah):** wajib `customer_id` utk `[DEAC, RELOKASI, CREQ]` + override server-side POP/Area, `[OREQ, INFR]` manual POP/Area, audit data lama. Gak ada file test baru yang di-commit — verifikasi dilakukan pakai test sementara (dibuat/dijalanin/dihapus) sesuai scope yang diminta.
+**Belum dikerjakan (tetap `To Do`, checklist poin 6-8 di bawah):** wajib `customer_id` utk `[DEAC, RELOKASI, CREQ]` + override server-side Region/Area, `[OREQ, INFR]` manual Region/Area, audit data lama. Gak ada file test baru yang di-commit — verifikasi dilakukan pakai test sementara (dibuat/dijalanin/dihapus) sesuai scope yang diminta.
 
 **Checklist:**
 - [x] ~~Dropdown Tambah Task FOP tidak lagi menampilkan `Survey`/`Pemasangan`~~ — **SUDAH ADA** (`manualCategoriesData`), regression masih hijau.
 - [x] ~~`store()` guard `Survey`/`Pemasangan`~~ — **SUDAH ADA** (`Rule::in(TaskType::manualValues())`), regression masih hijau.
-- [x] Force-disable dropdown category (+ POP/Area/pencarian pelanggan) kalau record existing SURVEY/PSB — getter `isEditingLockedSurveyPsb`, independen dari permission.
+- [x] Force-disable dropdown category (+ Region/Area/pencarian pelanggan) kalau record existing SURVEY/PSB — getter `isEditingLockedSurveyPsb`, independen dari permission.
 - [x] `update()` tolak (422) perubahan `category`/`customer_id`/`pop_id`/`village_id` kalau record existing SURVEY/PSB, apa pun permission user — diff-based, bukan presence-based (lihat deviasi di atas).
 - [x] `update()`: ganti `Rule::enum(TaskType::class)` jadi `Rule::in()` scoped manual (celah "update lebih longgar dari store" tertutup).
 - [x] Fix `selectCustomer()`: `pop_id` DAN `village_id` udah auto-fill (susulan 2026-07-16, `village_id` ditambahin ke response `TaskController::searchCustomers()`).
 - [ ] Wajib `customer_id` utk `[DEAC, RELOKASI, CREQ]`, `pop_id`/`village_id` di-override server-side dari data customer. — **belum digarap**.
-- [ ] `[OREQ, INFR]` tetap bisa isi POP/Area manual, `customer_id` opsional. — **belum digarap**.
+- [ ] `[OREQ, INFR]` tetap bisa isi Region/Area manual, `customer_id` opsional. — **belum digarap**.
 - [ ] Audit data lama: cek ada gak task Survey/Pemasangan yang kadung dibuat manual sebelum validasi ini aktif. — **belum digarap**.
 
 **Acceptance Criteria:**
 1. [x] Form Tambah Task FOP tidak punya opsi `Survey`/`Pemasangan` — regression-tested (sudah begitu di kode existing).
 2. [x] Buka Edit Task existing bertipe Survey/Pemasangan → dropdown category + `pop_id`/`village_id`/jalur pencarian `customer_id` full disabled TERLEPAS dari permission `fop_tasks.update_sensitive`, field lain (assignment teknisi, jadwal, issue, dll) tetap bisa diedit. Diverifikasi via test sementara.
 3. [x] Coba edit `category` task non-Survey/Pemasangan jadi `SURVEY`/`PSB` lewat `update()` → ditolak (celah existing tertutup, `Rule::in()` scoped manual).
-4. [ ] Pilih customer di form Deac/Relokasi/C-REQ → POP & Area otomatis terisi dan terkunci — **belum digarap** (auto-fill-nya sendiri udah bisa jalan teknis via `selectCustomer()`, tapi wajib-`customer_id`-per-tipe + kunci manual-edit-nya belum ada).
-5. [ ] Form O-REQ/INFR REQ tetap bisa isi POP/Area manual tanpa wajib pilih customer — **belum digarap**.
+4. [ ] Pilih customer di form Deac/Relokasi/C-REQ → Region & Area otomatis terisi dan terkunci — **belum digarap** (auto-fill-nya sendiri udah bisa jalan teknis via `selectCustomer()`, tapi wajib-`customer_id`-per-tipe + kunci manual-edit-nya belum ada).
+5. [ ] Form O-REQ/INFR REQ tetap bisa isi Region/Area manual tanpa wajib pilih customer — **belum digarap**.
 6. [x] Request langsung ke API (bypass UI, permission `fop_tasks.update_sensitive` sekalipun) untuk ubah Survey/Pemasangan existing tetap ditolak backend — guard di `update()` gak bergantung UI, jalan di level controller.
 

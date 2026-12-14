@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\Gender;
 use App\Models\InternetPackage;
 use App\Models\RestrictedPackage;
+use App\Rules\ReferralAgentAccount;
 use App\Support\RupiahInput;
 use App\Support\UploadLimit;
 use Illuminate\Foundation\Http\FormRequest;
@@ -131,7 +132,7 @@ class CustomerRegistrationRequest extends FormRequest
             'agent_code' => 'nullable|string|max:30',
             'referral_customer_code' => 'nullable|string|max:30',
             'sales_user_id' => 'nullable|exists:users,id',
-            'agent_id' => 'nullable|exists:agents,id',
+            'referral_agent_user_id' => ['nullable', 'integer', new ReferralAgentAccount],
             'referral_customer_id' => 'nullable|exists:customers,id',
 
             // Technical specs

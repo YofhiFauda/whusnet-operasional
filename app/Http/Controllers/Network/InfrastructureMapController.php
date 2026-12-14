@@ -78,7 +78,7 @@ class InfrastructureMapController extends Controller
     /**
      * Detail anak lazy milik satu node: ODP milik satu PON, atau (mode ONT)
      * kartu ONT milik satu ODP. Sumbernya hasil build milik user ini sendiri
-     * (cache 5 menit, kunci memuat user + filter), jadi scope POP otomatis
+     * (cache 5 menit, kunci memuat user + filter), jadi scope Region otomatis
      * terjaga; kalau cache sudah habis, build diulang dengan scope yang sama.
      */
     public function children(Request $request, NetworkNode $node): JsonResponse
@@ -243,7 +243,7 @@ class InfrastructureMapController extends Controller
 
         $data = $this->map->build($request->user(), $popFilter, $sort, $buildOnt);
         // Deep link dari Master Node ("Lihat detail di Peta Infrastruktur").
-        // Node HARUS sudah lolos scope POP + filter pop_id di atas (nodeIndex
+        // Node HARUS sudah lolos scope Region + filter pop_id di atas (nodeIndex
         // dibangun dari $nodes yang sama) — node di luar scope atau ID yang
         // gak ada mendapat 404 YANG SAMA, biar gak kebocoran info lewat beda
         // status/pesan error (rancangan-pembagian-detail-master-node-vs-peta-infrastruktur.md §Ketepatan sumber data).
@@ -291,7 +291,7 @@ class InfrastructureMapController extends Controller
             ] + $summaryVars, now()->addMinutes(5));
         }
 
-        // Tab Inventaris: filter cascading sama pola dengan Terpasang (POP/Mini POP/
+        // Tab Inventaris: filter cascading sama pola dengan Terpasang (Region/POP/
         // OLT/Slot/PON/ODP, "Semua" default) + paginasi 100 baris/halaman — subtree besar
         // (ribuan node) dirender sekaligus tanpa batas = DOM raksasa, masalah performa
         // yang sama dengan tab Terpasang sebelum ADHOC-237. `inventoryNodes` di-OVERRIDE

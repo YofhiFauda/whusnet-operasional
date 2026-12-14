@@ -75,7 +75,7 @@ class WarehouseMaterialUsageReportTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'SMN',
             'cid_prefix' => 'SMN',
-            'name' => 'Cabang Siman',
+            'name' => 'Region Siman',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -85,7 +85,7 @@ class WarehouseMaterialUsageReportTest extends TestCase
             'pop_code' => 'KMN',
             'registration_prefix' => 'KMN',
             'cid_prefix' => 'KMN',
-            'name' => 'Cabang Kauman',
+            'name' => 'Region Kauman',
             'type' => 'cabang',
             'status' => 'active',
         ]);

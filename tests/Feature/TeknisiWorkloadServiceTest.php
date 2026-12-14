@@ -26,7 +26,7 @@ class TeknisiWorkloadServiceTest extends TestCase
     {
         $this->seed(RoleSeeder::class);
 
-        $pop = Pop::create(['code' => 'RAD', 'name' => 'POP Radar', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'RAD', 'name' => 'Region Radar', 'type' => 'cabang', 'status' => 'active']);
         $technician = User::factory()->create([
             'role_id' => Role::where('code', 'teknisi')->firstOrFail()->id,
         ]);

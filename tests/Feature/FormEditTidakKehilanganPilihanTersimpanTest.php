@@ -63,7 +63,7 @@ class FormEditTidakKehilanganPilihanTersimpanTest extends TestCase
         $xpath = $this->parse($this->get(route('users.edit', $user))->assertOk()->getContent());
 
         $popTerpilih = $this->satu($xpath, '//input[@name="pop_ids[]"][@value="'.$pop->id.'"]');
-        $this->assertTrue($popTerpilih->hasAttribute('checked'), 'POP scope tersimpan harus tampil tercentang — kalau tidak, Simpan menghapus scope user.');
+        $this->assertTrue($popTerpilih->hasAttribute('checked'), 'Region scope tersimpan harus tampil tercentang — kalau tidak, Simpan menghapus scope user.');
         $this->assertTrue($popTerpilih->hasAttribute('x-model'), 'x-model harus utuh (dulu jadi `checkedx-model`).');
 
         $popTidakTerpilih = $this->satu($xpath, '//input[@name="pop_ids[]"][@value="'.$popLain->id.'"]');

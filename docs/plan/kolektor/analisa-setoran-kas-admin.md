@@ -167,7 +167,7 @@ memverifikasi kolektor otomatis bisa menutup setoran kasnya sendiri.
   baris pembayaran manual.
 - **Card Saldo Admin juga tampil di `/collector-worksheet` (index)** — permintaan eksplisit user.
 - Bukti transfer disimpan di disk **`local` (privat)**, sama seperti lampiran tiket; unduh hanya
-  lewat controller ber-guard permission + POP scope. Jangan ke disk `public`.
+  lewat controller ber-guard permission + Region scope. Jangan ke disk `public`.
 - Target POST dirender server-side (`route()`), tidak dirakit di klien (ADHOC-20).
 - Semua handler POST/PUT/DELETE redirect (PRG).
 
@@ -184,7 +184,7 @@ memverifikasi kolektor otomatis bisa menutup setoran kasnya sendiri.
 3. **Setoran kolektor `MENUNGGU_VERIFIKASI` ikut terhitung** → admin diminta menyetorkan uang yang
    masih ada di tas kolektor.
 4. **Scope kosong = akses penuh.** `getAllowedPopIds()` mengembalikan array kosong untuk `ALL_POP`.
-   Periksa `hasAllPopAccess()` **lebih dulu**, sesuai aturan POP scope di CLAUDE.md.
+   Periksa `hasAllPopAccess()` **lebih dulu**, sesuai aturan Region scope di CLAUDE.md.
 5. **Admin merangkap kolektor.** §B-8 no. 4 mengizinkannya. Guard "verifikator ≠ penyetor" harus
    ada di sisi kas juga, kalau tidak satu orang bisa menagih → menyetor → memverifikasi → menyetor
    ke kas → memverifikasi lagi.
@@ -196,7 +196,7 @@ memverifikasi kolektor otomatis bisa menutup setoran kasnya sendiri.
 | Test | Cakupan |
 |---|---|
 | `AdminCashBalanceTest` (12) | rumus §2 + seluruh pengecualian: setoran belum diverifikasi, payment ditolak, non-tunai (+ rekap per metode), sumber yang sudah tersetor, `LEBIH_SETOR` yang dikembalikan, dobel hitung jalur manual, saldo kembali nol sesudah setor, transfer tanpa bank ditolak |
-| `CashDepositVerificationTest` (11) | selisih dua arah, `note` wajib saat selisih, pemeriksa ≠ penyetor, gerbang POP scope seluruh sumber, sentinel ditolak dari `verify()`/`writeOff()`, penutupan selisih Owner, admin tanpa `validate` ditolak 403 |
+| `CashDepositVerificationTest` (11) | selisih dua arah, `note` wajib saat selisih, pemeriksa ≠ penyetor, gerbang Region scope seluruh sumber, sentinel ditolak dari `verify()`/`writeOff()`, penutupan selisih Owner, admin tanpa `validate` ditolak 403 |
 | `CashLedgerZeroPointTest` (7) | §7: sumber lama tak muncul di saldo; setoran yang belum diverifikasi saat migrasi **muncul** sesudah diverifikasi; non-tunai tak terserap; migrasi diulang tak menggandakan apa pun; `outstandingShortfall()` kolektor tetap hidup untuk setoran `SELISIH` yang terserap; sentinel tak pernah muncul di daftar |
 
 **Beda dari rencana:** `CashDepositPopScopeTest` **tidak dibuat sebagai file terpisah** — guard
@@ -247,7 +247,7 @@ Lalu mengisi `cash_deposit_id` → baris sentinel pada:
 
 **Kenapa ini yang benar:**
 
-1. **Aturan query tetap SATU** — `cash_deposit_id IS NULL`. Tak ada cabang tanggal yang bisa lupa
+1. **Aturan query tetap SATU** — `cash_deposit_id IS NULL`. Tak ada region tanggal yang bisa lupa
    dipasang di query berikutnya. Setiap baris lama membawa sendiri alasan kenapa ia tak dihitung,
    eksplisit, di kolomnya sendiri.
 2. **Tidak mengarang apa pun.** `declared_amount = 0`, `depositor_id` NULL, status bernama
@@ -341,7 +341,7 @@ hal yang tak dipakai saat beraksi.
    itu open-redirect.
 5. **`cash-deposits/index.blade.php`** — blok form setor dicabut; sisanya utuh.
 
-**Tidak berubah:** service, enum, migrasi, model, route, permission, guard POP scope, sentinel titik
+**Tidak berubah:** service, enum, migrasi, model, route, permission, guard Region scope, sentinel titik
 nol. Ini murni pemindahan titik masuk UI.
 
 ### 9.4 Test tambahan
@@ -455,7 +455,7 @@ pelanggan → kolektor → admin → owner/bank
 |---|---|---|
 | **Brankas (tunai)** | `cash_deposits` diperiksa oleh viewer, `channel = tunai_brankas` → `declared_amount − max(difference, 0)` | uang fisik yang benar-benar dipegang |
 | **Masuk Bank** | idem, `channel = transfer_bank`, dibatasi periode | uangnya di rekening, tak pernah lewat tangan Owner; menjumlahkannya melahirkan "tunai" yang mustahil dihitung ulang di meja |
-| **Dalam Perjalanan** | setoran `menunggu_verifikasi` (POP-scoped), pakai `computedAmount()` | klaim satu pihak, bukan kas — dicatat terpisah supaya selisih ketahuan saat dihitung, bukan tertelan lebih dulu |
+| **Dalam Perjalanan** | setoran `menunggu_verifikasi` (Region-scoped), pakai `computedAmount()` | klaim satu pihak, bukan kas — dicatat terpisah supaya selisih ketahuan saat dihitung, bukan tertelan lebih dulu |
 
 Yang masuk brankas adalah **yang dihitung Owner** (`declared_amount`), bukan yang diklaim admin —
 kurang setor terpantul sendiri. Kelebihan dikurangkan lagi karena dikembalikan fisik saat itu juga,
@@ -476,7 +476,7 @@ penyetor tetap 403 (§10) — dan sekarang alasannya utuh: halaman itu memang bu
 `OwnerCashBalanceTest` (9): saldo benar-benar **pindah** admin → Owner sesudah diperiksa (dan tidak
 lebih cepat dari itu); brankas mengikuti uang yang dihitung, bukan yang diklaim; kelebihan tak
 mengendap; transfer masuk bank bukan brankas; kas melekat ke pemeriksa (atasan ≠ Owner); halaman
-tertutup untuk admin; kartu tampil untuk penerima; "dalam perjalanan" ikut POP scope pembaca;
+tertutup untuk admin; kartu tampil untuk penerima; "dalam perjalanan" ikut Region scope pembaca;
 sentinel titik nol tak pernah terhitung.
 
 ---
@@ -497,7 +497,7 @@ Yang seharusnya ditampilkan bukan saldo admin, melainkan **isi setoran yang masu
 ### 12.1 Isi halaman sekarang
 
 1. **Card analisa penerimaan** (§11.1) — Brankas tunai · Masuk Bank per rekening · Dalam Perjalanan.
-2. **Setoran masuk** dari admin mana pun dalam scope POP pembaca, yang `menunggu_verifikasi`
+2. **Setoran masuk** dari admin mana pun dalam scope Region pembaca, yang `menunggu_verifikasi`
    selalu di atas (satu-satunya baris yang menuntut tindakan), + filter Semua/Menunggu/Selesai.
 3. **Rincian sumber per setoran**, bisa dibuka: tiap setoran kolektor → kolektornya siapa →
    pelanggan yang bayar & nominalnya; plus blok pembayaran tunai di loket. Inilah permintaan asli

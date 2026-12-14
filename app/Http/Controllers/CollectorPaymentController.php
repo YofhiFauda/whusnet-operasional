@@ -18,8 +18,8 @@ use Illuminate\Http\Request;
  * Batas kewenangan `kolektor.pay` (bukan `payments.create`):
  *   - cuma invoice pelanggan ber-`collector_id = dirinya` — ditegakkan
  *     CollectorPaymentService::validateRows();
- *   - cuma dalam POP scope dirinya — `applyUserScope($actor)` di service yang
- *     sama, jadi pelanggan yang terlanjur ter-assign lalu POP-nya keluar dari
+ *   - cuma dalam Region scope dirinya — `applyUserScope($actor)` di service yang
+ *     sama, jadi pelanggan yang terlanjur ter-assign lalu Region-nya keluar dari
  *     scope tetap ditolak;
  *   - nominal TIDAK BOLEH melebihi sisa tagihan (keputusan user 2026-10-05,
  *     ganti niat awal ADHOC-84 §2.5 yang sempat mengizinkan lebih bayar

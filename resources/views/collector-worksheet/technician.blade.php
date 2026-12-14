@@ -59,7 +59,7 @@
         @if (auth()->user()->hasPermission('payments.create'))
         <section class="space-y-4">
             <h2 class="text-lg font-bold text-slate-900 dark:text-white">Catat Pembayaran atas Nama Teknisi</h2>
-            <p class="text-sm text-slate-500">Cari pelanggan dalam POP teknisi. Pelanggan tidak perlu ditugaskan lebih dahulu.</p>
+            <p class="text-sm text-slate-500">Cari pelanggan dalam Region teknisi. Pelanggan tidak perlu ditugaskan lebih dahulu.</p>
             <div id="batch-alert" class="hidden rounded-xl border p-4 text-sm"></div>
             <form method="GET" action="{{ route('collector-worksheet.technicians.show', $technician) }}" class="flex flex-wrap gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
                 <input type="hidden" name="tab" value="pembayaran">
@@ -70,7 +70,7 @@
                 @include('partials.collector-pay-table', [
                     'invoices' => $invoices,
                     'canLogVisit' => false,
-                    'emptyMessage' => 'Tidak ada tagihan pelanggan dalam POP teknisi yang cocok.',
+                    'emptyMessage' => 'Tidak ada tagihan pelanggan dalam Region teknisi yang cocok.',
                 ])
                 @push('scripts')
                     @include('partials.collector-pay-script', [
@@ -78,7 +78,7 @@
                         'keyPrefix' => 'worksheet-teknisi-' . $technician->id,
                         'colspan' => 9,
                         'reloadOnSuccess' => true,
-                        'emptyMessage' => 'Tidak ada tagihan pelanggan dalam POP teknisi yang cocok.',
+                        'emptyMessage' => 'Tidak ada tagihan pelanggan dalam Region teknisi yang cocok.',
                     ])
                 @endpush
             @endif

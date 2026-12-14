@@ -58,7 +58,7 @@ class PermissionTest extends TestCase
         $this->seed(PermissionSeeder::class);
 
         $popPermission = Permission::where('name', 'manage_pop')->firstOrFail();
-        $this->assertEquals('POP/Cabang', $popPermission->module);
+        $this->assertEquals('Region', $popPermission->module);
 
         $invoicePermission = Permission::where('name', 'create_invoices')->firstOrFail();
         $this->assertEquals('Billing/Tagihan', $invoicePermission->module);

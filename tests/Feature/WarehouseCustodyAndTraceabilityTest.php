@@ -24,8 +24,8 @@ use Tests\TestCase;
 
 /**
  * ADHOC-54 Fase 8 lanjutan — Custody (§2.6) + Asset Traceability (§2.8).
- * Fokus pada POP scope: `pop_admin` cabang A TIDAK BOLEH lihat custody/SN
- * cabang B — ini query paling sensitif kebocoran data lintas cabang
+ * Fokus pada Region scope: `pop_admin` region A TIDAK BOLEH lihat custody/SN
+ * region B — ini query paling sensitif kebocoran data lintas region
  * (CLAUDE.md § larangan keras #3).
  */
 class WarehouseCustodyAndTraceabilityTest extends TestCase
@@ -62,8 +62,8 @@ class WarehouseCustodyAndTraceabilityTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'CTT-PUSAT', 'pop_code' => 'CTTP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat CTT', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'CTT-A', 'pop_code' => 'CTTA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang CTT A', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'CTT-B', 'pop_code' => 'CTTB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang CTT B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'CTT-A', 'pop_code' => 'CTTA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region CTT A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'CTT-B', 'pop_code' => 'CTTB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region CTT B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'CTT-KABEL', 'name' => 'Kabel CTT', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);

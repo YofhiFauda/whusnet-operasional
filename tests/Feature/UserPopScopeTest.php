@@ -35,14 +35,14 @@ class UserPopScopeTest extends TestCase
 
     public function test_customer_invoice_and_payment_scopes_follow_assigned_pop_ids(): void
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create([
             'status' => 'active',
             'role_id' => $role->id,
         ]);
 
-        $popA = $this->createPop('POP-SCOPE-A', 'SCA', 'POP Scope A');
-        $popB = $this->createPop('POP-SCOPE-B', 'SCB', 'POP Scope B');
+        $popA = $this->createPop('POP-SCOPE-A', 'SCA', 'Region Scope A');
+        $popB = $this->createPop('POP-SCOPE-B', 'SCB', 'Region Scope B');
 
         $scope = UserRoleScope::create([
             'user_id' => $user->id,
@@ -91,8 +91,8 @@ class UserPopScopeTest extends TestCase
         DB::table('customer_documents')->delete();
         DB::table('customers')->delete();
 
-        $popA = $this->createPop('POP-SCOPE-OWN-A', 'OSA', 'POP Owner A');
-        $popB = $this->createPop('POP-SCOPE-OWN-B', 'OSB', 'POP Owner B');
+        $popA = $this->createPop('POP-SCOPE-OWN-A', 'OSA', 'Region Owner A');
+        $popB = $this->createPop('POP-SCOPE-OWN-B', 'OSB', 'Region Owner B');
 
         $this->createCustomerBundle($popA, 'Owner Scope A', 'C-OWN-A', 'INV-OWN-A', 'PAY-OWN-A');
         $this->createCustomerBundle($popB, 'Owner Scope B', 'C-OWN-B', 'INV-OWN-B', 'PAY-OWN-B');

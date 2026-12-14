@@ -26,8 +26,8 @@ use Tests\TestCase;
  * Tahap 3 (docs/plan/notifications/urutan-pengerjaan-notifikasi.md) —
  * GenerateMonthlyInvoicesCommand sebelumnya nol notif sama sekali setelah
  * generate massal selesai. Finance (`invoices.approve`, global) dapat
- * ringkasan lintas-POP; pop_admin (`invoices.create`, di-scope) cuma dapat
- * ringkasan POP-nya sendiri — dan cuma kalau POP itu BENERAN kebagian
+ * ringkasan lintas-Region; pop_admin (`invoices.create`, di-scope) cuma dapat
+ * ringkasan Region-nya sendiri — dan cuma kalau Region itu BENERAN kebagian
  * aktivitas di run ini.
  */
 class GenerateMonthlyInvoicesNotifiesSummaryTest extends TestCase
@@ -56,7 +56,7 @@ class GenerateMonthlyInvoicesNotifiesSummaryTest extends TestCase
             'pop_code' => $popCode,
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP '.$popCode,
+            'name' => 'Region '.$popCode,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -100,14 +100,14 @@ class GenerateMonthlyInvoicesNotifiesSummaryTest extends TestCase
             'scope_type' => ScopeType::SELECTED_POP->value,
         ])->targets()->create(['pop_id' => $pop->id]);
 
-        // pop_admin di POP lain yang nihil aktivitas — TIDAK boleh ikut notif,
-        // buktiin per-POP scoping beneran jalan (bukan broadcast semua pop_admin).
+        // pop_admin di Region lain yang nihil aktivitas — TIDAK boleh ikut notif,
+        // buktiin per-Region scoping beneran jalan (bukan broadcast semua pop_admin).
         $otherPop = Pop::create([
             'code' => 'NOTIF2',
             'pop_code' => 'NOTIF2',
             'registration_prefix' => 'E',
             'cid_prefix' => 'E',
-            'name' => 'POP NOTIF2',
+            'name' => 'Region NOTIF2',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -7,11 +7,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Gejala yang dijaga: `app:import-legacy-sql` sebelum fix ini bikin Cabang
+ * Gejala yang dijaga: `app:import-legacy-sql` sebelum fix ini bikin Region
  * baru (`type=cabang`) tanpa `parent_id` sama sekali — orphan, gak nempel ke
- * Pop `type=pusat` manapun — walau di Master POP hierarkinya sudah
- * Pusat > Cabang > Mini POP. Command harus wajib diberi `--pusat-code` dan
- * memasang `parent_id` Cabang ke Pusat itu.
+ * Pop `type=pusat` manapun — walau di Master Region hierarkinya sudah
+ * Pusat > Region > POP. Command harus wajib diberi `--pusat-code` dan
+ * memasang `parent_id` Region ke Pusat itu.
  */
 class ImportLegacySqlPusatParentTest extends TestCase
 {
@@ -69,6 +69,6 @@ class ImportLegacySqlPusatParentTest extends TestCase
         ])->assertExitCode(0);
 
         $cabang = Pop::where('type', 'cabang')->where('pop_code', 'C')->firstOrFail();
-        $this->assertSame($pusat->id, $cabang->parent_id, 'Cabang hasil import harus jadi anak Pop type=pusat, bukan orphan.');
+        $this->assertSame($pusat->id, $cabang->parent_id, 'Region hasil import harus jadi anak Pop type=pusat, bukan orphan.');
     }
 }

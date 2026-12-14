@@ -227,7 +227,7 @@ class NetworkNodeMoveTest extends TestCase
 
         try {
             (new NetworkNodeService)->move($node, null, $cabangB, $actor);
-            $this->fail('Pindah ke cabang di luar scope harus ditolak.');
+            $this->fail('Pindah ke region di luar scope harus ditolak.');
         } catch (HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
             $this->assertSame($cabangA->id, $node->fresh()->anchor_pop_id);
@@ -251,7 +251,7 @@ class NetworkNodeMoveTest extends TestCase
 
         try {
             (new NetworkNodeService)->move($node, null, $cabangB, $actor);
-            $this->fail('Pindah dari cabang di luar scope harus ditolak.');
+            $this->fail('Pindah dari region di luar scope harus ditolak.');
         } catch (HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
             $this->assertSame($cabangA->id, $node->fresh()->anchor_pop_id);
@@ -272,7 +272,7 @@ class NetworkNodeMoveTest extends TestCase
 
         try {
             app(NetworkNodeService::class)->move($node, null, $cabangB, $actor);
-            $this->fail('Subtree dengan penempatan pelanggan aktif tidak boleh pindah cabang.');
+            $this->fail('Subtree dengan penempatan pelanggan aktif tidak boleh pindah region.');
         } catch (InvalidArgumentException) {
             $this->assertSame($cabangA->id, $node->fresh()->anchor_pop_id);
             $this->assertSame($customer->id, $port->assignments()->where('active_key', 1)->firstOrFail()->customer_id);
@@ -361,8 +361,8 @@ class NetworkNodeMoveTest extends TestCase
      * Memindah OLT (induk Slot/PON) TETAP boleh — yang tidak boleh dipindah
      * SENDIRIAN adalah posisi (Slot/PON/Port) di bawahnya. Subtree ikut
      * pindah transitif lewat `parent_id`, bukan disentuh satu-satu. Dua
-     * Mini POP di sini berada di Cabang yang sama, jadi `resolvePop()` PON
-     * tetap menunjuk Cabang yang sama setelah pindah — murni memverifikasi
+     * POP di sini berada di Region yang sama, jadi `resolvePop()` PON
+     * tetap menunjuk Region yang sama setelah pindah — murni memverifikasi
      * rantai `parent` tetap benar setelah `anchor_pop_id` OLT berubah.
      */
     #[Test]
@@ -382,7 +382,7 @@ class NetworkNodeMoveTest extends TestCase
 
         $actor = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
 
-        // OLT di Mini POP wajib di Rak: pindah = pindah ke Rak di Mini POP tujuan.
+        // OLT di POP wajib di Rak: pindah = pindah ke Rak di POP tujuan.
         $rak = NetworkNode::factory()->create([
             'node_type_id' => NetworkNodeType::where('code', 'rak')->firstOrFail()->id,
             'anchor_pop_id' => $miniPopB->id,
@@ -399,7 +399,7 @@ class NetworkNodeMoveTest extends TestCase
 
     /**
      * D2: database produksi bukan dummy murni (ODP berpelanggan ada).
-     * Migrasi reset dummy TIDAK menghapus ODP lama yang masih anchor POP
+     * Migrasi reset dummy TIDAK menghapus ODP lama yang masih anchor Region
      * langsung — operator memasangnya ke PON lewat `move()` biasa, bukan
      * lewat migrasi data. `assertTypePlacement()` meloloskannya karena
      * parent baru (PON) cocok dengan rule `odp→olt_pon`.
@@ -412,7 +412,7 @@ class NetworkNodeMoveTest extends TestCase
         $odpType = NetworkNodeType::where('code', 'odp')->firstOrFail();
         // Jalur create() SENGAJA tidak menegakkan aturan tipe (lihat
         // komentar XOR di NetworkNode) — baris ini mensimulasikan ODP lama
-        // yang ditinggalkan migrasi reset dummy D2 (anchor POP langsung,
+        // yang ditinggalkan migrasi reset dummy D2 (anchor Region langsung,
         // dibuat sebelum aturan odp->olt_pon ada).
         $odpLama = NetworkNode::factory()->create([
             'anchor_pop_id' => $cabang->id,
@@ -437,10 +437,10 @@ class NetworkNodeMoveTest extends TestCase
     }
 
     /**
-     * ODP dengan port pelanggan aktif tidak boleh pindah PON lintas Cabang
+     * ODP dengan port pelanggan aktif tidak boleh pindah PON lintas Region
      * — sama persis dengan kasus "subtree masih punya port pelanggan aktif"
      * di atas, tapi topologi kanonis baru (ODP di bawah PON, bukan anchor
-     * POP langsung).
+     * Region langsung).
      */
     #[Test]
     public function odp_antar_pon_lintas_cabang_ditolak(): void
@@ -466,7 +466,7 @@ class NetworkNodeMoveTest extends TestCase
 
         try {
             app(NetworkNodeService::class)->move($odp, $ponB, null, $actor);
-            $this->fail('ODP dengan pelanggan aktif tidak boleh pindah PON lintas cabang.');
+            $this->fail('ODP dengan pelanggan aktif tidak boleh pindah PON lintas region.');
         } catch (InvalidArgumentException) {
             $this->assertSame($ponA->id, $odp->fresh()->parent_id);
             $this->assertSame($customer->id, $port->assignments()->where('active_key', 1)->firstOrFail()->customer_id);
@@ -476,7 +476,7 @@ class NetworkNodeMoveTest extends TestCase
     /**
      * Final review ADHOC-213 (minor): tabel `network_node_type_rules` opt-in
      * — kosong berarti bebas. `move()` dulu bergantung penuh padanya, jadi
-     * DB tanpa baris aturan meloloskan ODP pindah ke POP / ke non-PON. Kini
+     * DB tanpa baris aturan meloloskan ODP pindah ke Region / ke non-PON. Kini
      * ODP→PON ditegakkan eksplisit seperti `store()`.
      */
     #[Test]
@@ -499,7 +499,7 @@ class NetworkNodeMoveTest extends TestCase
                 $moved = true;
             } catch (InvalidArgumentException $exception) {
                 $moved = false;
-                // ADHOC-325: pesan menyebut opsi ODP bertingkat; POP/OLT/Slot tetap ditolak.
+                // ADHOC-325: pesan menyebut opsi ODP bertingkat; Region/OLT/Slot tetap ditolak.
                 $this->assertStringStartsWith('ODP wajib berinduk PON', $exception->getMessage());
             }
             $this->assertFalse($moved);

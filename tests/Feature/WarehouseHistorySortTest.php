@@ -51,7 +51,7 @@ class WarehouseHistorySortTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'HSO-PUSAT', 'pop_code' => 'HSOP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat HSO', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'HSO-A', 'pop_code' => 'HSOA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang HSO', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'HSO-A', 'pop_code' => 'HSOA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region HSO', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $kabel = Item::create(['code' => 'HSO-KABEL', 'name' => 'Kabel HSO', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);

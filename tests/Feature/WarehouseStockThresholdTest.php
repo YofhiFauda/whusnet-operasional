@@ -98,7 +98,7 @@ class WarehouseStockThresholdTest extends TestCase
         $popAdminRole = Role::where('code', 'pop_admin')->firstOrFail();
         $popAdmin = User::factory()->create(['role_id' => $popAdminRole->id]);
 
-        $cabangLain = Pop::create(['code' => 'THR-CABANG', 'pop_code' => 'THRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Lain', 'type' => 'cabang', 'status' => 'active']);
+        $cabangLain = Pop::create(['code' => 'THR-CABANG', 'pop_code' => 'THRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Lain', 'type' => 'cabang', 'status' => 'active']);
         $scope = UserRoleScope::create(['user_id' => $popAdmin->id, 'role_id' => $popAdminRole->id, 'scope_type' => 'selected_pop']);
         $scope->targets()->create(['pop_id' => $cabangLain->id]);
 

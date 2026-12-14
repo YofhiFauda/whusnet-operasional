@@ -46,7 +46,7 @@ class QrScanAmbiguousPermissionTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'POP-AMBIG', 'pop_code' => 'PAM', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Ambiguous Test', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Ambiguous Test', 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 

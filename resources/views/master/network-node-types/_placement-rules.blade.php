@@ -6,8 +6,8 @@
     </div>
     <div class="grid gap-3 sm:grid-cols-2">
         <fieldset class="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-            <legend class="px-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Tipe POP langsung</legend>
-            @foreach(['pusat' => 'Pusat', 'cabang' => 'Cabang', 'mini_pop' => 'Mini POP / OLT'] as $value => $label)
+            <legend class="px-1 text-xs font-semibold text-slate-700 dark:text-slate-300">Tipe Region langsung</legend>
+            @foreach(['pusat' => 'Pusat', 'cabang' => 'Region', 'mini_pop' => 'POP / OLT'] as $value => $label)
             <label class="mt-2 flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
                 <input type="checkbox" name="allowed_anchor_pop_types[]" value="{{ $value }}"
                     @checked(in_array($value, old('allowed_anchor_pop_types', $allowedAnchorPopTypes ?? []), true))>

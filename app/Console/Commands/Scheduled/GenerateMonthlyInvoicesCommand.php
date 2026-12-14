@@ -73,8 +73,8 @@ class GenerateMonthlyInvoicesCommand extends Command
 
         // --pop-id/--pop-name opsional — kosong = semua Pop (perilaku lama,
         // dipakai jadwal harian). Diisi salah satu = generate cuma buat satu
-        // Pop, dipakai pas admin mau tahan cabang yang datanya belum rapi
-        // sementara cabang lain tetap jalan normal.
+        // Pop, dipakai pas admin mau tahan region yang datanya belum rapi
+        // sementara region lain tetap jalan normal.
         $popFilterRequested = $this->option('pop-id') || $this->option('pop-name');
         $pop = $this->resolvePop();
         if ($popFilterRequested && ! $pop) {
@@ -112,10 +112,10 @@ class GenerateMonthlyInvoicesCommand extends Command
         $skipped = 0;
         $failed = 0;
 
-        // Ringkasan per-POP (Tahap 3, docs/plan/notifications/urutan-
+        // Ringkasan per-Region (Tahap 3, docs/plan/notifications/urutan-
         // pengerjaan-notifikasi.md) — dipakai buat notif pop_admin yang
-        // POP-nya BENERAN kebagian invoice baru/gagal, bukan broadcast ke
-        // semua pop_admin walau POP-nya nihil aktivitas di run ini.
+        // Region-nya BENERAN kebagian invoice baru/gagal, bukan broadcast ke
+        // semua pop_admin walau Region-nya nihil aktivitas di run ini.
         $perPop = [];
         $bump = function (string $key, int $popId) use (&$perPop): void {
             $perPop[$popId][$key] = ($perPop[$popId][$key] ?? 0) + 1;
@@ -276,9 +276,9 @@ class GenerateMonthlyInvoicesCommand extends Command
 
     /**
      * Ringkasan ke Finance (`invoices.approve` — di Role Matrix biasanya
-     * `admin`/`owner`, global lintas POP) dan ke tiap pop_admin yang POP-nya
+     * `admin`/`owner`, global lintas Region) dan ke tiap pop_admin yang Region-nya
      * BENERAN kebagian invoice baru/gagal di run ini (`invoices.create`,
-     * di-scope ke target POP — ALL_POP sengaja dikecualikan supaya tidak
+     * di-scope ke target Region — ALL_POP sengaja dikecualikan supaya tidak
      * dobel notif sama orang yang sudah dapat ringkasan global di atas).
      * Tidak dipanggil sama sekali untuk dry-run — itu cuma preview, tidak ada
      * yang benar-benar terjadi (docs/plan/notifications/urutan-pengerjaan-

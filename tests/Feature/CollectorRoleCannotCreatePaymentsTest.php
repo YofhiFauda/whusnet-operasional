@@ -52,7 +52,7 @@ class CollectorRoleCannotCreatePaymentsTest extends TestCase
             'pop_code' => 'KOL1',
             'registration_prefix' => 'CK',
             'cid_prefix' => 'DK',
-            'name' => 'POP Kolektor Test',
+            'name' => 'Region Kolektor Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

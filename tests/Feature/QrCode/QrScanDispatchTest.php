@@ -49,7 +49,7 @@ class QrScanDispatchTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'QRD-A', 'pop_code' => 'QDA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP QR Dispatch', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region QR Dispatch', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $this->customer = Customer::factory()->create([
@@ -123,7 +123,7 @@ class QrScanDispatchTest extends TestCase
 
         $popLain = Pop::create([
             'code' => 'QRD-B', 'pop_code' => 'QDB', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP QR Dispatch B', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region QR Dispatch B', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         // Update LEWAT QUERY BUILDER, bukan Eloquent — sengaja BYPASS
@@ -186,7 +186,7 @@ class QrScanDispatchTest extends TestCase
 
         $popLain = Pop::create([
             'code' => 'QRD-C', 'pop_code' => 'QDC', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP QR Dispatch C', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region QR Dispatch C', 'type' => 'cabang', 'status' => 'active',
         ]);
         $staff = $this->scopedUser('helpdesk', $popLain);
 
@@ -241,7 +241,7 @@ class QrScanDispatchTest extends TestCase
     }
 
     /**
-     * Koreksi 2026-08-27 — cabang tamu dulu redirect ke `qr.billing`
+     * Koreksi 2026-08-27 — region tamu dulu redirect ke `qr.billing`
      * (`QrBillingController`, DICABUT). Sekarang redirect KE PORTAL,
      * `code` diteruskan lewat query string biar Portal bisa panggil balik
      * `GET /api/customer-portal/qr/resolve` buat dapetin login_id.

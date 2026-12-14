@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Pengaturan Kwitansi editable (ADHOC-335, docs/plan/billing/rancangan-kwitansi-editable.md).
      *
-     * GLOBAL (keputusan user: satu template untuk semua cabang) dan
+     * GLOBAL (keputusan user: satu template untuk semua region) dan
      * INSERT-ONLY seperti `cable_overage_rates`: yang berlaku = baris
      * terbaru, baris lama tak pernah diubah. Tabel ini sekaligus riwayat
      * siapa mengubah kop/teks/ukuran kertas dan kapan — tanpa audit kedua.

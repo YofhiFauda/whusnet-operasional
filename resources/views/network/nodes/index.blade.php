@@ -42,7 +42,7 @@
     {{-- Slot/PON yang dipilih ulang lewat `?node=` setelah PRG dari panelnya
          (posisi tidak ada di $nodes — fix C2). Bentuk = baris JSON children. --}}
     selectedPosition: @js($selectedPosition),
-    {{-- Leluhur node terpilih (OLT → Slot → PON) yang cabang pohon lazy-nya
+    {{-- Leluhur node terpilih (OLT → Slot → PON) yang region pohon lazy-nya
          dibuka otomatis saat load, supaya baris ODP/Slot/PON terpilih setelah
          `?node=` terlihat di pohon. Hanya id dalam scope (dihitung server). --}}
     treeOpenIds: @js($treeOpenIds ?? []),
@@ -56,7 +56,7 @@
     createSlotId: @js(old('slot_id', '')),
     createPonId: @js(old('parent_id', '')),
     createRakId: @js(in_array(old("device_type"), ["olt_chassis", "switch_mini_pop"], true) ? old("parent_id", "") : ""),
-    {{-- Rak dalam scope (dirender server): OLT boleh digantung di Rak pada Mini POP yang sama. --}}
+    {{-- Rak dalam scope (dirender server): OLT boleh digantung di Rak pada POP yang sama. --}}
     creationRaks: @js($nodes->filter(fn ($n) => $n->nodeType?->code === "rak")->map(fn ($n) => ["id" => $n->id, "code" => $n->code, "name" => $n->name, "pop_id" => $n->anchor_pop_id])->values()),
     creationPops: @js($pops->map(fn ($pop) => ['id' => $pop->id, 'name' => $pop->name, 'type' => $pop->type, 'parent_id' => $pop->parent_id, 'cabang_id' => \App\Models\Pop::resolveCabangId($pop->id)])->values()),
     nodeTypeIds: @js($nodeTypes->pluck('id', 'code')),
@@ -96,7 +96,7 @@
             </nav>
             <h1 class="text-2xl font-bold text-text-main tracking-tight">Master Node Jaringan &amp; ODN</h1>
             <p class="text-xs text-text-muted mt-1 max-w-2xl leading-relaxed">
-                Manajemen terpadu topologi distribusi optik: Pusat, Cabang/Mini POP, OLT, Slot, Port PON, ODC, ODP, hingga sambungan pelanggan aktif.
+                Manajemen terpadu topologi distribusi optik: Pusat, Region/POP, OLT, Slot, Port PON, ODC, ODP, hingga sambungan pelanggan aktif.
             </p>
         </div>
 
@@ -132,7 +132,7 @@
                 <span class="text-xl sm:text-2xl font-bold font-mono text-sky-600 dark:text-sky-400 tabular-nums">{{ $totalNodesCount }}</span>
                 <span class="text-[11px] text-text-muted font-medium">Titik Aktif</span>
             </div>
-            <p class="text-[11px] text-text-muted truncate">Dalam wilayah POP scope Anda</p>
+            <p class="text-[11px] text-text-muted truncate">Dalam wilayah Region scope Anda</p>
         </div>
 
         {{-- Col 2: Kapasitas Port Fisik --}}
@@ -240,12 +240,12 @@
                         </button>
                         <button type="button" @click="expandAll(true)"
                                 class="px-2 py-1 text-xs font-medium text-text-muted hover:text-text-main hover:bg-surface-muted rounded-md transition-colors cursor-pointer"
-                                title="Buka Semua Cabang">
+                                title="Buka Semua Region">
                             Buka Semua
                         </button>
                         <button type="button" @click="expandAll(false)"
                                 class="px-2 py-1 text-xs font-medium text-text-muted hover:text-text-main hover:bg-surface-muted rounded-md transition-colors cursor-pointer"
-                                title="Tutup Semua Cabang">
+                                title="Tutup Semua Region">
                             Tutup
                         </button>
                     </div>
@@ -302,7 +302,7 @@
                         <svg class="w-8 h-8 mx-auto text-text-disabled" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                         </svg>
-                        <p class="font-medium text-text-secondary">Belum ada POP dalam scope Anda.</p>
+                        <p class="font-medium text-text-secondary">Belum ada Region dalam scope Anda.</p>
                     </div>
                 @endforelse
             </div>
@@ -349,7 +349,7 @@
             <div x-show="odpLoading" x-cloak class="p-5 text-xs text-text-muted">Memuat panel node...</div>
             <div x-show="odpLoadError" x-cloak class="p-5 text-xs text-rose-700 dark:text-rose-300">Panel node gagal dimuat. Klik node lagi untuk mencoba ulang.</div>
 
-            {{-- Panel Pusat/Cabang/Mini POP: URL dirender server di baris pohon. --}}
+            {{-- Panel Pusat/Region/POP: URL dirender server di baris pohon. --}}
             <div x-show="selectedPop" x-cloak id="inspector-pop"
                  x-data="nodePanel()"
                  x-effect="load(selectedPop ? selectedPop.url : null)">
@@ -620,11 +620,6 @@
                                 class="transition cursor-pointer">
                             Hubungkan Anak Node
                         </button>
-                        <button type="button" @click="assignModal.type = 'manual'"
-                                :class="assignModal.type === 'manual' ? 'text-sky-600 border-b-2 border-sky-600 pb-2 font-bold' : 'text-text-muted hover:text-text-main pb-2'"
-                                class="transition cursor-pointer">
-                            Tandai Manual
-                        </button>
                     </div>
 
                     {{-- Opsi 1: Sambung Pelanggan --}}
@@ -635,12 +630,12 @@
                                 <div>
                                     <label class="block text-xs font-bold text-text-secondary mb-1">Pilih Pelanggan <span class="text-rose-500">*</span></label>
                                     <select name="customer_id" required class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none">
-                                        <option value="">Pilih Pelanggan di Cabang Ini...</option>
+                                        <option value="">Pilih Pelanggan di Region Ini...</option>
                                         <template x-for="cust in modalCustomers" :key="cust.id">
                                             <option :value="cust.id" x-text="cust.full_name + ' (' + (cust.customer_code || cust.cid || ('#' + cust.id)) + ')'"></option>
                                         </template>
                                     </select>
-                                    <p class="text-[10px] text-text-muted mt-1">Daftar pelanggan di cabang terkait yang belum menempati port ODP.</p>
+                                    <p class="text-[10px] text-text-muted mt-1">Daftar pelanggan di region terkait yang belum menempati port ODP.</p>
                                 </div>
 
                                 <div class="pt-2 flex items-center justify-end gap-2">
@@ -655,7 +650,7 @@
                             <div class="p-4 rounded-lg border border-dashed border-border bg-surface-muted/30 text-center space-y-1">
                                 <p class="text-xs font-bold text-text-main">Tidak Ada Pelanggan Siap Sambung</p>
                                 <p class="text-[11px] text-text-muted leading-relaxed">
-                                    Semua pelanggan di cabang ini sudah memiliki port aktif atau belum ada pelanggan terdaftar.
+                                    Semua pelanggan di region ini sudah memiliki port aktif atau belum ada pelanggan terdaftar.
                                 </p>
                             </div>
                         </template>
@@ -713,25 +708,6 @@
                         </template>
                     </div>
 
-                    {{-- Opsi 3: Tandai Manual --}}
-                    <div x-show="assignModal.type === 'manual'">
-                        <form :action="assignModal.updateUrl" method="POST" hx-boost="false" class="no-confirm space-y-3">
-                            @csrf
-                            @method('PUT')
-                            <input type="hidden" name="is_used" value="1">
-                            <input type="hidden" name="master_node" :value="assignModal.nodeId">
-                            <p class="text-xs text-text-muted leading-relaxed">
-                                Tandai port ini terpakai secara manual tanpa mengaitkannya ke data pelanggan atau anak node. Status akan tercatat sebagai <em>belum terverifikasi</em>.
-                            </p>
-
-                            <div class="pt-2 flex items-center justify-end gap-2">
-                                <button type="button" @click="assignModal.open = false" class="px-3 py-1.5 rounded-lg border border-border hover:bg-surface-muted text-text-secondary text-xs font-semibold cursor-pointer shadow-2xs">Batal</button>
-                                <button type="submit" class="px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs cursor-pointer">
-                                    Tandai Terpakai Manual
-                                </button>
-                            </div>
-                        </form>
-                    </div>
                 </div>
             </template>
         </div>
@@ -866,7 +842,7 @@ function panelSelectionFrom(event) {
 /**
  * Field "PON induk" bercari di modal Tambah ODP dan form Relokasi Uplink ODP
  * di inspector (`data-pon-search-url` pada elemen x-data). Pencarian di server
- * (`network.nodes.pon-search`, ≤20 hasil, ter-scope POP) — URL dari
+ * (`network.nodes.pon-search`, ≤20 hasil, ter-scope Region) — URL dari
  * `data-pon-search-url` yang dirender server. Yang dikirim form hanya
  * `parent_id` tersembunyi = id PON terpilih; mengetik ulang membatalkan
  * pilihan supaya teks di kotak tidak pernah berbeda dari PON yang dikirim.
@@ -952,7 +928,7 @@ function ponSearchField(initialId) {
 }
 
 /**
- * Satu cabang pohon yang anaknya dimuat saat DIBUKA (bukan saat init:
+ * Satu region pohon yang anaknya dimuat saat DIBUKA (bukan saat init:
  * `$watch` tidak terpanggil untuk nilai awal, jadi cabang yang dirender
  * terbuka dulu tidak pernah memuat anaknya). Dipakai baik oleh item
  * server-rendered (`_hierarchy-item`) maupun anak lazy bertingkat
@@ -1072,7 +1048,7 @@ function networkNodeManager(config) {
         // dikirim server membawa URL `children_url`/`store_slot_url`.
         get creationDevices() {
             const devices = Object.values(this.hierarchyItems).filter(item => item.kind === 'node' && item.store_slot_url);
-            // Yang dipilih Rak atau POP (bukan perangkat): hanya perangkat di
+            // Yang dipilih Rak atau Region (bukan perangkat): hanya perangkat di
             // bawahnya. Sengaja tanpa jatuh ke "semua" saat kosong — nanti Slot
             // masuk ke OLT tempat lain tanpa disadari.
             const context = this.createContext;
@@ -1095,13 +1071,13 @@ function networkNodeManager(config) {
             const allowed = this.createType === "switch_mini_pop" || this.createType === "rak" ? ["mini_pop"] : ["cabang", "mini_pop"];
             const pops = this.creationPops.filter(pop => allowed.includes(pop.type));
             const contextPop = this.createContext?.popId;
-            // Dipersempit ke POP terpilih + anaknya; kalau tidak ada yang cocok
-            // (mis. tipe khusus Mini POP) tampilkan semua, jangan dropdown kosong.
+            // Dipersempit ke Region terpilih + anaknya; kalau tidak ada yang cocok
+            // (mis. tipe khusus POP) tampilkan semua, jangan dropdown kosong.
             const scoped = contextPop ? pops.filter(pop => pop.id === contextPop || pop.parent_id === contextPop) : [];
             return scoped.length > 0 ? scoped : pops;
         },
 
-        // Switch selalu di Rak; OLT hanya kalau POP-nya Mini POP (Cabang langsung).
+        // Switch selalu di Rak; OLT hanya kalau Region-nya POP (Region langsung).
         get needsRak() {
             if (this.createType === "switch_mini_pop") return true;
             if (this.createType !== "olt_chassis") return false;
@@ -1152,7 +1128,7 @@ function networkNodeManager(config) {
             this.applyCreateContext();
         },
 
-        // Konteks = node/POP yang sedang dipilih, dibaca dari panel yang
+        // Konteks = node/Region yang sedang dipilih, dibaca dari panel yang
         // tampil (`data-create-context`, dihitung server).
         readCreateContext() {
             const host = this.selectedPop ? '#inspector-pop'
@@ -1245,13 +1221,11 @@ function networkNodeManager(config) {
 
         openAssignModal(data) {
             const hasChildren = (data.children && data.children.length > 0);
-            let defaultType = 'manual';
+            let defaultType = 'node';
             if (data.nodeType === 'odp') {
                 defaultType = 'customer';
             } else if (hasChildren) {
                 defaultType = 'node';
-            } else {
-                defaultType = 'manual';
             }
 
             this.assignModal = {

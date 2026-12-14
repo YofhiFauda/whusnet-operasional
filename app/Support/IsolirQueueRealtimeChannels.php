@@ -14,7 +14,7 @@ use App\Models\User;
  *   - customers-list.{pop}  → customers.view
  *   - invoices.{pop}        → invoices.view
  * Dulu ketiganya di-subscribe hanya karena user punya izin Isolir ⇒ role
- * seperti Customer Service (Isolir tanpa invoices.view) kena 403 ×jumlah POP
+ * seperti Customer Service (Isolir tanpa invoices.view) kena 403 ×jumlah Region
  * di SETIAP halaman (badge ada di layout) — audit Coolify 2026-11-24: ±16%
  * request /broadcasting/auth gagal. Channel yang tak diizinkan sekarang
  * tidak di-subscribe sama sekali; perubahan lewat jalur itu tetap terlihat

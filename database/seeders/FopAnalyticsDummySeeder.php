@@ -129,7 +129,7 @@ class FopAnalyticsDummySeeder extends Seeder
     {
         $teknisiRoleId = Role::where('code', 'teknisi')->value('id');
 
-        // POP kode 'DEMO-PUSAT' itu POP demo modul Gudang, bukan cabang
+        // Region kode 'DEMO-PUSAT' itu Region demo modul Gudang, bukan region
         // pelanggan sungguhan — dikecualikan biar chart per-kecamatan gak
         // nyampur data operasional dengan data demo gudang (pola sama
         // `NocDashboardDummySeeder::loadPools()`).

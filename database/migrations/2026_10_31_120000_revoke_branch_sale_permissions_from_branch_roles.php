@@ -8,10 +8,10 @@ use Illuminate\Support\Facades\Cache;
 return new class extends Migration
 {
     /**
-     * Jual beli SN antar Cabang hanya dijalankan petugas Gudang Pusat (owner +
+     * Jual beli SN antar Region hanya dijalankan petugas Gudang Pusat (owner +
      * admin_gudang; keputusan user 2026-10-31). RolePermissionSeeder hanya MENAMBAH
      * izin (tidak pernah mencabut), jadi DB yang sudah terlanjur menerimanya dari
-     * seeder lama harus dicabut di sini. Hanya tiga role cabang ini yang disentuh;
+     * seeder lama harus dicabut di sini. Hanya tiga role region ini yang disentuh;
      * matrix role lain tidak diubah. Bila kelak perlu dibuka lagi, lakukan lewat
      * Role Matrix, bukan dengan membalik migrasi ini.
      */

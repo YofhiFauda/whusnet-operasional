@@ -53,9 +53,9 @@
                 <input type="date" name="to" id="to" value="{{ $periodTo }}" class="px-3 py-2 text-xs font-medium border border-border rounded-lg bg-surface-muted text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
             </div>
             <div class="w-full sm:w-64">
-                <label for="pop_id" class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">POP</label>
+                <label for="pop_id" class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Region</label>
                 <select name="pop_id" id="pop_id" class="w-full px-3 py-2 text-xs font-medium border border-border rounded-lg bg-surface-muted text-text-main focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all">
-                    <option value="">— Semua POP Terjangkau —</option>
+                    <option value="">— Semua Region Terjangkau —</option>
                     @foreach($pops as $pop)
                     <option value="{{ $pop->id }}" {{ (string) $popFilter === (string) $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                     @endforeach

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Header MUTABLE buat Transfer Pusat→Cabang — SENGAJA BUKAN bagian dari
+     * Header MUTABLE buat Transfer Pusat→Region — SENGAJA BUKAN bagian dari
      * `inventory_transactions` (ledger append-only, gak boleh diedit sama
      * sekali, §6 kontrol-anti-manipulasi.md). Transfer py fase "dikirim, tapi
      * belum dikonfirmasi diterima" (`in_transit`) yang bisa berlangsung
@@ -20,7 +20,7 @@ return new class extends Migration
      *
      * `inventory_transactions` (migration berikutnya) nunjuk balik ke sini
      * lewat `inventory_transfer_id` — baris DISPATCH (decrement Pusat, dibuat
-     * saat Transfer dibuat) dan baris CONFIRM (increment Cabang, dibuat saat
+     * saat Transfer dibuat) dan baris CONFIRM (increment Region, dibuat saat
      * diterima) dua-duanya immutable & independen; yang berubah cuma
      * `status` di tabel INI begitu proses confirm selesai — pola satu kali
      * transisi (`in_transit` → `received`/`received_partial`), bukan

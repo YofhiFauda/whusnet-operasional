@@ -26,7 +26,7 @@ use Tests\TestCase;
 /**
  * Scan Barang (2026-09-07, mode "scan-first") — WarehouseScanController
  * cuma read-only lookup, gak nulis apa pun ke DB. Fokus test: status SN
- * nentuin aksi yang ditawarin, dan POP scope gak bocor (SN di luar
+ * nentuin aksi yang ditawarin, dan Region scope gak bocor (SN di luar
  * jangkauan cuma dikasih tau "di luar jangkauan", bukan detail lokasinya).
  */
 class WarehouseScanLookupTest extends TestCase
@@ -77,8 +77,8 @@ class WarehouseScanLookupTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'SCN-PUSAT', 'pop_code' => 'SCNP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Scan Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'SCN-A', 'pop_code' => 'SCNA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Scan A', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'SCN-B', 'pop_code' => 'SCNB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Scan B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'SCN-A', 'pop_code' => 'SCNA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Scan A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'SCN-B', 'pop_code' => 'SCNB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Scan B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $this->modem = Item::create(['code' => 'SCN-MODEM', 'name' => 'Modem Scan Test', 'item_category_id' => $category->id, 'unit' => 'unit', 'tracking_type' => 'serialized']);
@@ -108,14 +108,14 @@ class WarehouseScanLookupTest extends TestCase
 
         $response->assertOk()
             ->assertJson(['found' => true, 'in_scope' => true])
-            ->assertJsonFragment(['label' => 'Kirim Transfer ke Cabang']);
+            ->assertJsonFragment(['label' => 'Kirim Transfer ke Region']);
 
         // 2026-09-08 — laporan user: "bisa gak Transfer langsung dari Scan
         // page tanpa pindah halaman?" — jawabannya form "Kirim Cepat" inline
         // di `scan/index.blade.php`, POST langsung ke `warehouse.transfers.store`
         // asli. Field `quick`+`from_pop_id`+`item_id`+`serial_number` WAJIB
         // ada di action-nya, itu yang dipakai JS ngisi form tersebut.
-        $action = collect($response->json('actions'))->firstWhere('label', 'Kirim Transfer ke Cabang');
+        $action = collect($response->json('actions'))->firstWhere('label', 'Kirim Transfer ke Region');
         $this->assertSame('transfer', $action['quick']);
         $this->assertSame($this->pusat->id, $action['from_pop_id']);
         $this->assertSame($this->modem->id, $action['item_id']);
@@ -147,7 +147,7 @@ class WarehouseScanLookupTest extends TestCase
 
     /**
      * 2026-09-08 — halaman Scan Barang (`warehouse.scan.index`) sekarang
-     * MUAT daftar Cabang & Teknisi (bahan form "Kirim Cepat"), bukan cuma
+     * MUAT daftar Region & Teknisi (bahan form "Kirim Cepat"), bukan cuma
      * view kosong lagi — pastikan gak nge-throw pas render dan datanya
      * kekirim ke Blade.
      */

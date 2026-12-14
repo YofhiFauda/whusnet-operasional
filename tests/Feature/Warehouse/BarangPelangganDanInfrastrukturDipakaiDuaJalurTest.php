@@ -41,7 +41,7 @@ class BarangPelangganDanInfrastrukturDipakaiDuaJalurTest extends TestCase
     {
         parent::setUp();
 
-        $this->cabang = Pop::factory()->create(['name' => 'Cabang Dua Jalur', 'type' => 'cabang']);
+        $this->cabang = Pop::factory()->create(['name' => 'Region Dua Jalur', 'type' => 'cabang']);
         $this->technician = User::factory()->create();
         $this->odp = NetworkNode::factory()->create(['anchor_pop_id' => $this->cabang->id, 'name' => 'ODP Dua Jalur']);
         $this->fopTask = FopTask::create([

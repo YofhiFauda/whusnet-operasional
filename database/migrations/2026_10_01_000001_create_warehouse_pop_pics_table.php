@@ -7,11 +7,11 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Penunjukan PIC Gudang per cabang — TERPISAH dari scope POP user
+     * Penunjukan PIC Gudang per region — TERPISAH dari scope Region user
      * (`user_role_scopes`). Scope menjawab "data mana yang boleh dia lihat",
-     * tabel ini menjawab "gudang cabang mana dia jadi penanggung jawab".
-     * Pivot (bukan kolom tunggal di `pops`) supaya mendukung 1 cabang banyak
-     * PIC maupun 1 PIC banyak cabang kecil.
+     * tabel ini menjawab "gudang region mana dia jadi penanggung jawab".
+     * Pivot (bukan kolom tunggal di `pops`) supaya mendukung 1 region banyak
+     * PIC maupun 1 PIC banyak region kecil.
      *
      * Lihat docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §5.3.2.
      */

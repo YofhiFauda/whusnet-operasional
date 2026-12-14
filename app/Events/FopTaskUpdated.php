@@ -29,7 +29,7 @@ use Illuminate\Queue\SerializesModels;
  * bakal nge-broadcast storm tiap page view kalau dipasang di situ.
  *
  * Payload SENGAJA cuma bawa ID (bukan render lengkap) — baris ini punya banyak
- * cabang tombol (switch teknisi, team conflict, cancel), listener refetch
+ * region tombol (switch teknisi, team conflict, cancel), listener refetch
  * lewat endpoint fop-tasks.row yang udah lolos scope & permission user.
  */
 class FopTaskUpdated implements ShouldBroadcastNow

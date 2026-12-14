@@ -57,8 +57,8 @@ class MasterNodePanelPerLevelTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class,
             PermissionSeeder::class, NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
         $this->owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Satu']);
-        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Dua']);
+        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Satu']);
+        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Dua']);
         $this->positions = app(InfrastructurePositionService::class);
     }
 
@@ -97,7 +97,7 @@ class MasterNodePanelPerLevelTest extends TestCase
     private function panelQueryCount(User $user, NetworkNode $node): int
     {
         $this->actingAs($user);
-        // Permintaan pemanasan: permission & scope POP di-cache per user
+        // Permintaan pemanasan: permission & scope Region di-cache per user
         // (EffectiveAccessService) — permintaan pertama membayar ~6 query itu
         // sekali. Tanpa ini perbandingan kecil-vs-besar mengukur urutan, bukan N.
         $this->get(route('network.nodes.panel', $node))->assertOk();
@@ -312,8 +312,8 @@ class MasterNodePanelPerLevelTest extends TestCase
     #[Test]
     public function jumlah_query_panel_konstan_terhadap_jumlah_anak(): void
     {
-        // Mini POP dibuat SEBELUM permintaan pertama: scope POP user di-cache,
-        // POP yang lahir sesudahnya tidak ikut sampai cache dibersihkan.
+        // POP dibuat SEBELUM permintaan pertama: scope Region user di-cache,
+        // Region yang lahir sesudahnya tidak ikut sampai cache dibersihkan.
         $mini = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabangA->id]);
         $user = $this->cabangUser($this->cabangA);
 
@@ -412,7 +412,7 @@ class MasterNodePanelPerLevelTest extends TestCase
             ->assertViewHas('selectedPosition', fn (?array $position): bool => $position['id'] === $slot->id
                 && $position['url'] === route('network.infrastructure-slots.show', $slot));
 
-        // PON cabang lain diabaikan diam-diam (tidak bocor, tidak 403).
+        // PON region lain diabaikan diam-diam (tidak bocor, tidak 403).
         $this->get(route('network.nodes.index', ['node' => $ponB->id]))->assertOk()
             ->assertViewHas('selectedPosition', null)
             ->assertViewHas('selectedNodeId', $olt->id);

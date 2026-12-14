@@ -43,8 +43,8 @@ class CollectorPaymentReportTest extends TestCase
         Carbon::setTestNow('2026-09-15 10:00:00');
         $this->seedBase();
 
-        $this->popA = $this->makePop('Cabang A');
-        $this->popB = $this->makePop('Cabang B');
+        $this->popA = $this->makePop('Region A');
+        $this->popB = $this->makePop('Region B');
         $kolektorRole = Role::where('code', 'kolektor')->firstOrFail();
         $this->kolektorA = User::factory()->create(['role_id' => $kolektorRole->id, 'status' => 'active', 'name' => 'Kolektor Satu']);
         $this->kolektorB = User::factory()->create(['role_id' => $kolektorRole->id, 'status' => 'active', 'name' => 'Kolektor Dua']);

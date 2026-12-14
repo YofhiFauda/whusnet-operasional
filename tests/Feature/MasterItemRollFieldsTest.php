@@ -151,7 +151,7 @@ class MasterItemRollFieldsTest extends TestCase
     {
         // Bug nyata 2026-09-16 (laporan user): item tracking_type=roll
         // ke-render sebagai "QUANTITY" di daftar — badge switch di
-        // master/items/index.blade.php cuma py cabang serialized/batch,
+        // master/items/index.blade.php cuma py region serialized/batch,
         // roll ketiban default else.
         $catKabel = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         Item::create(['code' => 'MIF-ROLL-5', 'name' => 'Kabel FO Badge List Test', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'roll', 'meter_per_roll' => 1000]);

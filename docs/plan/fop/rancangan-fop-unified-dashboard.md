@@ -17,8 +17,8 @@ Operator FOP bertanggung jawab penuh atas kelancaran eksekusi lapangan, namun da
 1. **Buta Terhadap Pipeline Pelanggan (Customer Onboarding & Delivery)**: FOP hanya melihat "Antrean Survey". FOP tidak bisa memantau tahapan setelah survey: berapa pelanggan yang tertahan di review hasil survey, berapa yang menunggu jadwal pasang, berapa yang sedang dipasang, dan berapa yang tertahan di Verifikasi Pemasangan oleh Admin.
 2. **Terisolasi dari Tiket Gangguan & Eskalasi (Ticketing)**: Tiket gangguan lapangan (MTN), permintaan ganti modem/relokasi (C-REQ), dan gangguan massal (Backbone CUT / ODP LOS) tidak tampak sama sekali di dashboard FOP sebelum diubah manual menjadi task. FOP tidak memiliki *early visibility* terhadap beban komplain lapangan yang sedang menumpuk.
 3. **Informasi Gudang & Material Lapangan Sangat Minimal**: Hanya menampilkan 3 angka skalar (keluar, terpakai, sisa di teknisi). FOP tidak dapat melihat:
-   - Apakah stok material vital (ONT/Modem, Drop Core, Roset) di gudang cabang menipis?
-   - Berapa modem hasil retur / cabut pelanggan (DEAC / Swap) yang masih transit di tangan teknisi dan belum disetor ke gudang cabang?
+   - Apakah stok material vital (ONT/Modem, Drop Core, Roset) di gudang region menipis?
+   - Berapa modem hasil retur / cabut pelanggan (DEAC / Swap) yang masih transit di tangan teknisi dan belum disetor ke gudang region?
 4. **Workload Teknisi Tidak Proporsional**: Hanya daftar statis nama teknisi dan status "aktif/standby". FOP tidak dapat melihat rasio pembagian tugas (apakah ada teknisi yang overcapacity 6 task sementara teknisi lain 0 task) serta alat kerja (Work Tools: OPM, Fusion Splicer) apa yang dibawa masing-masing teknisi.
 5. **Ketiadaan Visibilitas Infrastruktur ODP**: Saat merencanakan penugasan pasang baru, FOP butuh mengetahui kondisi ODP di wilayah terkait (apakah port ODP sudah hampir penuh >85% sehingga butuh penanganan khusus).
 
@@ -33,7 +33,7 @@ FOP Dashboard diubah menjadi **Command Center Operasional 1 Halaman** yang mengi
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────┐
 │ ZONA 1: COMMAND HEADER & REAL-TIME EMERGENCY TICKER                                    │
-│ [POP Cabang Selector] [Live Shift Indicator] [Alert Banner: 2 SLA Breach & 1 ODP LOS]   │
+│ [Region Selector] [Live Shift Indicator] [Alert Banner: 2 SLA Breach & 1 ODP LOS]   │
 ├────────────────────────────────────────────────────────────────────────────────────────┤
 │ ZONA 2: OPERATIONAL HEALTH PULSE (6 HERO METRIC TILES DENGAN RING & MINI PROGRESS)     │
 │ ┌──────────────┬──────────────┬──────────────┬──────────────┬──────────────┬──────────┐ │
@@ -55,7 +55,7 @@ FOP Dashboard diubah menjadi **Command Center Operasional 1 Halaman** yang mengi
 │ │  Progress Bar Visual, SLA Timer Countdown,   │ │    • Tek. Rian: [--------] Standby   │ │
 │ │  Avatar Anggota, & Quick Preview Drawer)     │ │ 2. MATERIAL & MODEM TRANSIT       │ │
 │ │                                              │ │    • Drop Core: 420m terpakai     │ │
-│ │ ATAU                                         │ │    • ONT Stok Cabang: 8 unit (LOW)│ │
+│ │ ATAU                                         │ │    • ONT Stok Region: 8 unit (LOW)│ │
 │ │ (Antrean Survey & Tiket Gangguan Lapangan)   │ │    • Retur Transit: 4 SN di tekn. │ │
 │ │                                              │ │ 3. JARINGAN & ODP WATCHLIST       │ │
 │ │                                              │ │    • ODP-JTS-04: Port 7/8 (88% RED│ │
@@ -86,7 +86,7 @@ FOP Dashboard diubah menjadi **Command Center Operasional 1 Halaman** yang mengi
 - **Data Integrasi**: Setiap task menampilkan nomor task, tipe task (Survey, PSB, MTN, C-REQ Swap Modem, Relokasi, DEAC), nama pelanggan, alamat ringkas, dan timer countdown SLA dinamis.
 
 ### Modul 3: Tiket Gangguan & Insiden Lapangan (Ticketing Telemetry)
-- **Visual**: List tiket gangguan terbuka yang dialokasikan ke POP FOP dengan status prioritas berwarna:
+- **Visual**: List tiket gangguan terbuka yang dialokasikan ke Region FOP dengan status prioritas berwarna:
   - Merah: Backbone CUT, ODP LOS, Komplain Emergency.
   - Oranye: Maintenance (MTN) Pelanggan.
   - Biru: Customer Request (C-REQ: Pindah Lokasi, Ganti Modem, Tambah Modem).
@@ -102,12 +102,12 @@ FOP Dashboard diubah menjadi **Command Center Operasional 1 Halaman** yang mengi
 ### Modul 5: Material & Gudang Lapangan (Field Inventory & Custody Watchlist)
 - **Visual**:
   - Telemetri pemakaian material pasif (kabel drop core dalam meter, roset, fast connector).
-  - Indikator stok kritis ONT/Modem di gudang POP (indikator merah jika < safety stock).
-  - **Watchlist Modem Retur Transit**: Daftar modem yang dicabut teknisi (dari task DEAC / Swap) yang statusnya masih `RETURNED` di tangan teknisi dan belum diterima gudang cabang. Mencegah modem hilang di lapangan!
+  - Indikator stok kritis ONT/Modem di gudang Region (indikator merah jika < safety stock).
+  - **Watchlist Modem Retur Transit**: Daftar modem yang dicabut teknisi (dari task DEAC / Swap) yang statusnya masih `RETURNED` di tangan teknisi dan belum diterima gudang region. Mencegah modem hilang di lapangan!
 
 ### Modul 6: Kapasitas ODP/ODC (Network Glance)
 - Status kode per 2026-10-23: widget Red Zone sudah memakai `NetworkNode` bertipe `has_ports` dan `monitors_capacity`, termasuk ODP/ODC. `Distribution` adalah label CID dan bukan sumber kapasitas.
-- Kapasitas berasal dari jumlah `network_node_ports`; port dengan `is_used=true` dihitung terpakai. `FopUnifiedDashboardService::getOdpSummary()` membatasi POP scope, menghitung Red Zone, lalu menampilkan lima node terpadat di `_distribution_glance.blade.php`.
+- Kapasitas berasal dari jumlah `network_node_ports`; port dengan `is_used=true` dihitung terpakai. `FopUnifiedDashboardService::getOdpSummary()` membatasi Region scope, menghitung Red Zone, lalu menampilkan lima node terpadat di `_distribution_glance.blade.php`.
 - Ambang mengikuti `network_node_types.red_zone_threshold`; seeder ODP/ODC memakai 80%, bukan 85% tetap pada rancangan awal. Nilainya dapat diubah melalui master tipe node.
 - Angka bergantung pada ketepatan data port. Tujuh mapping topologi lama yang ambigu masih menunggu operator; widget belum membuktikan kapasitas fisik semua jalur atau kapasitas PON.
 
@@ -115,13 +115,13 @@ FOP Dashboard diubah menjadi **Command Center Operasional 1 Halaman** yang mengi
 
 ## 4. Keamanan & RBAC Scope
 
-1. **Scope POP Mutlak**: Seluruh query menggunakan `EffectiveAccessService::getAllowedPopIds($user)` dan `hasAllPopAccess($user)`. User FOP cabang Jetis hanya melihat data di cabang Jetis.
+1. **Scope Region Mutlak**: Seluruh query menggunakan `EffectiveAccessService::getAllowedPopIds($user)` dan `hasAllPopAccess($user)`. User FOP region Jetis hanya melihat data di region Jetis.
 2. **Pemisahan Otorisasi**:
    - Guard halaman: `$this->authorize('viewAll', Task::class)`
    - Tiket: Dilindungi gerbang `tickets.view`
    - Gudang: Dilindungi gerbang `warehouse_custody.view`
 3. **Optimasi Performa**:
-   - Nilai agregat angka skalar di-cache selama 30–60 detik per user dan per POP.
+   - Nilai agregat angka skalar di-cache selama 30–60 detik per user dan per Region.
    - Tidak ada caching objek Eloquent Collection (menghindari bug un-serialization).
    - Menghindari N+1 query melalui subquery SQL agregat dan eager loading terukur.
 
@@ -137,13 +137,13 @@ Ini adalah status kode lokal pada 12 Oktober 2026 setelah implementasi temuan. S
 | --- | --- | --- |
 | Rekap `/warehouse/usage` ada tetapi FOP tidak punya `warehouse.view`. | **Sudah ditangani di kode.** Route menerima `warehouse.view\|warehouse.usage.view`; FOP diberi izin sempit `warehouse.usage.view` dan Dashboard FOP menautkan Rekap Pemakaian. Akses pada database yang sudah berjalan bergantung pada sinkronisasi `RolePermissionSeeder`. | `routes/web.php` (route `warehouse.usage.index`), `database/seeders/RolePermissionSeeder.php` (role `fop`), `resources/views/fop/partials/_inventory_telemetry.blade.php` |
 | Jarak GPS dan flag radius mulai kerja direkam tetapi tidak tampil. | **Sudah tampil.** Blok “Lokasi Mulai Kerja” pada detail Task dan riwayat FOP menampilkan metode QR, jarak, status `ok/perlu_review/out_of_radius/tanpa_koordinat`, serta tautan Maps bila titik absen tersimpan. | `app/Models/Task.php::attendanceFlag()`, `resources/views/tasks/show.blade.php`, `resources/views/fop_tasks/history_detail.blade.php` |
-| `qr_scan_logs` tidak dibaca controller/view. | **Selesai di kode:** riwayat semua hasil scan, termasuk gagal, dapat dibuka Owner/Atasan/FOP melalui navigasi. Halaman menampilkan waktu, user, POP, alasan, jarak, dan tautan lokasi bila koordinat tersedia. Filter serta isi dibatasi scope POP. | `QrScanLogController`, `resources/views/qr-scan-logs/index.blade.php`, `resources/views/layouts/app.blade.php` |
+| `qr_scan_logs` tidak dibaca controller/view. | **Selesai di kode:** riwayat semua hasil scan, termasuk gagal, dapat dibuka Owner/Atasan/FOP melalui navigasi. Halaman menampilkan waktu, user, Region, alasan, jarak, dan tautan lokasi bila koordinat tersedia. Filter serta isi dibatasi scope Region. | `QrScanLogController`, `resources/views/qr-scan-logs/index.blade.php`, `resources/views/layouts/app.blade.php` |
 | Kontrol gudang mengutamakan kendala struktural dan mengakui celah kolusi. | **Keputusan user:** tetap memakai jejak transaksi, kontrol serah-terima fisik, dan stock opname sesuai kebutuhan; tidak menambah penanda risiko otomatis. Kolusi tetap memerlukan pemeriksaan manusia. | `docs/plan/warehouse/kontrol-anti-manipulasi.md` |
 | “SLA Compliance %” memakai rasio buatan dari tiga antrean berbeda. | **Selesai di kode:** persentase memakai pelanggaran SLA nyata dari tiket terbuka dan task hari ini. Label serta footer menyebut dua populasi itu dan menampilkan jumlah pelanggaran masing-masing. | `FopUnifiedDashboardService::getHeroMetrics()`, `_hero_metrics.blade.php` |
 | Teknisi yang baru terjadwal dihitung sebagai “utilized”. | **Sudah diperbaiki.** Persentase sekarang `activeTech / totalTech`; status `terjadwal` dihitung terpisah dan tidak masuk pembilang. | `app/Services/FopUnifiedDashboardService.php::getHeroMetrics()` |
-| Distribution Glance menampilkan badge “Terkoneksi” hardcoded. | **Selesai di kode:** widget lama diganti kapasitas ODP yang bersumber dari entitas ODP dan port child, bukan label Distribusi CID. Red Zone dihitung dari port terpakai ≥85%, dibatasi POP. | `Odp`, `OdpPort`, `OdpController`, `FopUnifiedDashboardService::getOdpSummary()` |
+| Distribution Glance menampilkan badge “Terkoneksi” hardcoded. | **Selesai di kode:** widget lama diganti kapasitas ODP yang bersumber dari entitas ODP dan port child, bukan label Distribusi CID. Red Zone dihitung dari port terpakai ≥85%, dibatasi Region. | `Odp`, `OdpPort`, `OdpController`, `FopUnifiedDashboardService::getOdpSummary()` |
 | Modem “Maintenance” pasti nol karena jalur pemasangan modem maintenance belum ada. | **Selesai di kode:** jalur INSTALL maintenance sudah ada; angka serta seri chart Maintenance kini ditampilkan, C-REQ dipisahkan dari Instalasi, dan komentar usang dihapus. | `TaskMaintenanceController`, `FopAnalyticsController::buildModemUsageRanking()`, `fop/analytics.blade.php` |
-| Semua tabel Analitik tanpa tautan. | **Selesai di kode:** backlog dan durasi menautkan detail task sesuai izin. Ranking alat, material, kecamatan, dan leaderboard teknisi menautkan rincian sumber angka dengan filter periode/POP serta pembatasan scope pada query. | `FopAnalyticsController::drilldown()`, `fop/analytics-drilldown.blade.php`, parsial tabel analitik |
+| Semua tabel Analitik tanpa tautan. | **Selesai di kode:** backlog dan durasi menautkan detail task sesuai izin. Ranking alat, material, kecamatan, dan leaderboard teknisi menautkan rincian sumber angka dengan filter periode/Region serta pembatasan scope pada query. | `FopAnalyticsController::drilldown()`, `fop/analytics-drilldown.blade.php`, parsial tabel analitik |
 
 ### Status implementasi lanjutan
 

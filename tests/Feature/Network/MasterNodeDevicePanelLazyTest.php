@@ -51,8 +51,8 @@ class MasterNodeDevicePanelLazyTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class,
             PermissionSeeder::class, NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
 
-        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Satu']);
-        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Dua']);
+        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Satu']);
+        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Dua']);
         $positions = app(InfrastructurePositionService::class);
         $this->oltA = $this->device('olt_chassis', $this->cabangA, 'OLT-SATU');
         $this->oltB = $this->device('olt_chassis', $this->cabangB, 'OLT-DUA');
@@ -207,7 +207,7 @@ class MasterNodeDevicePanelLazyTest extends TestCase
         // Partial TIDAK dirender saat load (itu yang membuat index O(N²)).
         $this->assertStringNotContainsString('data-component-slot=', $html);
         $this->assertStringNotContainsString('id="device-components-', $html);
-        // OLT cabang lain tidak punya kait.
+        // OLT region lain tidak punya kait.
         $this->assertStringNotContainsString(route('network.nodes.panel', $this->oltB), $html);
         // Klien tidak merakit path panel dari id.
         $this->assertStringNotContainsString("'/panel'", $html);

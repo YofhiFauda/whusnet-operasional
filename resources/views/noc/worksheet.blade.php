@@ -251,7 +251,7 @@
                     @php $popName = collect($popOptions)->firstWhere('id', (int) $filters['pop_id'])?->name; @endphp
                     @if($popName)
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/80 text-slate-900 dark:text-slate-100 shadow-2xs">
-                            <span class="text-slate-400 dark:text-slate-500">POP:</span> {{ $popName }}
+                            <span class="text-slate-400 dark:text-slate-500">Region:</span> {{ $popName }}
                             <a href="{{ route('noc.worksheet', array_merge(request()->except(['pop_id', 'page']), ['tab' => $tab])) }}" class="text-slate-400 hover:text-rose-500 font-bold ml-0.5">×</a>
                         </span>
                     @endif
@@ -304,9 +304,9 @@
         <div x-show="showFilters" x-collapse x-cloak class="p-4 border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-slate-900/60 space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div class="space-y-1.5">
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">POP / Cabang</label>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Region</label>
                     <select name="pop_id" class="w-full text-xs rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800 px-3 py-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 transition-all">
-                        <option value="">Semua POP</option>
+                        <option value="">Semua Region</option>
                         @foreach($popOptions as $pop)
                             <option value="{{ $pop->id }}" @selected((string) $filters['pop_id'] === (string) $pop->id)>{{ $pop->name }}</option>
                         @endforeach
@@ -384,7 +384,7 @@
                             <x-sortable-th sort-key="ticket_number" label="Tiket" class="px-3.5 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                             <x-sortable-th sort-key="customer" label="Pelanggan / CID" class="px-3.5 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                             <th class="px-3.5 py-3">Kontak &amp; Lokasi</th>
-                            <x-sortable-th sort-key="pop" label="POP" class="px-3.5 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
+                            <x-sortable-th sort-key="pop" label="Region" class="px-3.5 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                             <x-sortable-th sort-key="detail_keluhan" label="Aduan Keluhan" class="px-3.5 py-3 min-w-[200px]" :current-sort="$activeSort" :current-dir="$sortDir" />
                             <x-sortable-th sort-key="issue_category" label="Kategori" class="px-3.5 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                             <x-sortable-th sort-key="priority" label="Prioritas" class="px-3.5 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
@@ -493,7 +493,7 @@
                                     </span>
                                 </td>
 
-                                {{-- POP --}}
+                                {{-- Region --}}
                                 <td class="px-3.5 py-3">
                                     <span class="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-300 text-xs">
                                         <svg class="w-3 h-3 text-sky-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>

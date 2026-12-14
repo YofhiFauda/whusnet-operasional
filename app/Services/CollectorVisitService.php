@@ -162,8 +162,8 @@ class CollectorVisitService
 
     /**
      * Dua lapis, dua-duanya wajib — sama seperti di Worklist & jalur bayar:
-     * pelanggan harus milik kolektor ini DAN masuk POP scope efektifnya
-     * sekarang (assign lama tak otomatis bersih saat kolektor pindah cabang).
+     * pelanggan harus milik kolektor ini DAN masuk Region scope efektifnya
+     * sekarang (assign lama tak otomatis bersih saat kolektor pindah region).
      */
     private function assertCustomerBelongsToCollector(User $collector, Customer $customer): void
     {
@@ -184,7 +184,7 @@ class CollectorVisitService
             ->exists();
 
         if (! $inScope) {
-            throw new RuntimeException("{$customer->full_name} berada di luar scope POP Anda.");
+            throw new RuntimeException("{$customer->full_name} berada di luar scope Region Anda.");
         }
     }
 

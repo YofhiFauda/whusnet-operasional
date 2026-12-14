@@ -242,7 +242,7 @@ class FotoUploadLatarStagingTest extends TestCase
 
     private function maintenanceTaskBerjalan(): Task
     {
-        $pop = Pop::create(['code' => 'STG-1', 'pop_code' => 'STG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Staging', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'STG-1', 'pop_code' => 'STG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Staging', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::create([
             'customer_code' => 'TEST-STG-001', 'full_name' => 'Pelanggan Staging', 'primary_phone' => '0812000111',
             'status' => 'active', 'pop_id' => $pop->id, 'data_completeness_status' => 'siap_billing', 'registration_date' => now(),

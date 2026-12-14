@@ -33,7 +33,7 @@ Status: **DIKERJAKAN LOKAL, BELUM COMMIT** (2026-11-28) — lihat §4a
 ## 2. Keputusan user (2026-11-28)
 | # | Keputusan |
 |---|---|
-| K1 | Jatah kabel gratis **sama untuk semua pelanggan** (satu angka global, bukan per paket/cabang). |
+| K1 | Jatah kabel gratis **sama untuk semua pelanggan** (satu angka global, bukan per paket/region). |
 | K2 | Tarif kelebihan **per meter**. |
 | K3 | Meter terpakai diambil dari **potong roll saja** (`roll_meters_used`). Kabel melintang jalan (`customer_cable_crossings.meter_terpakai`) tidak ikut. |
 | K4 | Jatah & tarif **diatur lewat UI**, bisa diubah tanpa ganti kode. |

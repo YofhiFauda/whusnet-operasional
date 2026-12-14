@@ -71,11 +71,11 @@ class PaymentReceiptTest extends TestCase
     private function createPop(string $code): Pop
     {
         return Pop::create([
-            'code' => 'POP-'.$code,
+            'code' => 'Region-'.$code,
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -101,7 +101,7 @@ class PaymentReceiptTest extends TestCase
      * Buat pembayaran milik kolektor ini.
      *
      * SENGAJA membuat Payment langsung, bukan lewat rute bayar: sebagian
-     * skenario di file ini butuh pembayaran di POP LAIN (untuk menguji scope
+     * skenario di file ini butuh pembayaran di Region LAIN (untuk menguji scope
      * kwitansi), dan rute bayar dengan benar menolak kolektor menagih di luar
      * scope-nya (guard Fase 1). Memakai rute di sini akan menguji guard itu
      * lagi, bukan menguji kwitansi.
@@ -443,7 +443,7 @@ class PaymentReceiptTest extends TestCase
         // Berkas yang belum tercocokkan tak punya `pop_id` sehingga tak bisa
         // di-scope; penggantinya kepemilikan unggahan. Angka pun harus ikut
         // aturan itu — penghitung yang lebih longgar dari daftarnya
-        // membocorkan keberadaan berkas cabang lain lewat angka.
+        // membocorkan keberadaan berkas region lain lewat angka.
         Queue::fake();
 
         $adminLain = $this->createUser('pop_admin', $this->createPop('RCP9'));
@@ -497,7 +497,7 @@ class PaymentReceiptTest extends TestCase
         $this->assertSame(ReceiptStatus::MATCHED, $receipt->status);
         $this->assertSame(ReceiptMatchMethod::QR, $receipt->match_method);
         $this->assertSame($payment->id, (int) $receipt->payment_id);
-        // POP disalin dari payment — inilah yang membuat berkas ikut POP scope.
+        // Region disalin dari payment — inilah yang membuat berkas ikut Region scope.
         $this->assertSame($payment->pop_id, $receipt->pop_id);
     }
 
@@ -630,7 +630,7 @@ class PaymentReceiptTest extends TestCase
 
         $this->assertSame($otherPop->id, $receipt->fresh()->pop_id);
 
-        // Admin ber-scope POP RCP1 saja.
+        // Admin ber-scope Region RCP1 saja.
         $this->actingAs($this->admin)
             ->get(route('payment-receipts.download', $receipt->id))
             ->assertForbidden();
@@ -724,7 +724,7 @@ class PaymentReceiptTest extends TestCase
     /**
      * Regresi (review Fase 4 #5): `detach()` dulu menolkan `pop_id`, dan
      * gerbang akses melewatkan berkas ber-`pop_id` null — jadi melepas kaitan
-     * malah MELEBARKAN akses ke dokumen yang POP-nya sudah diketahui.
+     * malah MELEBARKAN akses ke dokumen yang Region-nya sudah diketahui.
      */
     public function test_detach_keeps_pop_so_access_does_not_widen(): void
     {

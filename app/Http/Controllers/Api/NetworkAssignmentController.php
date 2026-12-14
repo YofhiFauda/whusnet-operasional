@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Endpoint #2 — `POST /api/v1/installations/network-assignment`
  * (docs/api/api-pop-distribusi/business-logic.md). Validasi bentuk request
- * (HTTP) di sini; seluruh logic domain (resolve pelanggan, validasi Mini
+ * (HTTP) di sini; seluruh logic domain (resolve pelanggan, validasi
  * POP/Distribusi, regenerasi CID, audit, dedup) ada di
  * {@see NetworkAssignmentService} — controller tetap tipis (CLAUDE.md).
  *
@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
  * produk supaya assignment jaringan dan pembaruan perangkat bisa berkembang
  * independen — lihat {@see NetworkDeviceController} untuk `perangkat`.
  */
-#[Group('PoP & Network Assignment', 'Endpoint bagi sistem mitra untuk membaca struktur Mini POP dan Distribusi, serta mengonfirmasi penugasan jaringan pelanggan setelah proses pemasangan. Seluruh permintaan diautentikasi menggunakan token Bearer.')]
+#[Group('PoP & Network Assignment', 'Endpoint bagi sistem mitra untuk membaca struktur POP dan Distribusi, serta mengonfirmasi penugasan jaringan pelanggan setelah proses pemasangan. Seluruh permintaan diautentikasi menggunakan token Bearer.')]
 class NetworkAssignmentController extends Controller
 {
     public function __construct(private readonly NetworkAssignmentService $service) {}
@@ -34,7 +34,7 @@ class NetworkAssignmentController extends Controller
     /**
      * Network Assignment
      *
-     * Mengonfirmasi Mini POP dan Distribusi yang berlaku untuk seorang
+     * Mengonfirmasi POP dan Distribusi yang berlaku untuk seorang
      * pelanggan.
      *
      * Pelanggan diidentifikasi melalui `idempotency_key` yang diterima pada
@@ -46,7 +46,7 @@ class NetworkAssignmentController extends Controller
      * penugasan jaringan pelanggan ini dikonfirmasi.
      */
     #[BodyParameter('idempotency_key', description: 'Kunci unik yang diterima pada payload webhook aktivasi pemasangan, digunakan untuk mengidentifikasi pelanggan.', example: 'installation:1938:activation:7')]
-    #[BodyParameter('mini_pop_code', description: 'Kode Mini POP.', example: 'D1')]
+    #[BodyParameter('mini_pop_code', description: 'Kode POP.', example: 'D1')]
     #[BodyParameter('distribution_code', description: 'Kode Distribusi.', example: 'X6A')]
     #[Response(200, description: 'Penugasan berhasil dikonfirmasi. Kolom `cid` hanya disertakan apabila pelanggan sudah berstatus aktif dan memiliki identitas pelanggan final.', examples: [
         [
@@ -61,7 +61,7 @@ class NetworkAssignmentController extends Controller
     ])]
     #[Response(401, description: 'Token akses tidak disertakan atau tidak valid.')]
     #[Response(404, description: 'Pelanggan tidak ditemukan untuk `idempotency_key` yang diberikan.')]
-    #[Response(422, description: 'Permintaan tidak dapat diproses — kode Mini POP/Distribusi tidak sesuai dengan Cabang POP pelanggan, atau status pelanggan belum memungkinkan penugasan jaringan.')]
+    #[Response(422, description: 'Permintaan tidak dapat diproses — kode POP/Distribusi tidak sesuai dengan Region pelanggan, atau status pelanggan belum memungkinkan penugasan jaringan.')]
     #[Response(429, description: 'Jumlah permintaan melebihi batas yang diizinkan (20 permintaan per menit).')]
     public function store(Request $request): JsonResponse
     {
@@ -85,7 +85,7 @@ class NetworkAssignmentController extends Controller
             // soal "422 berulang", bukan status gagal lain. idempotency_key
             // asing berulang adalah gejala berbeda (event belum sampai/
             // retensi outbox), bukan pola yang sama dengan kode Mini
-            // POP/Distribusi yang salah.
+            // Region/Distribusi yang salah.
             if ($e->getStatusCode() === 422) {
                 $this->trackFailure($request);
             }

@@ -55,14 +55,14 @@ Penulis:
 
 | Fitur | Route | Permission |
 |---|---|---|
-| Riwayat Pengambilan Alat (filter teknisi/status/sumber/periode/cari, scope POP gudang tujuan) | `GET /warehouse/retrievals` | `warehouse.view` |
+| Riwayat Pengambilan Alat (filter teknisi/status/sumber/periode/cari, scope Region gudang tujuan) | `GET /warehouse/retrievals` | `warehouse.view` |
 | Terima modem dari pelanggan (cari → pilih → form, satu langkah tanpa transit) | `GET/POST /warehouse/returns/from-customer` | `warehouse_reassign.create` |
 | Nilai taksiran opsional | field di Terima Retur & Terima modem dari pelanggan | (sama) |
 | Kartu "Riwayat Pengambilan Alat" | tab Perangkat, Detail Pelanggan | `customers.detail.devices.view` |
 
 Modem diantar pelanggan sengaja **bukan** lewat Barang Masuk (`InventoryReceiveService`): itu jalur pengadaan — kondisi dipaksa `new`, harga wajib > 0, hanya Pusat, tidak tertaut ke pelanggan.
 
-Guard walk-in: hanya pelanggan `terminated` dalam scope POP; ditolak kalau masih ada task Ambil Alat berjalan (modem bisa tercatat dua kali); banyak SN dalam satu form atomik; foto yatim dihapus kalau gagal.
+Guard walk-in: hanya pelanggan `terminated` dalam scope Region; ditolak kalau masih ada task Ambil Alat berjalan (modem bisa tercatat dua kali); banyak SN dalam satu form atomik; foto yatim dihapus kalau gagal.
 
 ### 4.3 Nilai (Rp)
 

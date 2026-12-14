@@ -57,7 +57,7 @@ class PortalAccountLupaPasswordResetTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'LPW-A', 'pop_code' => 'LPA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Lupa Password', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Lupa Password', 'type' => 'cabang', 'status' => 'active',
         ]);
         $this->customer = Customer::factory()->create(['pop_id' => $this->pop->id, 'customer_code' => 'RQ888001']);
 

@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * Dua card di atas halaman Tagihan dulu berlabel "Belum Dibayar —
  * Pendaftaran/Bulanan", padahal isinya cuma piutang periode lalu, tak ikut
- * filter Cabang, dan melewatkan tagihan manual. Diganti jadi:
+ * filter Region, dan melewatkan tagihan manual. Diganti jadi:
  *   1. Penagihan periode (bulan berjalan / filter Periode): sudah masuk vs ditagih.
  *   2. Tunggakan bulan lalu: sisa piutang + jumlah pelanggan, link ke daftarnya.
  */
@@ -97,12 +97,12 @@ class TagihanCardProgresDanTunggakanTest extends TestCase
 
     private function isiData(): void
     {
-        // Periode berjalan 2026-09, Cabang A
+        // Periode berjalan 2026-09, Region A
         $this->tagihan($this->popA, '2026-09', 100000, 0, InvoiceStatus::BELUM_DIBAYAR);
         $this->tagihan($this->popA, '2026-09', 50000, 50000, InvoiceStatus::LUNAS);
         $this->tagihan($this->popA, '2026-09', 80000, 30000, InvoiceStatus::SEBAGIAN, 'manual');
         $this->tagihan($this->popA, '2026-09', 40000, 0, InvoiceStatus::BATAL);
-        // Periode berjalan, Cabang B
+        // Periode berjalan, Region B
         $this->tagihan($this->popB, '2026-09', 200000, 200000, InvoiceStatus::LUNAS);
 
         // Tunggakan (periode lalu)
@@ -163,7 +163,7 @@ class TagihanCardProgresDanTunggakanTest extends TestCase
 
         $arrears = $this->actingAs($this->owner)->get(route('invoices.index'))->viewData('arrearsSummary');
 
-        // 70k + 70k (pelanggan sama) + 20k sisa cicilan + 60k Cabang B
+        // 70k + 70k (pelanggan sama) + 20k sisa cicilan + 60k Region B
         $this->assertEquals(220000, $arrears['amount']);
         $this->assertSame(3, $arrears['customer_count']);
 

@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Regresi 2026-11-11: audit migrasi 5 dump cabang menemukan pelanggan,
+ * Regresi 2026-11-11: audit migrasi 5 dump region menemukan pelanggan,
  * layanan, dan pembayaran yang hilang TANPA error di terminal. Fixture
  * `tests/fixtures/legacy-data-tidak-hilang.sql` memuat satu baris per kasus.
  */

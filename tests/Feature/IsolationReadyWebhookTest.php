@@ -61,7 +61,7 @@ class IsolationReadyWebhookTest extends TestCase
         $this->seed(PonorogoRegionSeeder::class);
 
         $this->pop = Pop::create([
-            'name' => 'POP Ponorogo Kota',
+            'name' => 'Region Ponorogo Kota',
             'code' => 'PNO-01',
             'pop_code' => 'PNO',
             'cid_prefix' => 'P',

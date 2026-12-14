@@ -47,7 +47,7 @@
         @endif
         @if($creq->targetPop)
         <div class="bg-surface-muted border border-border p-3.5 rounded-xl shadow-xs">
-            <span class="block text-[9px] text-text-muted font-bold uppercase font-ui select-none">POP Tujuan</span>
+            <span class="block text-[9px] text-text-muted font-bold uppercase font-ui select-none">Region Tujuan</span>
             <span class="font-bold text-text-main text-xs mt-1 block font-ui">{{ $creq->targetPop->name }}</span>
         </div>
         @endif

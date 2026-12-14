@@ -151,7 +151,7 @@ class FopDashboardController extends Controller
             }
         );
 
-        // ── Teknisi di POP yang sama (static, real-time di T009) ────
+        // ── Teknisi di Region yang sama (static, real-time di T009) ────
         $teknisiList = $this->teknisiWorkload->summarize($hasAllPopAccess, $allowedPopIds, $today);
 
         // ── Tim Gabungan Aktif Hari Ini ──────────────────────────────
@@ -184,7 +184,7 @@ class FopDashboardController extends Controller
                 ];
             });
 
-        // ── POPs untuk filter (opsional) ────────────────────────────
+        // ── Region untuk filter (opsional) ────────────────────────────
         $pops = Pop::forUser($user)->where('status', 'active')->orderBy('name')->get();
 
         // ── Team FOP Aktif — card per team, list task + footer avatar ────
@@ -196,7 +196,7 @@ class FopDashboardController extends Controller
         // saja", dan itu kebablasan ke arah sebaliknya: tim yang SUDAH dijadwalkan
         // di /fop-tasks lenyap dari papan begitu ganti hari, padahal task-nya masih
         // hidup dan teknisinya masih melihatnya (TaskController::index() punya
-        // cabang overdue, papan ini tidak).
+        // region overdue, papan ini tidak).
         //
         // Sekarang: hari ini SELALU tampil (termasuk tim yang task-nya baru
         // dijadwalkan), ditambah tim tanggal lampau yang MASIH punya task aktif.
@@ -218,7 +218,7 @@ class FopDashboardController extends Controller
         // HANYA karena masih punya task aktif — task selesai/batal miliknya
         // sudah jadi arsip di Riwayat Task FOP (/fop-tasks/history), jadi ikut
         // ditampilkan di sini cuma bikin papan kerja harian penuh task kemarin
-        // yang sudah beres. Tim hari ini tetap menampilkan semuanya. Task POP
+        // yang sudah beres. Tim hari ini tetap menampilkan semuanya. Task Region
         // lain tidak pernah dirender, walau satu tim dengan task dalam scope.
         $visibleTasks = function (FopTaskTeam $team) use ($startOfToday, $inScope, $isClosed) {
             $scopedTasks = $team->fopTasks->filter($inScope);
@@ -265,10 +265,10 @@ class FopDashboardController extends Controller
             //
             // Syarat tampil = punya task AKTIF yang DALAM SCOPE — dua syarat itu
             // wajib dicek pada task yang sama. Dulu dicek terpisah ("ada task
-            // aktif" + "ada task di POP saya"), jadi tim kemarin dengan task
+            // aktif" + "ada task di Region saya"), jadi tim kemarin dengan task
             // JETIS yang sudah selesai + task SANDYA yang masih terjadwal lolos
             // untuk pop_admin JETIS, lalu kartunya cuma berisi task SANDYA —
-            // bocor lintas cabang (CLAUDE.md larangan #3).
+            // bocor lintas region (CLAUDE.md larangan #3).
             ->filter(fn (FopTaskTeam $team) => $team->fopTasks->contains(
                 fn (FopTask $t) => $inScope($t) && ! $isClosed($t)
             ))

@@ -50,7 +50,7 @@ Satu rute punya **banyak titik koordinat** yang diurutkan dari titik awal sampai
 | timestamps | | |
 
 Perubahan dari rancangan awal:
-- `pop_id` **dihapus**. POP diambil dari `customers.pop_id` supaya ikut berpindah saat pelanggan pindah Cabang dan tidak ada dua sumber kebenaran.
+- `pop_id` **dihapus**. Region diambil dari `customers.pop_id` supaya ikut berpindah saat pelanggan pindah Region dan tidak ada dua sumber kebenaran.
 - `ditarik_task_id` / `ditarik_at` diganti `deact_task_id` / `diselesaikan_at`, karena kolomnya juga dipakai untuk hasil `tidak_bisa_ditarik`.
 - `foto_penarikan` ditambahkan (bukti penarikan wajib, sesuai §4).
 
@@ -111,7 +111,7 @@ Deact (task DEAC, form laporan)
 1. **Form Pemasangan** (`installations/report`): seksi "Kabel melintang jalan" di bawah Roll Kabel. Koordinat bisa diisi manual atau dari tombol GPS perangkat.
 2. **Detail Pelanggan** (`customers/show`): badge "Kabel melintang: N" di header, untuk rute yang belum selesai (`terpasang` + `tidak_bisa_ditarik`).
 3. **Form Deact** (`tasks/device-retrieval-report`): seksi "Kabel Melintang Jalan" di atas Catatan. Hanya tampil kalau ada rute terbuka.
-4. **Daftar pemantauan** "Kabel Melintang" (`/customer-cable-crossings`): filter status, default "Belum selesai", dibatasi POP scope.
+4. **Daftar pemantauan** "Kabel Melintang" (`/customer-cable-crossings`): filter status, default "Belum selesai", dibatasi Region scope.
 
 Pola aksi mengikuti `CLAUDE.md`:
 - Isi rute saat Pemasangan = bagian dari form penyelesaian pemasangan (mutasi data, validasi server).
@@ -119,9 +119,9 @@ Pola aksi mengikuti `CLAUDE.md`:
 
 ## 7. Hak akses & keamanan
 
-- Feature baru `customer_cable_crossings`, **hanya `view`**, lewat `config/rbac.php`. Diberikan ke `admin` dan `pop_admin` (dibatasi POP scope). `owner` lewat `*`.
+- Feature baru `customer_cable_crossings`, **hanya `view`**, lewat `config/rbac.php`. Diberikan ke `admin` dan `pop_admin` (dibatasi Region scope). `owner` lewat `*`.
 - Penulisan rute **tidak** punya permission sendiri: ikut `customers.detail.installation.update` (Pemasangan) dan ikut izin task DEAC. Ini sengaja, supaya tidak ada jalur tulis kedua.
-- Daftar pemantauan lewat `EffectiveAccessService` (POP scope). Pelanggan di luar scope tidak terlihat.
+- Daftar pemantauan lewat `EffectiveAccessService` (Region scope). Pelanggan di luar scope tidak terlihat.
 - Foto bukti disimpan lewat `FileUploadService::uploadCableCrossingPhoto()`, folder `cable-crossings/`, disk `public` (sama dengan foto pemasangan & kondisi alat yang sudah ada).
 - Perubahan dicatat di audit log (`RecordsAuditLogs`, modul `Pemasangan`). Foto disembunyikan dari audit.
 
@@ -154,7 +154,7 @@ Pola aksi mengikuti `CLAUDE.md`:
 | `tests/Feature/CableCrossingServiceTest.php` | Sinkron rute (buat, ulang, hapus, centang dilepas), aturan foto, invariant Deact, badge, isolasi antar pelanggan |
 | `tests/Feature/CableCrossingPemasanganTest.php` | Form Pemasangan: dua titik tersimpan, satu titik ditolak, foto baru wajib, koordinat di luar rentang ditolak, rute tanpa centang diabaikan, form menampilkan rute tersimpan, centang dilepas menghapus rute |
 | `tests/Feature/CableCrossingDeactTest.php` | Deact tidak bisa ditutup tanpa hasil per rute, `ditarik` butuh foto, `tidak_bisa_ditarik` butuh alasan, penarikan tidak mengubah stok, rute pelanggan lain tidak ikut |
-| `tests/Feature/CustomerCableCrossingIndexTest.php` | Permission 403, owner lihat semua POP, admin dibatasi POP scope, filter default, badge Detail Pelanggan |
+| `tests/Feature/CustomerCableCrossingIndexTest.php` | Permission 403, owner lihat semua Region, admin dibatasi Region scope, filter default, badge Detail Pelanggan |
 
 Jalankan dengan `php artisan test --compact <berkas>`.
 

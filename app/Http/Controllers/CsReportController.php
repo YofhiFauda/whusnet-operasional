@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Dashboard Laporan CS — tampilan sistem untuk template `Report-CS 2026.xlsx`.
- * Tipis: validasi filter, cek POP filter masih dalam scope, delegasi ke
+ * Tipis: validasi filter, cek Region filter masih dalam scope, delegasi ke
  * CsReportService (semua rumus di sana).
  */
 class CsReportController extends Controller
@@ -41,7 +41,7 @@ class CsReportController extends Controller
         $branches = $service->branchesFor($user);
 
         // pop_id di luar scope → 403, bukan diam-diam dikosongkan.
-        abort_if($popId && ! $branches->contains('id', $popId), 403, 'Anda tidak memiliki akses ke POP ini.');
+        abort_if($popId && ! $branches->contains('id', $popId), 403, 'Anda tidak memiliki akses ke Region ini.');
 
         [$periodYear, $periodMonth] = array_map('intval', explode('-', $period));
 
@@ -53,7 +53,7 @@ class CsReportController extends Controller
             'semester' => $semester,
             'popId' => $popId,
             'branches' => $branches,
-            'popLabel' => $popId ? $branches->firstWhere('id', $popId)?->name : 'Semua POP Akses',
+            'popLabel' => $popId ? $branches->firstWhere('id', $popId)?->name : 'Semua Region Akses',
             'report' => $mode === 'semester'
                 ? $service->semester($user, $year, $semester, $popId)
                 : $service->monthly($user, $period, $popId),
@@ -71,7 +71,7 @@ class CsReportController extends Controller
 
     /**
      * Export .xlsx 3 sheet: Bulanan (periode terpilih), Semester 1 & 2 (tahun
-     * periode itu). Filter POP sama dengan dashboard, scope dicek sama persis.
+     * periode itu). Filter Region sama dengan dashboard, scope dicek sama persis.
      */
     public function export(Request $request, CsReportService $service, CsReportExcelExportService $exporter): BinaryFileResponse
     {
@@ -85,8 +85,8 @@ class CsReportController extends Controller
         $popId = isset($validated['pop_id']) ? (int) $validated['pop_id'] : null;
 
         $branches = $service->branchesFor($user);
-        abort_if($popId && ! $branches->contains('id', $popId), 403, 'Anda tidak memiliki akses ke POP ini.');
-        $popLabel = $popId ? (string) $branches->firstWhere('id', $popId)?->name : 'Semua POP Akses';
+        abort_if($popId && ! $branches->contains('id', $popId), 403, 'Anda tidak memiliki akses ke Region ini.');
+        $popLabel = $popId ? (string) $branches->firstWhere('id', $popId)?->name : 'Semua Region Akses';
 
         $path = $exporter->export($user, $period, $popId, $popLabel);
         $filename = 'laporan-cs-'.$period.($popId ? '-'.str($popLabel)->slug() : '').'.xlsx';
@@ -111,7 +111,7 @@ class CsReportController extends Controller
             'pop_id' => ['nullable', 'integer'],
         ]);
 
-        // Pelanggan di luar POP scope → 404 (tidak membocorkan keberadaannya).
+        // Pelanggan di luar Region scope → 404 (tidak membocorkan keberadaannya).
         $record = Customer::query()->applyUserScope($request->user())->findOrFail($customer);
 
         abort_unless($record->status === WorkflowTransition::REJECTED->value, 422, 'Kategori Cancel hanya untuk registrasi yang Cancelled.');

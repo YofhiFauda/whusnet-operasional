@@ -1,5 +1,5 @@
 @props([
-    // Nama properti Alpine yang menyimpan POP sumber stok (`fromPopId` di
+    // Nama properti Alpine yang menyimpan Region sumber stok (`fromPopId` di
     // Transfer, `cabangPopId` di Serah Teknisi). Dipakai cuma untuk gerbang
     // "sudah pilih gudang?" — data stok tetap dari `availableStockItems`.
     'pop' => 'fromPopId',

@@ -89,7 +89,7 @@ class OltSlotLegacyMigrationTest extends TestCase
             $stopped = true;
         }
 
-        $this->assertTrue($stopped, 'Rollback must stop when legacy POP slot numbers would collide.');
+        $this->assertTrue($stopped, 'Rollback must stop when legacy Region slot numbers would collide.');
         $this->assertTrue(Schema::hasColumn('olt_slots', 'chassis_node_id'));
         $this->assertFalse(Schema::hasColumn('olt_slots', 'pop_id'));
         $this->assertSame(2, DB::table('olt_slots')->count());

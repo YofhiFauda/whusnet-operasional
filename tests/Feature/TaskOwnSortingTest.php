@@ -54,7 +54,7 @@ class TaskOwnSortingTest extends TestCase
             'pop_code' => 'SMN10',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 10',
+            'name' => 'Region Sooko 10',
             'type' => 'cabang',
             'status' => 'active',
         ]);

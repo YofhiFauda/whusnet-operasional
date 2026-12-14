@@ -20,7 +20,7 @@ class LaporanBulananTagihanTerbitBrutoTest extends TestCase
     public function test_tagihan_terbit_bruto_dan_piutang_nol_saat_diskon_melunasi_tagihan(): void
     {
         $this->seedBase();
-        $branch = $this->makePop('Cabang Bruto');
+        $branch = $this->makePop('Region Bruto');
 
         // subtotal 150.000, diskon 20.000 → total_amount 130.000.
         $invoice = $this->makeInvoice($branch, '2026-08', 130000, discount: 20000);

@@ -59,7 +59,7 @@ class InvoiceAndPaymentPushCustomerTest extends TestCase
     public function new_invoice_pushes_customer(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::factory()->create(['pop_id' => $pop->id]);
         $customer->updatePushSubscription('https://push.example.test/invoice', 'key', 'token');
 
@@ -78,7 +78,7 @@ class InvoiceAndPaymentPushCustomerTest extends TestCase
     public function legacy_replay_invoice_does_not_push(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::factory()->create(['pop_id' => $pop->id]);
 
         Notification::fake();
@@ -92,7 +92,7 @@ class InvoiceAndPaymentPushCustomerTest extends TestCase
     public function new_payment_pushes_customer(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::factory()->create(['pop_id' => $pop->id]);
         $invoice = $this->makeInvoice($customer);
         $customer->updatePushSubscription('https://push.example.test/payment', 'key', 'token');
@@ -123,7 +123,7 @@ class InvoiceAndPaymentPushCustomerTest extends TestCase
     public function legacy_replay_payment_does_not_push(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::factory()->create(['pop_id' => $pop->id]);
         $invoice = $this->makeInvoice($customer);
 
@@ -153,7 +153,7 @@ class InvoiceAndPaymentPushCustomerTest extends TestCase
     public function pelanggan_tanpa_subscription_tidak_diantrekan_push(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::factory()->create(['pop_id' => $pop->id]);
 
         Notification::fake();

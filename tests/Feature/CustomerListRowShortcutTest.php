@@ -24,7 +24,7 @@ class CustomerListRowShortcutTest extends TestCase
     {
         return Pop::firstOrCreate(['pop_code' => 'SC1'], [
             'code' => 'POP-SC-1',
-            'name' => 'POP Shortcut',
+            'name' => 'Region Shortcut',
             'type' => 'cabang',
             'status' => 'active',
             'registration_prefix' => 'RQ',

@@ -28,11 +28,11 @@ BATCH gak bisa jawab "roll MANA yang dipake ke pelanggan MANA, sisa berapa" — 
 
 **Belum ada sama sekali** — lihat poin 4-7.
 
-## 4. Gap Transfer (Pusat → Cabang)
+## 4. Gap Transfer (Pusat → Region)
 
 `InventoryTransferService` gak py cabang ROLL. Perlu `dispatchRoll()`/`receiveRollTransfer()`, pola sama `dispatchSerialized()`/`receiveSerialized()` (pindah `current_pop_id`, `AVAILABLE`↔`TRANSFERRED`, `lockForUpdate()`).
 
-## 5. Gap Issue (Cabang → custody Teknisi) — BUG LATEN
+## 5. Gap Issue (Region → custody Teknisi) — BUG LATEN
 
 `InventoryIssueService::issue()` (line 57-59) cuma cabang `SERIALIZED` vs else→`issueQuantity()`. Item ROLL SEKARANG bakal nyasar ke `issueQuantity()` yang nyari `InventoryBalance` — salah jalur total, bakal throw ngaco atau salah tulis data kalau dicoba.
 
@@ -44,7 +44,7 @@ Docblock migration nyebut `InventoryService::consumeFromRoll()` tapi method itu 
 
 ## 7. Gap Return / Reassign (balikin sisa roll)
 
-`InventoryReassignService` belum py jalur ROLL. Dua skenario: **Return** ke Gudang Cabang (`status→AVAILABLE`, `current_pop_id` keisi lagi, `current_technician_id=null`), atau **Reassign** custody ke teknisi lain langsung tanpa muter ke gudang. Pola nyontek existing buat SN/BATCH.
+`InventoryReassignService` belum py jalur ROLL. Dua skenario: **Return** ke Gudang Region (`status→AVAILABLE`, `current_pop_id` keisi lagi, `current_technician_id=null`), atau **Reassign** custody ke teknisi lain langsung tanpa muter ke gudang. Pola nyontek existing buat SN/BATCH.
 
 ## 8. Threshold `minimum_length` — jawaban langsung buat kasus "2 roll sisa 30m"
 
@@ -56,7 +56,7 @@ Kolom baru **`items.minimum_length`** (BUKAN di `inventory_rolls` — ambang itu
 
 ## 9. Urutan pengerjaan — dependency chain WAJIB, bukan pilihan prioritas
 
-Transfer → Issue → Consume → Return/Reassign. Issue butuh roll udah di Cabang (hasil Transfer). Consume butuh roll udah di custody teknisi (hasil Issue). Return/Reassign butuh roll yang lagi di custody. Gak bisa diloncat/dikerjain acak. Threshold (poin 8) independen dari rantai ini — bisa duluan/paralel karena cuma nempel di Item + query `length_remaining`, gak nunggu Transfer/Issue/Consume selesai.
+Transfer → Issue → Consume → Return/Reassign. Issue butuh roll udah di Region (hasil Transfer). Consume butuh roll udah di custody teknisi (hasil Issue). Return/Reassign butuh roll yang lagi di custody. Gak bisa diloncat/dikerjain acak. Threshold (poin 8) independen dari rantai ini — bisa duluan/paralel karena cuma nempel di Item + query `length_remaining`, gak nunggu Transfer/Issue/Consume selesai.
 
 ---
 

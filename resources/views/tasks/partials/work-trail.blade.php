@@ -29,7 +29,7 @@
             <div class="rounded-lg border border-border p-3 text-xs">
                 <p class="mb-1.5 font-semibold text-text-main">Rencana FOP</p>
                 <dl class="space-y-1">
-                    <div><dt class="inline text-text-muted">Lokasi:</dt> <dd class="inline text-text-main">{{ $trail['plan']['cable'] ?? $trail['plan']['area'] ?? 'Seluruh Cabang' }}</dd></div>
+                    <div><dt class="inline text-text-muted">Lokasi:</dt> <dd class="inline text-text-main">{{ $trail['plan']['cable'] ?? $trail['plan']['area'] ?? 'Seluruh Region' }}</dd></div>
                     <div><dt class="inline text-text-muted">Tindakan:</dt> <dd class="inline text-text-main">{{ $trail['plan']['action'] ?? 'Belum ditetapkan' }}</dd></div>
                 </dl>
             </div>

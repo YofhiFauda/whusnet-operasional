@@ -28,18 +28,18 @@ data hari ini**, dan patah ke dua arah sekaligus.
 indeks unik customers : (pop_id, customer_code)   ← bukan customer_code saja
 ```
 
-`customer_code` hanya unik **per POP**. Saat ini ada **39 `customer_code` kembar
-lintas POP**. `RQ000005` di Jetis dan `RQ000005` di Sandya adalah dua orang
+`customer_code` hanya unik **per Region**. Saat ini ada **39 `customer_code` kembar
+lintas Region**. `RQ000005` di Jetis dan `RQ000005` di Sandya adalah dua orang
 berbeda. Ini kelas bug yang dulu membuat pembayaran Eva (sand_db) nyangkut ke
 invoice Hanif (jetis_db).
 
-Akarnya: tiap instalasi cabang legacy memulai penomoran dari `RQ000001`. Tiap
-cabang atau akuisisi baru mengulang kelas bug yang sama.
+Akarnya: tiap instalasi region legacy memulai penomoran dari `RQ000001`. Tiap
+region atau akuisisi baru mengulang kelas bug yang sama.
 
 ### 1.2 Satu orang, banyak RQ
 
-25 grup nama+POP kembar, semuanya pendaftaran ulang. Contoh: Mistiani punya
-`PE000001` (rejected) dan `PE000899` (active) — satu manusia, dua RQ, satu POP.
+25 grup nama+Region kembar, semuanya pendaftaran ulang. Contoh: Mistiani punya
+`PE000001` (rejected) dan `PE000899` (active) — satu manusia, dua RQ, satu Region.
 
 **REQ ID adalah nomor _permintaan_, bukan nomor _orang_.** Putus langganan lalu
 daftar lagi → RQ baru. Premis "melekat seumur hidup" tidak pernah benar.
@@ -60,7 +60,7 @@ C1X4ARQ000524
 └┬┘└┬┘└───┬───┘
  │   │    customer_code
  │   olt + kode distribusi
- cid_prefix POP
+ cid_prefix Region
 ```
 
 **1488 dari 1488** CID memuat `customer_code` di dalamnya. CID mengunci tiga hal
@@ -71,7 +71,7 @@ Konsekuensinya:
 | Peristiwa | Akibat ke CID |
 |---|---|
 | Pindah ODP / ganti distribusi | `X4A` → `X4C`, CID lama bohong |
-| Pindah POP | prefix berubah, CID lama bohong |
+| Pindah Region | prefix berubah, CID lama bohong |
 | RQ berubah (daftar ulang) | CID berubah |
 
 Menambah UUID **tidak menyentuh masalah ini sama sekali**.
@@ -116,10 +116,10 @@ selama ini tidak ada yang menjawab.
 
 ### Memecahkan
 
-- **Tabrakan lintas cabang mati permanen.** Ini masalah nyata yang sudah merusak
+- **Tabrakan lintas region mati permanen.** Ini masalah nyata yang sudah merusak
   data (lihat `docs/ANALISA_KELENGKAPAN_MIGRASI_jetis_db.MD` & catatan migrasi).
 - Bisa digenerate offline tanpa round-trip DB — aman untuk impor massal dan
-  instalasi multi-cabang.
+  instalasi multi-region.
 - v7 *time-ordered* → lokalitas indeks di InnoDB. v4 tidak punya ini, dan bedanya
   besar begitu tabel menembus jutaan baris.
 - **Dukungan framework sudah native.** Laravel 13 di repo ini:
@@ -155,7 +155,7 @@ Ketiga kandidat natural key diuji ke data nyata — **tidak ada yang bisa diperc
 |---|---|---|---|
 | `identity_number` (NIK) | 1957 / 1957 | 69 | tidak |
 | `primary_phone` | 1938 / 1957 | 93 | tidak |
-| nama + POP | — | 25 | tidak |
+| nama + Region | — | 25 | tidak |
 
 ### 5.1 NIK terlihat lengkap 100%, tapi semu
 
@@ -228,7 +228,7 @@ Alasannya pragmatis:
 
 UUIDv7 tinggal di `persons`, bukan di `customers`. Kalau nanti terbukti butuh
 surrogate anti-tabrakan di level registrasi juga (mis. sinkronisasi antar
-instalasi cabang), baru ditambah — dan saat itu pekerjaannya sudah jelas berbeda,
+instalasi region), baru ditambah — dan saat itu pekerjaannya sudah jelas berbeda,
 jadi tetap bukan dua kebenaran.
 
 ### 6.1 Yang ditolak, beserta alasannya
@@ -285,7 +285,7 @@ setengah jadi.
 | Pertanyaan | Jawaban owner |
 |---|---|
 | Pelanggan daftar ulang — riwayat lama ikut? | **Ya, satu orang satu identitas seumur hidup** |
-| Pindah ODP/POP — CID ikut berubah? | **Ya, CID mengikuti jaringan** |
+| Pindah ODP/Region — CID ikut berubah? | **Ya, CID mengikuti jaringan** |
 
 ---
 
@@ -294,5 +294,5 @@ setengah jadi.
 - `app/Http/Controllers/CustomerController.php` — `generateComplexCid`, `PopSequence`
 - `app/Models/Pop.php` — `cid_prefix`, generator CID
 - `docs/ID_NUMBERING_RULES.md` — aturan penomoran yang berlaku sekarang
-- `docs/master/pop/business-logic.md` — prefix & sequence per POP
-- `docs/billing-pembayaran/analisa-duplikasi-tagihan-pembayaran-migrasi-legacy.md` — sumber angka & kasus tabrakan lintas cabang
+- `docs/master/pop/business-logic.md` — prefix & sequence per Region
+- `docs/billing-pembayaran/analisa-duplikasi-tagihan-pembayaran-migrasi-legacy.md` — sumber angka & kasus tabrakan lintas region

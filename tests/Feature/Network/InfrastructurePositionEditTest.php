@@ -232,7 +232,7 @@ class InfrastructurePositionEditTest extends TestCase
     public function node_dengan_relasi_nyata_tetap_hanya_dinonaktifkan(): void
     {
         // OLT yang punya Slot dihalangi di controller; relasi nyata lain
-        // (mis. dirujuk POP sebagai uplink) tetap jatuh ke nonaktif.
+        // (mis. dirujuk Region sebagai uplink) tetap jatuh ke nonaktif.
         $node = NetworkNode::create(['node_type_id' => NetworkNodeType::where('code', 'olt_chassis')->value('id'),
             'anchor_pop_id' => $this->cabang->id, 'code' => 'OLT-UPLINK', 'name' => 'Uplink', 'status' => 'active']);
         $this->cabang->forceFill(['uplink_node_id' => $node->id])->save();

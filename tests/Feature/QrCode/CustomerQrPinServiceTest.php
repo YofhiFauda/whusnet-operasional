@@ -33,7 +33,7 @@ class CustomerQrPinServiceTest extends TestCase
     {
         $pop = Pop::create([
             'code' => 'PIN-A', 'pop_code' => 'PNA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP PIN Test', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region PIN Test', 'type' => 'cabang', 'status' => 'active',
         ]);
         $customer = Customer::factory()->create(['pop_id' => $pop->id, 'customer_code' => 'RQ003001']);
 

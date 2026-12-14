@@ -35,7 +35,7 @@ return new class extends Migration
             $table->foreignId('updated_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
-            // Label fisik antar Cabang boleh kembar (keputusan user #4).
+            // Label fisik antar Region boleh kembar (keputusan user #4).
             $table->unique(['pop_id', 'code']);
             $table->index(['pop_id', 'status']);
             $table->index('end_a_node_id');

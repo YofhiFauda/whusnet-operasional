@@ -61,7 +61,7 @@ class DashboardFopQueryCountTest extends TestCase
             'pop_code' => 'QRY',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Query Count',
+            'name' => 'Region Query Count',
             'type' => 'cabang',
             'status' => 'active',
         ]);

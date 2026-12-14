@@ -8,7 +8,7 @@
 
 **Tech Stack:** Laravel 13, Blade, Tailwind CSS v4, Alpine.js, Lucide SVG Icons, PHPUnit 12.
 
-**Spec:** `design-system/whusnet-operasional/Design.md` (khususnya §1.3 Page Type System, §1.5 Universal Prohibited Patterns, §2 Design Tokens, §9 Halaman POP & Node Jaringan).
+**Spec:** `design-system/whusnet-operasional/Design.md` (khususnya §1.3 Page Type System, §1.5 Universal Prohibited Patterns, §2 Design Tokens, §9 Halaman Region & Node Jaringan).
 
 ## Global Constraints
 
@@ -177,7 +177,7 @@
 
 - [ ] **Step 2: Pertegas pembeda visual penghuni port**
   - Jika port terhubung ke **Pelanggan**: tampilkan nama pelanggan (`font-semibold text-xs text-text-main`), kode CID (`font-mono text-[11px] text-text-muted`), dan badge status hijau/merah.
-  - Jika port terhubung ke **Sub-Node (Uplink)**: tampilkan ikon cabang $\rightarrow$ dengan kode sub-node dalam warna `text-sky-600 dark:text-sky-400 font-mono`.
+  - Jika port terhubung ke **Sub-Node (Uplink)**: tampilkan ikon region $\rightarrow$ dengan kode sub-node dalam warna `text-sky-600 dark:text-sky-400 font-mono`.
   - Jika port **Tersedia**: tampilkan border putus-putus/halus dengan label `+ Sambungkan` yang muncul jelas saat hover/focus.
 
 - [ ] **Step 3: Periksa kontras Dark Mode pada kartu port**

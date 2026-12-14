@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Master POP/Cabang - Whusnet Operasional')
-@section('page_title', 'Master POP / Cabang')
+@section('title', 'Master Region - Whusnet Operasional')
+@section('page_title', 'Master Region')
 
 @section('content')
 {{-- Notification Alerts handled by global Component Toast (<x-toast/>) --}}
@@ -10,9 +10,9 @@
     <!-- Layer 1: Naked Page Header (tanpa pembungkus card) -->
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-text-main tracking-tight">Manajemen Wilayah Operasional POP</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-text-main tracking-tight">Manajemen Wilayah Operasional Region</h1>
             <p class="text-xs text-text-muted mt-1">
-                Kelola Point of Presence (POP), Kantor Pusat, Kantor Cabang, dan Mini POP pendukung jaringan.
+                Kelola Point of Presence (Region), Kantor Pusat, Kantor Region, dan POP pendukung jaringan.
             </p>
         </div>
         @if(auth()->user()->hasPermission('manage_pop'))
@@ -21,7 +21,7 @@
                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
                 </svg>
-                <span>Tambah POP</span>
+                <span>Tambah Region</span>
             </a>
         </div>
         @endif
@@ -29,10 +29,10 @@
 
     <!-- Layer 2: Flat Summary Strip (Satu strip datar dengan divider vertikal, bukan 4 card terpisah) -->
     <div class="grid grid-cols-2 sm:grid-cols-4 bg-surface border border-border rounded-lg divide-y sm:divide-y-0 sm:divide-x divide-border overflow-hidden">
-        <!-- Col 1: Total POP -->
+        <!-- Col 1: Total Region -->
         <div class="p-3.5 sm:p-4 flex flex-col justify-between gap-1">
             <div class="flex items-center justify-between">
-                <span class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">TOTAL POP</span>
+                <span class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">TOTAL Region</span>
                 <span class="text-sky-600 dark:text-sky-400">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -61,10 +61,10 @@
             </div>
         </div>
 
-        <!-- Col 3: Cabang -->
+        <!-- Col 3: Region -->
         <div class="p-3.5 sm:p-4 flex flex-col justify-between gap-1">
             <div class="flex items-center justify-between">
-                <span class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">CABANG POP</span>
+                <span class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">REGION</span>
                 <span class="text-purple-600 dark:text-purple-400">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
@@ -73,14 +73,14 @@
             </div>
             <div class="flex items-baseline justify-between mt-1">
                 <span class="text-xl sm:text-2xl font-bold font-mono text-purple-600 dark:text-purple-400 tabular-nums">{{ \App\Models\Pop::where('type', 'cabang')->count() }}</span>
-                <span class="text-[11px] text-text-muted">Cabang</span>
+                <span class="text-[11px] text-text-muted">Region</span>
             </div>
         </div>
 
-        <!-- Col 4: Mini POP -->
+        <!-- Col 4: POP -->
         <div class="p-3.5 sm:p-4 flex flex-col justify-between gap-1">
             <div class="flex items-center justify-between">
-                <span class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">MINI POP</span>
+                <span class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">POP</span>
                 <span class="text-amber-600 dark:text-amber-400">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -89,7 +89,7 @@
             </div>
             <div class="flex items-baseline justify-between mt-1">
                 <span class="text-xl sm:text-2xl font-bold font-mono text-amber-600 dark:text-amber-400 tabular-nums">{{ \App\Models\Pop::where('type', 'mini_pop')->count() }}</span>
-                <span class="text-[11px] text-text-muted">Mini POP</span>
+                <span class="text-[11px] text-text-muted">POP</span>
             </div>
         </div>
     </div>
@@ -99,9 +99,9 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
             <!-- Search -->
             <div class="sm:col-span-2 lg:col-span-5">
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Pencarian POP</label>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Pencarian Region</label>
                 <div class="relative">
-                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari Kode, Nama, atau PIC POP..." 
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari Kode, Nama, atau PIC Region..." 
                            class="w-full pl-9 pr-3 py-2 text-xs border border-border rounded-lg bg-surface text-text-main placeholder:text-text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-text-muted">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -113,12 +113,12 @@
 
             <!-- Filter Tipe -->
             <div class="lg:col-span-3">
-                <label class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Tipe POP</label>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Tipe Region</label>
                 <select name="type" class="w-full px-3 py-2 text-xs border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors cursor-pointer">
-                    <option value="">— Semua Tipe POP —</option>
+                    <option value="">— Semua Tipe Region —</option>
                     <option value="pusat" {{ $type === 'pusat' ? 'selected' : '' }}>Pusat</option>
-                    <option value="cabang" {{ $type === 'cabang' ? 'selected' : '' }}>Cabang</option>
-                    <option value="mini_pop" {{ $type === 'mini_pop' ? 'selected' : '' }}>Mini POP</option>
+                    <option value="cabang" {{ $type === 'cabang' ? 'selected' : '' }}>Region</option>
+                    <option value="mini_pop" {{ $type === 'mini_pop' ? 'selected' : '' }}>POP</option>
                 </select>
             </div>
 
@@ -161,12 +161,12 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
             </div>
-            <h4 class="text-sm font-bold text-text-main">Tidak ada POP ditemukan</h4>
+            <h4 class="text-sm font-bold text-text-main">Tidak ada Region ditemukan</h4>
             <p class="text-xs text-text-muted max-w-sm mx-auto mt-1">
                 @if($search || $type || $status)
                 Silakan reset filter pencarian atau ubah parameter filter Anda.
                 @else
-                Mulai dengan menambahkan POP/Cabang baru menggunakan tombol Tambah POP di atas.
+                Mulai dengan menambahkan Region baru menggunakan tombol Tambah Region di atas.
                 @endif
             </p>
         </div>
@@ -175,11 +175,11 @@
             <table class="w-full border-collapse text-left text-xs text-text-secondary">
                 <thead>
                     <tr class="bg-surface-muted/60 border-b border-border text-text-muted font-bold text-[10px] uppercase tracking-wider">
-                        <th scope="col" class="px-5 py-3 text-left">Kode POP</th>
-                        <th scope="col" class="px-5 py-3 text-left">Nama POP</th>
+                        <th scope="col" class="px-5 py-3 text-left">Kode Region</th>
+                        <th scope="col" class="px-5 py-3 text-left">Nama Region</th>
                         <th scope="col" class="px-5 py-3 text-left">Identifier</th>
                         <th scope="col" class="px-5 py-3 text-left">Tipe</th>
-                        <th scope="col" class="px-5 py-3 text-left">Parent POP</th>
+                        <th scope="col" class="px-5 py-3 text-left">Parent Region</th>
                         <th scope="col" class="px-5 py-3 text-left">Wilayah</th>
                         <th scope="col" class="px-5 py-3 text-left">PIC / Kontak</th>
                         <th scope="col" class="px-5 py-3 text-center">Status</th>
@@ -200,7 +200,7 @@
                                         data-id="{{ $pop->id }}"
                                         data-expanded="true"
                                         onclick="togglePopChildren({{ $pop->id }}, this)"
-                                        title="Toggle Anak POP">
+                                        title="Toggle Anak Region">
                                     <svg class="h-3.5 w-3.5 transform transition-transform rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
                                     </svg>
@@ -225,9 +225,9 @@
                             @if($pop->type === 'pusat')
                             <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 uppercase tracking-wide">Pusat</span>
                             @elseif($pop->type === 'cabang')
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 uppercase tracking-wide">Cabang</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 uppercase tracking-wide">Region</span>
                             @else
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 uppercase tracking-wide">Mini POP</span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 uppercase tracking-wide">POP</span>
                             @endif
                         </td>
                         <td class="px-5 py-3.5 whitespace-nowrap">
@@ -279,7 +279,7 @@
 
                                 @if(auth()->user()->hasPermission('manage_pop'))
                                 <!-- Edit -->
-                                <a href="{{ route('master.pop.edit', $pop) }}" class="p-1.5 text-text-muted hover:text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Ubah POP">
+                                <a href="{{ route('master.pop.edit', $pop) }}" class="p-1.5 text-text-muted hover:text-primary hover:bg-primary/10 rounded-lg transition-colors" title="Ubah Region">
                                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                                     </svg>
@@ -291,8 +291,8 @@
                                     @method('DELETE')
                                     <button type="submit"
                                             class="p-1.5 rounded-lg transition-colors cursor-pointer text-text-muted hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-                                            title="Hapus POP"
-                                            onclick="event.preventDefault(); window.confirmDelete(@js('Hapus POP/Cabang '.($pop->name).'? Jika masih punya data terkait, POP hanya dinonaktifkan.'), this.closest('form'))">
+                                            title="Hapus Region"
+                                            onclick="event.preventDefault(); window.confirmDelete(@js('Hapus Region '.($pop->name).'? Jika masih punya data terkait, Region hanya dinonaktifkan.'), this.closest('form'))">
                                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                         </svg>
@@ -304,8 +304,8 @@
                                     @csrf
                                     <button type="submit" 
                                             class="p-1.5 rounded-lg transition-colors cursor-pointer {{ $pop->status === 'active' ? 'text-emerald-600 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40' : 'text-text-muted hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40' }}"
-                                            title="{{ $pop->status === 'active' ? 'Nonaktifkan POP' : 'Aktifkan POP' }}"
-                                            onclick="event.preventDefault(); window.confirmAction(@js('Apakah Anda yakin ingin mengubah status POP '.($pop->name).'?'), this.closest('form'))">
+                                            title="{{ $pop->status === 'active' ? 'Nonaktifkan Region' : 'Aktifkan Region' }}"
+                                            onclick="event.preventDefault(); window.confirmAction(@js('Apakah Anda yakin ingin mengubah status Region '.($pop->name).'?'), this.closest('form'))">
                                         @if($pop->status === 'active')
                                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />

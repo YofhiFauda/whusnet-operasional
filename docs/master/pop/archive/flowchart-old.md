@@ -1,12 +1,12 @@
 > **Arsip.** Dokumen lama/spesifikasi awal — sebagian tidak sesuai skema kode aktual (field fabrikasi seperti `capacity`/`used_ports`/`is_active` gak pernah ada). Lihat `../README.md`, `../business-logic.md`, `../database-schema.md` untuk kondisi kode terkini.
 
-# Flowchart: Generate Sequence per POP
+# Flowchart: Generate Sequence per Region
 
-Berikut adalah alur bagaimana Master POP digunakan di backend untuk memberikan `customer_code` (ID Pelanggan) baru yang berurutan per cabang.
+Berikut adalah alur bagaimana Master Region digunakan di backend untuk memberikan `customer_code` (ID Pelanggan) baru yang berurutan per region.
 
 ```mermaid
 flowchart TD
-    Start([Simpan Customer Baru]) --> AssignPOP["Pelanggan di-assign ke POP ID: 1 (MLG)"]
+    Start([Simpan Customer Baru]) --> AssignPOP["Pelanggan di-assign ke Region ID: 1 (MLG)"]
     AssignPOP --> LockSequence[DB Transaction: Lock row pop_sequences untuk MLG bulan ini]
     LockSequence --> CekSeq{Ada Record Sequence?}
     

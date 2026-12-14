@@ -57,7 +57,7 @@ class CustomerRegistrationSkipSurveyTest extends TestCase
         $this->district = District::create(['city_id' => $this->city->id, 'name' => 'Babadan']);
         $this->village = Village::create(['district_id' => $this->district->id, 'name' => 'Babadan']);
         $this->pop = Pop::create([
-            'name' => 'POP Babadan',
+            'name' => 'Region Babadan',
             'type' => 'cabang',
             'code' => 'BBD',
             'cid_prefix' => 'BBD-01',

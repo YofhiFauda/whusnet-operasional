@@ -19,12 +19,12 @@ use Tests\TestCase;
 
 /**
  * Worklist kolektor — cuma pelanggan ber-`collector_id = dirinya sendiri`
- * yang tunggak, dan cuma yang masuk POP scope efektifnya. Kolektor A tak
+ * yang tunggak, dan cuma yang masuk Region scope efektifnya. Kolektor A tak
  * boleh lihat pelanggan kolektor B.
  *
  * Sejak kolektor-2.0 halaman ini punya tombol bayar (§8) — yang dulu diuji
  * sebagai "nol aksi" sekarang diuji sebaliknya, dan ditambah lapis kedua
- * POP scope (§14.2 no. 4).
+ * Region scope (§14.2 no. 4).
  */
 class CollectorWorklistScopeTest extends TestCase
 {
@@ -40,7 +40,7 @@ class CollectorWorklistScopeTest extends TestCase
     }
 
     /**
-     * Kolektor + POP scope-nya. Scope WAJIB diisi: worklist memakai
+     * Kolektor + Region scope-nya. Scope WAJIB diisi: worklist memakai
      * `applyUserScope()`, dan repo ini deny-by-default — kolektor tanpa scope
      * memang tidak melihat apa pun. Itu perilaku yang benar, bukan artefak
      * test: user yang belum di-setup scope-nya tak boleh bocor lihat data.
@@ -129,7 +129,7 @@ class CollectorWorklistScopeTest extends TestCase
             'pop_code' => 'WL1',
             'registration_prefix' => 'CW',
             'cid_prefix' => 'DW',
-            'name' => 'POP Worklist Test',
+            'name' => 'Region Worklist Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -156,7 +156,7 @@ class CollectorWorklistScopeTest extends TestCase
             'pop_code' => 'WL2',
             'registration_prefix' => 'CX',
             'cid_prefix' => 'DX',
-            'name' => 'POP Worklist Lunas',
+            'name' => 'Region Worklist Lunas',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -183,7 +183,7 @@ class CollectorWorklistScopeTest extends TestCase
             'pop_code' => 'WL3',
             'registration_prefix' => 'CY',
             'cid_prefix' => 'DY',
-            'name' => 'POP Worklist Bayar',
+            'name' => 'Region Worklist Bayar',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -203,10 +203,10 @@ class CollectorWorklistScopeTest extends TestCase
     }
 
     /**
-     * Lapis kedua: `collector_id` cocok TAPI POP-nya di luar scope efektif
-     * kolektor. Terjadi kalau kolektor dipindah cabang sesudah assign — assign
+     * Lapis kedua: `collector_id` cocok TAPI Region-nya di luar scope efektif
+     * kolektor. Terjadi kalau kolektor dipindah region sesudah assign — assign
      * lama tak otomatis dibersihkan. Tanpa applyUserScope() di worklist,
-     * pelanggan cabang lama tetap kelihatan dan bisa ditagih.
+     * pelanggan region lama tetap kelihatan dan bisa ditagih.
      */
     public function test_worklist_hides_assigned_customer_outside_collector_pop_scope(): void
     {
@@ -215,7 +215,7 @@ class CollectorWorklistScopeTest extends TestCase
             'pop_code' => 'WL4',
             'registration_prefix' => 'CZ',
             'cid_prefix' => 'DZ',
-            'name' => 'POP Dalam Scope',
+            'name' => 'Region Dalam Scope',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -225,15 +225,15 @@ class CollectorWorklistScopeTest extends TestCase
             'pop_code' => 'WL5',
             'registration_prefix' => 'CQ',
             'cid_prefix' => 'DQ',
-            'name' => 'POP Luar Scope',
+            'name' => 'Region Luar Scope',
             'type' => 'cabang',
             'status' => 'active',
         ]);
 
-        // Scope-nya disusun manual di bawah, jadi helper dipanggil tanpa POP.
+        // Scope-nya disusun manual di bawah, jadi helper dipanggil tanpa Region.
         $kolektor = $this->createKolektor();
 
-        // Scope efektif kolektor: cuma POP dalam.
+        // Scope efektif kolektor: cuma Region dalam.
         $scope = UserRoleScope::create([
             'user_id' => $kolektor->id,
             'role_id' => $kolektor->role_id,

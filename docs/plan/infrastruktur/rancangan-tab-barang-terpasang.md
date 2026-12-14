@@ -9,13 +9,13 @@ Diimplementasikan sesuai rencana di bawah tanpa penyimpangan. Satu catatan UX ya
 
 ## Masalah
 
-Tab Inventaris yang sudah ada di Peta Infrastruktur (`network.map.index`) adalah **daftar device** — satu baris per `NetworkNode` (OLT/Slot/PON/ODP/dst) dengan kapasitas port + daftar aset yang nempel di device itu SENDIRI (tidak termasuk device anaknya). Itu cocok buat "device ini kapasitasnya berapa", tapi TIDAK menjawab kebutuhan: "barang apa saja yang terpasang di bawah naungan POP Jetis" atau "barang apa saja yang terpasang di bawah naungan ODP A" — pertanyaan yang scope-nya SUBTREE (satu titik + semua turunannya), bukan satu device.
+Tab Inventaris yang sudah ada di Peta Infrastruktur (`network.map.index`) adalah **daftar device** — satu baris per `NetworkNode` (OLT/Slot/PON/ODP/dst) dengan kapasitas port + daftar aset yang nempel di device itu SENDIRI (tidak termasuk device anaknya). Itu cocok buat "device ini kapasitasnya berapa", tapi TIDAK menjawab kebutuhan: "barang apa saja yang terpasang di bawah naungan Region Jetis" atau "barang apa saja yang terpasang di bawah naungan ODP A" — pertanyaan yang scope-nya SUBTREE (satu titik + semua turunannya), bukan satu device.
 
 Kebutuhan konkret (dari user):
-1. Pilih **POP Jetis** → tampil semua barang gudang yang terpasang di device manapun di bawah POP Jetis (termasuk Mini POP, OLT, Slot, PON, ODP di bawahnya), tiap baris nunjukin barang + device tempat dia nempel.
+1. Pilih **Region Jetis** → tampil semua barang gudang yang terpasang di device manapun di bawah Region Jetis (termasuk POP, OLT, Slot, PON, ODP di bawahnya), tiap baris nunjukin barang + device tempat dia nempel.
 2. Pilih **ODP A** → tampil barang yang terpasang di ODP A (dan turunannya kalau ada), sama formatnya.
 
-Jadi: histori/catatan "barang dari gudang yang terpasang di INFRA", di-scope ke satu titik pilihan user di hierarki jaringan (POP → Mini POP → OLT → Slot → PON → ODP), bukan per-device.
+Jadi: histori/catatan "barang dari gudang yang terpasang di INFRA", di-scope ke satu titik pilihan user di hierarki jaringan (Region → POP → OLT → Slot → PON → ODP), bukan per-device.
 
 ## Keputusan
 
@@ -27,19 +27,19 @@ Dua kebutuhan ini punya bentuk data beda: tab Inventaris = 1 baris per **device*
 
 ### Filter: pilih satu titik di hierarki
 
-6 `<select>` cascading di toolbar tab ini: **POP → Mini POP → OLT → Slot → PON → ODP**. Semuanya opsional kecuali urutan — pilih POP dulu baru Mini POP-nya kebuka, dst. Tiap `<select>` pakai `onchange="this.form.submit()"` (pola yang sama persis dengan dropdown `pop_id`/`sort` yang sudah ada di halaman ini — bukan Alpine/AJAX baru). Titik filter = level **paling spesifik** yang terisi (kalau isi sampai PON tapi gak pilih ODP, root = PON itu, otomatis mencakup semua ODP anaknya).
+6 `<select>` cascading di toolbar tab ini: **Region → POP → OLT → Slot → PON → ODP**. Semuanya opsional kecuali urutan — pilih Region dulu baru POP-nya kebuka, dst. Tiap `<select>` pakai `onchange="this.form.submit()"` (pola yang sama persis dengan dropdown `pop_id`/`sort` yang sudah ada di halaman ini — bukan Alpine/AJAX baru). Titik filter = level **paling spesifik** yang terisi (kalau isi sampai PON tapi gak pilih ODP, root = PON itu, otomatis mencakup semua ODP anaknya).
 
 Param baru, **terpisah** dari `pop_id` yang dipakai tab Topologi/Pohon/Inventaris (supaya tidak mengubah perilaku tab lain sama sekali):
 `asset_pop_id`, `asset_mini_id`, `asset_olt_id`, `asset_slot_id`, `asset_pon_id`, `asset_odp_id` — semua `nullable integer`.
 
-Opsi tiap `<select>` dihitung di controller dari data yang **sudah di-scope POP user** (sama seperti `$cabangs`/`$nodes` yang sudah dibangun `InfrastructureMapService::build()`) — tidak ada query baru ke luar scope:
-- POP: daftar Cabang (`$cabangs`, sudah ada).
-- Mini POP: anak dari Cabang terpilih (`Pop::forUser()->where('type','mini_pop')->where('parent_id', ...)`).
+Opsi tiap `<select>` dihitung di controller dari data yang **sudah di-scope Region user** (sama seperti `$cabangs`/`$nodes` yang sudah dibangun `InfrastructureMapService::build()`) — tidak ada query baru ke luar scope:
+- Region: daftar Region (`$cabangs`, sudah ada).
+- POP: anak dari Region terpilih (`Pop::forUser()->where('type','mini_pop')->where('parent_id', ...)`).
 - OLT/Slot/PON/ODP: node di `$nodes` yang tipe-nya cocok (`nodeType->code` masuk `['olt_chassis']`/`['olt_slot']`/`['olt_pon']`/`['odp']`) dan leluhurnya (`anchor_pop_id`/`parent_id`, ditelusuri lewat `$nodes` yang sudah di memori — tidak query lagi) = level di atasnya yang terpilih.
 
 ### Subtree & daftar barang: tanpa query baru
 
-`InfrastructureMapService::build()` SUDAH menghitung semua yang dibutuhkan untuk seluruh scope POP user:
+`InfrastructureMapService::build()` SUDAH menghitung semua yang dibutuhkan untuk seluruh scope Region user:
 - `$nodes` — semua `NetworkNode` dalam scope, dengan `parent_id`/`anchor_pop_id`.
 - `$assetsByNode[$node->id]` — barang (SN/ROLL/QTY) yang nempel LANGSUNG di node itu, sudah termasuk nama barang, referensi SN/lot, jumlah, tanggal pasang, teknisi, task, link riwayat gudang.
 - `$pathsByNode[$node->id]` — path lengkap device itu (dipakai sebagai kolom "Posisi").
@@ -56,12 +56,12 @@ public function assetRowsForNodes(Collection $nodes, array $assetsByNode, array 
 
 Root untuk tiap level filter:
 - **ODP/PON/Slot/OLT terpilih** → root = `[node->id]` itu sendiri → `subtreeNodeIds()`.
-- **Mini POP terpilih** (tanpa device di bawahnya dipilih) → root = semua node di `$nodes` dengan `anchor_pop_id === $miniPopId` → `subtreeNodeIds()` dari situ.
-- **POP (Cabang) terpilih** → root = node ber-`anchor_pop_id` Cabang itu **UNION** node ber-`anchor_pop_id` tiap Mini POP anak Cabang itu (konsisten: pilih Cabang = lihat semua barang di cabang itu, termasuk semua Mini POP-nya).
+- **POP terpilih** (tanpa device di bawahnya dipilih) → root = semua node di `$nodes` dengan `anchor_pop_id === $miniPopId` → `subtreeNodeIds()` dari situ.
+- **Region terpilih** → root = node ber-`anchor_pop_id` Region itu **UNION** node ber-`anchor_pop_id` tiap POP anak Region itu (konsisten: pilih Region = lihat semua barang di region itu, termasuk semua POP-nya).
 
 Hasil akhir: `array<{item_name, item_code, kind: SN|ROLL|QTY, reference, amount, installed_at, technician, task, trace_url, path}>` — dikirim ke view sebagai `$assetRows`.
 
-Kalau belum ada filter terisi sama sekali → `$assetRows = []`, view tampilkan empty state "Pilih POP/Mini POP/OLT/Slot/PON/ODP dulu untuk melihat barang yang terpasang."
+Kalau belum ada filter terisi sama sekali → `$assetRows = []`, view tampilkan empty state "Pilih Region/POP/OLT/Slot/PON/ODP dulu untuk melihat barang yang terpasang."
 
 ### Tampilan tabel
 
@@ -71,14 +71,14 @@ Kolom: **Barang** (nama + kode item) · **Jenis** (SN/ROLL/QTY) · **Referensi**
 
 - Tab Topologi/Pohon/Inventaris, cache-nya (`viewCacheKey`, `lazyCacheKey`), dan semua test yang sudah ada — tidak disentuh.
 - Tidak ada migration, tidak ada tabel baru. Semua dari data yang sudah dihitung `build()`.
-- Scope POP/permission tetap mengikuti `$popIds` dari `EffectiveAccessService` yang sudah dipakai `build()` — tab baru ini otomatis ikut ter-scope karena dibangun dari `$nodes` yang sama.
+- Scope Region/permission tetap mengikuti `$popIds` dari `EffectiveAccessService` yang sudah dipakai `build()` — tab baru ini otomatis ikut ter-scope karena dibangun dari `$nodes` yang sama.
 
 ## Rencana eksekusi
 
 1. `InfrastructureMapService`: tambah `subtreeNodeIds()` + `assetRowsForNodes()` (murni, di memori).
 2. `InfrastructureMapController::index()`: terima 6 param baru, hitung opsi tiap `<select>`, hitung `$assetRows` kalau ada root, kirim ke view.
 3. `resources/views/network/map/index.blade.php`: tab ke-4 "Barang Terpasang" — toolbar 6 select cascading + tabel hasil + empty state. Render tab ini juga hanya saat aktif (pola `@if($activeTab === ...)` yang sudah ada untuk Pohon/Inventaris).
-4. Test baru di `tests/Feature/Network/InfrastructureMapTest.php`: filter POP → semua barang di bawahnya (termasuk lewat Mini POP); filter Mini POP spesifik → cuma barang di situ; filter ODP spesifik → cuma barang di ODP itu; opsi dropdown ke-cascade benar (Mini POP options cuma anak POP terpilih, dst); scope POP user tetap ditegakkan (tidak bisa pilih POP di luar scope).
+4. Test baru di `tests/Feature/Network/InfrastructureMapTest.php`: filter Region → semua barang di bawahnya (termasuk lewat POP); filter POP spesifik → cuma barang di situ; filter ODP spesifik → cuma barang di ODP itu; opsi dropdown ke-cascade benar (POP options cuma anak Region terpilih, dst); scope Region user tetap ditegakkan (tidak bisa pilih Region di luar scope).
 5. `vendor/bin/pint` sebelum selesai.
 
 ## Di luar rancangan

@@ -19,7 +19,7 @@ class NetworkNodeFactory extends Factory
     protected $model = NetworkNode::class;
 
     /**
-     * Default: node puncak (root) ditambatkan langsung ke Cabang baru.
+     * Default: node puncak (root) ditambatkan langsung ke Region baru.
      *
      * @return array<string, mixed>
      */
@@ -37,7 +37,7 @@ class NetworkNodeFactory extends Factory
     }
 
     /**
-     * Node di dalam node induk lain — bukan ditambatkan ke POP. Dipakai
+     * Node di dalam node induk lain — bukan ditambatkan ke Region. Dipakai
      * membangun rantai ODC → ODP → splitter di test.
      */
     public function child(NetworkNode $parent): static
@@ -49,13 +49,13 @@ class NetworkNodeFactory extends Factory
     }
 
     /**
-     * Slot di bawah perangkat: OLT chassis -> `olt_slot`, Switch Mini POP ->
+     * Slot di bawah perangkat: OLT chassis -> `olt_slot`, Switch POP ->
      * `switch_slot` (dibaca dari kode tipe perangkat).
      */
     public function slot(NetworkNode $device, int $number): static
     {
         $kind = InfrastructureSlotKind::forDeviceTypeCode($device->nodeType?->code)
-            ?? throw new InvalidArgumentException('Perangkat induk Slot harus OLT chassis atau Switch Mini POP.');
+            ?? throw new InvalidArgumentException('Perangkat induk Slot harus OLT chassis atau Switch POP.');
 
         return $this->position($device, $kind->typeCode(), $number, InfrastructurePositionService::derivedCode($device, 'S', $number), "Slot {$number}");
     }

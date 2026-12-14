@@ -1,6 +1,6 @@
 > **Arsip.** Dokumen lama/spesifikasi awal — sebagian tidak sesuai skema kode aktual (field fabrikasi seperti `capacity`/`used_ports`/`is_active` gak pernah ada). Lihat `../README.md`, `../business-logic.md`, `../database-schema.md` untuk kondisi kode terkini.
 
-# Analisa: Manajemen POP, Mini-POP, Distribusi & Sistem ID Pelanggan
+# Analisa: Manajemen Region, POP, Distribusi & Sistem ID Pelanggan
 
 > Dokumen ini menganalisa kondisi saat ini vs kebutuhan bisnis nyata untuk sistem manajemen jaringan hierarki dan pembentukan ID pelanggan (Request ID → CID → Terminated).
 
@@ -14,8 +14,8 @@ Berdasarkan penjelasan Anda, sistem mengikuti struktur jaringan fisik berikut:
 
 ```
 Perusahaan
-└── POP / Cabang          ← contoh: "D" (kode prefix CID)
-    └── OLT / Mini-POP    ← contoh: "2" (nomor OLT ke-2 di cabang tersebut)
+└── Region          ← contoh: "D" (kode prefix CID)
+    └── OLT / POP    ← contoh: "2" (nomor OLT ke-2 di region tersebut)
         └── Distribusi    ← contoh: "X6C" (kode distribusi/area)
             └── Pelanggan
 ```
@@ -24,8 +24,8 @@ Perusahaan
 
 | Bagian | Nilai | Makna |
 |--------|-------|-------|
-| `D`    | Huruf | Kode prefix Cabang POP (`cid_prefix` di tabel `pops`) |
-| `2`    | Angka | Nomor OLT ke-2 di cabang tersebut (`olt_number` di `customer_technical_details`) |
+| `D`    | Huruf | Kode prefix Region (`cid_prefix` di tabel `pops`) |
+| `2`    | Angka | Nomor OLT ke-2 di region tersebut (`olt_number` di `customer_technical_details`) |
 | `X6C`  | Kode  | Kode distribusi (`code` di tabel `distributions`) |
 
 ### Siklus Hidup ID Pelanggan
@@ -57,7 +57,7 @@ Perusahaan
 - Ada parent-child relationship (`parent_id`)
 
 #### B. Tabel `distributions`
-- Ada `pop_id` (relasi ke POP/Cabang)
+- Ada `pop_id` (relasi ke Region)
 - Ada `code` (kode distribusi, misal "X6C")
 - Ada `name`, `description`
 - **Composite unique index**: `(pop_id, code)` ← sudah difix di migration terbaru
@@ -75,15 +75,15 @@ Perusahaan
 
 ## 3. Gap dan Kebingungan yang Ditemukan
 
-### Gap 1: OLT / Mini-POP tidak punya entitas sendiri ⚠️
+### Gap 1: OLT / POP tidak punya entitas sendiri ⚠️
 
 **Masalah:**  
-Saat ini struktur POP menggunakan `type = mini_pop` di tabel `pops`, tapi **mini-POP tidak merepresentasikan OLT secara teknis**. OLT bisa punya banyak port, slot, dan nomor — ini bukan entitas admin/cabang biasa.
+Saat ini struktur Region menggunakan `type = mini_pop` di tabel `pops`, tapi **POP tidak merepresentasikan OLT secara teknis**. OLT bisa punya banyak port, slot, dan nomor — ini bukan entitas admin/region biasa.
 
 Yang terjadi saat ini:
 - `olt_number` disimpan di `customer_technical_details` — artinya ini adalah **atribut pelanggan**, bukan master data OLT
-- Tidak ada tabel master OLT/Mini-POP yang independent
-- Jika dua pelanggan berbeda sama-sama di OLT nomor 2 cabang D, mereka hanya tau itu dari field teknis masing-masing — **tidak ada relasi ke entitas OLT bersama**
+- Tidak ada tabel master OLT/POP yang independent
+- Jika dua pelanggan berbeda sama-sama di OLT nomor 2 region D, mereka hanya tau itu dari field teknis masing-masing — **tidak ada relasi ke entitas OLT bersama**
 
 **Implikasi untuk CID:**  
 `olt_number` dalam CID (`D**2**X6C...`) diambil dari `customer_technical_details.olt_number`. Ini valid, tapi tidak terhubung ke master OLT yang terdaftar. Jika OLT diganti atau dipindah, tidak ada cara trace pelanggan mana yang terdampak.
@@ -117,7 +117,7 @@ Model `Customer` punya field `cid`, tapi:
 ### Gap 4: Request ID Format Tidak Konsisten ⚠️
 
 **Masalah:**  
-Dari contoh Anda, Request ID: `RQ000474` dan `RQ001296` — format ini adalah **angka sequential** per POP.
+Dari contoh Anda, Request ID: `RQ000474` dan `RQ001296` — format ini adalah **angka sequential** per Region.
 
 Implementasi saat ini di `Pop::generateIdentifier()`:
 ```php
@@ -163,7 +163,7 @@ customer_technical_details
 
 distributions
 ├── id
-├── pop_id               = FK ke pops (cabang)
+├── pop_id               = FK ke pops (region)
 ├── code                 = "X6C"
 └── name                 = "Distribusi Area X6"
 
@@ -186,7 +186,7 @@ id, pop_id, olt_number, name, brand, model, ip_address, status
 ```
 
 Ini memungkinkan:
-- Manajemen OLT/mini-POP sebagai entitas terpisah
+- Manajemen OLT/POP sebagai entitas terpisah
 - Filter pelanggan per OLT
 - Kapasitas pelanggan per OLT
 - Monitoring per OLT (jika integrasi SNMP dilakukan di fase berikutnya)
@@ -199,7 +199,7 @@ Ini memungkinkan:
 
 ```
 REGISTRASI PELANGGAN
-Admin pilih: POP/Cabang (D) → Distribusi (X6C)
+Admin pilih: Region (D) → Distribusi (X6C)
 Sistem generate: customer_code = RQ000474
 Simpan: customers.distribution_id = ID distribusi yang dipilih
 Status: registered
@@ -291,7 +291,7 @@ if ($pop && $distribution) {
 ### Task 4: Tambah Dropdown Distribusi di Form Registrasi
 **File:** `resources/views/customers/create.blade.php`
 
-Tambah field: **Pilih Distribusi** (dropdown yang di-filter berdasarkan POP yang dipilih).
+Tambah field: **Pilih Distribusi** (dropdown yang di-filter berdasarkan Region yang dipilih).
 
 ---
 
@@ -315,7 +315,7 @@ $displayId = in_array($customer->status, ['active', 'suspended'])
 | Distribusi mana yang dipakai pelanggan ini? | Tidak ada `distribution_id` di tabel `customers` | Tambah FK `distribution_id` ke `customers` |
 | Kapan CID digenerate? | Belum ada trigger — tidak otomatis | Integrasikan ke flow aktivasi di `CustomerController` |
 | Setelah terminate tampil apa? | UI display belum konsisten | Aturan: jika `terminated`, tampilkan `customer_code`; jika `active`/`suspended`, tampilkan `cid` |
-| OLT sebagai mini-POP atau entitas teknis? | Tabel `pops` punya type `mini_pop` tapi tidak merepresentasikan OLT fisik | Untuk MVP: OLT tetap sebagai angka di `customer_technical_details.olt_number`. Entitas OLT terpisah adalah post-MVP |
+| OLT sebagai POP atau entitas teknis? | Tabel `pops` punya type `mini_pop` tapi tidak merepresentasikan OLT fisik | Untuk MVP: OLT tetap sebagai angka di `customer_technical_details.olt_number`. Entitas OLT terpisah adalah post-MVP |
 
 ---
 
@@ -323,7 +323,7 @@ $displayId = in_array($customer->status, ['active', 'suspended'])
 
 Sebelum memulai implementasi, perlu konfirmasi:
 
-1. **Format Request ID**: Apakah `RQ000474` itu sequential per POP atau global? (Dari kode saat ini sepertinya per POP, tapi `000474` vs `001296` menunjukkan rentang berbeda)
+1. **Format Request ID**: Apakah `RQ000474` itu sequential per Region atau global? (Dari kode saat ini sepertinya per Region, tapi `000474` vs `001296` menunjukkan rentang berbeda)
 
 2. **Kapan distribusi dipilih?**: Saat registrasi (oleh admin/CS), atau saat survei (oleh teknisi)?
 

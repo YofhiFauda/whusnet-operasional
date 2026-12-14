@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Pengaturan Kwitansi editable (ADHOC-335) — kop, alamat, teks, tata letak
- * dan ukuran kertas kwitansi, GLOBAL untuk semua cabang.
+ * dan ukuran kertas kwitansi, GLOBAL untuk semua region.
  *
  * Insert-only (pola `CableOverageRate`): tiap simpan menambah baris baru,
  * yang berlaku = baris terbaru. "Kembalikan ke bawaan" juga baris baru berisi

@@ -58,7 +58,7 @@ class CreqReportIncompleteOnDetailPagesTest extends TestCase
         $this->owner = $this->loginAsAdmin();
         $this->giveAllPopScope($this->owner);
 
-        $pop = Pop::create(['code' => 'CRQ-RPT', 'pop_code' => 'CRR', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Laporan C-REQ', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CRQ-RPT', 'pop_code' => 'CRR', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Laporan C-REQ', 'type' => 'cabang', 'status' => 'active']);
 
         $customer = Customer::create([
             'customer_code' => 'TEST-CREQ-RPT-001',

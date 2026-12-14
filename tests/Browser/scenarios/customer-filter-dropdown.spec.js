@@ -3,12 +3,12 @@ import { loginAs } from '../helpers/gudang-helpers.mjs';
 
 test.use({ ignoreHTTPSErrors: true });
 
-test('tab filter POP dan Wilayah tetap membuka dropdown sampai klik di luar', async ({ page }) => {
+test('tab filter Region dan Wilayah tetap membuka dropdown sampai klik di luar', async ({ page }) => {
   await loginAs(page, 'OWNER');
   await page.goto('/customers', { waitUntil: 'networkidle' });
 
   for (const filter of [
-    { trigger: 'Filter POP atau Cabang', tabs: ['Mini POP', 'POP / Cabang'] },
+    { trigger: 'Filter Region atau Region', tabs: ['POP', 'Region'] },
     { trigger: 'Filter Wilayah Kecamatan dan Desa', tabs: ['Desa', 'Kecamatan'] },
   ]) {
     const trigger = page.getByRole('button', { name: filter.trigger });

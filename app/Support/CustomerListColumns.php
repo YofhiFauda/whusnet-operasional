@@ -29,7 +29,7 @@ final class CustomerListColumns
         return [
             'cid' => ['label' => 'CID (ID Pelanggan)', 'default' => true, 'align' => 'left', 'sort' => ['type' => 'column', 'column' => 'customer_code']],
             'nama' => ['label' => 'Nama Lengkap', 'default' => true, 'align' => 'left', 'sort' => ['type' => 'column', 'column' => 'full_name']],
-            'pop_desa' => ['label' => 'POP & Desa', 'default' => true, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'pops', 'column' => 'name', 'fk' => 'pop_id']],
+            'pop_desa' => ['label' => 'Region & Desa', 'default' => true, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'pops', 'column' => 'name', 'fk' => 'pop_id']],
             'paket' => ['label' => 'Paket Internet', 'default' => true, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'internet_packages', 'column' => 'name', 'fk' => 'internet_package_id']],
             'telepon' => ['label' => 'No. Telepon', 'default' => true, 'align' => 'left', 'sort' => ['type' => 'column', 'column' => 'primary_phone']],
             'jatuh_tempo' => ['label' => 'Jatuh Tempo', 'default' => true, 'align' => 'left', 'sort' => ['type' => 'invoice', 'column' => 'due_date']],
@@ -42,7 +42,7 @@ final class CustomerListColumns
             'alamat' => ['label' => 'Alamat', 'default' => false, 'align' => 'left', 'sort' => ['type' => 'column', 'column' => 'address']],
             'kecamatan' => ['label' => 'Kecamatan', 'default' => false, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'districts', 'column' => 'name', 'fk' => 'district_id']],
             'kota' => ['label' => 'Kota/Kabupaten', 'default' => false, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'cities', 'column' => 'name', 'fk' => 'city_id']],
-            'mini_pop' => ['label' => 'Mini POP', 'default' => false, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'pops', 'column' => 'name', 'fk' => 'mini_pop_id'], 'with' => 'miniPop:id,name'],
+            'mini_pop' => ['label' => 'POP', 'default' => false, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'pops', 'column' => 'name', 'fk' => 'mini_pop_id'], 'with' => 'miniPop:id,name'],
             'kolektor' => ['label' => 'Kolektor', 'default' => false, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'users', 'column' => 'name', 'fk' => 'collector_id']],
             'tgl_daftar' => ['label' => 'Tgl. Daftar', 'default' => false, 'align' => 'left', 'sort' => ['type' => 'column', 'column' => 'registration_date']],
             'sales' => ['label' => 'Sales', 'default' => false, 'align' => 'left', 'sort' => ['type' => 'relation', 'table' => 'users', 'column' => 'name', 'fk' => 'sales_user_id'], 'with' => 'salesUser:id,name'],

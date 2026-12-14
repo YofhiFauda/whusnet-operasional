@@ -53,7 +53,7 @@ class FopUnifiedDashboardVisualTest extends TestCase
             'pop_code' => 'JTS',
             'registration_prefix' => 'J',
             'cid_prefix' => 'J',
-            'name' => 'POP Jetis',
+            'name' => 'Region Jetis',
             'type' => 'cabang',
             'status' => 'active',
         ]);

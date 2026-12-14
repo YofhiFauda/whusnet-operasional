@@ -59,8 +59,8 @@ class FopTaskTeamServiceTest extends TestCase
         $fopTask = $this->makeTask($technicianIds, $overrides);
 
         $pop = Pop::create([
-            'code' => 'POP-'.self::$counter,
-            'name' => 'POP Test '.self::$counter,
+            'code' => 'Region-'.self::$counter,
+            'name' => 'Region Test '.self::$counter,
             'type' => 'cabang',
             'status' => 'active',
         ]);

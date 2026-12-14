@@ -119,7 +119,7 @@ class DummyOperationsSeeder extends Seeder
 
     // ───────────────────────── staf ─────────────────────────
 
-    /** FOP per cabang, NOC & Helpdesk lintas cabang (scope selected_pop ke semua cabang + mini POP-nya). */
+    /** FOP per region, NOC & Helpdesk lintas region (scope selected_pop ke semua region + POP-nya). */
     private function seedStaff(): void
     {
         $hash = Hash::make('password');
@@ -157,7 +157,7 @@ class DummyOperationsSeeder extends Seeder
     // ───────────────────────── permintaan stok gudang ─────────────────────────
 
     /**
-     * Permintaan Stok Cabang → Pusat (`stock_requests`). Tidak menulis ledger: realisasi
+     * Permintaan Stok Region → Pusat (`stock_requests`). Tidak menulis ledger: realisasi
      * pengiriman aslinya lewat transfer, sedangkan transfer dummy sudah ada dari
      * `DummyScaleSeeder`; di sini hanya antrean & riwayat keputusannya.
      */
@@ -446,7 +446,7 @@ class DummyOperationsSeeder extends Seeder
             }
         }
 
-        // Tim harian FOP (satu tim per cabang per tanggal kerja), sama seperti `FopTaskTeamService::rebuildTeamsForDate()`.
+        // Tim harian FOP (satu tim per region per tanggal kerja), sama seperti `FopTaskTeamService::rebuildTeamsForDate()`.
         $teamId = null;
         // `pending` melepas tim dan `dibatalkan` tak butuh tim — keduanya tidak boleh menempel ke tim harian.
         if ($scheduled && ! in_array($status, ['pending', 'dibatalkan'], true)) {

@@ -39,7 +39,7 @@ class InitialInvoiceService
      * nominal tagihan awal hasil migrasi bisa dicocokkan angka per angka.
      *
      * Kasus aktivasi di hari terakhir bulan menghasilkan 0 hari sisa. Keputusan
-     * bisnis 2026-07-21: yang ditagih bukan nol dan bukan 1 hari (cabang legacy
+     * bisnis 2026-07-21: yang ditagih bukan nol dan bukan 1 hari (region legacy
      * "besok sudah tanggal 1"), tapi SEBULAN PENUH. Konsekuensinya ada tebing di
      * ujung bulan — aktif 30 Juli bayar 1 hari, aktif 31 Juli bayar penuh. Itu
      * disengaja; jangan "dirapikan" jadi 1 hari tanpa keputusan bisnis baru.

@@ -25,9 +25,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Analisa UI/UX gudang Fase 7 (§M1/M2) — Traceability dapat filter POP dan
+ * Analisa UI/UX gudang Fase 7 (§M1/M2) — Traceability dapat filter Region dan
  * pencarian daftar (SN/roll via teknisi, nomor transfer, nama/kode barang).
- * Scope POP tetap jalur otorisasi tunggal: kandidat lintas cabang tidak bocor.
+ * Scope Region tetap jalur otorisasi tunggal: kandidat lintas region tidak bocor.
  */
 class WarehouseTraceabilitySearchTest extends TestCase
 {
@@ -61,8 +61,8 @@ class WarehouseTraceabilitySearchTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'TRS-PUSAT', 'pop_code' => 'TRSP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat TRS', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'TRS-A', 'pop_code' => 'TRSA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang TRS A', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'TRS-B', 'pop_code' => 'TRSB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang TRS B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'TRS-A', 'pop_code' => 'TRSA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region TRS A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'TRS-B', 'pop_code' => 'TRSB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region TRS B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $this->modem = Item::create(['code' => 'TRS-MODEM', 'name' => 'Modem TRS', 'item_category_id' => $category->id, 'unit' => 'pcs', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);
@@ -70,8 +70,8 @@ class WarehouseTraceabilitySearchTest extends TestCase
         $teknisiRole = Role::where('name', 'Teknisi')->firstOrFail();
         $this->teknisiA = User::factory()->create(['role_id' => $teknisiRole->id, 'name' => 'Budi Teknisi TRS']);
 
-        // Pusat terima 2 SN → transfer SN-A ke cabang A lalu issue ke teknisi A;
-        // SN-B transfer ke cabang B (di luar scope pop_admin A nanti).
+        // Pusat terima 2 SN → transfer SN-A ke region A lalu issue ke teknisi A;
+        // SN-B transfer ke region B (di luar scope pop_admin A nanti).
         app(InventoryReceiveService::class)->receiveSerialized($this->pusat, $this->modem, ['TRS-SN-A', 'TRS-SN-B'], 300000, $this->owner);
 
         $tA = app(InventoryTransferService::class)->createTransfer($this->pusat, $this->cabangA, [['item_id' => $this->modem->id, 'serial_numbers' => ['TRS-SN-A']]], $this->owner);
@@ -141,7 +141,7 @@ class WarehouseTraceabilitySearchTest extends TestCase
     }
 
     /**
-     * Analisa §M2 (perbaikan 2026-10-08) — scope POP sekarang diterapkan DI
+     * Analisa §M2 (perbaikan 2026-10-08) — scope Region sekarang diterapkan DI
      * QUERY, bukan ambil `limit(100)` baris mentah lalu difilter scope di PHP
      * baru dipotong N. Bukti BUKAN cuma performa: sebelum fix ini, kalau
      * >100 SN di luar scope kebetulan match kata kunci dan tersortir LEBIH

@@ -51,8 +51,8 @@ class SidebarRedesignTest extends TestCase
         $response->assertSee('Laporan Operasional', false);
         $response->assertSee('Pengaturan &amp; Master', false);
 
-        // Footer shows Role · POP Scope, solid sky avatar (no gradient)
-        $response->assertSee('Owner · Semua POP');
+        // Footer shows Role · Region Scope, solid sky avatar (no gradient)
+        $response->assertSee('Owner · Semua Region');
         $response->assertDontSee('bg-gradient-to-br from-sky-500 to-indigo-600', false);
     }
 
@@ -86,7 +86,7 @@ class SidebarRedesignTest extends TestCase
             'pop_code' => 'SBR',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sidebar',
+            'name' => 'Region Sidebar',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -109,7 +109,7 @@ class SidebarRedesignTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('customers.index'));
         $response->assertOk();
-        $response->assertSee($adminRole->name.' · 1 POP');
+        $response->assertSee($adminRole->name.' · 1 Region');
     }
 
     #[Test]

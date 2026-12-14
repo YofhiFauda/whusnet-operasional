@@ -52,7 +52,7 @@ class InvoiceStatusUpdatedBroadcastTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -60,7 +60,7 @@ class InvoiceStatusUpdatedBroadcastTest extends TestCase
 
     private function createAdmin(Pop $pop): User
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $user->pops()->attach($pop->id);
 
@@ -74,7 +74,7 @@ class InvoiceStatusUpdatedBroadcastTest extends TestCase
         // RefreshDatabase reset ID auto-increment tiap test, tapi cache
         // permission/scope EffectiveAccessService tidak ikut ke-flush —
         // user baru bisa kebentur cache stale dari user ber-ID sama di test
-        // sebelumnya kalau tak dibersihkan (lihat CLAUDE.md § POP Scope).
+        // sebelumnya kalau tak dibersihkan (lihat CLAUDE.md § Region Scope).
         app(EffectiveAccessService::class)->clearCache($user);
 
         return $user;

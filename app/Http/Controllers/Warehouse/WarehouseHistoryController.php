@@ -73,7 +73,7 @@ class WarehouseHistoryController extends Controller
         $popIds = $pops->pluck('id');
 
         $typeFilter = $request->query('type');
-        // Konteks cabang global (analisa-ui-ux-warehouse.md §S1).
+        // Konteks region global (analisa-ui-ux-warehouse.md §S1).
         $popFilter = $this->resolveSelectedPopId($request, $access, $user);
         $search = LikeSearch::sanitize((string) $request->query('search', ''));
         $dateFrom = $request->query('date_from');
@@ -86,14 +86,14 @@ class WarehouseHistoryController extends Controller
         // ke pelanggan — TIDAK punya from_pop_id maupun to_pop_id, jadi dulu
         // tidak pernah lolos scope di bawah dan tab "Terpasang di Pelanggan"
         // selalu kosong walau datanya ada (laporan user 2026-09-28). Scope-nya
-        // ikut POP pekerjaannya (fop_tasks.pop_id): POP dalam akses user
-        // (termasuk Mini POP turunannya lewat pop_tree), atau semua kalau
+        // ikut Region pekerjaannya (fop_tasks.pop_id): Region dalam akses user
+        // (termasuk POP turunannya lewat pop_tree), atau semua kalau
         // ALL_POP. Scope kosong = deny (whereIn []), sama seperti baris lain.
         $taskPopIds = $access->hasAllPopAccess($user) ? null : $access->getAllowedPopIds($user);
         $withoutWarehouse = fn ($q) => $q->whereNull('from_pop_id')->whereNull('to_pop_id');
 
         // Filter Gudang tertentu: baris INSTALL ikut kalau pekerjaannya di
-        // gudang (cabang) itu atau Mini POP di bawahnya.
+        // gudang (region) itu atau POP di bawahnya.
         $popFilterTaskPopIds = $popFilter
             ? Pop::query()->whereKey($popFilter)->orWhere('parent_id', $popFilter)->pluck('id')
             : collect();

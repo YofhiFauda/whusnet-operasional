@@ -13,8 +13,8 @@ Retur tiga tahap, ledger append-only), tetapi ada 10 bug dan 3 gap alur di bawah
 |---|---|---|---|---|
 | 1 | Tinggi | Modem `used_damaged` jadi AVAILABLE, bisa di-Issue ulang | `InventoryReturnTransferService.php:162` | Integritas barang |
 | 2 | Tinggi | Laporan stok awal/akhir menghitung DEPLOY/REGISTER_INFRA sebagai stok | `WarehouseStockAsOfService.php:266` | Laporan salah |
-| 3 | Tinggi | Return custody bisa ke cabang lain tanpa Transfer | `InventoryReassignService.php:104` | Stok lintas cabang |
-| 4 | Tinggi | Transfer retur Cabang→Pusat masuk antrean Terima biasa | `InventoryTransferService.php:238` | Lompat tahap |
+| 3 | Tinggi | Return custody bisa ke region lain tanpa Transfer | `InventoryReassignService.php:104` | Stok lintas region |
+| 4 | Tinggi | Transfer retur Region→Pusat masuk antrean Terima biasa | `InventoryTransferService.php:238` | Lompat tahap |
 | 5 | Sedang | Walk-in menerima modem milik pelanggan (sudah dibeli) | `InventoryReassignService.php:371` | Kepemilikan aset |
 | 6 | Sedang | Aset infrastruktur yang dicabut kembali "baru" tanpa inspeksi | `InventoryService.php:1146` | Baru vs bekas |
 | 7 | Sedang | Nomor ledger `max()+1`, prefix `RTR-` ganda | `InventoryService.php:446` | Race + melanggar CLAUDE.md |
@@ -48,7 +48,7 @@ dan halaman Modem Rusak tetap menampilkannya (filter pakai `condition`, bukan `s
 ## 2. Replay stok menghitung DEPLOY/REGISTER_INFRA sebagai stok gudang
 
 **Gejala.** `unitsAsOf()` memilih baris ledger terakhir per unit lalu `where to_pop_id = pop`. Komentar kelas menyebut
-INSTALL/ADJUSTMENT tidak menulis `to_pop_id`, tapi DEPLOY dan REGISTER_INFRA sekarang menulisnya (lokasi aset tepat POP,
+INSTALL/ADJUSTMENT tidak menulis `to_pop_id`, tapi DEPLOY dan REGISTER_INFRA sekarang menulisnya (lokasi aset tepat Region,
 ADHOC-208..212). Pada QUANTITY, `quantityAsOf()` menambahkan baris DEPLOY positif setelah ISSUE sudah mengurangi.
 
 **Solusi.** Tambahkan filter `type` pada pembacaan stok: baris dengan type `DEPLOY` dan `REGISTER_INFRA` bukan stok gudang.
@@ -59,32 +59,32 @@ ADHOC-208..212). Pada QUANTITY, `quantityAsOf()` menambahkan baris DEPLOY positi
 - Alternatif lebih bersih tapi lebih besar: lokasi infrastruktur ditulis ke kolom lain (`to_node_id`), bukan `to_pop_id`.
   Hanya ambil kalau ada rencana migrasi data ledger.
 
-**Test.** `StokAkhirTidakMenghitungAsetTerpasangInfrastrukturTest`: Receive → Issue → Deploy, Stok Akhir cabang = 0 untuk
+**Test.** `StokAkhirTidakMenghitungAsetTerpasangInfrastrukturTest`: Receive → Issue → Deploy, Stok Akhir region = 0 untuk
 SERIALIZED, QUANTITY, dan ROLL.
 
-## 3. Return custody ke cabang mana pun
+## 3. Return custody ke region mana pun
 
 **Gejala.** `returnSerialToWarehouse()`, `returnToWarehouse()`, `returnRollToWarehouse()` menerima `Pop $cabang` bebas selama
 dalam scope aktor. Admin `all_pop` bisa memindahkan stok Jetis ke Sandya tanpa Transfer.
 
-**Solusi.** Paksa tujuan = cabang asal Issue.
+**Solusi.** Paksa tujuan = region asal Issue.
 - SN: `abort`/throw jika `$cabang->id !== $serial->issued_from_pop_id`. Untuk SN hasil REGISTER_INFRA (kolom itu null, lihat #6)
   pakai `current_pop_id` sebagai fallback.
-- Custody QUANTITY/ROLL: ambil cabang asal dari custody (cek skema `docs/warehouse/database-schema.md`; kalau tidak ada kolomnya,
+- Custody QUANTITY/ROLL: ambil region asal dari custody (cek skema `docs/warehouse/database-schema.md`; kalau tidak ada kolomnya,
   turunkan dari baris ledger ISSUE terakhir untuk custody itu) dan bandingkan.
 - Parameter `$cabang` di signature lebih baik dihapus dan diturunkan di service, supaya pemanggil tidak bisa salah.
-- Perpindahan lintas cabang yang memang disengaja tetap lewat Transfer.
+- Perpindahan lintas region yang memang disengaja tetap lewat Transfer.
 
 **Test.** `ReturnCustodyLintasCabangDitolakTest` untuk tiga tipe barang.
 
-## 4. Retur Cabang→Pusat muncul di antrean Terima biasa
+## 4. Retur Region→Pusat muncul di antrean Terima biasa
 
 **Gejala.** Header retur (`IN_TRANSIT`, `to_pop_id` = Pusat) lolos filter `WarehouseTransferActionQueue::forUser()`.
 `receiveTransfer()` lalu menandai SN AVAILABLE tanpa tahap 3 (kondisi final, harga, `DeviceRetrievalLog`, penutupan header).
 
 **Solusi.**
-- `receiveTransfer()`: tolak jika pop asal transfer **bukan Pusat** (alur Transfer biasa selalu Pusat→Cabang; retur selalu
-  Cabang→Pusat). Pesan: "Pengiriman retur dikonfirmasi per SN lewat halaman Retur ke Pusat."
+- `receiveTransfer()`: tolak jika pop asal transfer **bukan Pusat** (alur Transfer biasa selalu Pusat→Region; retur selalu
+  Region→Pusat). Pesan: "Pengiriman retur dikonfirmasi per SN lewat halaman Retur ke Pusat."
 - `WarehouseTransferActionQueue::forUser()`: tambahkan kondisi asal = Pusat, supaya tombol Terima tidak muncul.
 - Pembeda lebih eksplisit (opsional): kolom `kind` (`distribution`/`return`) di `inventory_transfers`. Hanya ambil kalau
   pembeda via pop asal dianggap rapuh.
@@ -143,11 +143,11 @@ Prefix `RTR-` dipakai dua dokumen (baris transaksi cabut aset dan header retur k
 
 **Gejala.** Jalur DEAC mengisi `warehouse_pop_id`, jalur CREQ_SWAP (`InventoryService.php:320`) tidak. `WarehouseRetrievalHistoryController`
 memfilter non-`all_pop` dengan `whereIn('warehouse_pop_id', ...)`, jadi log Ganti Modem/Migrasi tidak terlihat oleh admin
-cabang dan PIC. `confirmReturnedSerial()` juga tidak melengkapinya.
+region dan PIC. `confirmReturnedSerial()` juga tidak melengkapinya.
 
 **Solusi.**
-- Isi `warehouse_pop_id` saat create, dengan sumber yang sama dipakai jalur DEAC (cabang gudang tempat modem akan diterima).
-- `confirmReturnedSerial()`: bila `warehouse_pop_id` masih null, isi dari cabang konfirmasi.
+- Isi `warehouse_pop_id` saat create, dengan sumber yang sama dipakai jalur DEAC (region gudang tempat modem akan diterima).
+- `confirmReturnedSerial()`: bila `warehouse_pop_id` masih null, isi dari region konfirmasi.
 - Data lama yang NULL: buat command artisan backfill sekali jalan, **jalankan hanya setelah persetujuan user** (mengubah data
   historis). Sebelum itu ukur dulu: `select count(*) from device_retrieval_logs where warehouse_pop_id is null`.
 
@@ -192,20 +192,20 @@ memakai nilai terbaru.
 |---|---|---|
 | Terima transfer buta | `WarehouseTransferController::receive()` selalu konfirmasi 100%. Partial di service tidak terjangkau UI. Kalau partial, sisa QUANTITY hilang dari ledger dan SN sisa `TRANSFERRED` tanpa jalur konfirmasi ulang. | UI input jumlah/centang SN diterima, status `PARTIAL`, header tetap terbuka sampai sisa diselesaikan (diterima/dilaporkan hilang). |
 | DAMAGED/QUARANTINE tanpa jalan keluar | `adjustSerialStatus` hanya arah masuk. Tidak ada perbaikan/RMA/rongsok. | Tambah transisi keluar: `DAMAGED → AVAILABLE` (setelah diperbaiki, wajib cek kondisi), `→ SCRAPPED`, `→ LOST`, lengkap dengan alasan + ledger. |
-| Logistik balik dan opname | Transfer hanya Pusat→Cabang. Tidak ada opname per SN/roll. Barang non-SN yang dijual tidak punya jalur di ledger. | Prioritaskan sesuai praktik lapangan; tiap item layak jadi ADHOC sendiri. |
+| Logistik balik dan opname | Transfer hanya Pusat→Region. Tidak ada opname per SN/roll. Barang non-SN yang dijual tidak punya jalur di ledger. | Prioritaskan sesuai praktik lapangan; tiap item layak jadi ADHOC sendiri. |
 
 ### Status tindak lanjut 2026-10-24
 
 - Bug kode #1–#10 sudah diperbaiki dan diuji regresi (ADHOC-213). Command backfill `warehouse_pop_id` data CREQ lama tersedia dalam mode pratinjau; perubahan data historis belum dijalankan.
 - Gap **terima transfer buta**: penerimaan parsial per SN/roll/qty dan penerimaan susulan sudah tersedia (ADHOC-214). Sisa tampil di antrean dan posisi stok dalam perjalanan. Penutupan sisa yang dinyatakan hilang kini tersedia untuk TRF dua arah dengan alasan, bukti, rugi, dan status `closed_lost`.
 - Gap **DAMAGED/QUARANTINE tanpa jalan keluar**: keputusan harga ditegaskan—perbaikan internal tanpa biaya tidak mengubah harga perolehan barang yang kembali layak. Alur inspeksi, perubahan ke AVAILABLE, dan pembalikan rugi untuk kerusakan yang diakui sudah diimplementasikan; harga perolehan unit tetap.
-- Gap **logistik balik dan opname**: transfer stok biasa Cabang→Pusat dan opname SN/roll sudah diimplementasikan. Usulan penjualan non-SN dibatalkan oleh keputusan user 2026-10-26: barang habis pakai tanpa SN tidak dijual lewat Gudang. Penjualan Gudang hanya untuk unit ber-SN (bawaan alat atau buatan sistem). Transfer stok antar gudang tetap dicatat sebagai mutasi, bukan jual beli.
+- Gap **logistik balik dan opname**: transfer stok biasa Region→Pusat dan opname SN/roll sudah diimplementasikan. Usulan penjualan non-SN dibatalkan oleh keputusan user 2026-10-26: barang habis pakai tanpa SN tidak dijual lewat Gudang. Penjualan Gudang hanya untuk unit ber-SN (bawaan alat atau buatan sistem). Transfer stok antar gudang tetap dicatat sebagai mutasi, bukan jual beli.
 - Tambahan ADHOC-214: jejak pemakaian roll, filter teknisi Riwayat Mutasi, verifikasi rollover stok bulanan, serta kerugian sisa roll yang dimusnahkan. Poin pencatatan berdasarkan status aktif pelanggan dibatalkan user.
 
 ## Urutan pengerjaan yang disarankan
 
 1. **#1, #4, #5, #6** — mencegah barang rusak/bukan milik perusahaan masuk stok. Satu kelompok karena menyentuh gate kondisi yang sama.
-2. **#2, #3** — kebenaran laporan dan batas cabang.
+2. **#2, #3** — kebenaran laporan dan batas region.
 3. **#7, #9, #10** — integritas dan race. #7 menyentuh banyak file, kerjakan sebagai satu commit terpisah.
 4. **#8** — kecil, tapi backfill data lama menunggu persetujuan.
 5. Gap alur — setelah keputusan bisnis.

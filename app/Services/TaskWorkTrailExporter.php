@@ -42,7 +42,6 @@ class TaskWorkTrailExporter
     public function viewData(?FopTask $fopTask, ?Task $task): array
     {
         $trail = $this->trails->build($fopTask, $task);
-c:\Users\yopip\Downloads\Report-CS 2026.xlsx
         return [
             'trail' => $trail,
             'number' => $task?->task_number ?? $fopTask?->task_number ?? 'task',
@@ -50,7 +49,7 @@ c:\Users\yopip\Downloads\Report-CS 2026.xlsx
                 'Nomor Task FOP' => $fopTask?->task_number,
                 'Nomor Task' => $task?->task_number,
                 'Tipe' => ($fopTask?->category ?? $task?->task_type)?->label(),
-                'Cabang' => $fopTask?->pop?->name ?? $task?->pop?->name,
+                'Region' => $fopTask?->pop?->name ?? $task?->pop?->name,
                 'Tugas' => $fopTask?->tugas ?? $task?->title,
                 'Issue' => $fopTask?->issue,
                 'Status Task' => $task?->status?->label(),

@@ -64,7 +64,7 @@ class InstallationMaterialCustodyReconcileTest extends TestCase
     private function setupInProgressInstallation(): array
     {
         $pusat = Pop::create(['code' => 'PUSAT-RC', 'pop_code' => 'PST', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Reconcile Test', 'type' => 'pusat', 'status' => 'active']);
-        $pop = Pop::create(['code' => 'CABANG-RC', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Reconcile Test', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CABANG-RC', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Reconcile Test', 'type' => 'cabang', 'status' => 'active']);
 
         $technician = User::factory()->create();
         $role = Role::where('name', 'Teknisi')->firstOrFail();
@@ -182,7 +182,7 @@ class InstallationMaterialCustodyReconcileTest extends TestCase
 
     /**
      * Terbitkan satu SN ONT ke custody teknisi (Receive Pusat → Transfer
-     * Cabang → Issue Teknisi) — dipakai basePemasanganPayload() supaya field
+     * Region → Issue Teknisi) — dipakai basePemasanganPayload() supaya field
      * SN yang sekarang wajib dropdown-custody punya nilai valid buat submit.
      */
     private function issueActiveSerialTo(User $technician, Pop $pusat, Pop $cabang): InventorySerial
@@ -322,7 +322,7 @@ class InstallationMaterialCustodyReconcileTest extends TestCase
         $this->assertEquals(50, $custody->qty_remaining, '80 diissue - 30 dipakai = 50 sisa custody');
 
         $balance = InventoryBalance::where('pop_id', $cabang->id)->where('item_id', $kabel->id)->where('lot_no', '')->firstOrFail();
-        $this->assertEquals(20, $balance->qty, 'stok gudang cabang TIDAK ikut terpotong lagi saat reconcile (sudah kepotong pas ISSUE)');
+        $this->assertEquals(20, $balance->qty, 'stok gudang region TIDAK ikut terpotong lagi saat reconcile (sudah kepotong pas ISSUE)');
 
         $material = TaskMaterial::where('item_id', $kabel->id)->firstOrFail();
         $this->assertEquals(5000, $material->unit_price_snapshot, 'harga tersalin dari custody, bukan kosong');

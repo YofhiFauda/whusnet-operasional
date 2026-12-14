@@ -19,7 +19,7 @@ Fase MVP sudah lewat. Sprint aktif ada di `docs/TASKS.md` bagian "Status Project
 
 ## Tech Stack
 
-- PHP 8.3, Laravel 13, PHPUnit 12 (bukan Pest), Pint
+- PHP 8.5, Laravel 13, PHPUnit 12 (bukan Pest), Pint
 - Blade server-rendered + **Alpine.js 3 dibundel lewat Vite** (`resources/js/app.js`, plugin `collapse` + `focus`) — bukan SPA, tapi Alpine **ikut build step**: tanpa `npm run build`/`npm run dev`, `public/build` kosong → ViteException & seluruh interaksi Alpine mati. `window.Alpine` di-set manual di `app.js` (dipakai `initTree()` di view realtime) — jangan dihapus
 - Tailwind CSS 4 (`@tailwindcss/vite`) + Vite 7 untuk `resources/css/app.css` & `resources/js/app.js`
 - Laravel Reverb + laravel-echo + pusher-js — realtime dashboard FOP & task teknisi
@@ -31,6 +31,8 @@ Fase MVP sudah lewat. Sprint aktif ada di `docs/TASKS.md` bagian "Status Project
 ## Perintah
 
 ```bash
+# Windows host: artisan/test lewat UNC (\\wsl.localhost\...) gagal resolve vendor/autoload.php.
+# Jalankan dari container (lihat di bawah) atau dari WSL.
 composer dev          # serve + queue:listen + pail + vite (concurrently)
 composer test         # config:clear && artisan test
 php artisan test --filter=TicketingTest
@@ -83,7 +85,7 @@ docker compose exec app php artisan package:discover --ansi
 | `FopTaskTeamService` | `rebuildTeamsForDate()` — tim harian FOP, dipanggil tiap jadwal berubah |
 | `CustomerWorkflowService` | transisi status pelanggan (`WorkflowTransition`) |
 | `CustomerValidationService` | kelengkapan data pelanggan |
-| `EffectiveAccessService` | resolusi permission + POP scope efektif (**cached**) |
+| `EffectiveAccessService` | resolusi permission + Region scope efektif (**cached**) |
 | `UserScopeManagementService` | CRUD user role scope |
 | `RoleManagementService`, `PermissionGeneratorService` | RBAC dinamis dari `features` × `actions` |
 | `FileUploadService` | evidence, dokumen, foto |
@@ -172,12 +174,12 @@ Route::middleware('permission:roles.view|roles.update')->group(...);  // pipe = 
 
 `*` mem-bypass middleware sepenuhnya. `hasFullAccess()` = `hasPermission('*')`.
 
-### POP Scope
+### Region Scope
 
 `ScopeType` cuma **3**: `all_pop`, `selected_pop`, `pop_tree`. Tidak ada `assigned_only`/`own_created` sebagai ScopeType — pembatasan per-user ditangani di query (mis. `task.view.own`, `TaskPolicy::viewOwn`).
 
 **Ada dua jalur scoping di codebase — sadari bedanya:**
-- `EffectiveAccessService::getAllowedPopIds($user)` — dari `user_role_scopes` + `user_role_scope_targets`, dukung `pop_tree` (rekursif ke Mini POP). **Ini jalur yang benar.**
+- `EffectiveAccessService::getAllowedPopIds($user)` — dari `user_role_scopes` + `user_role_scope_targets`, dukung `pop_tree` (rekursif ke POP). **Ini jalur yang benar.**
 - `$user->pops()` — pivot `user_pops` langsung, dipakai di beberapa controller lama & `routes/channels.php`. Tidak paham `pop_tree`.
 
 Kalau nulis kode baru, pakai `EffectiveAccessService`.
@@ -186,28 +188,41 @@ Kalau nulis kode baru, pakai `EffectiveAccessService`.
 
 Permission & scope **di-cache**. Setelah mengubah role/permission/scope, panggil `EffectiveAccessService::clearCache($user)`.
 
+**Gotcha `Gate::before()`** (`AppServiceProvider::boot`): hanya meneruskan ability yang mengandung `.` (bentuk `feature.action`) ke `hasPermission()`. Ability Policy kata-tunggal (`cancel`, `cancelViaFopTask`) harus lewat tanpa disentuh — kalau filter titik ini dihapus, wildcard `*` Owner bisa menembus invarian Policy (regresi nyata, `FopTaskCancelCascadeAuthTest`).
+
 ### Larangan keras
-1. **Dilarang bikin role per cabang** (`NOC Ponorogo`, `Teknisi Siman`). Role global, batasi lewat scope.
+1. **Dilarang bikin role per region** (`NOC Ponorogo`, `Teknisi Siman`). Role global, batasi lewat scope.
 2. **Dilarang kasih permission langsung ke user** tanpa lewat matrix role.
-3. **Setiap query pelanggan/task/invoice/laporan wajib lewat POP scope.** Query tanpa scope = kebocoran data lintas cabang → berhenti dan tanya.
-4. Teknisi boleh catat pembayaran **terbatas**: hanya pelanggan dalam POP scope-nya (tanpa perlu di-assign), wajib menyetor saldo (peringatan "belum setor" lewat tutup hari 23:59), tanpa batas nominal harian, tanpa akses worklist kolektor. Lewat permission `kolektor.pay`/`kolektor.deposit` di Role Matrix role `teknisi` — bukan kode hardcode. Rancangan: `docs/plan/kolektor/rancangan-pembayaran-teknisi.md`. `pop_admin` tak boleh lihat pelanggan luar scope. Helpdesk tak boleh ubah nominal tagihan terbit. Sales tak boleh akses laporan keuangan.
+3. **Setiap query pelanggan/task/invoice/laporan wajib lewat Region scope.** Query tanpa scope = kebocoran data lintas region → berhenti dan tanya.
+4. Teknisi boleh catat pembayaran **terbatas**: hanya pelanggan dalam Region scope-nya (tanpa perlu di-assign), wajib menyetor saldo (peringatan "belum setor" lewat tutup hari 23:59), tanpa batas nominal harian, tanpa akses worklist kolektor. Lewat permission `kolektor.pay`/`kolektor.deposit` di Role Matrix role `teknisi` — bukan kode hardcode. Rancangan: `docs/plan/kolektor/rancangan-pembayaran-teknisi.md`. `pop_admin` tak boleh lihat pelanggan luar scope. Helpdesk tak boleh ubah nominal tagihan terbit. Sales tak boleh akses laporan keuangan.
 
 ## Business Rules
+
+### Istilah hierarki lokasi (ganti istilah 2026-12-12, ADHOC-377)
+Tampilan/komentar/docs: **Pusat > Region > POP**. Kode & DB **tetap nama lama** — jangan disamakan:
+
+| Tampilan | `pops.type` | Contoh kode |
+|---|---|---|
+| Pusat | `pusat` | `isPusat()` |
+| Region (dulu Cabang / Cabang POP / POP/Cabang) | `cabang` | `isCabang()`, `resolveCabangId()`, `customers.pop_id`, role `pop_admin` = "Region Admin" |
+| POP (dulu Mini POP) | `mini_pop` | `customers.mini_pop_id`, `miniPop()` |
+
+Jadi "POP" di teks lama/riwayat (sebelum 2026-12-12) = Region sekarang; "POP" di teks baru = eks Mini POP. `ScopeType` `all_pop`/`selected_pop`/`pop_tree` tetap. `audit_logs.module` lama tetap "POP/Cabang".
 
 ### Pelanggan
 Boleh disimpan walau belum lengkap. Draft → Perlu Dilengkapi → Lengkap → Siap Billing. Belum lengkap **tidak boleh** masuk billing aktif.
 
-Wajib untuk siap billing: nama lengkap, nomor HP, alamat lengkap, desa, kecamatan, kota/kabupaten, POP, paket internet, harga bulanan, tanggal aktivasi, tanggal jatuh tempo, status layanan.
+Wajib untuk siap billing: nama lengkap, nomor HP, alamat lengkap, desa, kecamatan, kota/kabupaten, Region, paket internet, harga bulanan, tanggal aktivasi, tanggal jatuh tempo, status layanan.
 
 ### Billing
 Tagihan turunan dari Pelanggan Aktif + Paket Aktif + Harga Layanan + Periode — bukan dibuat dari nol. Harga diambil dari `customer_services`. Tidak boleh dobel per periode (ada unique index, lihat migration `add_duplicate_guard_indexes_to_invoices_and_payments`). Tagihan lunas tidak dihapus sembarangan.
 
 **FK induk → `invoices`/`payments` = `restrictOnDelete`** (sejak 2026-09-28; dulu `cascadeOnDelete` sehingga hapus layanan/pelanggan menyapu seluruh riwayat keuangan tanpa audit). Jangan dikembalikan ke cascade. Pelanggan yang punya tagihan/pembayaran **diputus langganan, bukan dihapus**; paket di Edit wajib kalau layanan sudah pernah ditagih.
 
-**Pindah Cabang (pop_id) wajib lunas piutang dulu** — piutang (`Invoice::scopePiutang()`, periode < bulan berjalan) & tagihan yang sudah dicicil. Satu sumber aturan: `CustomerRelocationService`, ditegakkan validasi Edit **dan** `CustomerObserver::updating()` (semua jalur). Tagihan periode lalu **tidak** pernah dipindah (laporan pembayaran & piutang tetap milik cabang lama); tagihan bulan berjalan yang **belum dibayar sama sekali** ikut pindah supaya dibayar ke cabang baru; tagihan bulanan berikutnya terbit di cabang baru. Kolektor **selalu** dilepas saat pindah Cabang. Mini POP & Distribusi cuma berubah lewat Edit kalau Cabang ikut dipindah (dan terkunci kalau pra-pemasangan / tanpa `customers.detail.installation.validate`). CID cuma lewat `CustomerCidService` — jangan hitung CID di controller. Rancangan & keputusan user: `docs/plan/rancangan-pindah-pop-lanjutan.md`.
+**Pindah Region (pop_id) wajib lunas piutang dulu** — piutang (`Invoice::scopePiutang()`, periode < bulan berjalan) & tagihan yang sudah dicicil. Satu sumber aturan: `CustomerRelocationService`, ditegakkan validasi Edit **dan** `CustomerObserver::updating()` (semua jalur). Tagihan periode lalu **tidak** pernah dipindah (laporan pembayaran & piutang tetap milik region lama); tagihan bulan berjalan yang **belum dibayar sama sekali** ikut pindah supaya dibayar ke region baru; tagihan bulanan berikutnya terbit di region baru. Kolektor **selalu** dilepas saat pindah Region. POP & Distribusi cuma berubah lewat Edit kalau Region ikut dipindah (dan terkunci kalau pra-pemasangan / tanpa `customers.detail.installation.validate`). CID cuma lewat `CustomerCidService` — jangan hitung CID di controller. Rancangan & keputusan user: `docs/plan/rancangan-pindah-pop-lanjutan.md`.
 
 ### Pembayaran
-Wajib terhubung invoice + pelanggan + POP. Penuh → `lunas`; kurang → `sebagian`; ditolak → tidak boleh jadi `lunas`. Semua perubahan masuk audit log.
+Wajib terhubung invoice + pelanggan + Region. Penuh → `lunas`; kurang → `sebagian`; ditolak → tidak boleh jadi `lunas`. Semua perubahan masuk audit log.
 
 Batch (kolektor, teknisi, portal staf) **tidak menerima lebih bayar**: tunai + saldo per tagihan ≤ sisa tagihan. Lebih bayar hanya lewat form Tagihan admin. Penjaga: `CollectorPaymentService::validateRows()`. Detail: `docs/BUSINESS_RULES.md` §8.
 
@@ -223,15 +238,15 @@ Batch (kolektor, teknisi, portal staf) **tidak menerima lebih bayar**: tunai + s
 - `TKT-{YYYYMMDD}-{6 digit}`, `TFOP-{YYYYMMDD}-{6 digit}`, `TASK-{YYYYMMDD}-{6 digit}` (counter reset per hari)
 - Invoice `{PREFIX}-{YYYYMMDD}-{6 digit}`; payment `PAY-{invoice_number}` (lunas sekali bayar) atau `PAY-{invoice_number}-{NN}` (cicilan)
 - **Semua nomor dokumen lewat `NumberSequenceService`** (tabel `number_sequences`, counter atomik per key). Jangan pakai `count()+1` / `max()+1` di atas tabel dokumen — itu race dan bisa dipakai ulang setelah hard delete.
-- CID pelanggan digenerate per-POP: prefix di tabel `pops` + `PopSequence`. Lihat `docs/ID_NUMBERING_RULES.md` dan `docs/master/pop/business-logic.md`.
-- Data legacy multi-cabang (jetis_db, sand_db) punya risiko tabrakan ID (PE/RQ/IDBIAYA). **ID legacy wajib di-namespace per cabang.**
+- CID pelanggan digenerate per-Region: prefix di tabel `pops` + `PopSequence`. Lihat `docs/ID_NUMBERING_RULES.md` dan `docs/master/pop/business-logic.md`.
+- Data legacy multi-region (jetis_db, sand_db) punya risiko tabrakan ID (PE/RQ/IDBIAYA). **ID legacy wajib di-namespace per region.**
 
 ### File & lampiran
-Lampiran tiket disimpan di disk **`local` (privat)**, bukan `public` — isinya bisa memuat data pelanggan. Akses hanya lewat controller yang mengecek permission + POP scope (`TicketController::download()`). Jangan pindahkan ke disk public atau bikin URL yang bisa ditebak.
+Lampiran tiket disimpan di disk **`local` (privat)**, bukan `public` — isinya bisa memuat data pelanggan. Akses hanya lewat controller yang mengecek permission + Region scope (`TicketController::download()`). Jangan pindahkan ke disk public atau bikin URL yang bisa ditebak.
 
 ## Testing
 
-- ~90 file `tests/Feature`, 4 `tests/Unit`. **Fitur/perbaikan baru wajib ada test.**
+- ~777 file test di `tests/Feature`, 29 di `tests/Unit`. **Fitur/perbaikan baru wajib ada test.**
 - **JANGAN jalankan full suite** (`composer test` / `php artisan test` tanpa filter) — aturan user 2026-09-26. Jalankan cuma file/filter test yang terdampak (`php artisan test --compact tests/Feature/XxxTest.php` atau `--filter=`). Full suite dijalankan user sendiri.
 - `RefreshDatabase`, sqlite `:memory:`, `QUEUE_CONNECTION=sync`, `BROADCAST_CONNECTION=null`, locale `id` / `Asia/Jakarta`.
 - Pakai atribut PHPUnit modern: `#[DataProvider]`, `#[Test]` — bukan anotasi docblock.
@@ -290,9 +305,9 @@ Modul punya struktur seragam: `README.md`, `business-logic.md`, `database-schema
 2. Task menyentuh modul di luar sprint aktif.
 3. Konflik antara dokumen dan instruksi user.
 4. Perubahan berpotensi merusak data: hapus history, hapus invoice lunas, migrasi destruktif, rollback import.
-5. Muncul dorongan bikin role per cabang.
+5. Muncul dorongan bikin role per region.
 6. Muncul dorongan kasih permission langsung ke user tanpa matrix role.
-7. Ada query data tanpa pembatasan POP scope.
+7. Ada query data tanpa pembatasan Region scope.
 8. Perlu mengubah pembagian penulis riwayat Ticket/FopTask (risiko riwayat dobel).
 
 ===

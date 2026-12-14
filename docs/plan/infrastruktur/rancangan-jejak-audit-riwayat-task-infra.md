@@ -20,7 +20,7 @@ Untuk O-REQ/INFR REQ, keduanya seharusnya menceritakan pekerjaan yang sama. Keny
 | Data | Sumber |
 |---|---|
 | Rencana FOP: area kerja, rencana tindakan, kabel | `fop_tasks.scope_snapshot` (+ kolom `scope_*_id`), `fop_tasks.infra_plan_action_type`, `fop_tasks.scope_infrastructure_cable_id` |
-| Tiap tindakan laporan | `task_infrastructure_actions`: `action_type`, `work_location_snapshot` (node/Slot/PON/POP persis), `infrastructure_cable_id`, `work_latitude/longitude`, `mutation` (SN, port asal/tujuan, roll + meter), `scope_snapshot`, `result_note`, `performed_by`, `performed_at` |
+| Tiap tindakan laporan | `task_infrastructure_actions`: `action_type`, `work_location_snapshot` (node/Slot/PON/Region persis), `infrastructure_cable_id`, `work_latitude/longitude`, `mutation` (SN, port asal/tujuan, roll + meter), `scope_snapshot`, `result_note`, `performed_by`, `performed_at` |
 | Barang per tindakan | `inventory_transactions` (relasi `TaskInfrastructureAction::transactions`): jenis, barang, SN / qty, `lot_no` (kode roll), nomor referensi |
 | Koreksi material & pencabutan | `inventory_transactions` ber-`fop_task_id` dari `InfrastructureMaterialService` (alasan di `notes`) |
 | Status kabel | `audit_logs` modul "Master Kabel" (`InfrastructureCableService::audit()`), `auditable_id` = kabel |
@@ -33,7 +33,7 @@ Untuk O-REQ/INFR REQ, keduanya seharusnya menceritakan pekerjaan yang sama. Keny
 | # | Masalah | Akar masalah |
 |---|---|---|
 | R1 | **Riwayat Task FOP tidak menampilkan tindakan infra sama sekali.** Yang tampil cuma ringkasan pekerjaan, SN terpasang (dicari per `fop_task_id`), material, alat kerja, foto | `showHistory()` tidak memuat `task_infrastructure_actions`; `history_detail.blade.php` tidak punya bagiannya |
-| R2 | **Rincian tindakan di Detail Task tidak lengkap.** Tindakan kabel tampil sebagai kode mentah (`cable_install`); lokasi hanya node, jadi pekerjaan di Slot/PON/POP/kabel tertulis "Pekerjaan kantor / tanpa node"; kode roll, meter per roll, kabel A → B, status kabel dan GPS tidak tampil | `infra-action-review.blade.php` hanya mengenal 6 jenis tindakan dan membaca `$action->node`, bukan `work_location_snapshot` / `infrastructure_cable_id` / `work_latitude` |
+| R2 | **Rincian tindakan di Detail Task tidak lengkap.** Tindakan kabel tampil sebagai kode mentah (`cable_install`); lokasi hanya node, jadi pekerjaan di Slot/PON/Region/kabel tertulis "Pekerjaan kantor / tanpa node"; kode roll, meter per roll, kabel A → B, status kabel dan GPS tidak tampil | `infra-action-review.blade.php` hanya mengenal 6 jenis tindakan dan membaca `$action->node`, bukan `work_location_snapshot` / `infrastructure_cable_id` / `work_latitude` |
 | R3 | **Rencana FOP tidak bisa dibandingkan dengan realisasi.** Auditor tidak bisa melihat "FOP minta Pasang kabel DC-… di ODP-A, teknisi melaporkan Periksa lokasi di ODP-B" | Tidak ada bagian Rencana vs Realisasi; datanya ada (§1.2) tapi tidak disandingkan |
 | R4 | **Penolakan laporan tidak terlihat di Riwayat FOP**, dan kolom `reject_reason` hanya menyimpan alasan terakhir | Riwayat FOP hanya merender `fop_task_status_history`; jejak penolakan ada di `audit_logs` Task tapi tidak dibaca halaman ini |
 | R5 | **Jejak tersebar di banyak halaman** (status FOP, timeline Task, laporan, gudang, Master Kabel). Tidak ada satu urutan waktu untuk menelusuri "di mana masalahnya" | Tiap sumber dirender sendiri-sendiri, tidak ada timeline gabungan |
@@ -76,7 +76,7 @@ Pengganti isi `infra-action-review.blade.php` (yang lama dihapus setelah partial
 
 Per tindakan:
 - Nomor urut, **label untuk 9 jenis** (dari `TaskInfrastructureActionService::ACTION_LABELS`, bukan daftar sendiri), teknisi, waktu.
-- **Lokasi persis**: breadcrumb dari `work_location_snapshot` (POP → Mini POP → OLT → Slot → PON → ODP); tindakan kabel = "Kabel KODE (ODP-A → ODP-B)".
+- **Lokasi persis**: breadcrumb dari `work_location_snapshot` (Region → POP → OLT → Slot → PON → ODP); tindakan kabel = "Kabel KODE (ODP-A → ODP-B)".
 - **GPS** bila ada + tautan Google Maps.
 - **Barang**: per transaksi — jenis, nama barang, SN / qty + satuan / **kode roll + meter** ("DC-12C-20261107 · 150 m"), nomor referensi. Banyak roll = banyak baris.
 - **Port**: port asal → node/port tujuan (sudah ada, dipertahankan).
@@ -156,7 +156,7 @@ Batasan yang diketahui:
 - Perubahan area/rencana FopTask oleh FOP **tidak** diaudit (FopTask tidak memakai `RecordsAuditLogs`); yang tampil hanya nilai rencana terakhir. Kalau perlu jejak perubahan rencana, itu task terpisah (menambah penulis riwayat → wajib tanya user dulu).
 - Pencocokan status kabel memakai jendela waktu; ubah status manual dari Master Kabel di detik yang sama dengan laporan bisa ikut tercocokkan (sangat jarang).
 
-Test: `tests/Feature/Network/RiwayatTaskJejakAuditTest.php` (6 test: dua halaman isi sama, penanda beda rencana + lokasi versi lama, dua penolakan + koreksi barang, export PDF (header `application/pdf` + isi view PDF), query tidak bertambah per tindakan, tipe MTN tetap punya timeline + export ditolak di luar scope Cabang).
+Test: `tests/Feature/Network/RiwayatTaskJejakAuditTest.php` (6 test: dua halaman isi sama, penanda beda rencana + lokasi versi lama, dua penolakan + koreksi barang, export PDF (header `application/pdf` + isi view PDF), query tidak bertambah per tindakan, tipe MTN tetap punya timeline + export ditolak di luar scope Region).
 
 ### 7.1 Tambahan 2026-11-30 — Pending (disetujui user)
 

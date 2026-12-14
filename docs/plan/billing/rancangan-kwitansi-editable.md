@@ -14,7 +14,7 @@ Permintaan user 2026-11-28: "Semua elemen di kwitansi + ukuran kertasnya bisa ed
 | # | Keputusan |
 |---|---|
 | K1 | Semua elemen bisa diedit, begitu juga ukuran kertas. |
-| K2 | **Global**, satu pengaturan untuk semua cabang (opsi A). Override per cabang bisa ditambah belakangan. |
+| K2 | **Global**, satu pengaturan untuk semua region (opsi A). Override per region bisa ditambah belakangan. |
 | K3 | Pendekatan 1: tabel `receipt_settings` dengan kolom JSON `layout`. Pendekatan key-value umum dan template HTML/Blade bebas ditolak (abstraksi prematur dan risiko eksekusi kode/XSS di Portal). |
 
 ## 3. Rancangan
@@ -39,7 +39,7 @@ Permintaan user 2026-11-28: "Semua elemen di kwitansi + ukuran kertasnya bisa ed
   - Ukuran kertas cetak borongan kolektor: tetap `size: auto` (kertas biasa, keputusan lama).
 - **Keamanan teks:** semua teks pengaturan dirender dengan `{{ }}`. Alamat memakai `nl2br(e())`. Angka sudah dipaksa integer atau float sebelum masuk CSS.
 - **UI:** Master > Pengaturan Kwitansi (`/master/kwitansi`). Satu halaman berisi form, pratinjau langsung, dan riwayat (pola Over Kabel, bukan modal).
-  - Pratinjau memakai `POST /master/kwitansi/preview`: tidak menulis DB, merender partial asli dengan data contoh (`ReceiptPresenter::sample()`, bukan pembayaran nyata, supaya halaman global tidak membocorkan data lintas cabang), lalu hasilnya ditampilkan lewat `iframe srcdoc`.
+  - Pratinjau memakai `POST /master/kwitansi/preview`: tidak menulis DB, merender partial asli dengan data contoh (`ReceiptPresenter::sample()`, bukan pembayaran nyata, supaya halaman global tidak membocorkan data lintas region), lalu hasilnya ditampilkan lewat `iframe srcdoc`.
 - **RBAC:** feature `receipt_settings` (`view` untuk halaman dan pratinjau, `update` untuk simpan dan reset) lewat `ReceiptSettingFeatureSeeder`. Admin mendapatkannya lewat `RolePermissionSeeder`; role lain diatur di Role Matrix.
 - **Cetak ulang** kwitansi lama memakai pengaturan terbaru. Tidak ada versi per pembayaran, karena isi dan angkanya tetap.
 

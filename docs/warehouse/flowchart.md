@@ -27,7 +27,7 @@ flowchart TD
     K --> L[Redirect ke Receive show]
 ```
 
-## 2. Transfer Pusat → Cabang (2 Fase)
+## 2. Transfer Pusat → Region (2 Fase)
 
 ```mermaid
 flowchart TD
@@ -43,14 +43,14 @@ flowchart TD
 
     A6 --> B1[Transfer in_transit, stok Pusat sudah berkurang]
 
-    subgraph Confirm [Fase 2: Confirm — Admin Cabang]
+    subgraph Confirm [Fase 2: Confirm — Admin Region]
         B1 --> B2[receiveTransfer: lock+re-fetch transfer]
         B2 --> B3{isInTransit?}
         B3 -- tidak --> XB[Ditolak: sudah dikonfirmasi]
         B3 -- ya --> B4[Per baris dispatch: SN dikonfirmasi?]
         B4 -- tidak/mismatch --> B5[SN tetap TRANSFERRED — limbo, investigasi manual]
-        B4 -- ya --> B6[SN → AVAILABLE, current_pop_id=Cabang. Ledger TRANSFER to_pop_id]
-        B4 -- qty partial --> B7[increment InventoryBalance Cabang sebesar qty dikonfirmasi]
+        B4 -- ya --> B6[SN → AVAILABLE, current_pop_id=Region. Ledger TRANSFER to_pop_id]
+        B4 -- qty partial --> B7[increment InventoryBalance Region sebesar qty dikonfirmasi]
         B5 --> B8{Ada baris tidak 100% cocok?}
         B6 --> B8
         B7 --> B8
@@ -59,16 +59,16 @@ flowchart TD
     end
 ```
 
-## 3. Issue (Cabang → Teknisi)
+## 3. Issue (Region → Teknisi)
 
 ```mermaid
 flowchart TD
-    A[Admin Cabang: buka Issue create] --> B{Pop tipe cabang?}
+    A[Admin Region: buka Issue create] --> B{Pop tipe region?}
     B -- tidak --> X[Ditolak]
     B -- ya --> C[Pilih teknisi + baris item]
     C --> D{tracking_type}
     D -- SERIALIZED --> E[SN lock AVAILABLE→ISSUED, current_technician_id, issued_from_pop_id]
-    D -- QUANTITY --> F[decrement InventoryBalance Cabang]
+    D -- QUANTITY --> F[decrement InventoryBalance Region]
     F --> G[Buat baris TechnicianCustody BARU status=ISSUED]
     E --> H[Ledger ISSUE: from_pop_id + to_technician_id, satu ref ISS-...]
     G --> H
@@ -79,7 +79,7 @@ flowchart TD
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING: create() oleh Cabang
+    [*] --> PENDING: create() oleh Region
     PENDING --> PARTIAL: recordDelivery() qty < total
     PENDING --> FULFILLED: recordDelivery() qty = total, atau fulfill()
     PENDING --> REJECTED: reject() — hanya PENDING murni
@@ -115,7 +115,7 @@ stateDiagram-v2
     INSTALLED --> AVAILABLE: RETURN (returnInstalledSerialFromCustomer, ke issued_from_pop_id — TIDAK dipanggil task DEAC lagi sejak ADHOC-86)
     INSTALLED --> RETURNED: RETURN (pickupSerialFromCustomer, form laporan DEAC — transit, dipegang teknisi)
     [*] --> RETURNED: RETURN (pickupSerialFromCustomer, SN legacy didaftarkan otomatis)
-    RETURNED --> AVAILABLE: RETURN (confirmReturnedSerial, Terima Retur di gudang cabang, kondisi dinilai staf)
+    RETURNED --> AVAILABLE: RETURN (confirmReturnedSerial, Terima Retur di gudang region, kondisi dinilai staf)
     AVAILABLE --> LOST: ADJUSTMENT (evidence wajib)
     AVAILABLE --> DAMAGED: ADJUSTMENT (evidence wajib)
     AVAILABLE --> QUARANTINE: ADJUSTMENT (tanpa evidence)
@@ -128,7 +128,7 @@ stateDiagram-v2
     SCRAPPED --> [*]: final, tidak bisa diubah lagi
 ```
 
-Catatan: `RESERVED`/`IN_USE` ada di enum tapi belum punya jalur transisi eksplisit di Service saat ini (dicadangkan untuk kebutuhan mendatang). `RETURNED` dipakai sejak ADHOC-86 sebagai status **transit** modem hasil pengambilan alat (DEAC): dipegang teknisi, belum stok gudang, sampai gudang cabang menerimanya.
+Catatan: `RESERVED`/`IN_USE` ada di enum tapi belum punya jalur transisi eksplisit di Service saat ini (dicadangkan untuk kebutuhan mendatang). `RETURNED` dipakai sejak ADHOC-86 sebagai status **transit** modem hasil pengambilan alat (DEAC): dipegang teknisi, belum stok gudang, sampai gudang region menerimanya.
 
 ### 5.1 Kondisi Fisik (`ItemCondition`) — axis terpisah, ADHOC-80
 
@@ -148,18 +148,18 @@ stateDiagram-v2
 
 `new` tidak pernah butuh "Sudah Dicek" — `markSerialConditionChecked()` menolak eksplisit kalau `serial.condition=new`.
 
-## 6. Guard POP Scope (Controller Detail/Mutasi)
+## 6. Guard Region Scope (Controller Detail/Mutasi)
 
 ```mermaid
 flowchart TD
     A[Request masuk ke controller detail/mutasi] --> B[Middleware permission:warehouse_*]
     B --> C{hasAllPopAccess user?}
-    C -- ya --> F[Lolos — akses semua POP]
+    C -- ya --> F[Lolos — akses semua Region]
     C -- tidak --> D[getAllowedPopIds user]
     D --> E{pop.id in allowedPopIds?}
     E -- ya --> F
     E -- tidak --> G[abort 403: 'Anda tidak memiliki akses ke Gudang X']
 
     style B fill:#f5f5f5
-    note1[Dropdown POP di form create HANYA filter tampilan —\nguard sungguhan wajib di titik create/store/show,\nbukan cuma andalkan pilihan dropdown]
+    note1[Dropdown Region di form create HANYA filter tampilan —\nguard sungguhan wajib di titik create/store/show,\nbukan cuma andalkan pilihan dropdown]
 ```

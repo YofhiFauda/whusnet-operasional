@@ -22,7 +22,7 @@ class CustomerCidFixFromMapCommand extends Command
      * Anang Kurniawan tercatat `D2X6ARQ000011`, aslinya `D2X6CRQ001364`).
      *
      * Kenapa command, bukan tinker per pelanggan:
-     * - CID BUKAN kolom bebas — dihitung dari Cabang + Mini POP + Distribusi +
+     * - CID BUKAN kolom bebas — dihitung dari Region + POP + Distribusi +
      *   REQ ID (`CustomerCidService`). Yang salah biasanya REQ ID
      *   (`customer_code`, unik per `pop_id`) DAN segmen jaringannya. Menimpa
      *   kolom `cid` saja bikin CID kembali salah begitu jaringannya disimpan
@@ -43,26 +43,26 @@ class CustomerCidFixFromMapCommand extends Command
      * Default dry-run. `--apply` hanya jalan kalau dry-run bersih (nol
      * error), dan semua baris ditulis dalam SATU transaksi: satu gagal =
      * tidak ada yang berubah. Jejak audit lewat RecordsAuditLogs (CID,
-     * customer_code, Mini POP, Distribusi lama/baru) atas nama `--actor-id`.
+     * customer_code, POP, Distribusi lama/baru) atas nama `--actor-id`.
      *
      * Username PPPoE SENGAJA tidak diubah (ADHOC-107 K2) — harus sama persis
      * dengan Mikrotik; daftar akhir dipakai NOC menyesuaikannya manual.
      */
     protected $signature = 'app:customer-cid-fix
                         {map : Path JSON {"CID salah": "CID benar"} (relatif ke base_path, atau absolut)}
-                        {--pop-id= : ID Cabang}
-                        {--pop-name= : Nama Cabang, alternatif --pop-id}
+                        {--pop-id= : ID Region}
+                        {--pop-name= : Nama Region, alternatif --pop-id}
                         {--actor-id= : User id pelaku (dicatat di audit log), wajib kalau --apply}
                         {--apply : Tulis ke database. Tanpa flag ini cuma dry-run}';
 
     // php artisan app:customer-cid-fix docs/database/excel/paket-internet/siman-cid-fixes.json --pop-name=Siman
-    protected $description = 'Koreksi CID salah hasil migrasi dari peta {CID salah: CID benar} — REQ ID, Mini POP, Distribusi ikut dibetulkan (dry-run default)';
+    protected $description = 'Koreksi CID salah hasil migrasi dari peta {CID salah: CID benar} — REQ ID, POP, Distribusi ikut dibetulkan (dry-run default)';
 
     public function handle(): int
     {
         $pop = $this->resolveCabang();
         if (! $pop) {
-            $this->error('Cabang tidak ditemukan. Isi --pop-id atau --pop-name (tipe cabang).');
+            $this->error('Region tidak ditemukan. Isi --pop-id atau --pop-name (tipe region).');
 
             return self::FAILURE;
         }
@@ -95,7 +95,7 @@ class CustomerCidFixFromMapCommand extends Command
         }
 
         $this->table(
-            ['#', 'Customer ID', 'Nama', 'Status', 'CID salah', 'CID benar', 'REQ ID', 'Mini POP', 'Distribusi'],
+            ['#', 'Customer ID', 'Nama', 'Status', 'CID salah', 'CID benar', 'REQ ID', 'POP', 'Distribusi'],
             array_map(fn (array $p, int $i) => [
                 $i + 1,
                 $p['customer']->id,
@@ -161,7 +161,7 @@ class CustomerCidFixFromMapCommand extends Command
         foreach ($map as $from => $to) {
             $prefix = (string) $pop->cid_prefix;
             if (! str_starts_with($to, $prefix) || ! preg_match('/('.$regPrefix.'\d+)$/', $to, $m)) {
-                $errors[] = "{$from} → {$to}: CID benar tidak berformat {$prefix}…{$pop->registration_prefix}NNNNNN Cabang ini";
+                $errors[] = "{$from} → {$to}: CID benar tidak berformat {$prefix}…{$pop->registration_prefix}NNNNNN Region ini";
 
                 continue;
             }
@@ -171,7 +171,7 @@ class CustomerCidFixFromMapCommand extends Command
             $sources = Customer::query()->where('pop_id', $pop->id)->where('cid', $from)->get();
             if ($sources->count() !== 1) {
                 $errors[] = $sources->isEmpty()
-                    ? "{$from}: tidak ada pelanggan dengan CID ini di Cabang {$pop->name}"
+                    ? "{$from}: tidak ada pelanggan dengan CID ini di Region {$pop->name}"
                     : "{$from}: {$sources->count()} pelanggan memakai CID ini — ambigu, betulkan manual";
 
                 continue;
@@ -180,7 +180,7 @@ class CustomerCidFixFromMapCommand extends Command
 
             [$miniPopId, $distCode] = $this->splitNetworkSegments($middle, $miniPops, $prefix);
             if ($distCode === null) {
-                $errors[] = "{$from} → {$to}: segmen \"{$middle}\" tidak cocok dengan Mini POP mana pun di Cabang {$pop->name}";
+                $errors[] = "{$from} → {$to}: segmen \"{$middle}\" tidak cocok dengan POP mana pun di Region {$pop->name}";
 
                 continue;
             }
@@ -189,7 +189,7 @@ class CustomerCidFixFromMapCommand extends Command
             if ($distCode !== '0') {
                 $distributionId = $this->resolveDistribution($pop, $miniPops->pluck('id')->all(), $customer, $distCode);
                 if ($distributionId === null) {
-                    $errors[] = "{$from} → {$to}: Distribusi {$distCode} tidak ditemukan di Cabang {$pop->name}";
+                    $errors[] = "{$from} → {$to}: Distribusi {$distCode} tidak ditemukan di Region {$pop->name}";
 
                     continue;
                 }
@@ -232,10 +232,10 @@ class CustomerCidFixFromMapCommand extends Command
     }
 
     /**
-     * Pisah "2X6C" → Mini POP D2 + Distribusi X6C; "00" → tanpa Mini POP +
-     * tanpa Distribusi. Segmen Mini POP = pop_code dikurangi cid_prefix
+     * Pisah "2X6C" → POP D2 + Distribusi X6C; "00" → tanpa POP +
+     * tanpa Distribusi. Segmen POP = pop_code dikurangi cid_prefix
      * (rumus sama dengan Pop::resolveMiniPopSegment()); yang terpanjang
-     * menang supaya "D10" tidak terbaca Mini POP "D1" kalau ada "D10".
+     * menang supaya "D10" tidak terbaca POP "D1" kalau ada "D10".
      *
      * @param  Collection<int, Pop>  $miniPops
      * @return array{0: ?int, 1: ?string} distCode null = segmen tidak dikenali
@@ -268,8 +268,8 @@ class CustomerCidFixFromMapCommand extends Command
 
     /**
      * Distribusi pelanggan sekarang dipertahankan kalau kodenya sudah benar;
-     * kalau tidak, cari kode itu milik Cabang (ADHOC-312: Distribusi anak
-     * Cabang), lalu milik Mini POP-nya (data legacy belum di-backfill).
+     * kalau tidak, cari kode itu milik Region (ADHOC-312: Distribusi anak
+     * Region), lalu milik POP-nya (data legacy belum di-backfill).
      *
      * @param  list<int>  $miniPopIds
      */
@@ -286,8 +286,8 @@ class CustomerCidFixFromMapCommand extends Command
 
     /**
      * Uji kering rencana di salinan model: apa yang akan dilakukan
-     * CustomerObserver::updating() (Mini POP/Distribusi di luar hierarki
-     * Cabang DILEPAS begitu kolom jaringan berubah), lalu rumus CID satu
+     * CustomerObserver::updating() (POP/Distribusi di luar hierarki
+     * Region DILEPAS begitu kolom jaringan berubah), lalu rumus CID satu
      * pintu — hasilnya wajib sama persis dengan CID target.
      */
     private function simulate(Pop $pop, array $plan): ?string
@@ -302,18 +302,18 @@ class CustomerCidFixFromMapCommand extends Command
 
         if ($networkChanging) {
             if ($clone->mini_pop_id && ! NetworkAssignmentService::miniPopBelongsToPop($clone->mini_pop_id, $pop->id)) {
-                return 'Mini POP tujuan bukan anak Cabang ini — akan dilepas sistem';
+                return 'POP tujuan bukan anak Region ini — akan dilepas sistem';
             }
             if ($clone->distribution_id && ! NetworkAssignmentService::distributionBelongsToPop($clone->distribution_id, $pop->id)) {
                 $code = Distribution::query()->whereKey($clone->distribution_id)->value('code');
 
-                return "Distribusi {$code} (id {$clone->distribution_id}) bukan milik Cabang {$pop->name} — sistem akan melepasnya saat disimpan dan CID jadi tanpa segmen Distribusi. Pindahkan Distribusi itu ke Cabang (Master Distribusi) dulu";
+                return "Distribusi {$code} (id {$clone->distribution_id}) bukan milik Region {$pop->name} — sistem akan melepasnya saat disimpan dan CID jadi tanpa segmen Distribusi. Pindahkan Distribusi itu ke Region (Master Distribusi) dulu";
             }
         }
 
         $resolved = CustomerCidService::resolve($clone);
         if ($resolved !== $plan['to']) {
-            return 'rumus CID menghasilkan '.($resolved ?? '(kosong — cid_prefix Cabang belum diisi)').', bukan CID target';
+            return 'rumus CID menghasilkan '.($resolved ?? '(kosong — cid_prefix Region belum diisi)').', bukan CID target';
         }
 
         return null;

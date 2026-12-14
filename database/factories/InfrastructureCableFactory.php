@@ -16,7 +16,7 @@ class InfrastructureCableFactory extends Factory
 
     /**
      * Default tanpa ujung — test wajib memberi `between()` supaya kedua ujung
-     * benar-benar satu Cabang dengan `pop_id` (penjaga ada di Service, bukan
+     * benar-benar satu Region dengan `pop_id` (penjaga ada di Service, bukan
      * di factory).
      *
      * @return array<string, mixed>

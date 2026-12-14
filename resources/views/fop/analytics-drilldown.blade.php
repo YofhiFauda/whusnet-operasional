@@ -8,7 +8,7 @@
     <a href="{{ $backUrl }}" class="text-xs font-semibold text-primary hover:underline">← Kembali ke Analitik FOP</a>
     <div class="rounded-xl border border-border bg-surface p-5">
         <h1 class="text-lg font-bold text-text-main">{{ $title }}</h1>
-        <p class="mt-1 text-xs text-text-muted">Daftar sumber angka pada periode dan POP yang dipilih.</p>
+        <p class="mt-1 text-xs text-text-muted">Daftar sumber angka pada periode dan Region yang dipilih.</p>
     </div>
     <div class="overflow-x-auto rounded-xl border border-border bg-surface">
         <table class="w-full text-left text-xs">
@@ -16,7 +16,7 @@
                 <tr>
                     <th class="px-4 py-3">Task</th>
                     <th class="px-4 py-3">Tanggal</th>
-                    <th class="px-4 py-3">POP</th>
+                    <th class="px-4 py-3">Region</th>
                     <th class="px-4 py-3">Status</th>
                 </tr>
             </thead>

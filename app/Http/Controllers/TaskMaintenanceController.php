@@ -84,8 +84,8 @@ class TaskMaintenanceController extends Controller
             return collect();
         }
 
-        // Filter cabang DICABUT (keputusan user 2026-10-31) — teknisi di sini
-        // bersifat flexible lintas cabang, gak bisa di-strict scope POP kayak
+        // Filter region DICABUT (keputusan user 2026-10-31) — teknisi di sini
+        // bersifat flexible lintas region, gak bisa di-strict scope Region kayak
         // sebelumnya. Dulu dibatasi karena laporan user "modem Jetis kepakai
         // di Sandya"; sekarang itu risiko yang diterima sadar, bukan bug.
         return InventorySerial::query()
@@ -153,8 +153,8 @@ class TaskMaintenanceController extends Controller
             return collect();
         }
 
-        // Filter cabang DICABUT (keputusan user 2026-10-31) — teknisi flexible
-        // lintas cabang, gak di-strict scope POP.
+        // Filter region DICABUT (keputusan user 2026-10-31) — teknisi flexible
+        // lintas region, gak di-strict scope Region.
         return TechnicianCustody::query()
             ->whereIn('technician_id', $teamTechnicianIds)
             ->active()
@@ -197,8 +197,8 @@ class TaskMaintenanceController extends Controller
             return collect();
         }
 
-        // Filter cabang DICABUT (keputusan user 2026-10-31) — teknisi flexible
-        // lintas cabang, gak di-strict scope POP.
+        // Filter region DICABUT (keputusan user 2026-10-31) — teknisi flexible
+        // lintas region, gak di-strict scope Region.
         return InventoryRoll::query()
             ->whereIn('current_technician_id', $teamTechnicianIds)
             ->whereIn('status', [RollStatus::ISSUED->value, RollStatus::IN_USE->value])
@@ -318,16 +318,16 @@ class TaskMaintenanceController extends Controller
     }
 
     /**
-     * Titik jaringan milik Cabang task ini — node yang ditambatkan ke Cabang
-     * itu SENDIRI maupun ke Mini POP di bawahnya, plus semua turunannya.
-     * Bukan `inPops([$task->pop_id])` polos: `task.pop_id` bisa Mini POP,
-     * dan node yang ditambatkan ke Cabang induknya (ODC utama) bakal hilang
-     * dari daftar; sebaliknya task di Cabang bakal kehilangan node yang
-     * ditambatkan ke Mini POP-nya. Sama definisi "cabang node" yang dipakai
-     * `NetworkNode::resolvePop()` (Mini POP → Cabang induk) — jadi daftar
+     * Titik jaringan milik Region task ini — node yang ditambatkan ke Region
+     * itu SENDIRI maupun ke POP di bawahnya, plus semua turunannya.
+     * Bukan `inPops([$task->pop_id])` polos: `task.pop_id` bisa POP,
+     * dan node yang ditambatkan ke Region induknya (ODC utama) bakal hilang
+     * dari daftar; sebaliknya task di Region bakal kehilangan node yang
+     * ditambatkan ke POP-nya. Sama definisi "region node" yang dipakai
+     * `NetworkNode::resolvePop()` (POP → Region induk) — jadi daftar
      * ini dan cek di validasi `store()` gak bisa menyimpang.
      *
-     * Null kalau task gak punya POP — caller memperlakukannya "tidak ada
+     * Null kalau task gak punya Region — caller memperlakukannya "tidak ada
      * node", bukan "semua node" (deny-by-default).
      */
     private function infraNodeQueryForTask(Task $task)
@@ -348,7 +348,7 @@ class TaskMaintenanceController extends Controller
 
     /**
      * Kandidat "Cabut SN Lama" (ganti aset) — SN yang SUDAH DEPLOYED di
-     * titik jaringan mana pun di cabang task ini, BUKAN custody tim. Teknisi
+     * titik jaringan mana pun di region task ini, BUKAN custody tim. Teknisi
      * bisa mencabut SN yang dipasang orang lain sebelumnya; begitu dicabut,
      * SN balik ke custody aktor (`retrieveSerialFromLocation()`).
      */
@@ -360,8 +360,8 @@ class TaskMaintenanceController extends Controller
             return collect();
         }
 
-        // Posisi kanonis (Task 6): SN bisa terpasang di Mini POP, node, Slot,
-        // atau Port — semua posisi dalam Cabang task ikut kandidat. Filter
+        // Posisi kanonis (Task 6): SN bisa terpasang di POP, node, Slot,
+        // atau Port — semua posisi dalam Region task ikut kandidat. Filter
         // ke lokasi TEPAT aksi tetap ditegakkan service saat simpan.
         $nodeIds = $nodeQuery->pluck('id');
         $cabangId = Pop::resolveCabangId($task->pop_id);
@@ -486,12 +486,12 @@ class TaskMaintenanceController extends Controller
         $eligibleInfraCustody = $showsInfraSection ? $this->eligibleInfraCustodyForTeam($task) : collect();
         $eligibleInfraRolls = $showsInfraSection ? $this->eligibleInfraRollsForTeam($task) : collect();
         // SN yang bisa dicabut kini dibaca per lokasi (`location-assets`
-        // → `direct`), bukan seluruh SN terpasang se-Cabang (L3). Validasi
+        // → `direct`), bukan seluruh SN terpasang se-Region (L3). Validasi
         // simpan tetap memakai `eligibleInfraRetrievableSerialsForTeam()`.
         $eligibleInfraRetrievableSerials = collect();
         // L3 analisa skala 10k (ADHOC-318): node, port, dan riwayat DEPLOY
-        // Cabang TIDAK lagi ditanam sebagai JSON di halaman — dulu satu
-        // laporan memuat seluruh pohon Cabang + `breadcrumbLabel()` per node.
+        // Region TIDAK lagi ditanam sebagai JSON di halaman — dulu satu
+        // laporan memuat seluruh pohon Region + `breadcrumbLabel()` per node.
         // Kini dimuat per lokasi terpilih lewat `tasks.infrastructure.*`
         // (location-search, location-assets, material-sources). Variabel
         // tetap dioper kosong untuk partial lama `maintenance-report` yang
@@ -503,16 +503,16 @@ class TaskMaintenanceController extends Controller
         $infraMaterialActionKey = (string) Str::uuid();
 
         // Akar scope untuk dropdown bertingkat (Task 9). Task tanpa anchor
-        // memakai FopTask sementara (tidak disimpan) — akar = Cabang task.
+        // memakai FopTask sementara (tidak disimpan) — akar = Region task.
         $infraScope = $showsInfraSection
             ? app(InfrastructureLocationOptionsService::class)->rootPathFor(
                 $fopTask ?? new FopTask(['pop_id' => $task->pop_id, 'category' => $task->task_type])
             )
             : null;
 
-        // Kabel yang bisa dikerjakan (ADHOC-326): kabel Cabang task yang
+        // Kabel yang bisa dikerjakan (ADHOC-326): kabel Region task yang
         // belum dibongkar, kabel yang dijadwalkan FOP di urutan pertama.
-        // Dibatasi 200 — Cabang dengan kabel lebih banyak butuh cari server
+        // Dibatasi 200 — Region dengan kabel lebih banyak butuh cari server
         // (fase berikut); kabel task selalu ikut walau di luar 200.
         $infraScopeCableId = $fopTask?->scope_infrastructure_cable_id;
         $infraCables = $task->task_type === TaskType::INFR
@@ -539,8 +539,8 @@ class TaskMaintenanceController extends Controller
         // task_type = CREQ, tapi selalu dioper biar view gak perlu query lagi.
         $creqCategories = CReqCategory::options();
 
-        // Dropdown POP tujuan — kategori Migrasi (ADHOC-108). Semua Cabang
-        // aktif, TANPA batas scope POP teknisi — keputusan pindah POP
+        // Dropdown Region tujuan — kategori Migrasi (ADHOC-108). Semua Region
+        // aktif, TANPA batas scope Region teknisi — keputusan pindah Region
         // datang dari CS/NOC, teknisi cuma eksekusi fisiknya.
         $cabangPops = Pop::query()->where('type', 'cabang')->where('status', 'active')
             ->orderBy('name')->get(['id', 'name']);
@@ -702,8 +702,8 @@ class TaskMaintenanceController extends Controller
             $rules['creq_is_billable'] = ['nullable', 'boolean'];
             $rules['creq_billing_note'] = ['nullable', 'string', 'max:1000', Rule::requiredIf($request->boolean('creq_is_billable'))];
 
-            // Migrasi: POP tujuan wajib, harus Cabang aktif, dan beda dari
-            // POP pelanggan sekarang — pindah ke POP yang sama bukan migrasi.
+            // Migrasi: Region tujuan wajib, harus Region aktif, dan beda dari
+            // Region pelanggan sekarang — pindah ke Region yang sama bukan migrasi.
             if ($creqCategory?->requiresTargetPop()) {
                 $rules['creq_target_pop_id'] = [
                     'required',
@@ -711,7 +711,7 @@ class TaskMaintenanceController extends Controller
                     Rule::exists('pops', 'id')->where('type', 'cabang')->where('status', 'active'),
                     function ($attribute, $value, $fail) use ($currentPopId) {
                         if ((int) $value === (int) $currentPopId) {
-                            $fail('POP tujuan harus berbeda dari POP pelanggan saat ini.');
+                            $fail('Region tujuan harus berbeda dari Region pelanggan saat ini.');
                         }
                     },
                 ];
@@ -731,8 +731,8 @@ class TaskMaintenanceController extends Controller
             $messages['creq_tikor_baru_lng.required'] = 'Titik koordinat baru wajib diisi untuk kategori ini.';
             $messages['creq_billing_note.required'] = 'Catatan biaya wajib diisi kalau task ini ditandai berbayar.';
             $messages['selected_inventory_serial_id.required'] = 'Kategori Tambah Modem wajib memilih SN modem dari custody tim.';
-            $messages['creq_target_pop_id.required'] = 'Kategori Migrasi wajib memilih POP tujuan.';
-            $messages['creq_target_pop_id.exists'] = 'POP tujuan tidak valid.';
+            $messages['creq_target_pop_id.required'] = 'Kategori Migrasi wajib memilih Region tujuan.';
+            $messages['creq_target_pop_id.exists'] = 'Region tujuan tidak valid.';
         }
 
         // Ganti Perangkat Tambahan: rule SENGAJA hanya didaftarkan untuk MTN &
@@ -771,7 +771,7 @@ class TaskMaintenanceController extends Controller
             $rules['infra_not_done_reason'] = ['nullable', 'string', 'max:500'];
             $rules['infra_actions.*.action_key'] = ['required', 'uuid'];
             $rules['infra_actions.*.action_type'] = ['required', Rule::in(array_keys(TaskInfrastructureActionService::ACTION_LABELS))];
-            // Ruas kabel (ADHOC-326) — Cabang/status/scope ujung dicek Service.
+            // Ruas kabel (ADHOC-326) — Region/status/scope ujung dicek Service.
             $rules['infra_actions.*.infrastructure_cable_id'] = ['nullable', 'integer', 'exists:infrastructure_cables,id'];
             $rules['infra_actions.*.network_node_id'] = ['nullable', 'integer', 'exists:network_nodes,id'];
             $rules['infra_actions.*.serial_id'] = ['nullable', 'integer', 'exists:inventory_serials,id'];
@@ -822,10 +822,10 @@ class TaskMaintenanceController extends Controller
                 'integer',
                 Rule::exists('network_nodes', 'id'),
                 // Dua gerbang, dua-duanya wajib:
-                // 1) node harus di Cabang TASK ini — deploy untuk task Cabang
-                //    A ke ODC Cabang B salah secara bisnis, walau aktornya
+                // 1) node harus di Region TASK ini — deploy untuk task Region
+                //    A ke ODC Region B salah secara bisnis, walau aktornya
                 //    ALL_POP (scope user gak akan menangkap ini);
-                // 2) node harus di scope POP AKTOR (`assertNetworkNodeInScope()`,
+                // 2) node harus di scope Region AKTOR (`assertNetworkNodeInScope()`,
                 //    satu-satunya titik penegakan scope node).
                 // `assertNetworkNodeInScope()` lempar HttpException (abort 403);
                 // ditangkap di sini dan diubah jadi $fail() supaya muncul
@@ -846,7 +846,7 @@ class TaskMaintenanceController extends Controller
                     }
 
                     if ($taskCabangId === null || $node->resolvePop()?->id !== $taskCabangId) {
-                        $fail('Titik jaringan yang dipilih bukan milik cabang task ini.');
+                        $fail('Titik jaringan yang dipilih bukan milik region task ini.');
 
                         return;
                     }
@@ -854,7 +854,7 @@ class TaskMaintenanceController extends Controller
                     try {
                         $this->assertNetworkNodeInScope($node, $actor, $access);
                     } catch (HttpException $e) {
-                        $fail($e->getMessage() ?: 'Titik jaringan yang dipilih di luar scope POP Anda.');
+                        $fail($e->getMessage() ?: 'Titik jaringan yang dipilih di luar scope Region Anda.');
 
                         return;
                     }
@@ -862,7 +862,7 @@ class TaskMaintenanceController extends Controller
                     // Form tunggal lama memakai guard yang SAMA dengan baris
                     // aksi (Task 8): node wajib di subtree akar scope task.
                     // Task tanpa anchor FopTask belum punya akar — anchor
-                    // dibuat saat simpan dengan akar = Cabang task, yang
+                    // dibuat saat simpan dengan akar = Region task, yang
                     // sudah dicek di atas.
                     $anchor = FopTask::query()->where('task_id', $task->id)->first();
                     if ($anchor !== null) {
@@ -878,7 +878,7 @@ class TaskMaintenanceController extends Controller
             ];
             $rules['infra_selected_serial_id'] = ['nullable', 'integer', Rule::in($eligibleInfraSerialIds)];
             // Sumber BEDA dari SN pasang: kandidat cabut = SN yang sudah
-            // DEPLOYED di titik jaringan cabang ini, bukan custody tim.
+            // DEPLOYED di titik jaringan region ini, bukan custody tim.
             $rules['infra_retrieve_old_serial_id'] = [
                 'nullable', 'integer', Rule::in($eligibleInfraRetrievableSerialIds),
                 function ($attribute, $value, $fail) use ($request): void {
@@ -924,7 +924,7 @@ class TaskMaintenanceController extends Controller
 
             $messages['infra_target_network_node_id.required'] = 'Pilih titik jaringan tujuan kalau mengisi Pasang/Ganti Infrastruktur.';
             $messages['infra_selected_serial_id.in'] = 'SN infrastruktur yang dipilih bukan bagian dari custody tim Anda saat ini.';
-            $messages['infra_retrieve_old_serial_id.in'] = 'SN lama yang dipilih tidak sedang terpasang di titik jaringan cabang ini.';
+            $messages['infra_retrieve_old_serial_id.in'] = 'SN lama yang dipilih tidak sedang terpasang di titik jaringan region ini.';
             $messages['infra_quantity_item_id.in'] = 'Barang yang dipilih tidak ada di custody aset infrastruktur tim Anda.';
             $messages['infra_quantity_qty.required_with'] = 'Qty terpakai wajib diisi kalau barang qty dipilih.';
             $messages['infra_selected_roll_id.in'] = 'Roll yang dipilih bukan bagian dari custody aset infrastruktur tim Anda.';
@@ -1005,7 +1005,7 @@ class TaskMaintenanceController extends Controller
 
         // Default 'tidak_ganti' kalau field kosong (SN gak dipilih) — perilaku
         // lama (ownership modem sewa/beli, 2026-10-09). Dipakai di dua titik
-        // eksekusi di bawah: cabang "beli_sendiri" (gak butuh SN) dan cabang
+        // eksekusi di bawah: region "beli_sendiri" (gak butuh SN) dan region
         // SN-install (ownership COMPANY/CUSTOMER + sale).
         $modemOwnershipChoice = $validated['modem_ownership_choice'] ?? 'tidak_ganti';
 
@@ -1119,11 +1119,11 @@ class TaskMaintenanceController extends Controller
                 ]);
             }
 
-            // Eksekusi pindah POP untuk kategori Migrasi (ADHOC-108). Cuma
+            // Eksekusi pindah Region untuk kategori Migrasi (ADHOC-108). Cuma
             // `$customer->update(['pop_id' => ...])` biasa — SEMUA invariant
             // (guard piutang, lepas kolektor, hitung ulang CID, pindah
             // tagihan bulan berjalan) sudah ditegakkan `CustomerObserver`
-            // (lihat CLAUDE.md § Pindah Cabang), satu sumber yang sama
+            // (lihat CLAUDE.md § Pindah Region), satu sumber yang sama
             // dengan Edit Pelanggan. Guard piutang lempar
             // `CustomerRelocationBlockedException` yang ditangkap catch
             // umum di bawah dan tampil sebagai pesan error laporan — task
@@ -1145,7 +1145,7 @@ class TaskMaintenanceController extends Controller
             // — modem milik pelanggan sendiri, TIDAK PERNAH lewat gudang:
             // TIDAK memanggil `installSerial()` sama sekali, cuma menulis
             // `customer_devices` manual. Gak gantung custody tim/FopTask
-            // (beda dari cabang SN-install di bawah), jadi dieksekusi di
+            // (beda dari region SN-install di bawah), jadi dieksekusi di
             // sini, bukan di dalam blok `if ($fopTask)`.
             if ($modemOwnershipChoice === 'beli_sendiri' && $task->customer) {
                 app(InventoryService::class)->recordCustomerOwnedDevice($task->customer, [

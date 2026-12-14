@@ -127,8 +127,8 @@ class WarehouseDamagedStockTabsTest extends TestCase
     public function tab_custody_menampilkan_klaim_rusak_dengan_bukti_dan_menyembunyikan_klaim_lain_pop(): void
     {
         $owner = $this->ownerWithAllPopAccess();
-        $popA = Pop::create(['code' => 'DMG5-A', 'pop_code' => 'DM5', 'registration_prefix' => 'C', 'cid_prefix' => 'H', 'name' => 'Cabang A Custody Test', 'type' => 'cabang', 'status' => 'active']);
-        $popB = Pop::create(['code' => 'DMG5-B', 'pop_code' => 'DM6', 'registration_prefix' => 'C', 'cid_prefix' => 'I', 'name' => 'Cabang B Custody Test', 'type' => 'cabang', 'status' => 'active']);
+        $popA = Pop::create(['code' => 'DMG5-A', 'pop_code' => 'DM5', 'registration_prefix' => 'C', 'cid_prefix' => 'H', 'name' => 'Region A Custody Test', 'type' => 'cabang', 'status' => 'active']);
+        $popB = Pop::create(['code' => 'DMG5-B', 'pop_code' => 'DM6', 'registration_prefix' => 'C', 'cid_prefix' => 'I', 'name' => 'Region B Custody Test', 'type' => 'cabang', 'status' => 'active']);
         $teknisiRole = Role::where('code', 'teknisi')->firstOrFail();
         $teknisiA = User::factory()->create(['role_id' => $teknisiRole->id, 'name' => 'Teknisi Custody A']);
         $teknisiB = User::factory()->create(['role_id' => $teknisiRole->id, 'name' => 'Teknisi Custody B']);

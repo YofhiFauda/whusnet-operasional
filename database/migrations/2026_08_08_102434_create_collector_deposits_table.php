@@ -50,10 +50,10 @@ return new class extends Migration
             $table->string('deposit_number')->unique();
             $table->foreignId('collector_id')->constrained('users')->cascadeOnDelete();
 
-            // POP representatif untuk listing & filter. Otorisasi verifikasi
+            // Region representatif untuk listing & filter. Otorisasi verifikasi
             // TIDAK bersandar pada kolom ini — admin wajib bisa melihat SELURUH
-            // payment di setoran lewat POP scope-nya (CollectorDepositService).
-            // Kolektor ber-scope pop_tree bisa punya setoran lintas POP; kalau
+            // payment di setoran lewat Region scope-nya (CollectorDepositService).
+            // Kolektor ber-scope pop_tree bisa punya setoran lintas Region; kalau
             // otorisasi cuma mengecek satu kolom, setoran seperti itu bocor.
             $table->foreignId('pop_id')->nullable()->constrained('pops')->nullOnDelete();
 

@@ -135,21 +135,21 @@
                     </div>
                 </div>
 
-                {{-- POP Tujuan — wajib untuk Migrasi (pindah lokasi LINTAS POP, beda
-                     dari Pindah Lokasi yang POP-nya tetap sama) --}}
+                {{-- Region Tujuan — wajib untuk Migrasi (pindah lokasi LINTAS Region, beda
+                     dari Pindah Lokasi yang Region-nya tetap sama) --}}
                 <div id="creq-target-pop-wrap" class="hidden mb-4">
                     <label class="block mb-1.5" style="font-size:13px;font-weight:500;color:var(--color-text-secondary)">
-                        POP Tujuan <span style="color:var(--color-error)">*</span>
+                        Region Tujuan <span style="color:var(--color-error)">*</span>
                     </label>
                     <select name="creq_target_pop_id" id="creq_target_pop_id"
                             class="w-full rounded-md text-sm"
                             style="border:1px solid var(--color-border);background:var(--color-background);color:var(--color-text-main);padding:10px 12px;outline:none">
-                        <option value="">Pilih POP tujuan...</option>
+                        <option value="">Pilih Region tujuan...</option>
                         @foreach($cabangPops as $pop)
                             <option value="{{ $pop->id }}" @selected((string) old('creq_target_pop_id') === (string) $pop->id)>{{ $pop->name }}</option>
                         @endforeach
                     </select>
-                    <p class="text-[10px] mt-1 leading-relaxed" style="color:var(--color-text-muted)">Pelanggan dipindah ke POP ini begitu laporan disimpan — piutang yang belum lunas wajib dibersihkan dulu, kalau tidak penyimpanan ditolak.</p>
+                    <p class="text-[10px] mt-1 leading-relaxed" style="color:var(--color-text-muted)">Pelanggan dipindah ke Region ini begitu laporan disimpan — piutang yang belum lunas wajib dibersihkan dulu, kalau tidak penyimpanan ditolak.</p>
                 </div>
 
                 {{-- Tambah Modem — pointer ke Section Modem/Perangkat Aktif di bawah --}}
@@ -333,13 +333,13 @@
             {{-- ── Section 2d: Pasang/Ganti Infrastruktur (O-REQ/INFR REQ) ──
                  Aset yang dipasang NETAP di titik jaringan (ODC/ODP/splitter),
                  bukan ke pelanggan. Pemilih lokasi SENGAJA <x-combobox> datar
-                 berlabel breadcrumb lengkap (Cabang → Mini POP → node), bukan
+                 berlabel breadcrumb lengkap (Region → POP → node), bukan
                  dropdown berjenjang: pola "pilih satu dari banyak, cari lewat
                  ketikan" di repo ini memang combobox, dan breadcrumb sudah
                  memuat seluruh jalur pohon sebagai teks yang bisa dicari.
-                 Daftar cuma node di cabang task; validasi server
+                 Daftar cuma node di region task; validasi server
                  (TaskMaintenanceController::store) tetap menolak node di luar
-                 cabang task / scope POP Anda. --}}
+                 region task / scope Region Anda. --}}
             @if($task->task_type === \App\Enums\TaskType::OREQ || $task->task_type === \App\Enums\TaskType::INFR)
             <div class="px-6 py-4 text-xs" style="border-bottom:1px solid var(--color-border)">
                 <p class="mb-1" style="font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--color-text-muted)">
@@ -352,7 +352,7 @@
                 @include('tasks.partials.infra-action-rows')
                 <fieldset :disabled="infraRows.length > 0" x-show="infraRows.length === 0">
                 @if($infraNodeOptions->isEmpty())
-                    <p class="text-[11px] mb-2 font-semibold" style="color:var(--color-warning,#d97706)">⚠ Belum ada titik jaringan terdaftar di cabang task ini — pemasangan infrastruktur belum bisa dicatat.</p>
+                    <p class="text-[11px] mb-2 font-semibold" style="color:var(--color-warning,#d97706)">⚠ Belum ada titik jaringan terdaftar di region task ini — pemasangan infrastruktur belum bisa dicatat.</p>
                 @else
                     @php
                         $infraNodeChildren = $infraNodeOptions->groupBy(fn ($node) => $node->parent_id ?? 0);
@@ -366,7 +366,7 @@
                         <div class="mt-2 space-y-2">
                             @foreach($infraNodeChildren->get(0, collect())->groupBy('anchor_pop_id') as $infraRoots)
                             <details class="rounded-lg border border-border p-2" open>
-                                <summary class="cursor-pointer text-xs font-semibold text-text-main">{{ $infraRoots->first()->anchorPop?->name ?? 'POP' }}</summary>
+                                <summary class="cursor-pointer text-xs font-semibold text-text-main">{{ $infraRoots->first()->anchorPop?->name ?? 'Region' }}</summary>
                                 <div class="mt-2 space-y-2 border-l border-border pl-3">
                                     @foreach($infraRoots as $infraTreeNode)
                                     @include('tasks.partials.infra-node-option', ['infraTreeNode' => $infraTreeNode, 'infraNodeChildren' => $infraNodeChildren])
@@ -396,7 +396,7 @@
                     @endif
 
                     {{-- SN lama yang dicabut — sumbernya SN yang SUDAH terpasang
-                         di titik jaringan cabang ini, bukan custody tim. --}}
+                         di titik jaringan region ini, bukan custody tim. --}}
                     @if($eligibleInfraRetrievableSerials->isNotEmpty())
                         @php
                             $oldSerialOptions = collect([['value' => '', 'label' => 'Tidak cabut apa pun', 'search' => 'tidak cabut']])
@@ -749,7 +749,7 @@ function creqToggleFields() {
     const tikorInputIds = ['creq_tikor_lama_lat', 'creq_tikor_lama_lng', 'creq_tikor_baru_lat', 'creq_tikor_baru_lng'];
 
     // Migrasi juga pindah lokasi fisik (tikor wajib sama seperti Pindah
-    // Lokasi/Pindah Kabel), ditambah dropdown POP tujuan.
+    // Lokasi/Pindah Kabel), ditambah dropdown Region tujuan.
     const requiresTikor = category === 'pindah_lokasi' || category === 'pindah_kabel' || category === 'migrasi';
     const requiresModem = category === 'tambah_modem';
     const requiresCustomName = category === 'lainnya';

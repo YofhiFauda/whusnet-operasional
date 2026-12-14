@@ -67,7 +67,7 @@ class GantiPaketBulanAktivasiTidakMenghapusBarisJualModemTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
 
         $this->pop = Pop::create([
-            'name' => 'POP Jual Modem',
+            'name' => 'Region Jual Modem',
             'type' => 'cabang',
             'code' => 'JMD-PKT',
             'cid_prefix' => 'JMD-PKT',

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Seeders;
 
 use App\Models\Customer;
+use App\Models\User;
 use Database\Seeders\DummyScaleSeeder;
 use Database\Seeders\InternetPackageSeeder;
 use Database\Seeders\ItemCategorySeeder;
@@ -119,8 +120,11 @@ class DummyScaleSeederTest extends TestCase
         $this->assertSame(0, DB::table('customers as c')->join('internet_packages as p', 'p.id', '=', 'c.internet_package_id')
             ->where('c.registered_by_name', 'DUMMY-SEED')->where('c.customer_type', 'RUMAHAN')->whereIn('p.category', $businessCategories)->count(), 'pelanggan rumahan tak boleh pakai paket Bisnis');
         $this->assertGreaterThan(0, DB::table('customers')->where('registered_by_name', 'DUMMY-SEED')->whereNotNull('sales_user_id')->count());
-        $this->assertGreaterThan(0, DB::table('customers')->where('registered_by_name', 'DUMMY-SEED')->whereNotNull('agent_id')->count());
-        $this->assertSame(0, DB::table('customers')->whereNotNull('sales_user_id')->whereNotNull('agent_id')->count(), 'sales & agent saling eksklusif');
+        $this->assertGreaterThan(0, DB::table('customers')->where('registered_by_name', 'DUMMY-SEED')->whereNotNull('referral_agent_user_id')->count());
+        // Referral agent = akun agent penagih (rancangan-satu-master-agent.md).
+        $referralIds = DB::table('customers')->where('registered_by_name', 'DUMMY-SEED')->whereNotNull('referral_agent_user_id')->distinct()->pluck('referral_agent_user_id');
+        $this->assertSame($referralIds->count(), User::agentAccounts()->whereIn('id', $referralIds)->whereNotNull('parent_collector_id')->count());
+        $this->assertSame(0, DB::table('customers')->whereNotNull('sales_user_id')->whereNotNull('referral_agent_user_id')->count(), 'sales & agent saling eksklusif');
     }
 
     #[Test]

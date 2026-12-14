@@ -48,7 +48,7 @@ Menu sidebar/header gudang: dua link (Penyesuaian, Stock Opname) di `components/
 Route: `GET /warehouse/adjustments/check` → `warehouse.adjustments.check.create`.
 
 Alur satu halaman:
-1. Pilih **Gudang** (daftar sudah disaring POP scope, sama seperti `createOpname`).
+1. Pilih **Gudang** (daftar sudah disaring Region scope, sama seperti `createOpname`).
 2. Satu kolom pencarian **"Barang, nomor SN, atau kode roll"**. Server menentukan mode:
    - cocok item curah → mode **qty**: tampil stok sistem saat ini, input "Jumlah di rak sekarang" (+ lot bila perlu), selisih ditampilkan langsung di klien sebagai info.
    - cocok SN → mode **SN**: pilihan "Ditemukan sesuai stok" / "Tidak ditemukan — catat hilang".
@@ -79,7 +79,7 @@ Alur: pilih Gudang → cari barang/SN (resolver sama) → pilih **kejadian**:
 | Salah catat | tidak tersedia | tambah/kurangi qty (pilih arah) | tidak |
 
 - Opsi yang tidak berlaku untuk jenis barang terpilih **disembunyikan**, bukan di-disable tanpa penjelasan.
-- Barang curah: user mengisi **jumlah** positif; arah (−/+) ditentukan kejadian dan dikalikan di form (Alpine) menjadi field `qty_delta` yang dikirim ke `storeBalance`. Server tetap penegak: `storeBalance` menolak delta nol dan mengecek POP scope, jadi tidak ada hak baru dibanding form lama yang menerima delta bebas. Tidak ada endpoint simpan baru.
+- Barang curah: user mengisi **jumlah** positif; arah (−/+) ditentukan kejadian dan dikalikan di form (Alpine) menjadi field `qty_delta` yang dikirim ke `storeBalance`. Server tetap penegak: `storeBalance` menolak delta nol dan mengecek Region scope, jadi tidak ada hak baru dibanding form lama yang menerima delta bebas. Tidak ada endpoint simpan baru.
 - Alasan: kejadian menjadi nilai `reason` baku (`hilang`, `rusak`, `dibuang`, `salah_catat`) ditambah catatan bebas. Daftar saran alasan lama (`rusak_terjatuh`, dll.) dipindah ke datalist partial supaya tidak ada dua sumber.
 
 Endpoint simpan lama tetap dipakai: SN → `warehouse.adjustments.serial.store`, curah → `warehouse.adjustments.balance.store`.
@@ -88,7 +88,7 @@ Endpoint simpan lama tetap dipakai: SN → `warehouse.adjustments.serial.store`,
 
 `GET /warehouse/adjustments/resolve?pop_id=&q=` → JSON `{type: qty|serial|roll, id, label, current, unit, lots[]}`.
 - Read-only, di bawah `permission:warehouse_adjustment.create`.
-- **Wajib** lewat POP scope (`assertPopInScope` / `AuthorizesWarehousePop`, sama seperti `storeBalance`). Tanpa itu SN gudang lain bisa ditebak.
+- **Wajib** lewat Region scope (`assertPopInScope` / `AuthorizesWarehousePop`, sama seperti `storeBalance`). Tanpa itu SN gudang lain bisa ditebak.
 - Barang kategori `ItemCategory::CODE_MERCHANDISE_MARKETING` dikecualikan seperti di `createBalance`.
 - Hasil ambigu (beberapa kecocokan) dikembalikan sebagai daftar pilihan, bukan ditebak.
 
@@ -119,7 +119,7 @@ GET lama (`balance/create`, `opname/create`, `opname/unit/create`) menjadi **red
 ## 6. Risiko
 
 1. **Aturan bukti bergeser saat ditumpuk di satu form.** Mitigasi: tabel §4.2/§4.3 memetakan aturan lama persis; test tiap mode memverifikasi foto wajib/tidak.
-2. **Resolver ambigu / bocor lintas cabang.** Mitigasi: POP scope + daftar pilihan untuk hasil ganda + test lintas-POP.
+2. **Resolver ambigu / bocor lintas region.** Mitigasi: Region scope + daftar pilihan untuk hasil ganda + test lintas-Region.
 3. **Dua pintu ke aksi yang sama** (`serial.create` dan kartu 2). Diterima: entri mengarah ke endpoint simpan yang sama sehingga tidak ada logika ganda.
 4. **Salah catat** menggantikan delta bebas dengan arah eksplisit; alasan dan catatan tetap wajib agar audit tidak melemah.
 
@@ -127,7 +127,7 @@ GET lama (`balance/create`, `opname/create`, `opname/unit/create`) menjadi **red
 
 Pola nama gejala, PHPUnit, tanpa full suite. Tambahan:
 - `WarehouseAdjustmentHubTest`: pintu hanya untuk `warehouse_adjustment.create`; dua kartu tampil; link lama redirect dengan query.
-- `WarehouseAdjustmentResolveScopeTest`: SN/barang gudang di luar POP scope tidak terselesaikan; hasil ganda mengembalikan daftar.
+- `WarehouseAdjustmentResolveScopeTest`: SN/barang gudang di luar Region scope tidak terselesaikan; hasil ganda mengembalikan daftar.
 - `WarehouseCheckFormModeTest`: mode qty/SN/roll merender URL simpan yang benar dari server; foto wajib hanya SN/roll.
 - `WarehouseProblemFormEventTest`: pemetaan kejadian → status SN / delta qty; opsi tak berlaku tidak ada; delta nol ditolak.
 - Test lama (`WarehouseStockOpnameTest`, `WarehouseUnitOpnameTest`, `InventoryAdjustment*`) dijalankan ulang sebagai regresi POST; harus lulus tanpa diubah.

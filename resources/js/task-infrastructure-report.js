@@ -2,7 +2,7 @@
 // server: loc_{level}. Nilai: ID, 'none' (Dikosongkan), atau '' (Belum dipilih).
 export const LOCATION_LEVELS = ['pop', 'mini_pop', 'device', 'slot', 'port', 'odp'];
 
-const LEVEL_LABELS = { pop: 'POP', mini_pop: 'Mini POP', device: 'OLT/Switch', slot: 'Slot', port: 'PON/Port', odp: 'ODP' };
+const LEVEL_LABELS = { pop: 'Region', mini_pop: 'POP', device: 'OLT/Switch', slot: 'Slot', port: 'PON/Port', odp: 'ODP' };
 const LEVEL_KIND = { pop: 'pop', mini_pop: 'mini_pop', device: 'node', slot: 'slot', port: 'port', odp: 'node' };
 // `serial_category` = pilihan dropdown Kategori SN (UI saja, tidak dikirim).
 const DEPENDENT_FIELDS = ['serial_category', 'serial_id', 'old_serial_id', 'port_id', 'target_node_id', 'target_port_id'];
@@ -376,8 +376,8 @@ export function infrastructureReport(config) {
             row.location_editing = true;
         },
 
-        // POP Cabang bukan tempat kerja yang wajar (Qty ditolak, SN jarang) —
-        // dari tingkat Cabang teknisi cukup diarahkan mencari titiknya.
+        // Region bukan tempat kerja yang wajar (Qty ditolak, SN jarang) —
+        // dari tingkat Region teknisi cukup diarahkan mencari titiknya.
         canStopHere(row) {
             return Boolean(this.pendingLevel(row)) && this.deepestLocation(row)?.kind !== 'pop';
         },
@@ -654,7 +654,7 @@ export function infrastructureReport(config) {
             roll: String(config.materialRoll || ''),
         },
         // Sumber koreksi & lokasi target koreksi dicari di server (L3), bukan
-        // seluruh riwayat DEPLOY Cabang yang ditanam di halaman.
+        // seluruh riwayat DEPLOY Region yang ditanam di halaman.
         sources: config.materialSource && config.materialSourceLabel
             ? [{ id: config.materialSource, label: config.materialSourceLabel }]
             : [],
@@ -670,7 +670,7 @@ export function infrastructureReport(config) {
         openKey: '',
         showAllActions: false,
         // Lokasi kerja yang dikunci FOP ke titik tertentu (lebih dalam dari
-        // Cabang) cukup ditampilkan satu baris; scope sebatas Cabang tetap
+        // Region) cukup ditampilkan satu baris; scope sebatas Region tetap
         // membuka pemilih karena teknisi memang harus memilih titiknya.
         workEditing: !(scope && scope.depth > 0),
         // Koreksi material & "Titik jaringan lama" jarang dipakai → di balik
@@ -855,7 +855,7 @@ export function infrastructureReport(config) {
         },
 
         // SN yang terpasang TEPAT di lokasi terpilih (kedua mode) — dari
-        // endpoint aset lokasi, bukan daftar SN se-Cabang.
+        // endpoint aset lokasi, bukan daftar SN se-Region.
         serialsAt(row) {
             return (row.assets?.direct || []).map((serial) => ({ id: serial.id, label: `${serial.item || 'Aset'} · SN ${serial.serial_number}` }));
         },
@@ -1120,11 +1120,11 @@ export function infrastructureReport(config) {
                 const error = this.locationError(row);
                 if (error && (needsLocation || this.deepestLocation(row))) return error;
                 if (row.action_type === 'install' && row.material_kind === 'serial' && this.deepestLocation(row)?.kind === 'pop') {
-                    return 'aset ber-SN tidak dipasang langsung di POP Cabang — pilih Mini POP atau perangkat.';
+                    return 'aset ber-SN tidak dipasang langsung di Region — pilih POP atau perangkat.';
                 }
                 // ADHOC-332 K4 — sama dengan InventoryService::deployQuantityAt().
                 if (row.action_type === 'install' && row.material_kind === 'quantity' && ['pop', 'mini_pop'].includes(this.deepestLocation(row)?.kind)) {
-                    return 'barang qty tidak dipasang langsung di POP — pilih node/perangkat tempat barang dipasang.';
+                    return 'barang qty tidak dipasang langsung di Region — pilih node/perangkat tempat barang dipasang.';
                 }
             } else if ((!row.network_node_id && needsLocation)
                 || (row.port_id && !row.network_node_id)) return 'pilih titik jaringan.';

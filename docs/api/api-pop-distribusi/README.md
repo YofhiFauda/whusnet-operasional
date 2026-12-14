@@ -8,15 +8,15 @@ Scramble (`/docs/api`). Riwayat keputusan pemilik produk ada di
 
 Tiga endpoint, arah **masuk** (Website B → Whusnet) — kebalikan dari `api-webhook-pemasangan`.
 Muncul dari kebutuhan nyata: setelah Website B menerima `installation.activated`
-(`api-webhook-pemasangan`), mereka perlu **mengonfirmasi balik** Mini POP dan Distribusi pelanggan ke
+(`api-webhook-pemasangan`), mereka perlu **mengonfirmasi balik** POP dan Distribusi pelanggan ke
 Whusnet — dan, di momen yang sama atau terpisah, mengisi ulang kredensial jaringan
-(PPPoE, titik sambung OLT) hasil provisioning mereka. Untuk konfirmasi Mini
+(PPPoE, titik sambung OLT) hasil provisioning mereka. Untuk konfirmasi
 POP/Distribusi, mereka perlu tahu lebih dulu kode apa saja yang valid.
 
 | | |
 |---|---|
 | Arah | **Masuk** — Website B yang memulai koneksi ke Whusnet |
-| Endpoint #1 | `GET /api/v1/pop-distribusi` — baca referensi Mini POP + Distribusi |
+| Endpoint #1 | `GET /api/v1/pop-distribusi` — baca referensi POP + Distribusi |
 | Endpoint #2 | `POST /api/v1/installations/network-assignment` — konfirmasi `mini_pop_code`+`distribution_code` untuk satu pelanggan |
 | Endpoint #3 | `POST /api/v1/installations/network-device` — perbarui kredensial PPPoE & topologi fisik OLT (`pppoe_username`/`pppoe_password`/`olt_number`/`olt_slot`/`olt_port`/`vlan`), butuh assignment dari endpoint #2 sudah ada duluan |
 | Auth | Token bearer baca (endpoint #1) TERPISAH dari token tulis (endpoint #2 & #3 BERBAGI token tulis yang sama — satu kelas risiko, keputusan.md §5) |

@@ -36,7 +36,7 @@ GET /fop/kanban
 ### Methods
 
 #### `index(Request $request): View`
-- Fetch all tasks (POP-scoped via `applyUserScope()`)
+- Fetch all tasks (Region-scoped via `applyUserScope()`)
 - Group by status (5 kolom)
 - Calculate SLA remaining time per task
 - Count active team members
@@ -60,7 +60,7 @@ GET /fop/kanban
 - Top: Page header + navigation (prev/next week)
 - Top: Summary stat cards (4 cards: Total, Completed, Pending, Cancelled)
 - Main: 5-kolom kanban pipeline (Sen-Min workflow)
-- Right sidebar: Active teams + POP filter
+- Right sidebar: Active teams + Region filter
 
 ### Components
 
@@ -102,7 +102,7 @@ GET /fop/kanban
    ↓
 2. FopKanbanController::index()
    ├─ auth()->user() → get current FOP
-   ├─ Query tasks filtered by user POP scope
+   ├─ Query tasks filtered by user Region scope
    ├─ Group by status
    ├─ Calculate SLA remaining for each task
    └─ Return view with: tasks, stats, pops
@@ -206,10 +206,10 @@ Use Alpine Dragable library or native HTML5 drag-drop API:
 
 ## Performance Considerations
 
-1. **Real-time updates:** Reverb broadcasts only to user's POP scope (not all POP users)
+1. **Real-time updates:** Reverb broadcasts only to user's Region scope (not all Region users)
 2. **SLA calculation:** Done in Controller once, then refreshed every 10s client-side
 3. **Task count:** Lazy load if > 100 tasks per column (pagination per column)
-4. **Caching:** Cache POP teams list (updated when team added/removed)
+4. **Caching:** Cache Region teams list (updated when team added/removed)
 
 ## Testing
 

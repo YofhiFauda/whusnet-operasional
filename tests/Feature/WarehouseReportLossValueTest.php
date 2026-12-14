@@ -203,14 +203,14 @@ class WarehouseReportLossValueTest extends TestCase
         $kabelA = Item::create(['code' => 'RLV-EXP-A', 'name' => 'Kabel Export A', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
         $kabelB = Item::create(['code' => 'RLV-EXP-B', 'name' => 'Kabel Export B', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
 
-        // POP A: pergerakan biasa (RECEIVE) + RUSAK lewat adjustPopBalance().
+        // Region A: pergerakan biasa (RECEIVE) + RUSAK lewat adjustPopBalance().
         app(InventoryReceiveService::class)->receiveQuantity($this->pusat, $kabelA, 100, 5000, $this->owner);
         app(InventoryAdjustmentService::class)->adjustPopBalance($this->pusat, $kabelA->id, -8, 'damaged', $this->owner);
 
-        // POP B: item lain, cuma pergerakan, gak ada kerugian.
+        // Region B: item lain, cuma pergerakan, gak ada kerugian.
         app(InventoryReceiveService::class)->receiveQuantity($pusatB, $kabelB, 50, 6000, $this->owner);
 
-        // Custody teknisi (tanpa atribusi POP) — HILANG.
+        // Custody teknisi (tanpa atribusi Region) — HILANG.
         $technician = User::factory()->create();
         $custody = TechnicianCustody::create([
             'technician_id' => $technician->id,
@@ -238,13 +238,13 @@ class WarehouseReportLossValueTest extends TestCase
 
         $this->assertContains($this->pusat->name, $sheetNames);
         $this->assertContains($pusatB->name, $sheetNames);
-        $this->assertContains('Custody Teknisi (Tanpa POP)', $sheetNames);
+        $this->assertContains('Custody Teknisi (Tanpa Region)', $sheetNames);
 
-        // Sheet per-POP header-nya 2 BARIS (grup warna + sub-label,
+        // Sheet per-Region header-nya 2 BARIS (grup warna + sub-label,
         // ADHOC-79 ronde ke-5) — baca posisional (`readPopSheetRow()`),
         // bukan asosiatif by header text kayak sheet lain yang cuma 1 baris.
         $itemRow = $this->readPopSheetRow($tempPath, $this->pusat->name, 'Kabel Export A');
-        $this->assertNotNull($itemRow, 'Barang yang RECEIVE+RUSAK di POP ini harus nongol satu baris gabungan.');
+        $this->assertNotNull($itemRow, 'Barang yang RECEIVE+RUSAK di Region ini harus nongol satu baris gabungan.');
         // Satu-satunya lot (belum pernah ganti harga) → masuk slot "Awal".
         $this->assertEquals(100, (float) $itemRow[self::COL_BARANG_MASUK_QTY_AWAL]);
         $this->assertEquals(5000, (float) $itemRow[self::COL_BARANG_MASUK_HARGA_AWAL]);
@@ -255,7 +255,7 @@ class WarehouseReportLossValueTest extends TestCase
         $this->assertNotNull($itemRowB);
         $this->assertEquals(50, (float) $itemRowB[self::COL_BARANG_MASUK_QTY_AWAL]);
 
-        $custodyRows = SimpleExcelReader::create($tempPath, 'xlsx')->fromSheetName('Custody Teknisi (Tanpa POP)')->getRows()->toArray();
+        $custodyRows = SimpleExcelReader::create($tempPath, 'xlsx')->fromSheetName('Custody Teknisi (Tanpa Region)')->getRows()->toArray();
         $this->assertCount(1, $custodyRows);
         $this->assertEquals('Hilang', $custodyRows[0]['Kategori']);
 
@@ -359,17 +359,17 @@ class WarehouseReportLossValueTest extends TestCase
      * SERIALIZED — Stok Awal/Akhir ngikutin LOKASI unit di ledger (baris
      * `to_pop_id` TERAKHIR sebelum tanggal cutoff), bukan `inventory_serials.status`
      * terkini. Modem yang sudah di-ISSUE ke teknisi bulan ini harus hilang
-     * dari Stok Akhir Cabang, meski masih tetap ada Stok Awal-nya.
+     * dari Stok Akhir Region, meski masih tetap ada Stok Awal-nya.
      */
     #[Test]
     public function stok_awal_dan_stok_akhir_serialized_ngikutin_lokasi_unit_di_ledger(): void
     {
-        $cabang = Pop::create(['code' => 'RLV-CABANG', 'pop_code' => 'RLVC', 'registration_prefix' => 'G', 'cid_prefix' => 'H', 'name' => 'Cabang StokAsOf Test', 'type' => 'cabang', 'status' => 'active']);
+        $cabang = Pop::create(['code' => 'RLV-CABANG', 'pop_code' => 'RLVC', 'registration_prefix' => 'G', 'cid_prefix' => 'H', 'name' => 'Region StokAsOf Test', 'type' => 'cabang', 'status' => 'active']);
 
         $catAktif = ItemCategory::where('equipment_class', 'aktif')->firstOrFail();
         $modem = Item::create(['code' => 'RLV-SN-2SLOT', 'name' => 'Modem StokAsOf Test', 'item_category_id' => $catAktif->id, 'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);
 
-        // Bulan LALU — RECEIVE di Pusat lalu transfer tuntas ke Cabang.
+        // Bulan LALU — RECEIVE di Pusat lalu transfer tuntas ke Region.
         app(InventoryReceiveService::class)->receiveSerialized($this->pusat, $modem, ['STOKASOF-001'], 250000, $this->owner);
         $transfer = app(InventoryTransferService::class)->createTransfer($this->pusat, $cabang, [
             ['item_id' => $modem->id, 'serial_numbers' => ['STOKASOF-001']],
@@ -377,7 +377,7 @@ class WarehouseReportLossValueTest extends TestCase
         app(InventoryTransferService::class)->receiveTransfer($transfer, ['STOKASOF-001'], [], $this->owner);
         InventoryTransaction::query()->where('item_id', $modem->id)->update(['created_at' => now()->subMonth()]);
 
-        // Bulan INI — teknisi ambil modem itu dari Cabang.
+        // Bulan INI — teknisi ambil modem itu dari Region.
         $teknisi = User::factory()->create();
         app(InventoryIssueService::class)->issue($cabang, $teknisi, [
             ['item_id' => $modem->id, 'serial_numbers' => ['STOKASOF-001']],
@@ -474,7 +474,7 @@ class WarehouseReportLossValueTest extends TestCase
         $movementRows = collect($response->viewData('movementRows'));
         $popRow = $movementRows->firstWhere(fn ($row) => $row['pop']->id === $this->pusat->id);
 
-        $this->assertNotNull($popRow, 'POP dengan stok idle (tanpa pergerakan bulan ini) harus tetap muncul.');
+        $this->assertNotNull($popRow, 'Region dengan stok idle (tanpa pergerakan bulan ini) harus tetap muncul.');
 
         $itemRow = collect($popRow['items'])->firstWhere('item_name', 'Kabel Idle Stok Awal Test');
         $this->assertNotNull($itemRow, 'Item idle harus tetap tampil supaya Stok Awal-nya kebaca.');
@@ -483,7 +483,7 @@ class WarehouseReportLossValueTest extends TestCase
         $this->assertEquals(75.0, $itemRow['stok_akhir_qty']);
     }
 
-    // Indeks kolom (0-based) sheet per-POP — header-nya 2 baris gabungan
+    // Indeks kolom (0-based) sheet per-Region — header-nya 2 baris gabungan
     // warna (ADHOC-79 ronde ke-6, layout persis test1.html), gak bisa
     // dibaca asosiatif by nama header biasa (baris 1 sisa "" buat sel yang
     // di-merge). Urutan HARUS PERSIS sama dengan
@@ -553,7 +553,7 @@ class WarehouseReportLossValueTest extends TestCase
     private const COL_NILAI_RUSAK = 20;
 
     /**
-     * Baca satu baris data (by "Nama Barang" di kolom 1) dari sheet per-POP
+     * Baca satu baris data (by "Nama Barang" di kolom 1) dari sheet per-Region
      * yang header-nya 2 baris — `noHeaderRow()` biar `getRows()` balikin
      * array posisional (bukan asosiatif by teks header), `skip(2)` buang 2
      * baris header, cocokin manual ke `$itemName`.

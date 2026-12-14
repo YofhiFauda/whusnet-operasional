@@ -19,7 +19,7 @@ use Illuminate\Testing\TestResponse;
 
 /**
  * Bahan baku skenario Agent Penagih (docs/plan/kolektor/rancangan-agent-penagih.md):
- * POP, user ber-role + scope, agent dengan kolektor induk, pelanggan + tagihan.
+ * Region, user ber-role + scope, agent dengan kolektor induk, pelanggan + tagihan.
  *
  * Dipakai bersama oleh seluruh test agent supaya tiap file tak menyalin
  * fixture yang sama — salinan yang menyimpang diam-diam membuat test lulus
@@ -38,11 +38,11 @@ trait BuildsAgentScenario
     protected function makePop(string $code): Pop
     {
         return Pop::create([
-            'code' => 'POP-'.$code,
+            'code' => 'Region-'.$code,
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);

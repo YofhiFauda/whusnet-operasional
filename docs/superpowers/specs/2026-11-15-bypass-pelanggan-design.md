@@ -17,7 +17,7 @@ masuk antrean Pemasangan + verifikasi. Bypass melompati seluruh workflow.
 - Halaman `/bypass`: form registrasi (isian sama dengan pendaftaran biasa,
   tanpa bagian survey) → simpan → pelanggan `active`, layanan `aktif`.
 - Wajib = hanya isian yang wajib di form registrasi. Sisanya (dokumen,
-  perangkat, ODP, Mini POP, Distribusi, dll) dilengkapi belakangan lewat Edit —
+  perangkat, ODP, POP, Distribusi, dll) dilengkapi belakangan lewat Edit —
   pelanggan tampil sebagai "data belum lengkap" seperti biasa.
 - Hak akses lewat RBAC (Role Matrix), di-seed ke `owner` dan `customer_service`.
 
@@ -33,15 +33,15 @@ masuk antrean Pemasangan + verifikasi. Bypass melompati seluruh workflow.
 
 - Bypass tidak boleh jadi jalan pintas pendaftaran pelanggan baru sungguhan
   (dibatasi permission + jejak audit yang jelas).
-- Tidak boleh bocor lintas cabang: POP yang dipilih wajib dalam POP scope actor.
+- Tidak boleh bocor lintas region: Region yang dipilih wajib dalam Region scope actor.
 - Tidak boleh menimbulkan tagihan dobel bulan berjalan.
 
 ## Keputusan (dari user)
 
 1. **CID**: digenerate otomatis seperti sekarang (`CustomerCidService::resolve()`
-   dari POP). Mini POP & Distribusi default kosong (segmen kosong = '0',
+   dari Region). POP & Distribusi default kosong (segmen kosong = '0',
    sudah didukung `Pop::generateComplexCid()`). CID otomatis menyesuaikan
-   kalau Mini POP/Distribusi diisi belakangan (`CustomerObserver::updating()`).
+   kalau POP/Distribusi diisi belakangan (`CustomerObserver::updating()`).
 2. **Tagihan bulanan**: tanggal aktivasi diisi di form; tagihan otomatis mulai
    periode **berikutnya**. Sudah dijamin `GenerateMonthlyInvoicesCommand`
    (skip periode yang sama dengan bulan `activation_date`).
@@ -51,7 +51,7 @@ masuk antrean Pemasangan + verifikasi. Bypass melompati seluruh workflow.
 ## Approaches
 
 1. **Flag di form registrasi biasa** (checkbox "Bypass" seperti Skip Survey) —
-   ditolak: `store()` sudah padat cabang Skip Survey; tambah cabang ketiga
+   ditolak: `store()` sudah padat region Skip Survey; tambah region ketiga
    bikin jalur rawan makin kusut, dan user minta URL sendiri.
 2. **Controller + halaman terpisah (`/bypass`) memakai ulang logika simpan
    registrasi** — **dipilih**. Isolasi jelas, permission sendiri, form
@@ -70,7 +70,7 @@ masuk antrean Pemasangan + verifikasi. Bypass melompati seluruh workflow.
   **diekstrak/dipakai ulang**, bukan disalin, supaya rumus `total_monthly_bill`
   dkk tidak menyimpang.
 - **Validasi**: pakai aturan `CustomerRegistrationRequest` minus field survey/
-  skip_survey; POP wajib dalam scope (`EffectiveAccessService`).
+  skip_survey; Region wajib dalam scope (`EffectiveAccessService`).
 - `customer_services`: `service_status = aktif`, `billing_status = active`,
   `activation_date` dari form, `due_date` seperti registrasi biasa.
 - **Redirect** PRG ke `customers.show`.
@@ -82,7 +82,7 @@ masuk antrean Pemasangan + verifikasi. Bypass melompati seluruh workflow.
 
 - Bypass sukses → `active`, CID terisi, tanpa Task/FopTask, tanpa invoice.
 - Role tanpa `customers.bypass` → 403.
-- POP di luar scope → ditolak.
+- Region di luar scope → ditolak.
 - Tagihan bulanan tidak terbit untuk bulan aktivasi, terbit bulan berikutnya.
 
 ## Diserahkan ke builder

@@ -21,7 +21,7 @@ class WorkflowTransitionPermissionSeeder extends Seeder
         Schema::enableForeignKeyConstraints();
 
         // Pelaksana task lapangan = SEMUA Role::TECHNICIAN_CODES, bukan cuma
-        // 'teknisi'. PIC gudang cabang ('pic_gudang') itu teknisi yang
+        // 'teknisi'. PIC gudang region ('pic_gudang') itu teknisi yang
         // merangkap (dropdown penugasan FOP sudah pakai TECHNICIAN_CODES),
         // jadi dia DITUGASKAN task seperti teknisi biasa. Dulu daftar ini
         // ditulis ['owner','admin','teknisi'] ⇒ TaskPolicy::canTransition()

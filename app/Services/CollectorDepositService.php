@@ -92,7 +92,7 @@ class CollectorDepositService
                 // NULL = setoran ke admin (jalur lama); terisi = setoran agent
                 // ke kolektor induknya.
                 'recipient_id' => $collector->isAgent() ? $collector->parent_collector_id : null,
-                // POP representatif buat listing. Otorisasi verifikasi tidak
+                // Region representatif buat listing. Otorisasi verifikasi tidak
                 // bersandar ke kolom ini — lihat assertVerifierCanSeeAllPayments().
                 'pop_id' => $payments->first()?->pop_id ?? $agentDeposits->first()?->pop_id,
                 'status' => DepositStatus::MENUNGGU_VERIFIKASI->value,
@@ -203,9 +203,9 @@ class CollectorDepositService
                 $this->assertSettlementIsValid($locked, $lockedSettles, $settlementAmount);
 
                 // Setoran TARGET juga wajib terlihat penuh oleh verifikator.
-                // Tanpa ini, sesudah kolektor dipindah cabang, admin cabang B
+                // Tanpa ini, sesudah kolektor dipindah region, admin region B
                 // bisa menuliskan pelunasan ke setoran lama yang seluruh
-                // pembayarannya ada di cabang A — menulis ke catatan yang tak
+                // pembayarannya ada di region A — menulis ke catatan yang tak
                 // boleh dia baca.
                 $this->assertVerifierCanSeeAllPayments($lockedSettles, $verifier);
             }
@@ -285,12 +285,12 @@ class CollectorDepositService
      * permission di route), wajib beralasan, dan tetap tak boleh dilakukan
      * oleh kolektor yang bersangkutan.
      *
-     * Guard POP-nya SAMA dengan verify(). Hari ini hanya Owner yang memegang
+     * Guard Region-nya SAMA dengan verify(). Hari ini hanya Owner yang memegang
      * `collector_worksheet.approve` (lewat wildcard `*`), jadi terasa
      * mubazir — tapi permission itu digenerate dan bisa diberikan ke role
      * ber-scope kapan saja lewat Role Matrix. Begitu diberikan, tanpa guard ini
      * role tersebut bisa menghapus-buku kerugian atas setoran yang isinya
-     * pembayaran dari cabang yang tak boleh dia lihat. Menutup kerugian adalah
+     * pembayaran dari region yang tak boleh dia lihat. Menutup kerugian adalah
      * kewenangan yang lebih besar dari memverifikasi, bukan lebih kecil.
      */
     public function writeOff(CollectorDeposit $deposit, User $approver, string $reason): CollectorDeposit
@@ -359,7 +359,7 @@ class CollectorDepositService
             throw new RuntimeException($blocker);
         }
 
-        // POP all-or-nothing, sama dengan verify(): admin lain yang tak
+        // Region all-or-nothing, sama dengan verify(): admin lain yang tak
         // membawahi seluruh pembayaran di setoran tak boleh membukanya lagi.
         $this->assertVerifierCanSeeAllPayments($deposit, $actor);
 
@@ -530,16 +530,16 @@ class CollectorDepositService
     }
 
     /**
-     * Otorisasi POP: admin wajib bisa melihat SELURUH payment di setoran,
+     * Otorisasi Region: admin wajib bisa melihat SELURUH payment di setoran,
      * bukan cuma `deposits.pop_id`. Kolektor ber-scope pop_tree bisa punya
-     * setoran lintas POP; kalau cukup mengecek satu kolom, admin cabang lain
+     * setoran lintas Region; kalau cukup mengecek satu kolom, admin region lain
      * bisa menutup setoran yang isinya sebagian di luar wilayahnya.
      */
     private function assertVerifierCanSeeAllPayments(CollectorDeposit $deposit, User $verifier): void
     {
         // Termasuk pembayaran di dalam setoran agent yang DITERUSKAN lewat
         // setoran ini — tanpa itu, setoran kolektor yang isinya cuma setoran
-        // agent lolos guard dengan 0 = 0, dan admin cabang mana pun bisa
+        // agent lolos guard dengan 0 = 0, dan admin region mana pun bisa
         // menghitungnya.
         $depositIds = $deposit->forwardedAgentDeposits()->pluck('id')->push($deposit->id);
         $payments = fn () => Payment::query()->whereIn('collector_deposit_id', $depositIds);
@@ -548,7 +548,7 @@ class CollectorDepositService
         $visible = $payments()->applyUserScope($verifier)->count();
 
         if ($total !== $visible) {
-            throw new RuntimeException('Setoran ini memuat pembayaran di luar scope POP Anda. Verifikasi harus dilakukan admin yang membawahi seluruh POP-nya.');
+            throw new RuntimeException('Setoran ini memuat pembayaran di luar scope Region Anda. Verifikasi harus dilakukan admin yang membawahi seluruh Region-nya.');
         }
     }
 
@@ -621,7 +621,7 @@ class CollectorDepositService
     }
 
     /**
-     * Notif "ada setoran menunggu diverifikasi" ke admin/pop_admin di POP
+     * Notif "ada setoran menunggu diverifikasi" ke admin/pop_admin di Region
      * setoran. Beda dari notif batch pembayaran yang murni informatif — yang
      * ini memang menuntut tindakan: uang fisik sudah berpindah tangan dan
      * belum ada yang menghitungnya.

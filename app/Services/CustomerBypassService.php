@@ -45,7 +45,7 @@ class CustomerBypassService
         return DB::transaction(function () use ($validated, $actor, $files) {
             $customer = $this->registration->create($validated, $actor, WorkflowTransition::ACTIVE->value, $files);
 
-            // CID satu pintu (CustomerCidService). Null = Cabang belum punya
+            // CID satu pintu (CustomerCidService). Null = Region belum punya
             // cid_prefix → biarkan kosong, jangan tulis CID rusak; observer
             // akan mengisinya begitu prefix ada & pelanggan disimpan ulang.
             $cid = CustomerCidService::resolve($customer);

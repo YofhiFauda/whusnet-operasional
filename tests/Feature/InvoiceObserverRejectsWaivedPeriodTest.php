@@ -40,7 +40,7 @@ class InvoiceObserverRejectsWaivedPeriodTest extends TestCase
             'pop_code' => 'OBS',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Observer Test',
+            'name' => 'Region Observer Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

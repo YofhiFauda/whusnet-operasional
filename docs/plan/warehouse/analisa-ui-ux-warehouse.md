@@ -51,7 +51,7 @@ User harus mengingat aturan per halaman.
 Kelola Stok punya 4 dropdown, 2 pill (Semua/Menipis), search, dan tombol Reset yang muncul-hilang. Tidak ada chip filter aktif, sehingga user bisa lupa data sedang terfilter.
 
 **A5. Tidak ada sort kolom.**
-Tabel stok dan ledger tidak bisa diurutkan (mis. by qty, by tanggal opname, by POP).
+Tabel stok dan ledger tidak bisa diurutkan (mis. by qty, by tanggal opname, by Region).
 
 **A6. Dropdown Nama Barang tanpa pencarian.**
 Semua item dimuat ke satu `<select>` tanpa search-in-select. Dengan katalog besar sulit dipakai.
@@ -110,7 +110,7 @@ Urut prioritas. Poin 1–2 menyelesaikan keluhan "data sulit dicari"; poin 3–7
 1. **Pagination + pencarian server-side** di Kelola Stok, Ledger, dan Custody.
    - Pindah filter ke query builder dengan `paginate()`.
    - Pertahankan query string filter saat pindah halaman.
-   - Perlu test feature untuk filter, pagination, dan scope POP.
+   - Perlu test feature untuk filter, pagination, dan scope Region.
 
 2. **Satu kotak pencarian universal** di Kelola Stok.
    - Cari nama, kode, SN, nomor roll, dan lot sekaligus.
@@ -158,22 +158,22 @@ Sesuai aturan repo, perubahan modul ini perlu dicek dulu terhadap sprint aktif d
 
 ---
 
-## Desain Ulang Navigasi & Trace Multi-Cabang
+## Desain Ulang Navigasi & Trace Multi-Region
 
 Tanggal analisa lanjutan: 2026-10-07
-Fokus: fungsi sudah benar; masalahnya di desain. Pengelolaan aset banyak cabang sulit, trace barang sulit, dan dokumen surat jalan sulit dilihat.
+Fokus: fungsi sudah benar; masalahnya di desain. Pengelolaan aset banyak region sulit, trace barang sulit, dan dokumen surat jalan sulit dilihat.
 
 ### Akar Masalah
 
-**M1. Konteks cabang tidak konsisten.**
-- Dasbor, Kelola Stok, Riwayat, dan Traceability masing-masing punya filter POP sendiri dengan default berbeda.
-- Traceability tidak punya filter POP sama sekali.
-- Scope akses sudah benar di controller (`EffectiveAccessService`), tapi tidak terlihat di UI. User tidak bisa membedakan "barang tidak ada" dengan "barang ada di cabang yang tidak terlihat olehnya".
+**M1. Konteks region tidak konsisten.**
+- Dasbor, Kelola Stok, Riwayat, dan Traceability masing-masing punya filter Region sendiri dengan default berbeda.
+- Traceability tidak punya filter Region sama sekali.
+- Scope akses sudah benar di controller (`EffectiveAccessService`), tapi tidak terlihat di UI. User tidak bisa membedakan "barang tidak ada" dengan "barang ada di region yang tidak terlihat olehnya".
 
 **M2. Trace barang hanya lewat SN/roll yang diketik.**
 - Traceability hanya punya input `sn` dan `roll`.
 - Tidak ada pencarian by pelanggan, nomor transfer, atau teknisi.
-- Tidak ada daftar barang per status (in transit, di teknisi, per cabang).
+- Tidak ada daftar barang per status (in transit, di teknisi, per region).
 - Riwayat berupa ledger mentah tanpa pengelompokan per transfer.
 
 **M3. Surat jalan tidak punya tempat tinggal.**
@@ -188,31 +188,31 @@ Fokus: fungsi sudah benar; masalahnya di desain. Pengelolaan aset banyak cabang 
 
 ### Solusi
 
-**S1. Konteks cabang global, terlihat, dan persisten.**
-- Chip pilihan cabang di header: "Cabang: Semua / Pusat / <Cabang>".
+**S1. Konteks region global, terlihat, dan persisten.**
+- Chip pilihan region di header: "Region: Semua / Pusat / <Region>".
 - Disimpan di query string atau session; dibaca semua halaman gudang.
-- Badge "Menampilkan: Cabang X" di setiap halaman.
-- Opsi "Semua cabang saya" untuk user multi-cabang, dengan sumber data `EffectiveAccessService::getAllowedPopIds()` (bukan `$user->pops()`).
-- Filter cabang di server tetap lewat POP scope.
+- Badge "Menampilkan: Region X" di setiap halaman.
+- Opsi "Semua region saya" untuk user multi-region, dengan sumber data `EffectiveAccessService::getAllowedPopIds()` (bukan `$user->pops()`).
+- Filter region di server tetap lewat Region scope.
 
 **S2. Pencarian universal sebagai pintu utama trace.**
 - Satu kotak di header: SN, roll, nomor transfer, nomor surat jalan, nama pelanggan, kode barang.
-- Hasil dikelompokkan per tipe (Barang, Transfer, Surat Jalan, Pelanggan) dengan badge cabang dan status.
+- Hasil dikelompokkan per tipe (Barang, Transfer, Surat Jalan, Pelanggan) dengan badge region dan status.
 - Klik hasil membuka halaman detail objek.
 - Traceability menjadi halaman detail per SN/roll, bukan form input.
 
 **S3. Halaman Transfer tunggal sebagai daftar utama.**
 - Gabungkan pending + riwayat transfer: nomor, rute (asal → tujuan), tanggal kirim, tanggal terima, status (Dalam perjalanan / Diterima / Selisih), jumlah item.
-- Filter: status, cabang asal/tujuan, rentang tanggal.
+- Filter: status, region asal/tujuan, rentang tanggal.
 - Setiap baris punya aksi langsung Surat Jalan dan Invoice.
 
 **S4. Surat jalan sebagai dokumen first-class.**
 - Tab "Dokumen" di detail transfer dengan preview inline + tombol Unduh & Cetak. Tidak lagi membuka tab baru tanpa konteks.
-- Daftar dokumen per cabang (keluar & masuk) dengan pencarian nomor.
+- Daftar dokumen per region (keluar & masuk) dengan pencarian nomor.
 - Pola view-only: preview di modal/panel, sesuai aturan pola aksi di `CLAUDE.md`.
 
 **S5. Timeline per objek, bukan ledger mentah.**
-- Detail SN/roll menampilkan timeline: diterima Pusat → transfer ke Cabang X (TRF-…, SJ-…) → diterima Cabang X → issue ke teknisi Y → terpasang di pelanggan Z.
+- Detail SN/roll menampilkan timeline: diterima Pusat → transfer ke Region X (TRF-…, SJ-…) → diterima Region X → issue ke teknisi Y → terpasang di pelanggan Z.
 - Setiap langkah link ke dokumen terkait.
 - Ledger tetap tersedia untuk audit.
 
@@ -222,7 +222,7 @@ Fokus: fungsi sudah benar; masalahnya di desain. Pengelolaan aset banyak cabang 
 
 ### Urutan Kerja
 
-1. S1 + S2 (konteks cabang & pencarian universal).
+1. S1 + S2 (konteks region & pencarian universal).
 2. S3 + S4 (daftar transfer & dokumen surat jalan).
 3. S5 (timeline per objek).
 4. S6 (navigasi & sistem visual) setelah pola komponen stabil.
@@ -240,7 +240,7 @@ Keluhan: sulit tahu cepat berapa jumlah, siapa yang pegang, siapa yang input, da
 
 | Pertanyaan | Sumber data | Terlihat di UI sekarang? |
 |---|---|---|
-| Berapa jumlahnya | `inventory_balances` (per POP+item+lot), `inventory_serials` (per unit) | Ya, tapi terpecah per POP dan per lot |
+| Berapa jumlahnya | `inventory_balances` (per Region+item+lot), `inventory_serials` (per unit) | Ya, tapi terpecah per Region dan per lot |
 | Ada di gudang mana | `inventory_serials.current_pop_id`, `inventory_balances.pop_id` | Ya, sebagai kolom |
 | Dipegang siapa | `inventory_serials.current_technician_id`, `technician_custody.technician_id` | Hanya di halaman Custody, tidak di daftar stok |
 | Sejak kapan dipegang | `technician_custody.issued_at` (`ageLabel()`) | Hanya di Custody |
@@ -252,8 +252,8 @@ Ringkasnya: datanya lengkap, tapi tidak ada satu tempat yang menjawab keempat pe
 
 ### Masalah
 
-**V1. Tidak ada ringkasan per item lintas cabang.**
-Satu item bisa tersebar di banyak baris (per POP × per lot). Tidak ada baris "Modem X: total 120 = 40 di Pusat + 30 di Ponorogo + 25 di teknisi + 5 karantina". User harus menjumlahkan sendiri.
+**V1. Tidak ada ringkasan per item lintas region.**
+Satu item bisa tersebar di banyak baris (per Region × per lot). Tidak ada baris "Modem X: total 120 = 40 di Pusat + 30 di Ponorogo + 25 di teknisi + 5 karantina". User harus menjumlahkan sendiri.
 
 **V2. Lot memecah satu item menjadi banyak baris.**
 Kelola Stok menampilkan satu baris per lot. Dengan beberapa lot dan harga berbeda, satu item bisa 4–6 baris. Ini sumber utama "mutar-mutar".
@@ -275,7 +275,7 @@ SN punya kondisi (baru / bekas baik / bekas rusak / karantina). Barang quantity 
 **U1. Satu tampilan "Posisi Stok" per item (ringkasan utama).**
 Satu baris per item, kolom tetap:
 
-| Item | Total | Tersedia (per cabang) | Dipegang teknisi | In transit | Karantina/Rusak | Kondisi | Terakhir diubah |
+| Item | Total | Tersedia (per region) | Dipegang teknisi | In transit | Karantina/Rusak | Kondisi | Terakhir diubah |
 |---|---|---|---|---|---|---|---|
 
 - Angka total besar, angka rincian kecil di bawahnya.
@@ -283,7 +283,7 @@ Satu baris per item, kolom tetap:
 - Lot tidak lagi jadi baris utama; lot tampil sebagai rincian di panel.
 
 **U2. Drill-down tiga tingkat di panel yang sama.**
-Item → Cabang (jumlah) → Lot / SN. Setiap tingkat menampilkan jumlah, pemegang, dan kondisi. Tidak perlu pindah ke Custody atau Traceability untuk hal dasar.
+Item → Region (jumlah) → Lot / SN. Setiap tingkat menampilkan jumlah, pemegang, dan kondisi. Tidak perlu pindah ke Custody atau Traceability untuk hal dasar.
 
 **U3. Kolom "Dipegang" dan "Diinput oleh" di setiap daftar.**
 - Stok: "Dipegang: 3 teknisi (Andi 10, Budi 5, Citra 2)" atau "Di gudang".
@@ -304,7 +304,7 @@ Kalau kondisi per lot tidak dicatat, tampilkan label "Tidak dilacak per unit" su
 Satu baris per teknisi: jumlah per item, lama dipegang (`ageLabel()`), dan link ke daftar SN-nya. Ini menjawab "siapa pegang apa" tanpa harus cari dari Custody per item.
 
 **U7. KPI dasbor yang menjawab pertanyaan langsung.**
-Tiga angka utama: total unit per status, total unit per cabang, total unit di teknisi (dengan jumlah teknisi). Setiap angka membuka daftar yang sudah difilter, bukan halaman umum.
+Tiga angka utama: total unit per status, total unit per region, total unit di teknisi (dengan jumlah teknisi). Setiap angka membuka daftar yang sudah difilter, bukan halaman umum.
 
 ### Urutan Kerja
 
@@ -315,7 +315,7 @@ Tiga angka utama: total unit per status, total unit per cabang, total unit di te
 5. U5: keputusan bisnis soal kondisi quantity/roll (perlu konfirmasi dulu).
 6. U7: rapikan dasbor setelah data ringkasan tersedia.
 
-Catatan implementasi: U1 butuh query agregat per item (group by item, pop, status) dengan POP scope lewat `EffectiveAccessService`. Hindari N+1 dengan eager load dan batasi jumlah baris per halaman (pagination dari analisa sebelumnya).
+Catatan implementasi: U1 butuh query agregat per item (group by item, pop, status) dengan Region scope lewat `EffectiveAccessService`. Hindari N+1 dengan eager load dan batasi jumlah baris per halaman (pagination dari analisa sebelumnya).
 
 ---
 
@@ -326,13 +326,13 @@ Catatan terbaru: 2026-10-07. Keputusan default yang diambil tanpa menunggu jawab
 | Fase | Isi | Status |
 |---|---|---|
 | 1 | Cari Cepat (§A2) + paginasi Ledger/Custody (§A1) + samakan search (§A3) | Selesai (2026-10-07). Cari Kelola Stok by SN/roll/lot; Ledger & Kelola Stok sudah paginated; Custody dipaginasi (KPI dari agregat, tab dari `?tab=`). Test: `WarehouseStockSearchTest` (4), `WarehouseStockPageTest` (14), `WarehouseCustodyPaginationTest` (4). Sisa: pencarian universal header = S2 (terpisah). |
-| 2 | **TUNTAS.** Chip filter aktif + sort kolom (§A4, §A5, §A6) | Selesai (2026-10-08). Sort Kelola Stok: POP, Barang, Jumlah, Jenis, Kesehatan; sort Ledger: Waktu/Tipe; sort Custody per-tab (teknisi/item/qty/remaining/pelanggan, via `orderByRaw`); chip per filter; combobox "Nama Barang" (A6). Test: `WarehouseStockSortAndChipTest`, `WarehouseHistorySortTest`, `WarehouseCustodySortTest`. |
-| 3 | **TUNTAS.** Ringkasan "Posisi Stok" per item + drill-down (U1, U2, V1, V2) | Selesai (2026-10-08). Toggle `view=ringkasan`. Service: total, per gudang, dipegang teknisi, in transit, kondisi (SN saja), karantina/rusak; scope POP. Sort kolom. Drill-down: lot via drawer `<x-ui.drawer>`, SN/Roll via chip → reuse modal yang sama dengan mode per-lot. Test: `WarehouseStockPositionTest` (20). Verifikasi browser belum dilakukan. |
+| 2 | **TUNTAS.** Chip filter aktif + sort kolom (§A4, §A5, §A6) | Selesai (2026-10-08). Sort Kelola Stok: Region, Barang, Jumlah, Jenis, Kesehatan; sort Ledger: Waktu/Tipe; sort Custody per-tab (teknisi/item/qty/remaining/pelanggan, via `orderByRaw`); chip per filter; combobox "Nama Barang" (A6). Test: `WarehouseStockSortAndChipTest`, `WarehouseHistorySortTest`, `WarehouseCustodySortTest`. |
+| 3 | **TUNTAS.** Ringkasan "Posisi Stok" per item + drill-down (U1, U2, V1, V2) | Selesai (2026-10-08). Toggle `view=ringkasan`. Service: total, per gudang, dipegang teknisi, in transit, kondisi (SN saja), karantina/rusak; scope Region. Sort kolom. Drill-down: lot via drawer `<x-ui.drawer>`, SN/Roll via chip → reuse modal yang sama dengan mode per-lot. Test: `WarehouseStockPositionTest` (20). Verifikasi browser belum dilakukan. |
 | 4 | Kolom Dipegang & Diinput oleh di daftar (U3, V3, V4) | **Selesai penuh (2026-10-07).** Ringkasan: "Dipegang Teknisi" + "Terakhir Diubah". Custody (Serial/Material/Roll, desktop+mobile): "Diinput oleh & sejak". Mode per-lot Kelola Stok: kolom "Pemegang & Penginput". Timeline SN: "Operator" per langkah (S5). Test: `WarehouseStockPositionTest`, `WarehouseCustodyPaginationTest`, `WarehouseStockPageTest`. |
 | 5 | **TUNTAS.** Satu komponen badge kondisi/status & istilah baku (U4, V6, C2) | Selesai (2026-10-07). Komponen badge + design token (server & Alpine) + ringkasan karantina + istilah badge tracking-type ("SN"/"REGULER", selaras "Roll Kabel"). Nav/header sudah 100% Indonesia sejak awal — diaudit, tidak perlu diubah. Test: `WarehouseBadgeTest`, `WarehouseScanLookupTest`, `WarehouseBadgeTerminologyTest`, dll. |
 | 6 | Saldo per teknisi (U6) | Selesai (2026-10-07). Toggle "Per Barang \| Saldo per Teknisi" di halaman Custody (`view=teknisi`). Satu baris per teknisi: barang + jumlah, SN count, lama dipegang, retur menunggu, link ke daftar per barang. Dibangun dari koleksi yang sudah di-scope (tanpa query baru). Test: `WarehouseCustodyAndTraceabilityTest` (+3). |
-| 7 | **TUNTAS.** Konteks cabang global + Traceability lintas cabang (S1, M1) | Selesai (2026-10-08). Traceability: filter POP + pencarian daftar `q` (§M2), scope SQL (bukan filter-PHP lagi). Switcher cabang global di header (`WarehouseSwitchPopController`, session `warehouse.pop_id`), dibaca 5 halaman listing lewat `ResolvesSelectedPop` trait. Test: `WarehouseTraceabilitySearchTest` (7), `WarehouseSwitchPopTest` (10). |
-| 8 | Halaman Transfer tunggal + dokumen surat jalan (S3, S4, M3) | Sebagian (2026-10-07). Halaman `warehouse.transfers.index`: semua transfer (bukan cuma in-transit), filter status/cabang/tanggal, pagination, scope POP, aksi langsung Surat Jalan/Invoice/Detail per baris. Surat jalan kini punya tempat tinggal (§M3). Test: `WarehouseTransferListTest` (5). **Belum:** preview dokumen inline (§S4) — surat jalan & invoice masih buka tab PDF; tab "Dokumen" di detail belum. |
+| 7 | **TUNTAS.** Konteks region global + Traceability lintas region (S1, M1) | Selesai (2026-10-08). Traceability: filter Region + pencarian daftar `q` (§M2), scope SQL (bukan filter-PHP lagi). Switcher region global di header (`WarehouseSwitchPopController`, session `warehouse.pop_id`), dibaca 5 halaman listing lewat `ResolvesSelectedPop` trait. Test: `WarehouseTraceabilitySearchTest` (7), `WarehouseSwitchPopTest` (10). |
+| 8 | Halaman Transfer tunggal + dokumen surat jalan (S3, S4, M3) | Sebagian (2026-10-07). Halaman `warehouse.transfers.index`: semua transfer (bukan cuma in-transit), filter status/cabang/tanggal, pagination, scope Region, aksi langsung Surat Jalan/Invoice/Detail per baris. Surat jalan kini punya tempat tinggal (§M3). Test: `WarehouseTransferListTest` (5). **Belum:** preview dokumen inline (§S4) — surat jalan & invoice masih buka tab PDF; tab "Dokumen" di detail belum. |
 | 9 | Header ringkas & dasbor berhierarki (C1, B4, S6, U7) | Sebagian (2026-10-07). **Dasbor (B4/U7):** blok "Perlu Tindakan" (Zona 0) di atas — stok kritis, permintaan pending, transfer menunggu, karantina — tautan langsung, state "Semua aman" bila nol. **Header:** link "Daftar Transfer" ditambah (desktop+mobile) agar Fase 8 terjangkau dari nav. Test: `WarehouseDashboardPageTest` (+3). **Belum (C1/S6):** trim nav ke overflow "Lainnya" — ditunda; nav sudah berkelompok (Ringkasan/Stok/Lapangan), redesign penuh berisiko tanpa test & tanpa verifikasi browser. |
 
 Fase 3 adalah yang paling berdampak untuk keluhan "mutar-mutar", tapi butuh query agregat baru. Dikerjakan setelah Fase 2 agar komponen tabel sudah seragam.
@@ -354,8 +354,8 @@ Dicatat 2026-10-07, setelah Fase 1–4. Semua item di bawah belum dikerjakan. Ve
 - [x] Sort kolom "Jenis & Lot" dan "Kesehatan Stok" di Kelola Stok — analisa A5. **Selesai (2026-10-07).** Whitelist sort diperluas (`jenis`, `kesehatan`); header kolom jadi sortable. Test: `WarehouseStockSortAndChipTest` (+3).
 
 ### Sisa Fase 3 — Ringkasan Posisi per Item
-- [x] Drill-down sampai level SN (Item → Cabang → Lot/SN) — analisa U2. **Selesai (2026-10-08).** Chip "Per Gudang" di ringkasan jadi clickable untuk SN & Roll — reuse modal "Daftar Serial Number"/"Daftar Roll Kabel" yang SAMA dengan mode per-lot (`$dispatch('open-serial-modal'/'open-roll-modal')`, endpoint `warehouse.stock.serials`/`.rolls`), nol kode backend baru. Quantity tetap `<span>` biasa (gak punya identitas per-unit, drill-down berhenti di lot via `<details>` yang sudah ada). Test: `WarehouseStockPositionTest` (+3).
-- [x] Kolom "In transit" di ringkasan — analisa U1. **Selesai (2026-10-07).** `WarehouseStockPositionService::inTransitByItem()` (transfer IN_TRANSIT, leg dispatch, scope POP) + kolom di ringkasan. Test: `WarehouseStockPositionTest`.
+- [x] Drill-down sampai level SN (Item → Region → Lot/SN) — analisa U2. **Selesai (2026-10-08).** Chip "Per Gudang" di ringkasan jadi clickable untuk SN & Roll — reuse modal "Daftar Serial Number"/"Daftar Roll Kabel" yang SAMA dengan mode per-lot (`$dispatch('open-serial-modal'/'open-roll-modal')`, endpoint `warehouse.stock.serials`/`.rolls`), nol kode backend baru. Quantity tetap `<span>` biasa (gak punya identitas per-unit, drill-down berhenti di lot via `<details>` yang sudah ada). Test: `WarehouseStockPositionTest` (+3).
+- [x] Kolom "In transit" di ringkasan — analisa U1. **Selesai (2026-10-07).** `WarehouseStockPositionService::inTransitByItem()` (transfer IN_TRANSIT, leg dispatch, scope Region) + kolom di ringkasan. Test: `WarehouseStockPositionTest`.
 - [x] Kolom "Kondisi" di ringkasan — analisa U1, U5. **Selesai (2026-10-07).** Keputusan user: HANYA SN punya kondisi asli (breakdown Baru/Bekas Baik/Bekas Rusak per jumlah). Quantity & roll: "Tidak dilacak per unit" — roll tidak punya alur retur/pengecekan yang bisa mengubah kondisinya (beda dari SN pas Terima Retur), jadi disamakan Quantity daripada melacak angka yang statis selamanya. `WarehouseStockPositionService::conditionByItem()`. Test: `WarehouseStockPositionTest` (+2).
 - [x] Sort di mode ringkasan (item/total/held/in_transit/problem) — **Selesai (2026-10-07).** Whitelist di controller + header sortable. Test: `WarehouseStockPositionTest`. (Filter stok menipis di ringkasan tetap dimatikan — ambang di level lot.)
 - [x] Panel samping (drawer) untuk rincian, sesuai rancangan U1. **Selesai (2026-10-08).** `<details>` native diganti drawer slide-over pakai komponen `<x-ui.drawer>` yang sudah ada di repo (reusable, bukan komponen baru). Chip "Rincian lot per gudang" dispatch `lot-drawer-data` (isi) + `open-drawer` (tampil). Test: `WarehouseStockPositionTest` (+1 → 20). **Catatan:** verifikasi visual di browser belum dilakukan — kode & test memastikan markup benar, bukan tampilan final.
@@ -374,9 +374,9 @@ Dicatat 2026-10-07, setelah Fase 1–4. Semua item di bawah belum dikerjakan. Ve
 ### Sisa Fase 6 — Saldo per teknisi
 - Lengkap. Catatan (bukan sisa): "lama dipegang" hanya akurat dari baris custody (punya `issued_at`); teknisi yang hanya pegang SN/roll tampil "—".
 
-### Sisa Fase 7 — Konteks cabang + Traceability
-- [ ] Switcher cabang global persisten (S1): chip cabang di header + badge "Menampilkan: Cabang X" tiap halaman — **ditunda, keputusan user 2026-10-07**.
-- [x] Pencarian `q` Traceability memfilter scope di PHP setelah ambil maks 100 kandidat/jenis — **Selesai (2026-10-08).** Scope POP sekarang jadi constraint SQL (`ChecksAssetScope::scopeSerialQuery()`/`scopeRollQuery()`, dipakai bareng Traceability & S2) — `limit(50/20)` ambil baris yang SUDAH valid scope-nya, bukan `limit(100)` mentah lalu difilter lalu dipotong. Bukan cuma soal performa: sebelumnya ada kebocoran-negatif nyata — kalau >100 baris di luar scope kebetulan tersortir lebih dulu, SN yang valid di scope bisa gak pernah ketemu (gak pernah ke-fetch). Test: `WarehouseTraceabilitySearchTest` (+1, reproduksi 101 baris di luar scope + 1 target, mengunci fix).
+### Sisa Fase 7 — Konteks region + Traceability
+- [ ] Switcher region global persisten (S1): chip region di header + badge "Menampilkan: Region X" tiap halaman — **ditunda, keputusan user 2026-10-07**.
+- [x] Pencarian `q` Traceability memfilter scope di PHP setelah ambil maks 100 kandidat/jenis — **Selesai (2026-10-08).** Scope Region sekarang jadi constraint SQL (`ChecksAssetScope::scopeSerialQuery()`/`scopeRollQuery()`, dipakai bareng Traceability & S2) — `limit(50/20)` ambil baris yang SUDAH valid scope-nya, bukan `limit(100)` mentah lalu difilter lalu dipotong. Bukan cuma soal performa: sebelumnya ada kebocoran-negatif nyata — kalau >100 baris di luar scope kebetulan tersortir lebih dulu, SN yang valid di scope bisa gak pernah ketemu (gak pernah ke-fetch). Test: `WarehouseTraceabilitySearchTest` (+1, reproduksi 101 baris di luar scope + 1 target, mengunci fix).
 
 ### Sisa Fase 8 — Daftar transfer + dokumen
 - [ ] Preview dokumen inline / tab "Dokumen" di detail transfer (§S4). Surat jalan & invoice masih buka tab PDF, bukan preview di panel.
@@ -393,8 +393,8 @@ Dicatat 2026-10-07, setelah Fase 1–4. Semua item di bawah belum dikerjakan. Ve
 - [x] Saldo per teknisi (satu baris per teknisi, dengan lama dipegang) — analisa U6. **Selesai Fase 6 (2026-10-07).** Toggle di Custody, `WarehouseCustodyController::buildPerTechnician()`, partial `custody/per-teknisi.blade.php`.
 - [x] Dasbor berhierarki: blok "Perlu tindakan" di atas, KPI yang menjawab langsung — analisa B4, U7. **Selesai Fase 9 (2026-10-07).** Zona 0 "Perlu Tindakan" di `warehouse/index.blade.php` (stok kritis, permintaan pending, transfer menunggu, karantina + state "Semua aman"). Test: `WarehouseDashboardPageTest` (+3).
 - [ ] Header dipangkas menjadi 4–5 item utama (saat ini sekitar 10 tab) — analisa C1, S6. **Sebagian:** link "Daftar Transfer" ditambah ke nav (Fase 9). **Ditunda:** trim overflow "Lainnya" — nav sudah berkelompok; redesign penuh komponen 613-baris berisiko tanpa test & verifikasi browser.
-- [x] Konteks cabang global: chip cabang di header, badge "Menampilkan: Cabang X" di tiap halaman — analisa S1, M1. **Selesai (2026-10-07).** Switcher di header (`warehouse.switch-pop`, session `warehouse.pop_id`) berlaku di Dashboard, Kelola Stok, Riwayat, Custody, Traceability. Select yang menunjuk cabang aktif ITU SENDIRI jadi badge "Menampilkan". `pop_id` eksplisit di query selalu menang (tidak menulis session) — semua test lama tidak terpengaruh. Tersembunyi kalau cuma 1 cabang. Test: `WarehouseSwitchPopTest` (10). **Sengaja tidak diterapkan:** Daftar Transfer (S3) — punya dua sisi (asal/tujuan), tidak map 1:1 ke satu `pop_id`.
-- [x] Traceability lintas cabang: pencarian by pelanggan, nomor transfer, atau teknisi; filter POP — analisa M1/M2. **Selesai Fase 7 (2026-10-07).** `WarehouseTraceabilityController::searchCandidates()` + form `q`/filter POP di view. Test: `WarehouseTraceabilitySearchTest` (6).
+- [x] Konteks region global: chip region di header, badge "Menampilkan: Region X" di tiap halaman — analisa S1, M1. **Selesai (2026-10-07).** Switcher di header (`warehouse.switch-pop`, session `warehouse.pop_id`) berlaku di Dashboard, Kelola Stok, Riwayat, Custody, Traceability. Select yang menunjuk region aktif ITU SENDIRI jadi badge "Menampilkan". `pop_id` eksplisit di query selalu menang (tidak menulis session) — semua test lama tidak terpengaruh. Tersembunyi kalau cuma 1 region. Test: `WarehouseSwitchPopTest` (10). **Sengaja tidak diterapkan:** Daftar Transfer (S3) — punya dua sisi (asal/tujuan), tidak map 1:1 ke satu `pop_id`.
+- [x] Traceability lintas region: pencarian by pelanggan, nomor transfer, atau teknisi; filter Region — analisa M1/M2. **Selesai Fase 7 (2026-10-07).** `WarehouseTraceabilityController::searchCandidates()` + form `q`/filter Region di view. Test: `WarehouseTraceabilitySearchTest` (6).
 - [x] Halaman Transfer tunggal: daftar, status, dan filter dalam satu tempat — analisa S3, M4. **Selesai Fase 8 (2026-10-07).** `WarehouseTransferController::index()` + `transfers/index.blade.php`, route `warehouse.transfers.index`. Test: `WarehouseTransferListTest` (5).
 - [ ] Dokumen surat jalan sebagai tab "Dokumen" dengan preview inline, bukan tab baru — analisa S4, M3. **Sebagian:** daftar transfer sudah jadi "tempat tinggal" surat jalan (aksi langsung per baris); preview inline/iframe belum, masih buka tab PDF.
 - [ ] Istilah dibakukan (Ledger, Custody, Opname, Receive, Issue, dan seterusnya) — analisa C2.
@@ -408,7 +408,7 @@ Dicatat 2026-10-07, setelah Fase 1–4. Semua item di bawah belum dikerjakan. Ve
 
 ### S2 — Pencarian universal (2026-10-08)
 - [x] **Selesai.** Satu kotak di header (desktop+mobile), reuse permission `warehouse.view`. Cari SN, roll, nomor referensi transfer, dan nomor surat jalan (format `SJ/WHUS/{tahun}/{bulan}/{urut}`, dibalik dari rumus `WarehouseTransferController::suratJalanNumber()`). Hasil dikelompokkan per tipe dengan badge warna (SN=info, Roll=warning, Transfer=success), klik → halaman detail (Traceability/Transfer show). "Pelanggan" bukan tipe hasil terpisah — tercakup lewat SN yang match nama pelanggan, sama pola Traceability.
-- Scope SN/roll: logic `isSerialInScope()`/`isRollInScope()` diekstrak dari `WarehouseTraceabilityController` ke trait `ChecksAssetScope` (dipakai bareng, SATU aturan, bukan disalin). Scope Transfer: sisi manapun (asal/tujuan) dalam allowed POP.
+- Scope SN/roll: logic `isSerialInScope()`/`isRollInScope()` diekstrak dari `WarehouseTraceabilityController` ke trait `ChecksAssetScope` (dipakai bareng, SATU aturan, bukan disalin). Scope Transfer: sisi manapun (asal/tujuan) dalam allowed Region.
 - `WarehouseSearchController`, route `GET /warehouse/search`, view `warehouse/search/index.blade.php`.
 - Test: `WarehouseUniversalSearchTest` (9) — cari by SN/teknisi/roll/referensi transfer/surat jalan, isolasi scope pop_admin, kotak tampil di header, gerbang permission (role `sales` tanpa `warehouse.view` → 403).
 - **Tidak diimplementasikan:** halaman detail "Pelanggan" tersendiri (di luar scope — modul Customer beda permission); indexing full-text (masih `LIKE`, cukup untuk skala SKU gudang lokal).

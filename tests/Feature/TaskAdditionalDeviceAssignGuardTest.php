@@ -412,7 +412,7 @@ class TaskAdditionalDeviceAssignGuardTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -488,8 +488,8 @@ class TaskAdditionalDeviceAssignGuardTest extends TestCase
 
     /**
      * Issue satu SN kategori perangkat tambahan (is_customer_extra_device)
-     * ke custody teknisi — status ISSUED, `issued_from_pop_id` = cabang task
-     * agar sesuai cabang task.
+     * ke custody teknisi — status ISSUED, `issued_from_pop_id` = region task
+     * agar sesuai region task.
      */
     private function issueExtraDeviceSerial(User $technician, string $serialNumber, int $popId): InventorySerial
     {

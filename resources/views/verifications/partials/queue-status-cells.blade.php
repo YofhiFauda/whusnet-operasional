@@ -1,7 +1,7 @@
 {{-- Tiga <td> ini (STATUS, WAKTU LIVE, ACTION) sengaja dipisah dari
      queue.blade.php biar bisa di-refetch per baris lewat verifications.row
      saat App\Events\CustomerVerificationStatusChanged masuk (Echo) — tanpa
-     itu, logic banyak cabang tombol per status/permission bakal keduplikasi
+     itu, logic banyak region tombol per status/permission bakal keduplikasi
      di JS. Dipakai DUA cara: render awal (@include di queue.blade.php) dan
      fragment mentah lewat endpoint (lihat CustomerVerificationController::row()).
 

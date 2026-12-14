@@ -41,7 +41,7 @@ Logika dan data Gudang sudah benar; yang diperbaiki hanya **penyajian** di `ware
      Kode        Barang          Tracking  Tersedia   Kesehatan   Kondisi            Opname        Aksi
      TP-LINK-2AE Modem TP-LINK   SN        152 unit   ● Aman      148 Baru · 4 Bekas 3 hari lalu   ⋮
    ▶ Splitter & ODP  4 SKU
-▶ CABANG JETIS  [CABANG]   9 SKU · 1 menipis
+▶ REGION JETIS  [CABANG]   9 SKU · 1 menipis
 ```
 
 Diambil dari `docs/plan/warehouse/design-preview.html`: band gelap per gudang, band kategori yang dapat dilipat, tombol bentang/ciutkan, pill filter, dan drawer dari klik baris. Dibuang dari preview: kolom Custody Teknisi, kode `TRAY-…`, kapasitas rak, dan KPI yang datanya tidak ada di sistem.
@@ -62,7 +62,7 @@ Status selalu berupa teks, tidak hanya warna. Band gudang yang terlipat tetap me
 
 ### Tab Matriks
 
-Baris = barang, dikelompokkan per kategori (dapat dilipat). Kolom = gudang dalam scope (Pusat dahulu, lalu cabang; kolom pertama dan header ditempel, area gudang dapat digeser horizontal). Sel = jumlah tersedia dengan satuannya. Sel `0` dan sel di bawah ambang diberi warna **dan** teks (⚠). Klik sel membuka drawer barang itu di gudang tersebut. Filter dan pencarian yang sama berlaku. Satu baris selalu satu satuan, sehingga tidak ada penjumlahan campuran.
+Baris = barang, dikelompokkan per kategori (dapat dilipat). Kolom = gudang dalam scope (Pusat dahulu, lalu region; kolom pertama dan header ditempel, area gudang dapat digeser horizontal). Sel = jumlah tersedia dengan satuannya. Sel `0` dan sel di bawah ambang diberi warna **dan** teks (⚠). Klik sel membuka drawer barang itu di gudang tersebut. Filter dan pencarian yang sama berlaku. Satu baris selalu satu satuan, sehingga tidak ada penjumlahan campuran.
 
 ### Drawer
 
@@ -107,7 +107,7 @@ Bentuk `build()`:
             condition_summary? (SN), last_opname_at, match_label? ] ] ]
 ```
 
-Urutan stabil: gudang (Pusat dahulu, lalu cabang, nama), kategori (`ordered()`), barang (nama natural). Kategori tanpa barang yang lolos filter tidak ditampilkan. Gudang dalam scope tanpa stok tetap tampil sebagai band kosong ("Belum ada stok tersedia") kecuali filter/pencarian sedang aktif.
+Urutan stabil: gudang (Pusat dahulu, lalu region, nama), kategori (`ordered()`), barang (nama natural). Kategori tanpa barang yang lolos filter tidak ditampilkan. Gudang dalam scope tanpa stok tetap tampil sebagai band kosong ("Belum ada stok tersedia") kecuali filter/pencarian sedang aktif.
 
 ### 4.3 Perubahan di `WarehouseStockPositionService`
 - `availableByPopAndItem()` dari `private` menjadi `public`, perilaku tidak berubah (sudah menjadi sumber angka Ringkasan, sehingga angka papan dan Ringkasan lama tetap sama).
@@ -157,11 +157,11 @@ Aturan baris:
 - Nama/kode barang memfilter baris.
 - SN dan kode roll dicari dengan dua query kecil yang dibatasi `whereIn(current_pop_id, $popIds)`; hasilnya pasangan (gudang, barang) dan nilai yang cocok. Pasangan itu masuk hasil tabel dengan `match_label` "Cocok: SN …" / "Cocok: roll …", supaya angka tersaring tidak disalahpahami sebagai total stok.
 - Hasil pencarian SN dibatasi (mis. 50 pasangan) sebagai pengaman, dengan petunjuk bila terpotong.
-- Satu gudang dipilih: pencarian dibatasi gudang itu; tersedia aksi "Cari di semua gudang terjangkau" yang hanya menghapus filter gudang (scope POP server tetap berlaku).
+- Satu gudang dipilih: pencarian dibatasi gudang itu; tersedia aksi "Cari di semua gudang terjangkau" yang hanya menghapus filter gudang (scope Region server tetap berlaku).
 - Hasil kosong dibedakan: (a) tidak ada kecocokan, (b) gudang belum punya stok tersedia, (c) pengguna tidak punya gudang yang boleh diakses.
 - Chip filter aktif menampilkan gudang/kategori/tracking/menipis dengan "Hapus semua". Mengubah satu filter mempertahankan yang lain.
 
-## 8. Keamanan dan scope POP
+## 8. Keamanan dan scope Region
 
 - Service hanya menerima `popIds` dari `EffectiveAccessService` (`hasAllPopAccess()` / `getAllowedPopIds()`); tidak ada query pelanggan/stok tanpa scope. Filter gudang dari URL hanya **menyempitkan** scope, tidak pernah melebarkan (perilaku yang sama dengan `WarehouseStockPositionService::summarize()` hari ini).
 - Query SN dan roll memakai `whereIn` pada `popIds`: SN/roll milik gudang di luar scope tidak muncul dan keberadaannya tidak bocor lewat pencarian.
@@ -181,7 +181,7 @@ Fitur baru wajib bertes. Jalankan hanya file terdampak, bukan full suite.
 
 1. **Angka Tersedia** benar untuk QUANTITY, SERIALIZED, ROLL; custody, transit, dan rusak tidak ikut terhitung; QUANTITY dua harga dijumlah.
 2. **Pengelompokan** Gudang → Kategori benar; kategori master baru muncul otomatis; kategori kosong tidak tampil.
-3. **Scope POP**: `pop_id` luar scope di URL tidak melebarkan hasil; SN/kode roll gudang luar scope tidak ditemukan dan tidak berlabel; drawer luar scope ditolak.
+3. **Scope Region**: `pop_id` luar scope di URL tidak melebarkan hasil; SN/kode roll gudang luar scope tidak ditemukan dan tidak berlabel; drawer luar scope ditolak.
 4. **Pencarian** SN dan kode roll memberi label `Cocok:` dan memunculkan gudang yang benar; pencarian nama/kode memfilter baris.
 5. **Hasil kosong** tiga jenis dibedakan.
 6. **Matriks**: sel sama dengan angka tabel; sel menipis ditandai teks.

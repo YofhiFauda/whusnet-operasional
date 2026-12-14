@@ -87,7 +87,7 @@
         @endif
     </div>
 
-    {{-- Seksi 2: Pelanggan Kronis (*Chronic Repeat Customers*) & Rasio Komplain POP --}}
+    {{-- Seksi 2: Pelanggan Kronis (*Chronic Repeat Customers*) & Rasio Komplain Region --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         {{-- Radar Pelanggan Kronis --}}
@@ -138,15 +138,15 @@
             </div>
         </div>
 
-        {{-- Rasio Komplain terhadap Basis Pelanggan POP --}}
+        {{-- Rasio Komplain terhadap Basis Pelanggan Region --}}
         <div class="bg-surface border border-border rounded-xl overflow-hidden shadow-xs flex flex-col">
             <div class="px-5 py-3.5 border-b border-border bg-slate-50/50 dark:bg-slate-900/40 flex items-center justify-between">
                 <div>
                     <h2 class="text-xs font-black uppercase tracking-wider text-text-main flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                        Rasio Komplain per Basis Pelanggan POP
+                        Rasio Komplain per Basis Pelanggan Region
                     </h2>
-                    <p class="text-[11px] text-text-muted mt-0.5">% Insiden keluhan terhadap total pelanggan aktif di tiap cabang/POP.</p>
+                    <p class="text-[11px] text-text-muted mt-0.5">% Insiden keluhan terhadap total pelanggan aktif di tiap Region.</p>
                 </div>
                 <span class="text-[10px] font-bold text-text-muted bg-surface-muted px-2 py-0.5 rounded">Tingkat Insiden</span>
             </div>
@@ -155,7 +155,7 @@
                 <table class="w-full text-xs text-left">
                     <thead class="bg-surface-muted/50 border-b border-border text-[10px] font-extrabold uppercase text-text-muted">
                         <tr>
-                            <th class="py-2.5 px-3">Cabang / POP</th>
+                            <th class="py-2.5 px-3">Region</th>
                             <th class="py-2.5 px-3 text-center">Komplain</th>
                             <th class="py-2.5 px-3 text-center">Pelanggan Aktif</th>
                             <th class="py-2.5 px-3 text-right">Rasio Insiden</th>
@@ -192,7 +192,7 @@
             <div class="px-5 py-3.5 border-b border-border bg-slate-50/50 dark:bg-slate-900/40 flex items-center justify-between">
                 <h2 class="text-xs font-black uppercase tracking-wider text-text-main flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-sky-500"></span>
-                    Statistik Tiket per Daerah (POP / Kec)
+                    Statistik Tiket per Daerah (Region / Kec)
                 </h2>
                 <span class="text-[10px] font-bold text-text-muted bg-slate-200/60 dark:bg-slate-800 px-2 py-0.5 rounded">Top {{ count($regionStats) }}</span>
             </div>
@@ -336,7 +336,7 @@
 
     </div>
 
-    {{-- Tren Bulanan Komplain Pelanggan — Semua POP --}}
+    {{-- Tren Bulanan Komplain Pelanggan — Semua Region --}}
     <div class="space-y-6">
 
         {{-- Tren Bulanan per Daerah --}}
@@ -344,10 +344,10 @@
             <div class="px-5 py-3.5 border-b border-border bg-slate-50/50 dark:bg-slate-900/40">
                 <h2 class="text-xs font-black uppercase tracking-wider text-text-main flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-rose-500"></span>
-                    Tren Bulanan Komplain per Daerah (Semua POP)
+                    Tren Bulanan Komplain per Daerah (Semua Region)
                 </h2>
                 <p class="text-[11px] text-text-muted mt-0.5">
-                    12 bulan terakhir, lintas semua POP dalam scope Anda — dipakai buat cari daerah paling sering komplain.
+                    12 bulan terakhir, lintas semua Region dalam scope Anda — dipakai buat cari daerah paling sering komplain.
                     "Komplain" = Ticket Maintenance ({{ $monthlyComplaintTrend['total'] }} tiket).
                 </p>
             </div>
@@ -364,7 +364,7 @@
             <div class="px-5 py-3.5 border-b border-border bg-slate-50/50 dark:bg-slate-900/40">
                 <h2 class="text-xs font-black uppercase tracking-wider text-text-main flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    Tren Bulanan Komplain per Kategori Issue (Semua POP)
+                    Tren Bulanan Komplain per Kategori Issue (Semua Region)
                 </h2>
                 <p class="text-[11px] text-text-muted mt-0.5">
                     Komplainnya soal apa saja tiap bulan — top 5 kategori + Lainnya, sumber sama dengan chart daerah di atas.
@@ -379,12 +379,12 @@
 
     </div>
 
-    {{-- Performa & Analisa per POP --}}
+    {{-- Performa & Analisa per Region --}}
     <div id="per-pop-analytics-container">
         @if(count($perPopAnalytics) > 0)
             <div class="flex items-center gap-2 mb-3">
                 <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
-                <h2 class="text-xs font-black uppercase tracking-wider text-text-main">Performa &amp; Analisa per POP</h2>
+                <h2 class="text-xs font-black uppercase tracking-wider text-text-main">Performa &amp; Analisa per Region</h2>
             </div>
             <script type="application/json" id="data-per-pop-analytics">@json($perPopAnalytics)</script>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

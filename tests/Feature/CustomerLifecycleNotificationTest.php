@@ -55,7 +55,7 @@ class CustomerLifecycleNotificationTest extends TestCase
             'pop_code' => 'LIFE1',
             'registration_prefix' => 'CL',
             'cid_prefix' => 'DL',
-            'name' => 'POP Lifecycle Test',
+            'name' => 'Region Lifecycle Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -137,7 +137,7 @@ class CustomerLifecycleNotificationTest extends TestCase
             'pop_code' => 'LIFE2',
             'registration_prefix' => 'CL2',
             'cid_prefix' => 'DL2',
-            'name' => 'POP Lifecycle Terminate Test',
+            'name' => 'Region Lifecycle Terminate Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -182,7 +182,7 @@ class CustomerLifecycleNotificationTest extends TestCase
             'pop_code' => 'LIFE3',
             'registration_prefix' => 'CL3',
             'cid_prefix' => 'DL3',
-            'name' => 'POP Lifecycle Self Test',
+            'name' => 'Region Lifecycle Self Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

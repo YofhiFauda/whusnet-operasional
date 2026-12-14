@@ -1,6 +1,6 @@
 # Modul Ticketing
 
-Ticketing = tiket internal **PERUSAHAAN** (helpdesk/NOC/sales/admin/POP admin/FOP) — beda dari `FopTask` yang internal **FOP**. Tiket adalah *permintaan* (keluhan pelanggan MTN atau permintaan C-REQ); `FopTask` adalah *penugasan* yang **cuma kebentuk kalau tiketnya dieskalasi ke FOP**.
+Ticketing = tiket internal **PERUSAHAAN** (helpdesk/NOC/sales/admin/Region admin/FOP) — beda dari `FopTask` yang internal **FOP**. Tiket adalah *permintaan* (keluhan pelanggan MTN atau permintaan C-REQ); `FopTask` adalah *penugasan* yang **cuma kebentuk kalau tiketnya dieskalasi ke FOP**.
 
 Berlaku **cuma untuk 2 tipe**: `MTN` (Maintenance) dan `C-REQ` (Customer Request) — lihat `TaskType::ticketValues()`. Tipe lain (SURVEY, PSB, O-REQ, DEAC, INFR REQ) gak pernah masuk lewat modul ini.
 
@@ -68,7 +68,7 @@ Lima halaman, **permission masing-masing** — dulu semuanya numpang `tickets.vi
 
 | Permission | Role default | Dipakai untuk |
 |---|---|---|
-| `tickets.view` | owner, atasan, admin, noc, helpdesk, fop, sales, pop_admin | Lihat detail tiket + download lampiran (di-scope POP lewat `HasPopScope`) |
+| `tickets.view` | owner, atasan, admin, noc, helpdesk, fop, sales, pop_admin | Lihat detail tiket + download lampiran (di-scope Region lewat `HasPopScope`) |
 | `tickets.create` | owner, admin, noc, helpdesk, fop, sales, pop_admin | Halaman New Ticket + submit tiket — **atasan sengaja gak dapet** (cuma monitoring) |
 | `tickets.update` | idem `tickets.create` minus atasan | Selesai / Assign NOC / Assign FOP / Kembalikan. Otorisasi per-handler (siapa yang lagi pegang) dicek di `TicketService`, bukan di permission ini |
 | `tickets.cancel` | idem `tickets.update` | Batalkan tiket **pra-FOP**. Terpisah dari `tickets.update` biar bisa dicabut sendiri (mis. NOC boleh selesaikan tapi gak boleh membatalkan) |
@@ -78,7 +78,7 @@ Lima halaman, **permission masing-masing** — dulu semuanya numpang `tickets.vi
 ## Views
 
 - `resources/views/tickets/create.blade.php` — **New Ticket**: form submit (CID lookup + auto-fill + Detail Keluhan + Catatan Teknis + Lampiran) di kiri, panel **List Task Ticketing** di kanan dengan 3 tab: **Ticket** / **Assign NOC** / **Assign FOP** (filter per `handler`, bukan per bucket). Panel kanan sortable per kolom (Ticket ID & Time / Status-Issue / Lokasi-POP-ODP) + navigasi keyboard penuh (Arrow/Enter/C/V/B/N) — lihat [business-logic.md § 17](business-logic.md#17-worksheet-helpdesk--sort-kolom--keyboard-shortcut).
-- `resources/views/noc/worksheet.blade.php` — **Worksheet NOC**: tabel padat (satu baris = satu tiket) + pencarian + filter (POP, kategori, prioritas, tipe, pengirim, rentang tanggal) + dua tab bercounter **Tiket Masuk** / **Assign FOP**. Aksi diambil dari baris terpilih lewat drawer (`components/ui/drawer.blade.php`), bukan kolom tombol
+- `resources/views/noc/worksheet.blade.php` — **Worksheet NOC**: tabel padat (satu baris = satu tiket) + pencarian + filter (Region, kategori, prioritas, tipe, pengirim, rentang tanggal) + dua tab bercounter **Tiket Masuk** / **Assign FOP**. Aksi diambil dari baris terpilih lewat drawer (`components/ui/drawer.blade.php`), bukan kolom tombol
 - `resources/views/noc/dashboard.blade.php` — **Dashboard NOC**: stat counter, list tiket aktif + aging, feed aktivitas, statistik per Issue, statistik per Daerah
 - `resources/views/tickets/selesai.blade.php`, `dibatalkan.blade.php` — halaman arsip, masing-masing file sendiri; isi list-nya share `tickets/partials/archive.blade.php`
 - `resources/views/tickets/show.blade.php` — detail tiket: badge Kategori Issue + Target SLA (countdown live), snapshot pelanggan, keluhan, panel Aksi Tiket, dua kolom riwayat, lampiran
@@ -97,7 +97,7 @@ Lima halaman, **permission masing-masing** — dulu semuanya numpang `tickets.vi
 | `/api/tickets/duplicates` | GET | `tickets.create` | `TicketController@duplicates` — dupe-check server-side per `customer_id` |
 | `/tickets/selesai` | GET | `tickets.selesai.view` | `TicketSelesaiController@index` |
 | `/tickets/dibatalkan` | GET | `tickets.dibatalkan.view` | `TicketDibatalkanController@index` |
-| `/api/tickets/{ticket}/detail` | GET | `tickets.view` | `TicketController@detailJson` — isi drawer detail di dua worksheet (snapshot + lampiran + riwayat + flag aksi). Gerbang sama dengan `show()`: permission + POP scope |
+| `/api/tickets/{ticket}/detail` | GET | `tickets.view` | `TicketController@detailJson` — isi drawer detail di dua worksheet (snapshot + lampiran + riwayat + flag aksi). Gerbang sama dengan `show()`: permission + Region scope |
 | `/tickets/{ticket}` | GET | `tickets.view` | `TicketController@show` — halaman detail penuh, dipakai dari halaman ARSIP (Selesai/Dibatalkan/History) & notifikasi; `whereNumber`, didaftarkan SETELAH route statis di atas |
 | `/ticket-attachments/{attachment}` | GET | `tickets.view` | `TicketController@download` — disk privat |
 | `/tickets/{ticket}/close` | POST | `tickets.update` | `TicketController@close` |

@@ -110,7 +110,7 @@ Hal yang harus dijaga:
 
 - **Filter/paginasi (R1):** selama request, wilayah daftar diredupkan dan tidak bisa diklik (`.htmx-request` → `opacity-50 pointer-events-none`), plus overlay `<x-ui.skeleton>` baris tabel. Ambang 150 ms sama dengan NProgress sekarang, supaya request cepat tidak berkedip.
 - **Navigasi antar halaman (boost global):** selain NProgress, `<main>` diredupkan setelah 150 ms dan link sidebar yang diklik langsung menyala (yang terakhir sudah ada di `app.js:95-98`).
-- **Tombol submit form POST:** dinonaktifkan + label "Menyimpan…" setelah diklik, mencegah klik ulang. Cek dulu pola spinner submit yang sudah ada (ADHOC-297 P3 menyebut spinner master POP/Distribusi) dan pakai ulang.
+- **Tombol submit form POST:** dinonaktifkan + label "Menyimpan…" setelah diklik, mencegah klik ulang. Cek dulu pola spinner submit yang sudah ada (ADHOC-297 P3 menyebut spinner master Region/Distribusi) dan pakai ulang.
 
 ### R3 — Ukur lalu percepat server (sebab 3)
 
@@ -119,7 +119,7 @@ Hal yang harus dijaga:
   docker compose exec -u www-data app php artisan perf:pages --only=/customers --with-samples
   # ulangi untuk /customers/terminated, /customers/failed, /invoices, /payments, /fop-tasks, /collector-worksheet (atau /collector-worklist)
   ```
-- Halaman ≥ 1.500 ms, ≥ 100 query, atau ≥ 5.000 model → masuk daftar optimasi, mengikuti prinsip di `rancangan-optimasi-performa-skala-15k.md` §Prinsip perbaikan (agregasi di SQL, eager load, muat lazy, indeks berdasar EXPLAIN, cache pendek ber-scope POP).
+- Halaman ≥ 1.500 ms, ≥ 100 query, atau ≥ 5.000 model → masuk daftar optimasi, mengikuti prinsip di `rancangan-optimasi-performa-skala-15k.md` §Prinsip perbaikan (agregasi di SQL, eager load, muat lazy, indeks berdasar EXPLAIN, cache pendek ber-scope Region).
 - Tidak menduplikasi daftar di dokumen itu — hasil ukur & perbaikan dicatat di sana, dokumen ini hanya merujuk.
 - Tahap 2 R1 (partial render) dihitung sebagai salah satu perbaikan, diukur sebelum/sesudah.
 
@@ -127,13 +127,13 @@ Hal yang harus dijaga:
 
 1. **Audit acuan dulu:** catat apa yang membuat Ticketing & Laporan CS terasa bagus (struktur header halaman, kartu ringkasan, bentuk tabel, filter, badge status, kerapatan, keadaan kosong). Hasil audit → keputusan bentuk standar, ditunjukkan ke user sebagai mockup sebelum dipakai.
 2. **Lengkapi komponen** `x-ui.table`, `x-ui.skeleton`, `x-ui.card`, `x-ui.select`, `x-ui.input` (+ `x-layout.page-header`) sampai bisa menampung kebutuhan ketujuh halaman. Komponen baru hanya kalau benar-benar dibutuhkan (mis. bar filter standar).
-3. **Pindahkan ketujuh halaman** ke komponen itu, per halaman, sekalian dengan R1+R2 halaman tersebut. Logika data, kolom, permission, dan POP scope tidak berubah — ini perubahan tampilan.
+3. **Pindahkan ketujuh halaman** ke komponen itu, per halaman, sekalian dengan R1+R2 halaman tersebut. Logika data, kolom, permission, dan Region scope tidak berubah — ini perubahan tampilan.
 4. `docs/audits/reports/LATEST_UI_UX_AUDIT.md` dibaca sebagai masukan langkah 1.
 
 ## 5. Non-tujuan
 
 - Tidak memakai Inertia, React, Livewire, atau SPA router lain.
-- Tidak mengubah logika bisnis, kolom, permission, atau POP scope di ketujuh halaman.
+- Tidak mengubah logika bisnis, kolom, permission, atau Region scope di ketujuh halaman.
 - Tidak membuka lagi boost untuk form POST tanpa keputusan §6.1.
 - Tidak menyentuh halaman di luar ketujuh halaman ini (halaman lain tetap mendapat manfaat tidak langsung dari komponen `x-ui.*` yang dilengkapi, tapi tidak dimigrasi di sini).
 - Tidak menambah channel/event Echo baru.
@@ -166,7 +166,7 @@ Hal yang harus dijaga:
 
 - **Test otomatis per halaman** (nama sesuai gejala, pola repo):
   - Request dengan header `HX-Request` mengembalikan wilayah `#list-region` yang berisi hasil terfilter.
-  - POP scope tetap ditegakkan pada request htmx (user di luar scope tidak melihat data POP lain) — request htmx tidak boleh jadi jalur bypass.
+  - Region scope tetap ditegakkan pada request htmx (user di luar scope tidak melihat data Region lain) — request htmx tidak boleh jadi jalur bypass.
   - Form filter memiliki `hx-get` = `route()` yang benar; `PostTargetRenderedServerSideTest` tetap lulus.
   - Tahap 2 R1: partial tidak merender layout, dan jumlah query ≤ halaman penuh.
 - **Uji manual browser (wajib, tidak bisa diotomasi penuh):** ganti filter/cari/sort/halaman → tidak ada reload (Network tab: request `HX-Request`), URL berubah, Back/Forward benar, export ikut filter terbaru, listener Echo tidak dobel setelah 5× ganti filter, skeleton muncul saat request > 150 ms.

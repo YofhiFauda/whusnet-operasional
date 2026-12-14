@@ -22,23 +22,23 @@ use Illuminate\Validation\Rule;
  * `qr-public`, TANPA middleware auth) — pemindai tamu maupun staf lewat
  * jalur yang sama, dibedakan lewat auth()->check() di dalam method ini.
  *
- * Koreksi 2026-08-27 (keputusan eksplisit user): cabang tamu SEKARANG
+ * Koreksi 2026-08-27 (keputusan eksplisit user): region tamu SEKARANG
  * redirect KE PORTAL (app terpisah), bukan lagi gerbang tagihan internal.
  * `QrBillingController` (Fungsi A lama) DICABUT total — Portal satu-satunya
  * tempat pelanggan lihat tagihan, lewat akun yang diklaim pakai Login
- * ID+PIN dari kartu yang sama. Cabang absen (Fungsi C, Fase 3) belum ada
- * halamannya — lihat komentar di cabang ticketing/fallback kenapa itu
+ * ID+PIN dari kartu yang sama. Region absen (Fungsi C, Fase 3) belum ada
+ * halamannya — lihat komentar di region ticketing/fallback kenapa itu
  * SENGAJA dilewati dulu.
  *
- * Kolektor (2026-08-27) — cabang baru: pelanggan di worklist-nya sendiri →
+ * Kolektor (2026-08-27) — region baru: pelanggan di worklist-nya sendiri →
  * catat pembayaran (`collector-worklist.index`, tersaring lewat pencarian
- * yang sudah ada); di luar worklist-nya → 403 tegas, TIDAK jatuh ke cabang
+ * yang sudah ada); di luar worklist-nya → 403 tegas, TIDAK jatuh ke region
  * lain (lihat blok kodenya buat detail invarian).
  *
  * Staf ticketing & kolektor → Portal (2026-08-29, docs/plan/qr-code/
  * analisa-unifikasi-qr-staff-portal.md) — dua cabang ini SEKARANG redirect
  * ke Portal juga (bukan lagi `qr.ticket.create`/`collector-worklist.index`
- * internal), pola sama seperti cabang tamu. Titik ini SUDAH membuktikan
+ * internal), pola sama seperti region tamu. Titik ini SUDAH membuktikan
  * `auth()->check()` sah (cookie sesi Operasional — bukan scan lewat app
  * kamera luar, staf WAJIB masuk lewat `/scan-qr` di dalam app, lihat
  * `QrInAppScanController`) dan `$customer` sudah resolve dari QR valid,
@@ -107,7 +107,7 @@ class QrScanController extends Controller
         if (! $access->hasAllPopAccess($user) && ! in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true)) {
             $this->logScan($request, $qrToken->id, $customer->id, 'ticketing', 'out_of_scope');
 
-            abort(403, 'Anda tidak memiliki akses ke pelanggan di POP ini.');
+            abort(403, 'Anda tidak memiliki akses ke pelanggan di Region ini.');
         }
 
         // Fungsi C (absen teknisi, Fase 3, §5) — paling depan karena teknisi di
@@ -141,7 +141,7 @@ class QrScanController extends Controller
         // CollectorWorklistController: "tak bisa menyentuh pelanggan di luar
         // collector_id-nya sendiri". Cuma berlaku kalau staf itu BENERAN
         // tidak punya opsi lain (tickets.qr.create juga gak eligible) —
-        // kalau eligible dua-duanya sudah ke-tangkap cabang chooser di atas.
+        // kalau eligible dua-duanya sudah ke-tangkap region chooser di atas.
         if ($eligibility['canKolektorRole']) {
             $this->logScan($request, $qrToken->id, $customer->id, 'payment', 'out_of_scope');
 
@@ -178,7 +178,7 @@ class QrScanController extends Controller
 
     /**
      * Konfirmasi pilihan — MENGULANG SEMUA pengecekan eligibility dari nol
-     * (permission, POP scope, worklist), bukan percaya begitu saja pilihan
+     * (permission, Region scope, worklist), bukan percaya begitu saja pilihan
      * yang dikirim staf. Halaman `choose()` cuma UI, bukan otorisasi.
      */
     public function chooseConfirm(Request $request, string $code): RedirectResponse
@@ -243,8 +243,8 @@ class QrScanController extends Controller
             ->exists();
 
         // Teknisi (ADHOC-122): pelanggan tidak perlu di-assign — cukup dalam
-        // POP scope, yang sudah dicek di `dispatch()` sebelum sampai sini.
-        // Kalau tidak, jalur ini tidak boleh ikut meloloskan pelanggan luar POP.
+        // Region scope, yang sudah dicek di `dispatch()` sebelum sampai sini.
+        // Kalau tidak, jalur ini tidak boleh ikut meloloskan pelanggan luar Region.
         $canTeknisiRole = $user->isTechnician() && $this->canPayViaQr($user);
 
         return [
@@ -267,9 +267,9 @@ class QrScanController extends Controller
      * Resolve ulang QR + customer + eligibility dari `$code` — dipakai
      * `choose()`/`chooseConfirm()`, yang cuma menerima `$code` di URL, BUKAN
      * state dari `dispatch()` (request terpisah, gak ada yang dibawa lewat
-     * session). Auth & POP scope juga dicek ULANG di sini — route ini di
+     * session). Auth & Region scope juga dicek ULANG di sini — route ini di
      * belakang middleware `auth` (defense-in-depth sama pola `qr.ticket.create`),
-     * tapi POP scope tetap bisa berubah di antara scan & konfirmasi pilihan.
+     * tapi Region scope tetap bisa berubah di antara scan & konfirmasi pilihan.
      *
      * @return array{0: User, 1: Customer, 2: array{kolektor: bool, tickets: bool, canKolektorRole: bool}}
      */
@@ -285,7 +285,7 @@ class QrScanController extends Controller
         if (! $access->hasAllPopAccess($user) && ! in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true)) {
             $this->logScan($request, $qrToken->id, $customer->id, 'ticketing', 'out_of_scope');
 
-            abort(403, 'Anda tidak memiliki akses ke pelanggan di POP ini.');
+            abort(403, 'Anda tidak memiliki akses ke pelanggan di Region ini.');
         }
 
         return [$user, $customer, $this->resolveEligibility($user, $customer)];
@@ -332,7 +332,7 @@ class QrScanController extends Controller
 
     /**
      * Redirect ke Portal — SATU tempat yang menegakkan guard
-     * `PORTAL_BASE_URL` (§ komentar di cabang tamu) buat SEMUA cabang yang
+     * `PORTAL_BASE_URL` (§ komentar di region tamu) buat SEMUA region yang
      * mengarah ke Portal (tamu, staf, kolektor). `$pathAndQuery` sudah
      * termasuk leading slash + query string, caller yang menyusunnya.
      */

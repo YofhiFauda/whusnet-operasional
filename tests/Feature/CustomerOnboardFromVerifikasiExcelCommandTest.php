@@ -58,7 +58,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         return array_merge([
             'TANGGAL' => 46223,
             'CABANG' => 'Pacitan Kota',
-            'POP' => 'K1 Pacitan Kota',
+            'Region' => 'K1 Pacitan Kota',
             'PROMO' => '',
             'NAMA' => 'didik-febriono',
             'CID' => 'K1X19ARQ000001',
@@ -468,7 +468,7 @@ class CustomerOnboardFromVerifikasiExcelCommandTest extends TestCase
         $actor = User::factory()->create();
         $this->makeHomePackage('NetP110', 110000, 35);
 
-        // CID K1X19ARQ000001 = prefix K + segmen Mini POP 1 + Distribusi X19A + REQ RQ000001.
+        // CID K1X19ARQ000001 = prefix K + segmen POP 1 + Distribusi X19A + REQ RQ000001.
         $file = $this->writeExcelFixture([
             $this->baseRow(['CID' => 'K1X19ARQ000001']),
         ]);

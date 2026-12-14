@@ -1,6 +1,6 @@
 {{--
     Surat Pengajuan Barang — mengikuti LAYOUT contoh dokumen lama
-    docs/plan/warehouse/Surat_Pengajuan_Barang_WHUSNET(POP Bandar).docx
+    docs/plan/warehouse/Surat_Pengajuan_Barang_WHUSNET(Region Bandar).docx
     SEDEKAT MUNGKIN (header titik dua rata, tabel barang garis hitam polos
     tanpa shading, blok tanda tangan polos tanpa kotak — bukan cuma "struktur
     isi" kayak revisi sebelumnya; dikoreksi 2026-11-07 setelah user kirim
@@ -15,8 +15,8 @@
     instance lama, bukan hardcode permanen — lihat CLAUDE.md RBAC).
 
     Baris tanggal+kota di atas blok tanda tangan pakai "Pacitan" statis
-    (kota kantor pusat di KOP, bukan kota POP pengajuan) — sama konvensi
-    dokumen asli, surat ditandatangani di kantor pusat terlepas dari cabang
+    (kota kantor pusat di KOP, bukan kota Region pengajuan) — sama konvensi
+    dokumen asli, surat ditandatangani di kantor pusat terlepas dari region
     mana yang mengajukan.
 --}}
 <!DOCTYPE html>
@@ -257,7 +257,7 @@
                 <td>{{ $pengajuan->nama_kegiatan }}</td>
             </tr>
             <tr>
-                <td class="meta-label">OLT/Cabang/POP</td>
+                <td class="meta-label">OLT/Region</td>
                 <td class="meta-colon">:</td>
                 <td>{{ $pengajuan->pop->name }}</td>
             </tr>

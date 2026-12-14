@@ -49,7 +49,7 @@ class CustomerToggleSuspendTest extends TestCase
         $this->seed(PonorogoRegionSeeder::class);
 
         $this->pop = Pop::create([
-            'name' => 'POP Ponorogo Kota',
+            'name' => 'Region Ponorogo Kota',
             'code' => 'PNO-01',
             'pop_code' => 'PNO',
             'cid_prefix' => 'P',
@@ -235,7 +235,7 @@ class CustomerToggleSuspendTest extends TestCase
     public function test_user_without_pop_scope_access_is_forbidden(): void
     {
         $otherPop = Pop::create([
-            'name' => 'POP Siman',
+            'name' => 'Region Siman',
             'code' => 'SMN-01',
             'pop_code' => 'SMN',
             'type' => 'branch',

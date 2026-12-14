@@ -178,7 +178,7 @@ class OwnerCashBalanceTest extends TestCase
     public function test_penerima_melihat_setoran_dari_semua_admin_dalam_scope(): void
     {
         $adminLain = $this->createUser('pop_admin', $this->pop);
-        $adminLain->update(['name' => 'Admin Cabang Dua']);
+        $adminLain->update(['name' => 'Admin Region Dua']);
         $this->payAtOffice('OWN-H', 60000, 'cash', $adminLain, null, $this->kolektor);
         app(CashDepositService::class)->submit($adminLain->fresh(), ['channel' => 'tunai_brankas']);
 
@@ -187,7 +187,7 @@ class OwnerCashBalanceTest extends TestCase
         $this->actingAs($this->owner())
             ->get(route('cash-deposits.index'))
             ->assertOk()
-            ->assertSee('Admin Cabang Dua')
+            ->assertSee('Admin Region Dua')
             ->assertSee($this->admin->name);
     }
 
@@ -205,7 +205,7 @@ class OwnerCashBalanceTest extends TestCase
     }
 
     /**
-     * Angka "dalam perjalanan" ikut POP scope pembacanya — atasan cabang lain
+     * Angka "dalam perjalanan" ikut Region scope pembacanya — atasan region lain
      * tak boleh melihat uang yang sedang dikirim di wilayah yang bukan
      * jangkauannya.
      */

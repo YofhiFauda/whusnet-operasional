@@ -26,7 +26,7 @@
 @endphp
 
 <div class="isp-infra relative flex h-full w-full flex-col bg-[#f8fafc] text-slate-900 dark:bg-[#0c1319] dark:text-slate-100 overflow-auto">
-    <!-- TOP BAR: BRAND, TAB SWITCHER, CABANG FILTER -->
+    <!-- TOP BAR: BRAND, TAB SWITCHER, REGION FILTER -->
     <div class="sticky top-0 z-10 flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur-md dark:border-slate-800 dark:bg-[#131d24]/95">
         <div class="flex items-center gap-2">
             <span class="inline-flex size-2 rounded-full bg-emerald-500"></span>
@@ -40,7 +40,7 @@
             </a>
             <a href="{{ $tabUrl('pohon') }}" role="tab" aria-selected="false"
                class="font-display inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white">
-                Per POP (Pohon)
+                Per Region (Pohon)
             </a>
             <a href="{{ $tabUrl('inventaris') }}" role="tab" aria-selected="false"
                class="font-display inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white">
@@ -55,10 +55,10 @@
         <form method="GET" action="{{ route('network.map.index') }}" class="flex items-center gap-1.5">
             <input type="hidden" name="tab" value="terpasang">
             <input type="hidden" name="sort" value="{{ $sort }}">
-            <label for="map-pop-terpasang" class="sr-only">Cabang</label>
+            <label for="map-pop-terpasang" class="sr-only">Region</label>
             <select id="map-pop-terpasang" name="pop_id" onchange="this.form.submit()"
                     class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                <option value="">Semua Cabang</option>
+                <option value="">Semua Region</option>
                 @foreach($cabangs as $cabang)
                     <option value="{{ $cabang->id }}" @selected($selectedPopId === $cabang->id)>{{ $cabang->name }}</option>
                 @endforeach
@@ -71,7 +71,7 @@
     <!-- TAB: BARANG TERPASANG (HISTORI BARANG GUDANG PER SUBTREE) -->
     <section class="flex-1 px-5 pb-5 pt-5 overflow-auto custom-scroll">
         <div class="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-[#131d24]">
-            <!-- FILTER CASCADING: POP -> MINI POP -> OLT -> SLOT -> PON -> ODP -->
+            <!-- FILTER CASCADING: Region -> POP -> OLT -> SLOT -> PON -> ODP -->
             <div class="border-b border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-800/40">
                 <h2 class="font-display mb-0.5 text-sm font-bold text-slate-900 dark:text-slate-100">Barang Terpasang</h2>
                 <p class="mb-2.5 text-[11px] text-slate-500">Default "Semua" — tampil seluruh barang dalam scope Anda. Pilih titik di hierarki untuk mempersempit ke naungannya saja.</p>
@@ -81,14 +81,14 @@
                     <input type="hidden" name="sort" value="{{ $sort }}">
 
                     <select name="asset_pop_id" onchange="this.form.submit()" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                        <option value="">Semua POP</option>
+                        <option value="">Semua Region</option>
                         @foreach($cabangs as $cabang)
                             <option value="{{ $cabang->id }}" @selected($assetSelected['pop_id'] === $cabang->id)>{{ $cabang->name }}</option>
                         @endforeach
                     </select>
 
                     <select name="asset_mini_id" onchange="this.form.submit()" @disabled($assetMiniPops->isEmpty()) class="rounded border border-slate-300 bg-white px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                        <option value="">Semua Mini POP</option>
+                        <option value="">Semua POP</option>
                         @foreach($assetMiniPops as $mini)
                             <option value="{{ $mini->id }}" @selected($assetSelected['mini_id'] === $mini->id)>{{ $mini->name }}</option>
                         @endforeach

@@ -70,7 +70,7 @@ class TicketingTest extends TestCase
         ]);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'branch',
             'address' => 'Polorejo',
@@ -327,7 +327,7 @@ class TicketingTest extends TestCase
         $this->assertSame('Budi Santoso', $payload[0]['nama']);
         $this->assertSame('Jl. Merdeka No. 1', $payload[0]['alamat']);
         $this->assertSame('081234567890', $payload[0]['no_hp']);
-        $this->assertSame('POP Polorejo', $payload[0]['pop']);
+        $this->assertSame('Region Polorejo', $payload[0]['pop']);
         $this->assertSame('ODP-PLR-01', $payload[0]['odp']);
         $this->assertSame('-7.8681, 111.4619', $payload[0]['koordinat']);
         $this->assertStringContainsString('-7.8681,111.4619', $payload[0]['maps_url']);
@@ -657,14 +657,14 @@ class TicketingTest extends TestCase
             ->assertSee('Ticket ID &amp; Time', false)
             ->assertSee('Status / Issue')
             ->assertSee('Pelanggan (CID &amp; Contact)', false)
-            ->assertSee('Lokasi / POP / ODP')
+            ->assertSee('Lokasi / Region / ODP')
             ->assertSee('Keluhan (Detail)')
             ->assertSee('Quick Dispatch Actions')
             ->assertSee('Semua Prioritas');
     }
 
     /**
-     * Kolom "Lokasi / POP / ODP" + jam absolut + label status di tabel
+     * Kolom "Lokasi / Region / ODP" + jam absolut + label status di tabel
      * worksheet butuh field baru di payload kartu. Bentuk payload ini dipakai
      * initial load DAN respons aksi AJAX — kalau salah satu field ilang,
      * kolomnya kosong tanpa error, jadi dikunci di test.
@@ -682,7 +682,7 @@ class TicketingTest extends TestCase
             'has_more',
             'tasks' => [['id', 'code', 'time', 'time_at', 'pop', 'odp', 'address', 'status_label']],
         ]);
-        $response->assertJsonPath('tasks.0.pop', 'POP Polorejo');
+        $response->assertJsonPath('tasks.0.pop', 'Region Polorejo');
         $response->assertJsonPath('tasks.0.status_label', 'Ditangani Helpdesk');
     }
 

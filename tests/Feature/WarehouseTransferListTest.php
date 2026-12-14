@@ -57,8 +57,8 @@ class WarehouseTransferListTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'TFL-PUSAT', 'pop_code' => 'TFLP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat TFL', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'TFL-A', 'pop_code' => 'TFLA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang TFL A', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'TFL-B', 'pop_code' => 'TFLB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang TFL B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'TFL-A', 'pop_code' => 'TFLA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region TFL A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'TFL-B', 'pop_code' => 'TFLB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region TFL B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'TFL-KABEL', 'name' => 'Kabel TFL', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);

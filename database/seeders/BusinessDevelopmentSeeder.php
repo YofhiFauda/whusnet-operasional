@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Agent;
 use App\Models\Customer;
 use App\Models\CustomerAcquisition;
 use App\Models\CustomerService;
@@ -18,7 +17,7 @@ use Illuminate\Support\Facades\Hash;
 
 /**
  * Data demo modul Business Development (Skema 1-3, 2026-09-12) — dipakai
- * coba Restriksi Paket, Master Agent, dan Dashboard Omset Sales TANPA harus
+ * coba Restriksi Paket, agent demo, dan Dashboard Omset Sales TANPA harus
  * isi manual dulu lewat UI. BUKAN rekomendasi buat data produksi (pola sama
  * SalesSeeder/TechnicianSeeder — user demo & scope all_pop/selected_pop
  * acak, cuma buat testing).
@@ -72,14 +71,17 @@ class BusinessDevelopmentSeeder extends Seeder
             RestrictedPackage::firstOrCreate(['package_id' => $package->id]);
         }
 
-        // Skema 3 — Master Agent contoh, dikelola Busdev.
-        $agents = [
-            ['code' => 'AGT-001', 'name' => 'Agent Ponorogo Kota', 'phone' => '081211110001'],
-            ['code' => 'AGT-002', 'name' => 'Agent Jetis', 'phone' => '081211110002'],
-        ];
-        foreach ($agents as $agentData) {
-            Agent::updateOrCreate(['code' => $agentData['code']], $agentData + ['is_active' => true]);
-        }
+        // `MasterPopSeeder` sengaja TIDAK dipanggil DatabaseSeeder (dikomentari
+        // — Region diisi manual admin lewat UI di data produksi), jadi Region bisa
+        // saja belum ada sama sekali di DB baru. Demo data ini butuh minimal
+        // satu Region buat jalan — buat Region demo sendiri kalau memang kosong,
+        // JANGAN diam-diam skip data demo Busdev cuma karena itu.
+        $pop = Pop::first() ?? Pop::factory()->create(['name' => 'Region Demo Busdev']);
+
+        // Skema 3 — agent contoh. Sejak Satu Master Agent
+        // (rancangan-satu-master-agent.md) agent = akun agent penagih dengan
+        // kolektor induk, bukan lagi master `agents` milik Busdev.
+        $this->seedDemoAgents($pop);
 
         // Data pelanggan demo, diinput Sales & Teknisi demo yang SUDAH ADA
         // (SalesSeeder/TechnicianSeeder) — biar Dashboard Omset Sales &
@@ -87,18 +89,12 @@ class BusinessDevelopmentSeeder extends Seeder
         // isinya begitu seeder ini selesai, gak nunggu registrasi manual.
         $sales = User::where('email', 'sales@whusnet.com')->first();
         $teknisi = User::where('email', 'teknisi1@whusnet.com')->first();
-        // `MasterPopSeeder` sengaja TIDAK dipanggil DatabaseSeeder (dikomentari
-        // — POP diisi manual admin lewat UI di data produksi), jadi POP bisa
-        // saja belum ada sama sekali di DB baru. Demo data ini butuh minimal
-        // satu POP buat jalan — buat POP demo sendiri kalau memang kosong,
-        // JANGAN diam-diam skip data demo Busdev cuma karena itu.
-        $pop = Pop::first() ?? Pop::factory()->create(['name' => 'POP Demo Busdev']);
         $package = $restrictedPackages->first() ?? InternetPackage::first();
 
         if (! $package) {
             $this->command->warn('BusinessDevelopmentSeeder: belum ada paket internet sama sekali — data demo pelanggan dilewati.');
 
-            $this->command->info('✅ BusinessDevelopmentSeeder: role, restriksi paket, dan master Agent selesai (tanpa data pelanggan demo).');
+            $this->command->info('✅ BusinessDevelopmentSeeder: role, restriksi paket, dan agent demo selesai (tanpa data pelanggan demo).');
 
             return;
         }
@@ -158,5 +154,56 @@ class BusinessDevelopmentSeeder extends Seeder
         $this->command->info('Login Busdev: busdev@whusnet.com / password');
         $this->command->info('Restriksi Paket terisi: '.$restrictedPackages->pluck('package_code')->implode(', '));
         $this->command->info('Data demo pelanggan (Diinput Oleh Sales/Teknisi) siap dilihat di /customer-acquisitions dan /business-development/sales-omset.');
+    }
+
+    /**
+     * Dua akun agent demo (password `password`) di bawah satu kolektor.
+     * Kolektor yang sudah ada dipakai ulang; kalau belum ada, dibuat kolektor
+     * demo — akun agent tanpa induk ditolak form Users, jadi demo pun wajib punya.
+     */
+    private function seedDemoAgents(Pop $pop): void
+    {
+        $kolektorRole = Role::where('code', 'kolektor')->first();
+        $agentRole = Role::where('code', 'agent')->first();
+        if (! $kolektorRole || ! $agentRole) {
+            $this->command->warn('BusinessDevelopmentSeeder: role kolektor/agent belum ada — agent demo dilewati.');
+
+            return;
+        }
+
+        $kolektor = User::where('role_id', $kolektorRole->id)->where('status', 'active')->orderBy('id')->first()
+            ?? $this->demoUser('kolektor.busdev@whusnet.com', 'Kolektor Demo Busdev', '081211110000', $kolektorRole, $pop);
+
+        $agents = [
+            ['email' => 'agent.ponorogo@whusnet.com', 'name' => 'Agent Ponorogo Kota', 'phone' => '081211110001'],
+            ['email' => 'agent.jetis@whusnet.com', 'name' => 'Agent Jetis', 'phone' => '081211110002'],
+        ];
+        foreach ($agents as $data) {
+            $agent = $this->demoUser($data['email'], $data['name'], $data['phone'], $agentRole, $pop);
+            $agent->forceFill(['parent_collector_id' => $kolektor->id])->save();
+        }
+    }
+
+    private function demoUser(string $email, string $name, string $phone, Role $role, Pop $pop): User
+    {
+        $user = User::updateOrCreate(
+            ['email' => $email],
+            [
+                'name' => $name,
+                'phone' => $phone,
+                'password' => Hash::make('password'),
+                'status' => 'active',
+                'role_id' => $role->id,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        $scope = UserRoleScope::updateOrCreate(
+            ['user_id' => $user->id, 'role_id' => $role->id],
+            ['scope_type' => 'selected_pop']
+        );
+        UserRoleScopeTarget::firstOrCreate(['user_role_scope_id' => $scope->id, 'pop_id' => $pop->id]);
+
+        return $user;
     }
 }

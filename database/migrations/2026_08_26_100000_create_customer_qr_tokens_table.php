@@ -27,7 +27,7 @@ return new class extends Migration
 
             // Bahan HMAC dibekukan saat penerbitan. WAJIB disimpan, tidak
             // boleh dibaca ulang dari relasi `customers` saat verifikasi —
-            // kalau pelanggan dipindah POP, `customers.pop_id` berubah dan
+            // kalau pelanggan dipindah Region, `customers.pop_id` berubah dan
             // signature yang dihitung ulang jadi beda dari yang TERCETAK di
             // stiker. Dengan disimpan, mismatch pop_id terdeteksi eksplisit
             // sebagai "token perlu diterbitkan ulang", bukan QR rusak

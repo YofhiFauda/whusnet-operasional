@@ -45,7 +45,7 @@ use Tests\TestCase;
  * Terjual). Task C-REQ TANPA sale row (mayoritas kategori lain) tetap pakai
  * flow `amount` tunggal lama — regresi flow itu dicakup
  * `CreqBillingVerificationTest`, test ini cuma menambah satu kasus untuk
- * memastikan cabang baru TIDAK pernah tersentuh kalau sale row tidak ada.
+ * memastikan region baru TIDAK pernah tersentuh kalau sale row tidak ada.
  */
 class TaskCreqBillingModemSaleBreakdownTest extends TestCase
 {
@@ -73,7 +73,7 @@ class TaskCreqBillingModemSaleBreakdownTest extends TestCase
         $this->seed(CreqBillingVerificationFeatureSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'CREQMS-TEST', 'pop_code' => 'CQM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Modem Sale Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'CREQMS-TEST', 'pop_code' => 'CQM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Modem Sale Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-CREQMS-001',

@@ -40,7 +40,7 @@
             <dd class="text-slate-700 dark:text-slate-300">{{ $pengajuan->pengaju->name }}</dd>
         </div>
         <div>
-            <dt class="text-xs font-bold text-slate-500 dark:text-slate-400">OLT/Cabang/POP</dt>
+            <dt class="text-xs font-bold text-slate-500 dark:text-slate-400">OLT/Region</dt>
             <dd class="text-slate-700 dark:text-slate-300">{{ $pengajuan->pop->name }}</dd>
         </div>
         <div class="sm:col-span-2">

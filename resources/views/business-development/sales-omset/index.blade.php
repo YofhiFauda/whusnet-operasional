@@ -100,7 +100,7 @@
                 <ul class="list-disc list-inside space-y-1 text-slate-600 dark:text-slate-300">
                     <li><strong class="text-slate-800 dark:text-slate-200">Formula Omset:</strong> <code class="font-mono text-sky-700 dark:text-sky-300">Total Biaya Langganan × 11%</code> (Nilai PPN itu sendiri). Contoh: Biaya Langganan Rp 150.000 → Omset Sales = <span class="font-semibold text-sky-600 dark:text-sky-400">Rp 16.500</span>.</li>
                     <li><strong class="text-slate-800 dark:text-slate-200">Perbedaan dengan DPP:</strong> Kolom <span class="font-semibold text-slate-700 dark:text-slate-300">Harga Dikurangi PPN</span> (Rp 133.500) adalah pendapatan dasar ISP (DPP), sedangkan <span class="font-semibold text-sky-700 dark:text-sky-300">Total Omset</span> adalah basis perhitungan performa sales.</li>
-                    <li><strong class="text-slate-800 dark:text-slate-200">Rincian Per Pelanggan:</strong> Klik baris nama Sales pada tabel untuk membuka pop-up breakdown yang menampilkan daftar nama pelanggan, tanggal aktivasi, POP, dan rincian omset per pelanggan.</li>
+                    <li><strong class="text-slate-800 dark:text-slate-200">Rincian Per Pelanggan:</strong> Klik baris nama Sales pada tabel untuk membuka pop-up breakdown yang menampilkan daftar nama pelanggan, tanggal aktivasi, Region, dan rincian omset per pelanggan.</li>
                 </ul>
             </div>
         </div>
@@ -611,7 +611,7 @@
                             <tr class="bg-slate-50/75 dark:bg-slate-800/80 border-b border-slate-200/80 dark:border-slate-700/80 text-slate-400 dark:text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                                 <th class="px-4 py-3 min-w-[220px]">Pelanggan</th>
                                 <th class="px-4 py-3 min-w-[140px] whitespace-nowrap">Tanggal Aktivasi</th>
-                                <th class="px-4 py-3 min-w-[120px] whitespace-nowrap">POP</th>
+                                <th class="px-4 py-3 min-w-[120px] whitespace-nowrap">Region</th>
                                 <th class="px-4 py-3 text-right min-w-[160px] whitespace-nowrap">Biaya Langganan</th>
                                 <th class="px-4 py-3 text-right min-w-[160px] whitespace-nowrap">DPP (Net PPN)</th>
                                 <th class="px-4 py-3 text-right min-w-[150px] whitespace-nowrap">Omset (11%)</th>
@@ -641,7 +641,7 @@
                     <template x-if="selectedSalesData && selectedSalesData.breakdown.length > 0">
                         <template x-for="(item, idx) in selectedSalesData.breakdown" :key="idx">
                             <div class="p-3 bg-slate-50/75 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-700/70 rounded-lg space-y-2">
-                                {{-- Customer Name & POP & Date --}}
+                                {{-- Customer Name & Region & Date --}}
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <span class="font-semibold text-slate-800 dark:text-slate-100 text-xs block truncate" x-text="item.nama"></span>

@@ -55,7 +55,7 @@ abstract class TicketArchiveController extends Controller
                 // Customer::getDisplayIdAttribute() buat nebak format CID lengkap
                 // (Pop::resolveDisplayId()). Tanpa kolom-kolom ini, $customer->pop
                 // selalu null (FK-nya gak ke-load) dan display_id diam-diam jatuh
-                // ke customer_code mentah (mis. "RQ000007" tanpa prefix POP/
+                // ke customer_code mentah (mis. "RQ000007" tanpa prefix Region/
                 // distribusi), padahal customers.cid udah nyimpen CID lengkap
                 // yang benar (mis. "C1X4CRQ000007").
                 'customer:id,full_name,cid,customer_code,pop_id,status,distribution_id,primary_phone',
@@ -104,7 +104,7 @@ abstract class TicketArchiveController extends Controller
             'archiveTabs' => $this->archiveTabs($activeBucket),
             'currentUrl' => url()->current(),
             'typeOptions' => TaskType::ticketOptions(),
-            // Buat subscribe Echo.private('tickets.{popId}') per POP yang
+            // Buat subscribe Echo.private('tickets.{popId}') per Region yang
             // kelihatan user — auto-refresh (Gap #3, App\Events\TicketQueueUpdated).
             'allowedPopIds' => Pop::forUser(auth()->user())->pluck('id'),
         ]);

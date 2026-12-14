@@ -46,7 +46,7 @@ class SurveyIdentityEditTest extends TestCase
             'pop_code' => 'IDE',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Identity Edit Test',
+            'name' => 'Region Identity Edit Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

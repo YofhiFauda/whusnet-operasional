@@ -167,7 +167,7 @@ enum TaskType: string
      * SURVEY/PSB/DEAC tetap cuma lewat auto-sync (autoOnlyValues()).
      *
      * O-REQ & INFR REQ ikut sejak 2026-12-08: pelanggannya opsional (label
-     * bebas + POP manual), tapi POP manualnya wajib Cabang — lihat
+     * bebas + Region manual), tapi Region manualnya wajib Region — lihat
      * TicketController::store(). Di /fop-tasks keduanya TETAP lewat form FOP
      * sendiri (scope titik/kabel + rencana kerja), lihat customerTicketValues().
      */

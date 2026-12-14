@@ -24,8 +24,8 @@ use Tests\TestCase;
  * Struk/kwitansi pembayaran (payments.receipt) — tombol "Cetak Struk" di Modal
  * Hub List Pelanggan sebelumnya tidak punya backend sama sekali.
  *
- * Struk memuat identitas pelanggan + nominal, jadi wajib tunduk POP scope:
- * ID pembayaran yang ketebak tidak boleh membocorkan data cabang lain.
+ * Struk memuat identitas pelanggan + nominal, jadi wajib tunduk Region scope:
+ * ID pembayaran yang ketebak tidak boleh membocorkan data region lain.
  */
 class PaymentReceiptPrintTest extends TestCase
 {
@@ -44,7 +44,7 @@ class PaymentReceiptPrintTest extends TestCase
     public function test_receipt_shows_payment_and_customer_data(): void
     {
         $this->loginAsAdmin();
-        $pop = $this->createPop('POP-RCP-1', 'RCP1', 'POP Struk 1');
+        $pop = $this->createPop('POP-RCP-1', 'RCP1', 'Region Struk 1');
         $payment = $this->createPayment($pop, 'INV-202606-9001', 'PAY-202606-9001');
 
         $response = $this->get(route('payments.receipt', $payment->id));
@@ -65,7 +65,7 @@ class PaymentReceiptPrintTest extends TestCase
     public function test_struk_menggunakan_ukuran_kertas_ncr(): void
     {
         $this->loginAsAdmin();
-        $pop = $this->createPop('POP-RCP-PG', 'RCPG', 'POP Struk Page');
+        $pop = $this->createPop('POP-RCP-PG', 'RCPG', 'Region Struk Page');
         $payment = $this->createPayment($pop, 'INV-202606-9010', 'PAY-202606-9010');
 
         $response = $this->get(route('payments.receipt', $payment->id));
@@ -80,12 +80,12 @@ class PaymentReceiptPrintTest extends TestCase
 
     public function test_receipt_blocked_for_user_outside_pop_scope(): void
     {
-        $popLain = $this->createPop('POP-RCP-2', 'RCP2', 'POP Struk 2');
+        $popLain = $this->createPop('POP-RCP-2', 'RCP2', 'Region Struk 2');
         $payment = $this->createPayment($popLain, 'INV-202606-9002', 'PAY-202606-9002');
 
-        // Admin yang scope-nya cuma POP lain — punya payments.view tapi bukan POP ini.
+        // Admin yang scope-nya cuma Region lain — punya payments.view tapi bukan Region ini.
         $role = Role::where('name', 'Admin')->firstOrFail();
-        $popSendiri = $this->createPop('POP-RCP-3', 'RCP3', 'POP Struk 3');
+        $popSendiri = $this->createPop('POP-RCP-3', 'RCP3', 'Region Struk 3');
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $user->pops()->attach($popSendiri->id);
         $scope = UserRoleScope::create([
@@ -106,7 +106,7 @@ class PaymentReceiptPrintTest extends TestCase
     public function test_receipt_shows_dynamic_item_description_for_different_invoice_types(): void
     {
         $this->loginAsAdmin();
-        $pop = $this->createPop('POP-DYN-1', 'DYN1', 'POP Dynamic Test');
+        $pop = $this->createPop('POP-DYN-1', 'DYN1', 'Region Dynamic Test');
 
         // 1. Bulanan
         $pBulanan = $this->createPayment($pop, 'INV-202606-B001', 'PAY-202606-B001');

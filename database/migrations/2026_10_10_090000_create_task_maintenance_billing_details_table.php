@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Antrean billing task MTN polos (bukan C-REQ). Mirror subset generik
- * `task_creq_details` tanpa field spesifik C-REQ (kategori, tikor, target POP).
+ * `task_creq_details` tanpa field spesifik C-REQ (kategori, tikor, target Region).
  * Lihat docs/plan/task-teknisi/rancangan-verifikasi-biaya-creq-mtn.md §3.1.
  *
  * FK induk (task) cascade karena baris ini milik task; FK ke users & invoices

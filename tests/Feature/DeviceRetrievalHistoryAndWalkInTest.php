@@ -104,8 +104,8 @@ class DeviceRetrievalHistoryAndWalkInTest extends TestCase
         $this->owner->roleScopes()->create(['role_id' => $ownerRole->id, 'scope_type' => ScopeType::ALL_POP->value]);
 
         $this->pusat = Pop::create(['code' => 'HS-PUSAT', 'pop_code' => 'HSP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Riwayat Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'HS-CABANG', 'pop_code' => 'HSC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Riwayat Test', 'type' => 'cabang', 'status' => 'active']);
-        $this->miniPop = Pop::create(['code' => 'HS-MINI', 'pop_code' => 'HSM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Mini POP Riwayat Test', 'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $this->cabang->id]);
+        $this->cabang = Pop::create(['code' => 'HS-CABANG', 'pop_code' => 'HSC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Riwayat Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->miniPop = Pop::create(['code' => 'HS-MINI', 'pop_code' => 'HSM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Riwayat Test', 'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $this->cabang->id]);
 
         $cat = ItemCategory::where('equipment_class', 'aktif')->firstOrFail();
         $this->modem = Item::create(['code' => 'HS-MODEM', 'name' => 'Modem Riwayat Test', 'item_category_id' => $cat->id, 'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);
@@ -222,9 +222,9 @@ class DeviceRetrievalHistoryAndWalkInTest extends TestCase
             ->post(route('warehouse.returns.receive.store', $serial), ['condition' => 'used_good', 'estimated_value' => ''])
             ->assertSessionHasNoErrors();
 
-        // ADHOC-108: baris Tahap 1 (Cabang terima dari teknisi) TIDAK LAGI
+        // ADHOC-108: baris Tahap 1 (Region terima dari teknisi) TIDAK LAGI
         // ber-`to_pop_id` — ambil baris RETURN TERAKHIR (bukan filter
-        // to_pop_id) buat cek nilai taksiran observasi awal Cabang.
+        // to_pop_id) buat cek nilai taksiran observasi awal Region.
         $received = InventoryTransaction::where('serial_id', $serial->id)
             ->where('type', InventoryTransactionType::RETURN->value)
             ->latest('id')
@@ -337,11 +337,11 @@ class DeviceRetrievalHistoryAndWalkInTest extends TestCase
         $this->makeInstalledSerial('HS-SN-101');
         $this->deacPickup('HS-SN-101');
 
-        $otherCabang = Pop::create(['code' => 'HS-CAB2', 'pop_code' => 'HS2', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Lain', 'type' => 'cabang', 'status' => 'active']);
+        $otherCabang = Pop::create(['code' => 'HS-CAB2', 'pop_code' => 'HS2', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Lain', 'type' => 'cabang', 'status' => 'active']);
 
-        // pop_admin punya izin gudang tapi terikat scope POP (owner/atasan
-        // selalu akses semua POP, jadi tidak cocok untuk menguji scope) —
-        // di sini HANYA boleh melihat "Cabang Lain".
+        // pop_admin punya izin gudang tapi terikat scope Region (owner/atasan
+        // selalu akses semua Region, jadi tidak cocok untuk menguji scope) —
+        // di sini HANYA boleh melihat "Region Lain".
         $popAdminRole = Role::where('code', 'pop_admin')->firstOrFail();
         $scoped = User::factory()->create(['role_id' => $popAdminRole->id]);
         $scope = $scoped->roleScopes()->create(['role_id' => $popAdminRole->id, 'scope_type' => ScopeType::SELECTED_POP->value]);
@@ -366,14 +366,14 @@ class DeviceRetrievalHistoryAndWalkInTest extends TestCase
     #[Test]
     public function modem_diantar_di_luar_scope_pop_ditolak(): void
     {
-        $otherCabang = Pop::create(['code' => 'HS-CAB3', 'pop_code' => 'HS3', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Lain 3', 'type' => 'cabang', 'status' => 'active']);
+        $otherCabang = Pop::create(['code' => 'HS-CAB3', 'pop_code' => 'HS3', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Lain 3', 'type' => 'cabang', 'status' => 'active']);
 
         $popAdminRole = Role::where('code', 'pop_admin')->firstOrFail();
         $scoped = User::factory()->create(['role_id' => $popAdminRole->id]);
         $scope = $scoped->roleScopes()->create(['role_id' => $popAdminRole->id, 'scope_type' => ScopeType::SELECTED_POP->value]);
         $scope->targets()->create(['pop_id' => $otherCabang->id]);
 
-        // Pelanggan berada di mini POP di bawah cabang lain → di luar scope aktor.
+        // Pelanggan berada di POP di bawah region lain → di luar scope aktor.
         $this->actingAs($scoped)
             ->post(route('warehouse.returns.from-customer.store'), $this->walkInPayload(['cabang_pop_id' => $otherCabang->id]))
             ->assertForbidden();

@@ -50,8 +50,8 @@ abstract class StockBoardTestCase extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = $this->buatPop('SB-PUSAT', 'Pusat Papan', 'pusat');
-        $this->cabangA = $this->buatPop('SB-A', 'Cabang Papan A', 'cabang');
-        $this->cabangB = $this->buatPop('SB-B', 'Cabang Papan B', 'cabang');
+        $this->cabangA = $this->buatPop('SB-A', 'Region Papan A', 'cabang');
+        $this->cabangB = $this->buatPop('SB-B', 'Region Papan B', 'cabang');
     }
 
     protected function buatPop(string $code, string $name, string $type): Pop

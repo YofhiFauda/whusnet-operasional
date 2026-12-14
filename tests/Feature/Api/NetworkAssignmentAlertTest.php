@@ -87,10 +87,10 @@ class NetworkAssignmentAlertTest extends TestCase
         // Sukses (perangkat-saja gak valid krn belum ada assignment — pakai
         // body kosong yang lolos: assignment beneran, sukses).
         $miniPop = Pop::create([
-            'code' => 'JTS-C1', 'pop_code' => 'C1', 'name' => 'Mini POP C1',
+            'code' => 'JTS-C1', 'pop_code' => 'C1', 'name' => 'POP C1',
             'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $customer->pop_id,
         ]);
-        // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312).
+        // Distribusi anak Region, BUKAN anak POP (ADHOC-312).
         Distribution::create(['pop_id' => $customer->pop_id, 'code' => 'A', 'name' => 'Distribusi A', 'description' => '-']);
 
         $this->withToken('write-token-456')

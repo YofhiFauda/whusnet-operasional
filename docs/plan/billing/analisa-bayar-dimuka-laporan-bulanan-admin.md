@@ -37,11 +37,11 @@ Laporan kas yang ada tetap menguraikan Rp400.000 sebagai **Bulanan Rp100.000 + L
 ## Rancangan saat pekerjaan laporan dijadwalkan
 
 1. Petugas menandai transaksi secara eksplisit sebagai “Bayar beberapa bulan di muka” pada alur pembayaran yang mengizinkannya. Simpan penanda pada pembayaran sumber dan audit perubahannya. Mekanisme pemisahan pembayaran invoice serta kredit saldo tetap dipakai.
-2. Agregasi **Bayar Dimuka Diterima** memakai payment_date dalam periode laporan, payment yang sah, POP yang boleh diakses, penanda bayar dimuka, dan nominal uang fisik penuh yang setara dengan Payment::physicalAmount(). Jumlahkan setiap transaksi sekali.
+2. Agregasi **Bayar Dimuka Diterima** memakai payment_date dalam periode laporan, payment yang sah, Region yang boleh diakses, penanda bayar dimuka, dan nominal uang fisik penuh yang setara dengan Payment::physicalAmount(). Jumlahkan setiap transaksi sekali.
 3. Agregasi **Pelanggan Bayar Dimuka** memakai customer_id unik dari transaksi yang sama. Hitungan baris rincian bukan hitungan orang.
 4. Tampilkan kedua metrik tanpa menjumlahkan nominal transaksi penuh lagi ke Total Pembayaran invoice atau Total Uang Diterima. Perjelas metrik lama sebagai **Dibayar dari Saldo**; rincian per sel dan ekspor harus mengikuti definisi yang sama.
 5. Pembayaran historis hanya boleh diberi penanda jika niat bayar dimuka dapat diverifikasi. Jangan menyimpulkan niat dari overpay_amount saja. Snapshot period_closings bulan yang sudah ditutup tidak ditulis ulang; koreksi dan pengembalian dicatat menurut aturan periode tindakan.
-6. Terapkan POP scope dan pelipatan Mini POP ke cabang induk yang berlaku pada laporan.
+6. Terapkan Region scope dan pelipatan POP ke region induk yang berlaku pada laporan.
 
 ## Mengapa dua kolom piutang tetap diperlukan
 
@@ -54,7 +54,7 @@ Piutang tak Tertagih mencatat pengurangan piutang aktif karena **hapus buku**, b
 - Dua transaksi bayar dimuka pelanggan yang sama pada satu bulan menjumlahkan dua nominal tetapi menghitung satu orang.
 - Kelebihan bayar biasa tanpa penanda tidak masuk metrik bayar dimuka.
 - Pemakaian saldo bulan berikutnya tidak dicatat sebagai kas baru atau orang baru yang membayar dimuka pada bulan berikutnya.
-- Pembayaran yang dikembalikan, batas periode, POP scope, Mini POP, snapshot tertutup, rincian, dan ekspor mengikuti definisi agregat yang sama.
+- Pembayaran yang dikembalikan, batas periode, Region scope, POP, snapshot tertutup, rincian, dan ekspor mengikuti definisi agregat yang sama.
 - Dua kolom piutang tetap menjelaskan perubahan piutang tanpa masuk penerimaan kas.
 
 ## Rujukan

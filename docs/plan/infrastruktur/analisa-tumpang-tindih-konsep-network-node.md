@@ -23,7 +23,7 @@ Modul lahir 2026-10-12, berubah bentuk 5x dalam 5 hari:
 | 10-13 | `create_network_port_assignments_table` | `target_node_id` doang buat sambungan antar node |
 | 10-13 | `create_olt_slots_table` | Slot OLT masih pakai `pop_id` sebagai owner |
 | 10-13 | `create_network_node_type_rules_table` + `backfill_default_network_node_type_rules` | Aturan "tipe X boleh anak tipe Y" — hardcode array di migration |
-| 10-14 | `reconcile_olt_slots_chassis_node_id` | `olt_slots` pindah owner dari `pop_id` → `chassis_node_id` (karena Mini POP bisa punya >1 chassis) |
+| 10-14 | `reconcile_olt_slots_chassis_node_id` | `olt_slots` pindah owner dari `pop_id` → `chassis_node_id` (karena POP bisa punya >1 chassis) |
 | 10-17 | `add_target_port_to_network_port_assignments_table` | Ternyata `target_node_id` gak cukup, butuh `target_port_id` juga |
 
 Tiap baris bukan fitur baru — itu "ternyata model sebelumnya kurang". `reconcile_olt_slots_chassis_node_id` bahkan bisa `throw` di tengah migration produksi kalau data ambigu (lihat `app/.../2026_10_14_120000_reconcile_olt_slots_chassis_node_id.php` baris 34-38) — tanda model lama gak cukup informasi buat ditebak otomatis.
@@ -31,13 +31,13 @@ Tiap baris bukan fitur baru — itu "ternyata model sebelumnya kurang". `reconci
 ## 2. Temuan per konsep
 
 ### Konsep A — Topologi Fiber
-- Representasi: `network_nodes.parent_id` (tree) + `anchor_pop_id` (titik tambat ke POP).
+- Representasi: `network_nodes.parent_id` (tree) + `anchor_pop_id` (titik tambat ke Region).
 - Aturan valid: `network_node_type_rules` — **opt-in**. Kalau tipe baru gak punya row rule, otomatis bebas ditempatkan di mana saja (`NetworkNodeService::assertTypePlacement()`, gak ada rule = `return` tanpa cek). Sengaja didesain begitu (lihat `docs/superpowers/plans/Analisa Desain Pohon Infrastruktur Dinamis (network_nodes).md` §5: "tabel ini boleh kosong yang berarti tanpa batasan") — tapi berarti juga gak ada guard default-deny.
 - Aturan XOR (`parent_id` xor `anchor_pop_id`) ditegakin di service, bukan di DB. Model `NetworkNode` sengaja gak reject kombinasi ilegal (komentar di model, baris 17-22) — jalur tinker/import/seeder bisa nulis data invalid tanpa ketahuan.
 
 ### Konsep B — Slot Hardware OLT
 - Representasi: `olt_slots` (`chassis_node_id`, `card_node_id`, `number`) — TAPI `card_node_id` juga node di tree yang sama (tipe `olt_card`), jadi hubungan chassis↔card ada DUA jalur: lewat `parent_id` (tree) ATAU lewat `olt_slots`. Gak ada yang menjamin keduanya konsisten.
-- Awalnya di-anchor ke POP langsung (`pop_id`), direconcile ke `chassis_node_id` tgl 10-14 karena satu Mini POP bisa punya banyak chassis — bukti model awal gak modelin relasi 1-POP-ke-banyak-chassis dari awal.
+- Awalnya di-anchor ke Region langsung (`pop_id`), direconcile ke `chassis_node_id` tgl 10-14 karena satu POP bisa punya banyak chassis — bukti model awal gak modelin relasi 1-POP-ke-banyak-chassis dari awal.
 
 ### Konsep C — Penempatan Logis Pelanggan
 - Representasi: `network_port_assignments` — satu tabel, SATU set kolom (`network_node_port_id`, `customer_id`, `target_node_id`, `target_port_id`) dipakai buat DUA makna beda: "pelanggan nempel di port" (customer_id terisi) ATAU "port ini nyambung ke port node lain" (target_node_id/target_port_id terisi). Gak ada kolom tipe eksplisit — baca null/isi kolom buat nebak maksud baris.

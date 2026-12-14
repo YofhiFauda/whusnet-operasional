@@ -10,15 +10,15 @@ use App\Models\Pop;
  * Satu pintu penghitungan CID pelanggan (ADHOC-107 R3).
  *
  * Dulu CID ditulis enam jalur dengan rumus berbeda — Edit Pelanggan memakai
- * `sprintf('%s00%s')` kalau distribusi kosong (Mini POP diabaikan), modal staf
+ * `sprintf('%s00%s')` kalau distribusi kosong (POP diabaikan), modal staf
  * & API memakai Pop::generateComplexCid() (`C10RQ…`) — sehingga CID pelanggan
- * yang sama bolak-balik tiap kali disimpan dari jalur berbeda. Pindah POP
+ * yang sama bolak-balik tiap kali disimpan dari jalur berbeda. Pindah Region
  * lewat import/tinker bahkan tidak pernah membuat ulang CID sama sekali.
  *
  * Sekarang:
  * - Rumusnya satu: Pop::generateComplexCid() (K3: segmen kosong = '0').
  * - Kapan CID dibuat ulang ditentukan CustomerObserver::updating(): setiap
- *   POP/Mini POP/Distribusi berubah, atau CID masih kosong, pada pelanggan
+ *   Region/POP/Distribusi berubah, atau CID masih kosong, pada pelanggan
  *   yang statusnya boleh punya CID. Controller/service tidak menghitung CID
  *   sendiri untuk perubahan jaringan.
  * - Aktivasi & import tetap menulis CID eksplisit (status berubah ke active
@@ -43,13 +43,13 @@ class CustomerCidService
 
     /**
      * Hitung CID dari nilai atribut SAAT INI (termasuk nilai dirty yang belum
-     * disimpan). POP & Distribusi dibaca lewat query by id, bukan relasi:
+     * disimpan). Region & Distribusi dibaca lewat query by id, bukan relasi:
      * resolve() dipanggil dari hook `updating`, tepat saat pop_id/
      * distribution_id baru di-set, sehingga relasi yang sudah ter-load bisa
      * basi; dan relasi lazy melempar LazyLoadingViolation kalau pelanggannya
      * bagian dari koleksi (preventLazyLoading aktif di dev/test).
      *
-     * Null kalau Cabang tidak ditemukan atau `cid_prefix`-nya belum diisi —
+     * Null kalau Region tidak ditemukan atau `cid_prefix`-nya belum diisi —
      * pemanggil membiarkan CID lama, bukan menulis CID rusak.
      */
     public static function resolve(Customer $customer): ?string
@@ -71,7 +71,7 @@ class CustomerCidService
      * disimpan, pemanggil yang save(). Dipakai CustomerObserver::updating()
      * dan aksi eksplisit "atur jaringan" (modal staf & endpoint API).
      *
-     * Aksi eksplisit tetap menyinkronkan CID walau Mini POP/Distribusi yang
+     * Aksi eksplisit tetap menyinkronkan CID walau POP/Distribusi yang
      * dipilih SAMA dengan sebelumnya: menyimpan ulang modal adalah jalur
      * perbaikan manual CID yang sudah terlanjur campuran/basi (keputusan user
      * 2026-09-26: data lama diperbaiki manual). Tanpa ini, tidak ada kolom

@@ -103,7 +103,7 @@ Tombol "Hari Ini"/"Bulan Ini" di `reports/invoices` & `reports/payments`, isi ot
 
 1. **Selisih saldo deposit** — Penyebab: rounding desimal, double-submit. Mitigasi: seluruh mutasi dalam `DB::transaction` + `lockForUpdate()` (pola sudah ada di `store()`); saldo dihitung `SUM` dari ledger tiap saat, bukan kolom kaku yang bisa basi.
 2. **Overlapping bulk payment** — Penyebab: admin klik proses berkali-kali (koneksi lambat). Mitigasi: disable tombol submit saat loading (UI), plus `lockForUpdate()` di level DB sebelum proses tiap invoice — pola ini **sudah ada** di `bulkStore` sekarang (line 275), tinggal dipertahankan saat nominal jadi custom.
-3. **Kebocoran scope POP** — Penyebab: kasir cabang A proses bulk kolektor cabang B. Mitigasi: `applyUserScope()` sudah dipakai di `bulkStore` (line 264) — pastikan scope sama diterapkan ke endpoint deposit baru.
+3. **Kebocoran scope Region** — Penyebab: kasir region A proses bulk kolektor region B. Mitigasi: `applyUserScope()` sudah dipakai di `bulkStore` (line 264) — pastikan scope sama diterapkan ke endpoint deposit baru.
 4. **Validasi overpayment tidak konsisten antar jalur insert Payment** — kalau deposit & bulk-custom-amount dibuka, tiap jalur insert `Payment` wajib pakai validasi batas atas yang sama (reuse method/service, jangan duplikasi rule manual) supaya `PaymentObserver` tetap jadi lapisan pengaman terakhir yang konsisten.
 
 ## Urutan Eksekusi

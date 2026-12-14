@@ -12,7 +12,7 @@
     :back-url="route('warehouse.reports.index')"
 />
 
-{{-- Filter periode/POP — bentuknya sama persis form di Laporan Gudang
+{{-- Filter periode/Region — bentuknya sama persis form di Laporan Gudang
      (index.blade.php), biar hasil di tab "Barang Terjual" dan halaman
      standalone ini selalu konsisten untuk filter yang sama (2026-10-12). --}}
 <div class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-3.5 sm:p-4 shadow-xs">
@@ -27,7 +27,7 @@
 
         <div class="w-full sm:flex-1 sm:min-w-[200px] lg:max-w-xs">
             <label for="pop_id" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">
-                Gudang / Cabang
+                Gudang / Region
             </label>
             <select name="pop_id" id="pop_id"
                     class="w-full h-9 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/80 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">

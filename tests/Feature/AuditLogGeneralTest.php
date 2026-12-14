@@ -43,16 +43,16 @@ class AuditLogGeneralTest extends TestCase
             'pop_code' => 'PAG',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Audit General',
+            'name' => 'Region Audit General',
             'type' => 'cabang',
             'status' => 'active',
         ]);
 
-        $pop->update(['name' => 'POP Audit General Updated']);
+        $pop->update(['name' => 'Region Audit General Updated']);
 
         $this->assertDatabaseHas('audit_logs', [
             'user_id' => $this->owner->id,
-            'module' => 'POP/Cabang',
+            'module' => 'Region',
             'action' => 'update',
             'auditable_type' => Pop::class,
             'auditable_id' => $pop->id,
@@ -107,7 +107,7 @@ class AuditLogGeneralTest extends TestCase
             'pop_code' => 'PAT',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Audit Technical',
+            'name' => 'Region Audit Technical',
             'type' => 'cabang',
             'status' => 'active',
         ]);

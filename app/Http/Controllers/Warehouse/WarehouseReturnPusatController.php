@@ -24,7 +24,7 @@ use InvalidArgumentException;
 
 /**
  * TAHAP 3 (ADHOC-108) — Gudang Pusat konfirmasi retur modem yang dikirim
- * Cabang (Tahap 2, `WarehouseReturnDispatchController`). Kondisi FINAL
+ * Region (Tahap 2, `WarehouseReturnDispatchController`). Kondisi FINAL
  * ditentukan DI SINI, gate `isClearedForIssue()` dilepas, stok Pusat baru
  * bertambah — penutup alur "SEMUA retur wajib verifikasi Pusat" (keputusan
  * user 2026-10-08).

@@ -1,10 +1,10 @@
-# Database Schema — Master POP
+# Database Schema — Master Region
 
 ## Entity Relationship
 
 ```
-pops ──self-ref (parent_id)──▶ pops (pusat → cabang → mini_pop)
-pops ──hasMany──▶ pop_sequences (registration & cid counter, per-POP)
+pops ──self-ref (parent_id)──▶ pops (pusat → region → mini_pop)
+pops ──hasMany──▶ pop_sequences (registration & cid counter, per-Region)
 pops ──hasMany──▶ distributions (lihat docs/master/distribution)
 pops ──hasMany──▶ customers (via pop_id, WAJIB row type=cabang)
 pops ──hasMany──▶ customers (via mini_pop_id, opsional, row type=mini_pop — assignment pasca pemasangan, lihat bug.md)
@@ -20,9 +20,9 @@ Migrasi: `2026_06_11_000001_create`, `2026_06_11_104026_add_prefix_fields` (`reg
 |-------|------|----------|------------|
 | `id` | bigint PK | | |
 | `code` | string(50), unique | | Kode internal bebas format |
-| `pop_code` | string | ✔* | Format `[A-Z0-9]+(-[A-Z0-9]+)*`, unique — dipakai resolve segmen Mini POP di CID |
+| `pop_code` | string | ✔* | Format `[A-Z0-9]+(-[A-Z0-9]+)*`, unique — dipakai resolve segmen POP di CID |
 | `registration_prefix` | string | ✔* | Prefix REQ ID, e.g. `RQ` |
-| `cid_prefix` | string | ✔* | Huruf kode Cabang di CID final, e.g. `D` |
+| `cid_prefix` | string | ✔* | Huruf kode Region di CID final, e.g. `D` |
 | `name` | string(150) | | |
 | `type` | string(30) | | `pusat`/`cabang`/`mini_pop` |
 | `parent_id` | FK → `pops.id`, null on delete | ✔ | Self-reference hierarki |
@@ -33,11 +33,11 @@ Migrasi: `2026_06_11_000001_create`, `2026_06_11_104026_add_prefix_fields` (`reg
 | `status` | string(30), default `active` | | `active`/`inactive` |
 | `created_at`/`updated_at` | timestamp | | |
 
-*`registration_prefix`/`cid_prefix`/`pop_code` nullable di skema DB tapi **wajib diisi** di validasi form create/update (`PopController`) — gak nullable secara de-facto untuk POP yang dibuat lewat UI normal.
+*`registration_prefix`/`cid_prefix`/`pop_code` nullable di skema DB tapi **wajib diisi** di validasi form create/update (`PopController`) — gak nullable secara de-facto untuk Region yang dibuat lewat UI normal.
 
 ## Tabel `pop_sequences`
 
-Migrasi: `2026_06_11_104034_create`. Counter anti-race-condition, terpisah per POP + per jenis sequence.
+Migrasi: `2026_06_11_104034_create`. Counter anti-race-condition, terpisah per Region + per jenis sequence.
 
 | Kolom | Tipe | Keterangan |
 |-------|------|------------|
@@ -61,4 +61,4 @@ users(): BelongsToMany(User::class, 'user_pops')  // legacy, lihat docs/rbac
 
 ## Audit
 
-`Pop` — trait `RecordsAuditLogs`, module `POP/Cabang`, full CRUD event default (created/updated/deleted).
+`Pop` — trait `RecordsAuditLogs`, module `Region`, full CRUD event default (created/updated/deleted).

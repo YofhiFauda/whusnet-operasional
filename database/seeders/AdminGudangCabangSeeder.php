@@ -31,7 +31,7 @@ class AdminGudangCabangSeeder extends Seeder
             $user = User::updateOrCreate(
                 ['email' => "admingudangcabang{$i}@whusnet.com"],
                 [
-                    'name' => "Admin Gudang Cabang {$i}",
+                    'name' => "Admin Gudang Region {$i}",
                     'phone' => '08160000000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT),
                     'password' => Hash::make('password'),
                     'status' => 'active',
@@ -62,6 +62,6 @@ class AdminGudangCabangSeeder extends Seeder
             }
         }
 
-        $this->command?->info('✅ 3 Akun Admin Gudang Cabang berhasil dibuat!');
+        $this->command?->info('✅ 3 Akun Admin Gudang Region berhasil dibuat!');
     }
 }

@@ -67,7 +67,7 @@ class RiwayatTaskJejakAuditTest extends TestCase
             NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
         $this->withoutVite();
 
-        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Jejak']);
+        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Jejak']);
         $this->owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id, 'name' => 'Owner Uji']);
         $this->technician = User::factory()->create(['role_id' => Role::where('code', 'teknisi')->firstOrFail()->id, 'name' => 'Teknisi Uji']);
         $odp = NetworkNodeType::where('code', 'odp')->firstOrFail()->id;
@@ -95,7 +95,7 @@ class RiwayatTaskJejakAuditTest extends TestCase
             'priority' => FopTaskPriority::MEDIUM->value,
             'infra_plan_action_type' => $type === TaskType::INFR ? $planned : null,
             'scope_infrastructure_cable_id' => $planned === 'cable_install' ? $this->cable->id : null,
-            'scope_snapshot' => ['breadcrumb' => 'Cabang Jejak → ODP-A', 'ancestors' => []],
+            'scope_snapshot' => ['breadcrumb' => 'Region Jejak → ODP-A', 'ancestors' => []],
         ]);
         $task->maintenanceReport()->create(['kendala_teknis' => 'Kabel ditarik, redaman normal.']);
 
@@ -115,7 +115,7 @@ class RiwayatTaskJejakAuditTest extends TestCase
     {
         $action = $this->action($fopTask, $task, 'cable_install', [
             'infrastructure_cable_id' => $this->cable->id,
-            'work_location_snapshot' => ['breadcrumb' => 'Cabang Jejak → ODP-A', 'kind' => 'node', 'id' => $this->odpA->id],
+            'work_location_snapshot' => ['breadcrumb' => 'Region Jejak → ODP-A', 'kind' => 'node', 'id' => $this->odpA->id],
             'work_latitude' => -7.1234567, 'work_longitude' => 111.7654321, 'result_note' => 'Tarik lewat tiang.',
         ]);
         foreach (['DC-12C-20261107' => 60, 'DC-12C-20261110' => 25] as $lot => $meters) {
@@ -144,7 +144,7 @@ class RiwayatTaskJejakAuditTest extends TestCase
                 ->assertSee('Rencana FOP')
                 ->assertSee('Pasang kabel')
                 ->assertSee('Kabel DC-A-B (ODP-A → ODP-B)')
-                ->assertSee('Cabang Jejak → ODP-A')
+                ->assertSee('Region Jejak → ODP-A')
                 ->assertSee('Kabel DC 12 Core · DC-12C-20261107 · 60 meter')
                 ->assertSee('Kabel DC 12 Core · DC-12C-20261110 · 25 meter')
                 ->assertSee('REF-DC-12C-20261107')

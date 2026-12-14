@@ -51,7 +51,7 @@ class TaskCreqDetail extends Model
         return $this->belongsTo(User::class, 'verified_by');
     }
 
-    /** POP tujuan — cuma terisi untuk kategori `MIGRASI`. */
+    /** Region tujuan — cuma terisi untuk kategori `MIGRASI`. */
     public function targetPop(): BelongsTo
     {
         return $this->belongsTo(Pop::class);

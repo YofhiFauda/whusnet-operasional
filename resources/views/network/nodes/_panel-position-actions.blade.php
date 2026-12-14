@@ -1,7 +1,7 @@
 {{--
     Header Slot / PON di inspector Master Node — susunannya SAMA dengan
     inspector OLT (`_inspector-node`): bar breadcrumb + aksi, lalu baris
-    identitas (badge tipe, nama, kode, status, POP), lalu judul "Manajemen
+    identitas (badge tipe, nama, kode, status, Region), lalu judul "Manajemen
     Node". Dirender server di dalam panel: partial ini disisipkan lewat
     innerHTML tanpa Alpine, jadi aksi Edit memakai `data-edit-node` yang
     ditangkap `handlePanelClick` (modal edit yang sama dengan OLT).
@@ -66,7 +66,7 @@
             </span>
         </div>
         <div class="text-xs text-text-muted">
-            <span class="text-text-disabled">POP:</span>
+            <span class="text-text-disabled">Region:</span>
             <strong class="text-text-main font-semibold">{{ $position->resolvePop()?->name ?? '—' }}</strong>
         </div>
     </div>

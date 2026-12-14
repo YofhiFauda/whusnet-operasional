@@ -38,7 +38,7 @@ class QrTicketController extends Controller
         abort_unless(
             $access->hasAllPopAccess($user) || in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke pelanggan di POP ini.'
+            'Anda tidak memiliki akses ke pelanggan di Region ini.'
         );
 
         return redirect()->route('tickets.create', ['customer_id' => $customer->id]);

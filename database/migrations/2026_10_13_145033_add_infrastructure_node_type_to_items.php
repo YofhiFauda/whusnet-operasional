@@ -31,10 +31,10 @@ return new class extends Migration
             // Migration ini jalan SEBELUM backfill 140545 bisa mengisi aturan
             // untuk dua tipe ini (tipenya belum ada waktu 140545 jalan di DB
             // lama) — jadi aturan final chassis/kartu SEBENARNYA terbentuk di
-            // sini, bukan di 140545. Chassis OLT boleh anchor Mini POP ATAU
-            // Cabang langsung (Mini POP = lokasi fisik, bisa menaungi
+            // sini, bukan di 140545. Chassis OLT boleh anchor POP ATAU
+            // Region langsung (POP = lokasi fisik, bisa menaungi
             // beberapa chassis). Kartu OLT wajib jadi anak chassis — bukan
-            // anchor POP langsung — karena satu chassis bisa punya banyak
+            // anchor Region langsung — karena satu chassis bisa punya banyak
             // kartu.
             if ($code === 'olt_chassis') {
                 foreach (['mini_pop', 'cabang'] as $popType) {

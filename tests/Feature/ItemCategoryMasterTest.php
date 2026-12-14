@@ -58,7 +58,7 @@ class ItemCategoryMasterTest extends TestCase
             'pop_code' => 'KTG',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Kategori',
+            'name' => 'Region Kategori',
             'type' => 'cabang',
             'status' => 'active',
         ]);

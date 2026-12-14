@@ -12,7 +12,7 @@
                  jadi di sini klien MEMILIH di antara URL kiriman server, tidak
                  merakitnya.
 
-    Syarat tampil tiap aksi (pusat/cabang, permission, aturan lot_no) sudah
+    Syarat tampil tiap aksi (pusat/region, permission, aturan lot_no) sudah
     diputuskan di `_detail`: URL null = aksi tidak tersedia.
 --}}
 @php

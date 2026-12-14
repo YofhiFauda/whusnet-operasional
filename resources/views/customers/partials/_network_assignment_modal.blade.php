@@ -1,4 +1,4 @@
-{{-- Modal "Atur Jaringan & Mini POP" — SATU markup dipakai banyak halaman
+{{-- Modal "Atur Jaringan & POP" — SATU markup dipakai banyak halaman
      (List Pelanggan lewat _quick_hub_modal, Antrean Verifikasi & Pemasangan).
      Isinya di-fetch per klik lewat customers.network-assignment.data, jadi satu
      modal cukup untuk semua baris. Pasangannya WAJIB: skrip
@@ -22,7 +22,7 @@
                     <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                 </div>
                 <div class="min-w-0">
-                    <h2 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base leading-tight truncate" id="network-modal-title">Atur Jaringan & Mini POP</h2>
+                    <h2 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base leading-tight truncate" id="network-modal-title">Atur Jaringan & POP</h2>
                     <p class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 truncate">Konfigurasi titik distribusi OLT & pelanggan</p>
                 </div>
             </div>
@@ -48,20 +48,20 @@
                 </div>
             </div>
 
-            <!-- Cabang Context -->
+            <!-- Region Context -->
             <div class="text-xs text-slate-500">
-                <span>Cabang Utama: <strong id="na-pop-name" class="text-slate-800 dark:text-slate-200 font-semibold">—</strong></span>
+                <span>Region Utama: <strong id="na-pop-name" class="text-slate-800 dark:text-slate-200 font-semibold">—</strong></span>
             </div>
 
             <!-- Blocked Warning Banner -->
             <div id="na-blocked-warning" class="hidden text-xs text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl border border-rose-200 dark:border-rose-800">
-                Mini POP & Distribusi cuma bisa diatur setelah proses pemasangan dimulai.
+                POP & Distribusi cuma bisa diatur setelah proses pemasangan dimulai.
             </div>
 
-            <!-- Mini POP Select -->
+            <!-- POP Select -->
             <div>
-                <label for="na-mini-pop-select" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Mini POP (OLT Target)</label>
-                <select id="na-mini-pop-select" name="mini_pop_id" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all">
+                <label for="na-POP-select" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">POP (OLT Target)</label>
+                <select id="na-POP-select" name="mini_pop_id" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all">
                     <option value="">Memuat...</option>
                 </select>
             </div>
@@ -72,7 +72,7 @@
                 <select id="na-distribution-select" name="distribution_id" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all">
                     <option value="">—</option>
                 </select>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Daftar Distribusi untuk Cabang ini — bisa dipakai bareng lebih dari satu Mini POP.</p>
+                <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-1">Daftar Distribusi untuk Region ini — bisa dipakai bareng lebih dari satu POP.</p>
             </div>
 
             <!-- Footer Buttons -->

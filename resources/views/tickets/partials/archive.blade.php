@@ -217,7 +217,7 @@
                         </div>
                     </div>
 
-                    {{-- Right Side: POP & Timestamp --}}
+                    {{-- Right Side: Region & Timestamp --}}
                     <div class="shrink-0 flex sm:flex-col items-center sm:items-end justify-between text-xs text-text-muted pt-2 sm:pt-0 border-t sm:border-t-0 border-border">
                         <span class="font-mono text-[11px] text-text-secondary">
                             {{ \App\Support\IndonesianDate::dateTime($ticket->created_at) }}
@@ -442,7 +442,7 @@
     }
 
     /**
-     * Auto-refresh (Gap #3) — subscribe channel tickets.{popId} per POP yang
+     * Auto-refresh (Gap #3) — subscribe channel tickets.{popId} per Region yang
      * kelihatan user, dengerin App\Events\TicketQueueUpdated. Pola sama kayak
      * fop/dashboard.blade.php: refetch URL SENDIRI (bucket + filter query
      * string kepertahankan), lalu innerHTML-swap container yang berubah —

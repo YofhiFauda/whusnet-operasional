@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 class CustomerNetworkAssignmentController extends Controller
 {
     /**
-     * Data Mini POP + Distribusi (scoped ke Cabang POP pelanggan) buat modal
+     * Data POP + Distribusi (scoped ke Region pelanggan) buat modal
      * assignment yang dipanggil dari List Pelanggan (AJAX, 1 modal dipakai
      * bareng buat semua row — data-nya di-fetch per klik, bukan preload semua).
      */
@@ -27,10 +27,10 @@ class CustomerNetworkAssignmentController extends Controller
             ? Pop::where('parent_id', $customer->pop_id)->where('type', 'mini_pop')->orderBy('name')->get(['id', 'name', 'pop_code'])
             : collect();
 
-        // Distribusi di-scope ke CABANG (bukan ke Mini POP) — satu Distribusi
-        // (ODP) lazim dipakai bareng lebih dari satu Mini POP dalam Cabang
-        // yang sama (ADHOC-312, laporan user: Cabang Siman D1/D2 lintas
-        // Mini POP).
+        // Distribusi di-scope ke REGION (bukan ke POP) — satu Distribusi
+        // (ODP) lazim dipakai bareng lebih dari satu POP dalam Region
+        // yang sama (ADHOC-312, laporan user: Region Siman D1/D2 lintas
+        // POP).
         $distributions = Distribution::where('pop_id', $customer->pop_id)
             ->orderBy('code')
             ->get(['id', 'pop_id', 'code', 'name']);
@@ -51,7 +51,7 @@ class CustomerNetworkAssignmentController extends Controller
     }
 
     /**
-     * Assign/ganti Mini POP (OLT) + Distribusi pelanggan — dipakai lewat modal
+     * Assign/ganti POP (OLT) + Distribusi pelanggan — dipakai lewat modal
      * yang muncul saat klik CID/REQ ID di halaman detail pelanggan. Bisa
      * diganti-ganti kapan pun pasca pemasangan (menyesuaikan konfigurasi
      * Mikrotik aktual, karena belum ada integrasi hardware otomatis).
@@ -61,7 +61,7 @@ class CustomerNetworkAssignmentController extends Controller
         abort_unless(auth()->user()->hasPermission('customers.detail.installation.validate'), 403);
 
         if (in_array($customer->status, NetworkAssignmentService::BLOCKED_STATUSES, true)) {
-            return back()->with('error', 'Mini POP & Distribusi cuma bisa di-assign setelah proses pemasangan dimulai.');
+            return back()->with('error', 'POP & Distribusi cuma bisa di-assign setelah proses pemasangan dimulai.');
         }
 
         $validated = $request->validate([
@@ -73,11 +73,11 @@ class CustomerNetworkAssignmentController extends Controller
         $distributionId = $validated['distribution_id'] ?? null;
 
         if ($miniPopId && ! NetworkAssignmentService::miniPopBelongsToPop($miniPopId, $customer->pop_id)) {
-            return back()->with('error', 'Mini POP yang dipilih tidak valid untuk Cabang POP pelanggan ini.');
+            return back()->with('error', 'POP yang dipilih tidak valid untuk Region pelanggan ini.');
         }
 
         if ($distributionId && ! NetworkAssignmentService::distributionBelongsToPop($distributionId, $customer->pop_id)) {
-            return back()->with('error', 'Distribusi yang dipilih tidak sesuai dengan Cabang POP pelanggan ini.');
+            return back()->with('error', 'Distribusi yang dipilih tidak sesuai dengan Region pelanggan ini.');
         }
 
         $oldValues = [
@@ -114,6 +114,6 @@ class CustomerNetworkAssignmentController extends Controller
             'created_at' => now(),
         ]);
 
-        return back()->with('success', 'Mini POP & Distribusi pelanggan berhasil diperbarui.');
+        return back()->with('success', 'POP & Distribusi pelanggan berhasil diperbarui.');
     }
 }

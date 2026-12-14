@@ -13,8 +13,8 @@ use Illuminate\View\View;
 
 /**
  * Pengaturan Kwitansi (ADHOC-335) — kop, alamat, teks, tata letak dan ukuran
- * kertas kwitansi. GLOBAL (keputusan user: satu template semua cabang), jadi
- * tanpa POP scope — halaman ini tidak menampilkan data pelanggan apa pun;
+ * kertas kwitansi. GLOBAL (keputusan user: satu template semua region), jadi
+ * tanpa Region scope — halaman ini tidak menampilkan data pelanggan apa pun;
  * pratinjau memakai isi karangan (`ReceiptPresenter::sample()`).
  *
  * Satu halaman berisi form + pratinjau + riwayat (pola Over Kabel): bukan

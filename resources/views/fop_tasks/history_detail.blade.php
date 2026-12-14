@@ -92,7 +92,7 @@
                 <p class="font-medium text-slate-800 dark:text-slate-200">{{ $fopTask->village?->name ?? '—' }}</p>
             </div>
             <div>
-                <p class="text-slate-400 dark:text-slate-500 uppercase tracking-wider text-[10px] mb-0.5">POP / Cabang</p>
+                <p class="text-slate-400 dark:text-slate-500 uppercase tracking-wider text-[10px] mb-0.5">Region</p>
                 <p class="font-medium text-slate-800 dark:text-slate-200">{{ $fopTask->pop?->name ?? '—' }}</p>
             </div>
             <div>

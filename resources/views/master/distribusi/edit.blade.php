@@ -48,12 +48,12 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <!-- POP / Cabang -->
+            <!-- Region -->
             <div>
-                <label for="pop_id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Cabang / POP <span class="text-rose-500">*</span></label>
+                <label for="pop_id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Region <span class="text-rose-500">*</span></label>
                 <select name="pop_id" id="pop_id" required
                         class="w-full px-3 py-2 border @error('pop_id') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 bg-white dark:bg-slate-800">
-                    <option value="">-- Pilih Cabang / POP --</option>
+                    <option value="">-- Pilih Region --</option>
                     @foreach($pops as $pop)
                         <option value="{{ $pop->id }}" {{ old('pop_id', $distribusi->pop_id) == $pop->id ? 'selected' : '' }}>
                             {{ $pop->name }} ({{ $pop->code }})

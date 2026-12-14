@@ -4,7 +4,7 @@
 
 **Goal:** Mengubah FOP Dashboard (`/fop`) dari tampilan angka statis polos menjadi Unified Operational Command Center satu halaman yang memonitor seluruh modul operasional lapangan (Pipeline Pelanggan, Tiket Gangguan, Task & Tim FOP, Beban Teknisi, Material & Gudang Transit, serta Kapasitas Jaringan ODP) dengan visualisasi modern, kaya data, dan interaktif.
 
-**Architecture:** Membangun `FopUnifiedDashboardService` sebagai single-source-of-truth agregator data dashboard berkinerja tinggi (dengan scalar caching 30–60 detik ber-scope POP via `EffectiveAccessService`). View `resources/views/fop/dashboard.blade.php` dipecah modular ke dalam partials reusable (`_hero_metrics.blade.php`, `_pipeline_funnel.blade.php`, `_teams_board.blade.php`, `_action_queues.blade.php`, `_tickets_telemetry.blade.php`, `_technician_radar.blade.php`, `_inventory_telemetry.blade.php`, `_distribution_glance.blade.php`), dipadukan dengan Alpine.js untuk tab switching instan, visual progress indicators, and slide-over preview drawers tanpa reload.
+**Architecture:** Membangun `FopUnifiedDashboardService` sebagai single-source-of-truth agregator data dashboard berkinerja tinggi (dengan scalar caching 30–60 detik ber-scope Region via `EffectiveAccessService`). View `resources/views/fop/dashboard.blade.php` dipecah modular ke dalam partials reusable (`_hero_metrics.blade.php`, `_pipeline_funnel.blade.php`, `_teams_board.blade.php`, `_action_queues.blade.php`, `_tickets_telemetry.blade.php`, `_technician_radar.blade.php`, `_inventory_telemetry.blade.php`, `_distribution_glance.blade.php`), dipadukan dengan Alpine.js untuk tab switching instan, visual progress indicators, and slide-over preview drawers tanpa reload.
 
 **Tech Stack:** Laravel 13, PHP 8.4, Tailwind CSS v4, Alpine.js, Blade Components, PHPUnit 12.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Scope POP wajib dihormati 100%: seluruh query data wajib dibatasi oleh `EffectiveAccessService::getAllowedPopIds($user)` / `hasAllPopAccess($user)`. Tidak boleh ada kebocoran data lintas cabang.
+- Scope Region wajib dihormati 100%: seluruh query data wajib dibatasi oleh `EffectiveAccessService::getAllowedPopIds($user)` / `hasAllPopAccess($user)`. Tidak boleh ada kebocoran data lintas region.
 - Role & Permission Invariant: FOP guard utama tetap `$this->authorize('viewAll', Task::class)` pada route `GET /fop`. Sub-komponen tiket menghormati `tickets.view`, gudang menghormati `warehouse_custody.view` / `warehouse.view`.
 - Larangan Caching Koleksi Eloquent: Hanya nilai skalar (count, sum, array ter-serialisasi aman) yang boleh disimpan di `Cache::remember`. Jangan menyimpan instance `Collection` atau `Model` ke cache karena dapat menyebabkan bug un-serialization `__PHP_Incomplete_Class`.
 - SQLite Compatibility: Test berjalan di SQLite in-memory. Hindari fungsi SQL raw MySQL-only seperti `DATE_ADD(...)` atau `NOW()`; gunakan helper query Carbon/Eloquent standar.
@@ -21,9 +21,9 @@
 
 ## Review Focus
 
-- **Scope POP Bocor pada Modul Tiket / Gudang**: User dengan `selected_pop` (misal Cabang Jetis) tidak boleh melihat tiket, material, atau teknisi dari Cabang Siman di widget mana pun.
+- **Scope Region Bocor pada Modul Tiket / Gudang**: User dengan `selected_pop` (misal Region Jetis) tidak boleh melihat tiket, material, atau teknisi dari Region Siman di widget mana pun.
 - **Performa Query N+1 & Timeout**: Query agregasi lintas modul tidak boleh mengeksekusi puluhan query terpisah per baris. Agregasi harus dilakukan via subquery SQL / `withCount` / eager loading terpilih.
-- **Kondisi Empty State (Nol Data)**: Saat POP baru dibuat dan belum memiliki antrean/tiket/task, seluruh widget (funnel, radar teknisi, material) harus menampilkan empty state elegan tanpa error division by zero (`0/0`) atau null pointer exception.
+- **Kondisi Empty State (Nol Data)**: Saat Region baru dibuat dan belum memiliki antrean/tiket/task, seluruh widget (funnel, radar teknisi, material) harus menampilkan empty state elegan tanpa error division by zero (`0/0`) atau null pointer exception.
 - **Interaktivitas Drag & Drop & Mobile Parity**: Pemindahan task antar tim (drag & drop di desktop, modal picker di mobile) yang sudah ada tidak boleh regresi atau rusak akibat restrukturisasi blade.
 - **Responsif di Resolusi Rendah & Mobile**: Layout 2-kolom harus otomatis collapse menjadi single column yang rapi di layar tablet (< 1024px) dan mobile (< 768px).
 
@@ -38,9 +38,9 @@
 - `resources/views/fop/partials/_pipeline_funnel.blade.php`: Komponen visual Stepper Funnel alur pelanggan dari Registrasi s/d Siap Billing.
 - `resources/views/fop/partials/_tickets_telemetry.blade.php`: Komponen pantauan tiket gangguan (MTN) & C-REQ darurat terbuka.
 - `resources/views/fop/partials/_technician_radar.blade.php`: Komponen radar teknisi dengan progress bar beban tugas, alat kerja (OPM/Splicer), dan status pulse.
-- `resources/views/fop/partials/_inventory_telemetry.blade.php`: Komponen stok kritis ONT di cabang & modem retur transit di teknisi.
-- `resources/views/fop/partials/_distribution_glance.blade.php`: Komponen ringkasan ODP/ODC dan port kritis di POP.
-- `tests/Feature/FopUnifiedDashboardTest.php`: Feature test yang menguji otorisasi, scope POP, seluruh komponen data lintas modul, dan penanganan empty state.
+- `resources/views/fop/partials/_inventory_telemetry.blade.php`: Komponen stok kritis ONT di region & modem retur transit di teknisi.
+- `resources/views/fop/partials/_distribution_glance.blade.php`: Komponen ringkasan ODP/ODC dan port kritis di Region.
+- `tests/Feature/FopUnifiedDashboardTest.php`: Feature test yang menguji otorisasi, scope Region, seluruh komponen data lintas modul, dan penanganan empty state.
 
 **Modifikasi:**
 - `app/Http/Controllers/FopDashboardController.php`: Integrasi `FopUnifiedDashboardService` ke method `index()`, merampingkan controller, dan menyiapkan payload modular.
@@ -63,7 +63,7 @@ Tulis dokumen komprehensif di `docs/plan/fop/rancangan-fop-unified-dashboard.md`
 2. Wireframe konseptual Command Center 1 halaman (Zona 1 s/d Zona 5).
 3. Mapping data per modul (Pelanggan, Tiket, Task/Tim, Teknisi, Material/Gudang, Distribusi ODP).
 4. Aturan SLA & Emergency alerting (Pulsing badge, countdown).
-5. Aturan scope POP dan kompatibilitas sistem.
+5. Aturan scope Region dan kompatibilitas sistem.
 
 - [ ] **Step 2: Review kelengkapan dokumen spesifikasi**
 
@@ -405,7 +405,7 @@ Expected: PASS.
 - [ ] **Step 1: Jalankan seluruh test FOP terkait**
 
 Run: `php artisan test --filter=Fop`
-Expected: Seluruh test hijau (PASS) tanpa regresi pada drag & drop, switch team, filter POP, atau query lampau.
+Expected: Seluruh test hijau (PASS) tanpa regresi pada drag & drop, switch team, filter Region, atau query lampau.
 
 - [ ] **Step 2: Lakukan audit format kode dengan Laravel Pint**
 

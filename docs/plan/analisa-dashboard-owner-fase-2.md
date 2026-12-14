@@ -47,8 +47,8 @@ dashboard. Bukan bug, tapi utang cakupan.
 1. **Satu kartu ringkas + link drilldown** ke halaman modulnya. Tidak ada tabel
    detail baru — dashboard sudah 1100 baris Blade.
 2. **Gerbang = permission halaman modulnya sendiri.** Tanpa permission baru.
-3. **Semua query lewat POP scope** (`applyUserScope()` / `EffectiveAccessService`)
-   + filter dropdown POP dashboard.
+3. **Semua query lewat Region scope** (`applyUserScope()` / `EffectiveAccessService`)
+   + filter dropdown Region dashboard.
 4. **Reuse service yang sudah ada** supaya aturan tidak ditulis dua kali:
    `ModemSaleReconciliationService::rows()/summary()`,
    `DeviceRetrievalReviewService::pendingForUser()`, grup
@@ -73,7 +73,7 @@ dashboard. Bukan bug, tapi utang cakupan.
 | 10 | Okupansi port | `NetworkNodePort` join `network_nodes.anchor_pop_id` (scope via `NetworkNode::scopeInPops()`): % `is_used`; jumlah node ≥ 90% terisi | `network_nodes.view` | `network-nodes.index` |
 | 11 | Kabel & material | `CustomerCableCrossing` `TERPASANG` milik pelanggan putus + `TIDAK_BISA_DITARIK`; `InfrastructureRecovery` `pending_inspection` | `customer_cable_crossings.view` / `warehouse_reassign.create` (grup route halaman Pemulihan Material) | halaman masing-masing |
 | 12 | Task non-PSB | Task MTN / C-REQ / INFR REQ: selesai periode + masih antrean; total `PENDING` & `LAPOR_NANTI` | `task.view.all` | `fop.dashboard` |
-| 13 | Antrean gudang | `StockRequest` `PENDING` (`cabang_pop_id` ∈ warehouse POP); `PengajuanBarang` `MENUNGGU_FOP` (`pop_id`) | `warehouse_stock_request.view` / `warehouse_pengajuan_barang.view` | halaman masing-masing |
+| 13 | Antrean gudang | `StockRequest` `PENDING` (`cabang_pop_id` ∈ warehouse Region); `PengajuanBarang` `MENUNGGU_FOP` (`pop_id`) | `warehouse_stock_request.view` / `warehouse_pengajuan_barang.view` | halaman masing-masing |
 
 Action Center ("Perlu Segera Ditindak") ditambah: isolir/pemulihan gagal,
 verifikasi tertunda, review penarikan menunggu, modem anomali.

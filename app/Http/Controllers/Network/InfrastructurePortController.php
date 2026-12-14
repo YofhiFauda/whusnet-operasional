@@ -12,8 +12,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Aksi tulis pada PON/Port kanonis. Scope POP aktor dicek lewat rantai
- * lokasi (resolver), bukan `pop_id` — port tidak punya kolom POP sendiri.
+ * Aksi tulis pada PON/Port kanonis. Scope Region aktor dicek lewat rantai
+ * lokasi (resolver), bukan `pop_id` — port tidak punya kolom Region sendiri.
  *
  * `{port}` adalah `NetworkNode` (bukan lagi `infrastructure_ports` yang
  * sudah dihapus, Task 2/5) — tipenya diverifikasi manual (`isPort()`),

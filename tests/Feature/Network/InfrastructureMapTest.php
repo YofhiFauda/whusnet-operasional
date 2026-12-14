@@ -82,7 +82,7 @@ class InfrastructureMapTest extends TestCase
         $topology = app(InfrastructureMapService::class)->build($user, null, 'name')['topologyDetails'];
 
         // Rancangan hierarki §1/§16.2: Server diproyeksikan di atas Pusat,
-        // Cabang → Mini POP → OLT/Switch; tanpa backbone/agregasi lama.
+        // Region → POP → OLT/Switch; tanpa backbone/agregasi lama.
         $this->assertSame($server->id, $topology[-$pusat->id]['parent_id']);
         $this->assertNull($topology[$server->id]['parent_id']);
         $this->assertSame(-$pusat->id, $topology[-$jetis->id]['parent_id']);
@@ -125,7 +125,7 @@ class InfrastructureMapTest extends TestCase
         $slotTerisi = NetworkNode::factory()->slot($oltJetis, 2)->create();
         NetworkNode::factory()->pon($slotTerisi, 1)->create();
 
-        // Dua Slot kosong di cabang lain: tidak boleh ikut terhitung saat scope Jetis.
+        // Dua Slot kosong di region lain: tidak boleh ikut terhitung saat scope Jetis.
         $oltSandya = NetworkNode::factory()->create(['node_type_id' => $oltType->id, 'anchor_pop_id' => $miniSandya->id, 'code' => 'OLT-SANDYA-SLOT']);
         NetworkNode::factory()->slot($oltSandya, 1)->create();
         NetworkNode::factory()->slot($oltSandya, 2)->create();
@@ -147,7 +147,7 @@ class InfrastructureMapTest extends TestCase
     #[Test]
     public function peta_menampilkan_topologi_inventaris_port_dan_bukti_aset_terpasang(): void
     {
-        $cabang = Pop::factory()->create(['name' => 'Cabang Peta A', 'type' => 'cabang']);
+        $cabang = Pop::factory()->create(['name' => 'Region Peta A', 'type' => 'cabang']);
         $type = NetworkNodeType::factory()->create([
             'code' => 'odp_peta',
             'name' => 'ODP Peta',
@@ -297,8 +297,8 @@ class InfrastructureMapTest extends TestCase
     #[Test]
     public function peta_tidak_membocorkan_node_dan_aset_di_luar_scope_cabang(): void
     {
-        $cabangA = Pop::factory()->create(['name' => 'Cabang Aman A', 'type' => 'cabang']);
-        $cabangB = Pop::factory()->create(['name' => 'Cabang Rahasia B', 'type' => 'cabang']);
+        $cabangA = Pop::factory()->create(['name' => 'Region Aman A', 'type' => 'cabang']);
+        $cabangB = Pop::factory()->create(['name' => 'Region Rahasia B', 'type' => 'cabang']);
         $visibleParent = NetworkNode::factory()->create(['anchor_pop_id' => $cabangA->id, 'code' => 'NODE-AMAN']);
         NetworkNode::factory()->create(['anchor_pop_id' => $cabangB->id, 'code' => 'NODE-RAHASIA']);
         NetworkNode::factory()->create([
@@ -320,7 +320,7 @@ class InfrastructureMapTest extends TestCase
             ->assertOk()
             ->assertDontSee('NODE-RAHASIA')
             ->assertDontSee('NODE-TURUNAN-RAHASIA')
-            ->assertDontSee('Cabang Rahasia B');
+            ->assertDontSee('Region Rahasia B');
 
         $export = $this->actingAs($user)->get(route('network.map.export'));
         $export->assertOk();
@@ -331,9 +331,9 @@ class InfrastructureMapTest extends TestCase
     #[Test]
     public function node_anak_tetap_tampil_saat_induk_di_luar_scope(): void
     {
-        $cabang = Pop::factory()->create(['name' => 'Cabang Induk', 'type' => 'cabang']);
+        $cabang = Pop::factory()->create(['name' => 'Region Induk', 'type' => 'cabang']);
         $miniPop = Pop::factory()->create([
-            'name' => 'Mini POP Terbatas',
+            'name' => 'POP Terbatas',
             'type' => 'mini_pop',
             'parent_id' => $cabang->id,
         ]);
@@ -550,7 +550,7 @@ class InfrastructureMapTest extends TestCase
         $scope = UserRoleScope::create(['user_id' => $limited->id, 'role_id' => $role->id, 'scope_type' => ScopeType::SELECTED_POP]);
         UserRoleScopeTarget::create(['user_role_scope_id' => $scope->id, 'pop_id' => $cabang->id]);
         $this->actingAs($limited)->getJson(route('network.map.search', ['q' => 'HWTCCARI']))->assertOk()->assertJsonCount(0, 'results');
-        // ...dan scope POP menyaring pelanggan cabang lain.
+        // ...dan scope Region menyaring pelanggan region lain.
         $this->actingAs($limited)->getJson(route('network.map.search', ['q' => 'budi']))->assertOk()->assertJsonCount(1, 'results');
         $this->actingAs($limited)->getJson(route('network.map.ont', $asing->id))->assertNotFound();
     }
@@ -866,7 +866,7 @@ class InfrastructureMapTest extends TestCase
     #[Test]
     public function master_node_merender_inspector_node_terpilih_dan_mengelompokkan_mini_pop(): void
     {
-        $cabang = Pop::factory()->create(['name' => 'Cabang Presentasi', 'type' => 'cabang']);
+        $cabang = Pop::factory()->create(['name' => 'Region Presentasi', 'type' => 'cabang']);
         $mini = Pop::factory()->create(['name' => 'Mini Presentasi', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
         for ($i = 1; $i <= 11; $i++) {
             $node = NetworkNode::factory()->create([
@@ -881,11 +881,11 @@ class InfrastructureMapTest extends TestCase
         $response->assertOk()
             ->assertSee('NODE-PRES-11')
             ->assertSee('inspector-node-'.$node->id, false)
-            ->assertSee('Cabang Presentasi')
+            ->assertSee('Region Presentasi')
             ->assertSee('Mini Presentasi')
             ->assertDontSee('All Cards View');
 
-        $otherCabang = Pop::factory()->create(['name' => 'Cabang Rahasia Presentasi', 'type' => 'cabang']);
+        $otherCabang = Pop::factory()->create(['name' => 'Region Rahasia Presentasi', 'type' => 'cabang']);
         NetworkNode::factory()->create(['anchor_pop_id' => $otherCabang->id, 'code' => 'NODE-RAHASIA-PRES']);
         $role = Role::where('code', 'fop')->firstOrFail();
         $limitedUser = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
@@ -897,7 +897,7 @@ class InfrastructureMapTest extends TestCase
 
         $this->actingAs($limitedUser)->get(route('network.nodes.index'))
             ->assertOk()->assertSee('NODE-PRES-11')->assertDontSee('NODE-RAHASIA-PRES')
-            ->assertDontSee('Cabang Rahasia Presentasi');
+            ->assertDontSee('Region Rahasia Presentasi');
     }
 
     #[Test]
@@ -926,19 +926,19 @@ class InfrastructureMapTest extends TestCase
         $this->get(route('network.map.index'))->assertOk()->assertSee('WHUSNET')->assertSee('Jetis')->assertSee('C1');
         // Label "Pusat / Server Utama" milik partial `_pop-tree` lama yang sudah
         // diganti proyeksi hierarki tunggal (ADHOC-202 Task 10): pohon Master
-        // Node kini menulis label tipe POP dari `type_label` proyeksi, dan
-        // urutannya tetap Pusat → Cabang → Mini POP tanpa node perangkat.
+        // Node kini menulis label tipe Region dari `type_label` proyeksi, dan
+        // urutannya tetap Pusat → Region → POP tanpa node perangkat.
         $this->get(route('network.nodes.index'))->assertOk()
-            ->assertSeeInOrder(['WHUSNET', 'POP Pusat', 'Jetis', 'POP Cabang', 'C1', 'Mini POP']);
+            ->assertSeeInOrder(['WHUSNET', 'Pusat', 'Jetis', 'Region', 'C1', 'POP']);
     }
 
     #[Test]
     public function peta_menempatkan_perangkat_di_bawah_pop_dan_menjaga_scope_pop(): void
     {
         $pusat = Pop::factory()->create(['name' => 'Pusat Topologi', 'type' => 'pusat']);
-        $cabang = Pop::factory()->create(['name' => 'Cabang Terlihat', 'type' => 'cabang', 'parent_id' => $pusat->id]);
+        $cabang = Pop::factory()->create(['name' => 'Region Terlihat', 'type' => 'cabang', 'parent_id' => $pusat->id]);
         $mini = Pop::factory()->create(['name' => 'Mini Terlihat', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
-        $rahasia = Pop::factory()->create(['name' => 'Cabang Rahasia Topologi', 'type' => 'cabang', 'parent_id' => $pusat->id]);
+        $rahasia = Pop::factory()->create(['name' => 'Region Rahasia Topologi', 'type' => 'cabang', 'parent_id' => $pusat->id]);
         $node = NetworkNode::factory()->create(['anchor_pop_id' => $mini->id, 'code' => 'ODP-VISIBLE-01']);
         $role = Role::where('code', 'fop')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
@@ -950,7 +950,7 @@ class InfrastructureMapTest extends TestCase
         $this->assertSame(-$mini->id, $payload['topologyDetails'][$node->id]['parent_id']);
         $this->assertArrayHasKey(-$cabang->id, $payload['topologyDetails']);
         $this->assertArrayNotHasKey(-$rahasia->id, $payload['topologyDetails']);
-        $this->actingAs($user)->get(route('network.map.index'))->assertOk()->assertDontSee('Cabang Rahasia Topologi');
+        $this->actingAs($user)->get(route('network.map.index'))->assertOk()->assertDontSee('Region Rahasia Topologi');
     }
 
     /**
@@ -1077,14 +1077,14 @@ class InfrastructureMapTest extends TestCase
 
     /**
      * Tab "Barang Terpasang" (docs/plan/infrastruktur/rancangan-tab-barang-terpasang.md):
-     * pilih satu titik di hierarki (POP/Mini POP/OLT/Slot/PON/ODP) → barang
+     * pilih satu titik di hierarki (Region/POP/OLT/Slot/PON/ODP) → barang
      * gudang di SELURUH subtree-nya tampil, bukan cuma device itu sendiri
      * (beda dari tab Inventaris yang device-centric).
      */
     #[Test]
     public function tab_barang_terpasang_menyaring_barang_sesuai_titik_subtree_terpilih(): void
     {
-        $cabang = Pop::factory()->create(['name' => 'Cabang Terpasang', 'type' => 'cabang']);
+        $cabang = Pop::factory()->create(['name' => 'Region Terpasang', 'type' => 'cabang']);
         $mini = Pop::factory()->create(['name' => 'Mini Terpasang', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
         $miniLain = Pop::factory()->create(['name' => 'Mini Lain Terpasang', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
         $type = fn (string $code) => NetworkNodeType::where('code', $code)->firstOrFail();
@@ -1120,21 +1120,21 @@ class InfrastructureMapTest extends TestCase
         // Belum pilih apapun: "Semua" default -> seluruh barang dalam scope tampil.
         $defaultHtml = $this->get(route('network.map.index', ['tab' => 'terpasang']))
             ->assertOk()
-            ->assertSee('Cabang Terpasang')
+            ->assertSee('Region Terpasang')
             ->assertSee('Closure Terpasang')
             ->assertSee('Splitter Terpasang')
             ->getContent();
         $this->assertSame(2, substr_count($defaultHtml, 'data-asset-row'));
 
-        // Pilih POP (Cabang): semua barang di bawahnya (lewat Mini POP) tampil,
-        // barang milik Mini POP cabang lain tidak ikut.
+        // Pilih Region: semua barang di bawahnya (lewat POP) tampil,
+        // barang milik POP region lain tidak ikut.
         $this->get(route('network.map.index', ['tab' => 'terpasang', 'asset_pop_id' => $cabang->id]))
             ->assertOk()
             ->assertSee('Closure Terpasang')
             ->assertSee('Splitter Terpasang')
-            ->assertSee('Mini Terpasang'); // opsi dropdown Mini POP ikut cabang terpilih
+            ->assertSee('Mini Terpasang'); // opsi dropdown POP ikut region terpilih
 
-        // Pilih Mini POP spesifik: OLT dropdown kebuka (cuma OLT anchor ke Mini POP ini).
+        // Pilih POP spesifik: OLT dropdown kebuka (cuma OLT anchor ke POP ini).
         $miniResponse = $this->get(route('network.map.index', [
             'tab' => 'terpasang', 'asset_pop_id' => $cabang->id, 'asset_mini_id' => $mini->id,
         ]))->assertOk();
@@ -1178,7 +1178,7 @@ class InfrastructureMapTest extends TestCase
         $this->seed(WarehouseFeatureSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $cabang = Pop::factory()->create(['name' => 'Cabang Hapus Task', 'type' => 'cabang']);
+        $cabang = Pop::factory()->create(['name' => 'Region Hapus Task', 'type' => 'cabang']);
         $node = NetworkNode::factory()->create(['anchor_pop_id' => $cabang->id, 'parent_id' => null, 'code' => 'NODE-HAPUS-TASK']);
 
         $category = ItemCategory::create([
@@ -1225,7 +1225,7 @@ class InfrastructureMapTest extends TestCase
     #[Test]
     public function tab_barang_terpasang_dipaginasi_di_database_dengan_urutan_stabil(): void
     {
-        $cabang = Pop::factory()->create(['name' => 'Cabang Paginasi', 'type' => 'cabang']);
+        $cabang = Pop::factory()->create(['name' => 'Region Paginasi', 'type' => 'cabang']);
         $olt = NetworkNode::factory()->create(['anchor_pop_id' => $cabang->id, 'code' => 'OLT-PAGINASI']);
         $odp = NetworkNode::factory()->create(['parent_id' => $olt->id, 'anchor_pop_id' => null, 'code' => 'ODP-PAGINASI', 'name' => 'ODP Paginasi']);
         $category = ItemCategory::create([
@@ -1259,12 +1259,12 @@ class InfrastructureMapTest extends TestCase
         $this->assertSame(2, $beyond['assetPage']);
         $this->assertSame(['Barang PAG-ODP'], array_column($beyond['assetRows'], 'name'));
         // Path disusun dari `path_label` tersimpan, format sama dengan Peta.
-        $this->assertSame('Cabang Paginasi / '.$olt->name.' / ODP Paginasi', $beyond['assetRows'][0]['path']);
+        $this->assertSame('Region Paginasi / '.$olt->name.' / ODP Paginasi', $beyond['assetRows'][0]['path']);
     }
 
     /**
-     * Regresi review ADHOC-318 (#2): titik yatim (tanpa induk & tanpa POP,
-     * kolom jalur kosong) dulu tetap tampil untuk pemegang akses semua POP
+     * Regresi review ADHOC-318 (#2): titik yatim (tanpa induk & tanpa Region,
+     * kolom jalur kosong) dulu tetap tampil untuk pemegang akses semua Region
      * lewat `build()`. Versi DB terpaginasi sempat menyembunyikannya untuk
      * semua orang. User ber-scope tetap tidak melihatnya (fail-closed).
      */
@@ -1305,8 +1305,8 @@ class InfrastructureMapTest extends TestCase
     #[Test]
     public function tab_barang_terpasang_mengabaikan_pop_di_luar_scope_pengguna(): void
     {
-        $cabangAman = Pop::factory()->create(['name' => 'Cabang Aman Terpasang', 'type' => 'cabang']);
-        $cabangRahasia = Pop::factory()->create(['name' => 'Cabang Rahasia Terpasang', 'type' => 'cabang']);
+        $cabangAman = Pop::factory()->create(['name' => 'Region Aman Terpasang', 'type' => 'cabang']);
+        $cabangRahasia = Pop::factory()->create(['name' => 'Region Rahasia Terpasang', 'type' => 'cabang']);
         $miniRahasia = Pop::factory()->create(['name' => 'Mini Rahasia Terpasang', 'type' => 'mini_pop', 'parent_id' => $cabangRahasia->id]);
         NetworkNode::factory()->create(['anchor_pop_id' => $cabangRahasia->id, 'code' => 'NODE-RAHASIA-TERPASANG']);
 
@@ -1320,7 +1320,7 @@ class InfrastructureMapTest extends TestCase
         ]));
 
         $response->assertOk()
-            ->assertDontSee('Cabang Rahasia Terpasang')
+            ->assertDontSee('Region Rahasia Terpasang')
             ->assertDontSee('Mini Rahasia Terpasang')
             ->assertDontSee('NODE-RAHASIA-TERPASANG')
             // Filter di luar scope diabaikan -> balik ke "Semua" dalam scope sendiri (kosong di sini), bukan error/bocor.
@@ -1337,7 +1337,7 @@ class InfrastructureMapTest extends TestCase
     #[Test]
     public function tab_barang_terpasang_mengosongkan_payload_kanvas_topologi(): void
     {
-        $cabang = Pop::factory()->create(['name' => 'Cabang Payload Kanvas', 'type' => 'cabang']);
+        $cabang = Pop::factory()->create(['name' => 'Region Payload Kanvas', 'type' => 'cabang']);
         NetworkNode::factory()->create(['anchor_pop_id' => $cabang->id, 'code' => 'NODE-PAYLOAD-KANVAS']);
 
         $this->loginAsAdmin();
@@ -1356,13 +1356,13 @@ class InfrastructureMapTest extends TestCase
      * Tab Inventaris dulu punya salinan filter bertingkat sendiri di controller
      * yang menelusuri subtree di PHP (`subtreeNodeIds()`, O(N²)). Sekarang satu
      * sumber dengan tab Barang Terpasang (`subtreeFilter()` lewat `path`):
-     * pilih OLT → OLT + Slot/PON/ODP turunannya saja; pilih Mini POP → node
-     * Mini POP itu saja; ID OLT palsu (bukan anak Mini POP terpilih) diabaikan.
+     * pilih OLT → OLT + Slot/PON/ODP turunannya saja; pilih POP → node
+     * POP itu saja; ID OLT palsu (bukan anak POP terpilih) diabaikan.
      */
     #[Test]
     public function tab_inventaris_menyaring_subtree_lewat_path_satu_sumber_dengan_tab_terpasang(): void
     {
-        $cabang = Pop::factory()->create(['name' => 'Cabang Inv', 'type' => 'cabang']);
+        $cabang = Pop::factory()->create(['name' => 'Region Inv', 'type' => 'cabang']);
         $mini = Pop::factory()->create(['name' => 'Mini Inv', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
         $miniLain = Pop::factory()->create(['name' => 'Mini Inv Lain', 'type' => 'mini_pop', 'parent_id' => $cabang->id]);
         $type = fn (string $code) => NetworkNodeType::where('code', $code)->firstOrFail();
@@ -1387,7 +1387,7 @@ class InfrastructureMapTest extends TestCase
         $this->assertNotContains($oltLain->id, $codesFor(['inv_pop_id' => $cabang->id, 'inv_mini_id' => $mini->id]));
         $this->assertContains($oltLain->id, $codesFor(['inv_pop_id' => $cabang->id]));
 
-        // OLT milik Mini POP lain dikirim di bawah Mini POP ini → bukan opsi sah, diabaikan.
+        // OLT milik POP lain dikirim di bawah POP ini → bukan opsi sah, diabaikan.
         $page = $map->inventoryPage(auth()->user(), null, $nodes, ['inv_pop_id' => $cabang->id, 'inv_mini_id' => $mini->id, 'inv_olt_id' => $oltLain->id], 100);
         $this->assertNull($page['invSelected']['olt_id']);
 

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * pembayaran Transfer.
  *
  * GLOBAL, sengaja TANPA `HasPopScope`: satu daftar rekening dipakai semua
- * POP. Tidak ada hard delete — payment menyimpan FK + snapshot nama/nomor,
+ * Region. Tidak ada hard delete — payment menyimpan FK + snapshot nama/nomor,
  * rekening yang tak dipakai lagi cukup dinonaktifkan.
  */
 #[Fillable([

@@ -11,7 +11,7 @@ use Tests\TestCase;
  * ADHOC-107 R8 (keputusan user 2026-09-28): pelanggan A di JETIS dengan
  * kolektor Wahyu pindah ke SANDYA → lepas dari Wahyu, tidak terikat kolektor
  * siapa pun sampai admin SANDYA meng-assign lewat Worksheet Kolektor. Dulu
- * kolektor cuma dilepas kalau tidak punya akses POP baru.
+ * kolektor cuma dilepas kalau tidak punya akses Region baru.
  */
 class KolektorSelaluDilepasSaatPindahPopTest extends TestCase
 {

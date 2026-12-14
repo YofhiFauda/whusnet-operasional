@@ -41,7 +41,7 @@ class PaymentBurstDuplicateSubmitTest extends TestCase
             'pop_code' => 'BURST',
             'registration_prefix' => 'CB',
             'cid_prefix' => 'DB',
-            'name' => 'POP Burst Test',
+            'name' => 'Region Burst Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

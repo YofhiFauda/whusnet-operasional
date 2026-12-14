@@ -40,7 +40,7 @@ use Illuminate\Support\Collection;
  *   Eloquent Collection: hasilnya masuk Cache::remember dashboard, dan
  *   Collection Eloquent lewat cache store korup di environment ini (lihat
  *   catatan di DashboardController::index()).
- * - Tiap query wajib lewat POP scope user + filter dropdown POP dashboard.
+ * - Tiap query wajib lewat Region scope user + filter dropdown Region dashboard.
  *   Kalau modulnya sudah punya query scoped sendiri (antrean isolir, review
  *   penarikan, antrean BD, rekonsiliasi modem, okupansi ODP), query ITU yang
  *   dipakai — jangan menulis ulang aturannya di sini, nanti angka dashboard
@@ -165,7 +165,7 @@ class DashboardModuleStatsService
 
     /**
      * Task C-REQ / MTN berbayar yang tagihannya belum diverifikasi. Dua
-     * cabang OR wajib cek task_type DULU sebelum whereHas ke tabel detail
+     * region OR wajib cek task_type DULU sebelum whereHas ke tabel detail
      * masing-masing (pola TaskCreqBillingController::index(), ADHOC-144).
      */
     public function pendingCreqBillingVerifications(string|int|null $popId): int
@@ -344,8 +344,9 @@ class DashboardModuleStatsService
             ->whereBetween('periode', [$periodFrom, $periodTo])
             ->join('customers', 'customers.id', '=', 'customer_acquisitions.customer_id')
             ->whereIn('customers.id', $this->customerQuery($popId)->select('customers.id'))
-            ->leftJoin('agents', 'agents.id', '=', 'customers.agent_id')
-            ->selectRaw("COALESCE(agents.name, 'Tanpa Agen') as agent_name, count(*) as total")
+            // Referral agent = akun agent penagih (rancangan-satu-master-agent.md).
+            ->leftJoin('users as referral_agents', 'referral_agents.id', '=', 'customers.referral_agent_user_id')
+            ->selectRaw("COALESCE(referral_agents.name, 'Tanpa Agen') as agent_name, count(*) as total")
             ->groupBy('agent_name')
             ->orderByDesc('total')
             ->limit(5)
@@ -411,7 +412,7 @@ class DashboardModuleStatsService
 
     /**
      * Material infrastruktur hasil bongkar yang belum diinspeksi gudang.
-     * Scope persis InfrastructureRecoveryController::index() (POP tujuan
+     * Scope persis InfrastructureRecoveryController::index() (Region tujuan
      * transaksi sumber).
      */
     public function pendingMaterialInspections(User $user, string|int|null $popId): int
@@ -474,10 +475,10 @@ class DashboardModuleStatsService
     }
 
     /**
-     * Permintaan stok cabang yang belum terpenuhi. Status PENDING + PARTIAL
+     * Permintaan stok region yang belum terpenuhi. Status PENDING + PARTIAL
      * sama dengan badge sidebar (ActionQueueBadgeService::stockRequests()).
      *
-     * @param  Collection<int, int>  $warehousePopIds  POP gudang dalam scope user ∩ filter dashboard
+     * @param  Collection<int, int>  $warehousePopIds  Region gudang dalam scope user ∩ filter dashboard
      */
     public function openStockRequests(Collection $warehousePopIds): int
     {
@@ -494,7 +495,7 @@ class DashboardModuleStatsService
     /**
      * Pengajuan barang yang menunggu keputusan FOP.
      *
-     * @param  Collection<int, int>  $warehousePopIds  POP gudang dalam scope user ∩ filter dashboard
+     * @param  Collection<int, int>  $warehousePopIds  Region gudang dalam scope user ∩ filter dashboard
      */
     public function pendingPengajuanBarang(Collection $warehousePopIds): int
     {

@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * Regresi audit Lighthouse List Pelanggan (2026-11-24): tiap load halaman
  * menembak 33× `POST /broadcasting/auth` (layout subscribe 4 jenis channel
- * badge × tiap POP + lonceng notifikasi), satu request PHP per channel.
+ * badge × tiap Region + lonceng notifikasi), satu request PHP per channel.
  *
  * `POST /broadcasting/auth/batch` mengotorisasi banyak channel sekaligus.
  * Otorisasinya TETAP lewat callback `routes/channels.php` yang sama

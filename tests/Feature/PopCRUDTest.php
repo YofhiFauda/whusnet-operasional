@@ -90,10 +90,10 @@ class PopCRUDTest extends TestCase
         $response = $this->get('/master/pop/create');
         $response->assertStatus(403);
 
-        // Create a POP for testing
+        // Create a Region for testing
         $pop = Pop::create([
             'code' => 'POP-TEST-01',
-            'name' => 'POP Test 1',
+            'name' => 'Region Test 1',
             'type' => 'cabang',
         ]);
 
@@ -104,7 +104,7 @@ class PopCRUDTest extends TestCase
         // Cannot update
         $response = $this->put("/master/pop/{$pop->id}", [
             'code' => 'POP-TEST-01',
-            'name' => 'POP Test 1 Updated',
+            'name' => 'Region Test 1 Updated',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -129,19 +129,19 @@ class PopCRUDTest extends TestCase
         // 1. View index
         $response = $this->get('/master/pop');
         $response->assertStatus(200);
-        $response->assertSee('Manajemen Wilayah Operasional POP');
+        $response->assertSee('Manajemen Wilayah Operasional Region');
 
         // 2. View create page
         $response = $this->get('/master/pop/create');
         $response->assertStatus(200);
 
-        // 3. Store POP Pusat
+        // 3. Store Pusat
         $popPusatData = [
             'code' => 'PST-JKT',
             'pop_code' => 'JKT',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Pusat Jakarta',
+            'name' => 'Pusat Jakarta',
             'type' => 'pusat',
             'address' => 'Jl. Kebon Sirih No. 1',
             'city' => 'Jakarta Pusat',
@@ -155,20 +155,20 @@ class PopCRUDTest extends TestCase
 
         $this->assertDatabaseHas('pops', [
             'code' => 'PST-JKT',
-            'name' => 'POP Pusat Jakarta',
+            'name' => 'Pusat Jakarta',
             'type' => 'pusat',
             'status' => 'active',
         ]);
 
         $pusat = Pop::where('code', 'PST-JKT')->firstOrFail();
 
-        // 4. Store child POP Cabang
+        // 4. Store child Region
         $popCabangData = [
             'code' => 'CBG-SLM',
             'pop_code' => 'SLM',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Cabang Sleman',
+            'name' => 'Region Sleman',
             'type' => 'cabang',
             'parent_id' => $pusat->id,
             'address' => 'Jl. Kaliurang KM 5',
@@ -189,21 +189,21 @@ class PopCRUDTest extends TestCase
         // 5. View detail
         $response = $this->get("/master/pop/{$pusat->id}");
         $response->assertStatus(200);
-        $response->assertSee('POP Pusat Jakarta');
-        $response->assertSee('POP Cabang Sleman'); // Should display children list
+        $response->assertSee('Pusat Jakarta');
+        $response->assertSee('Region Sleman'); // Should display children list
 
         // 6. View edit page
         $response = $this->get("/master/pop/{$cabang->id}/edit");
         $response->assertStatus(200);
-        $response->assertSee('POP Cabang Sleman');
+        $response->assertSee('Region Sleman');
 
-        // 7. Update POP
+        // 7. Update Region
         $updateData = [
             'code' => 'CBG-SLM-REV',
             'pop_code' => 'SLM',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Cabang Sleman Updated',
+            'name' => 'Region Sleman Updated',
             'type' => 'cabang',
             'parent_id' => $pusat->id,
             'address' => 'Jl. Kaliurang KM 6',
@@ -219,7 +219,7 @@ class PopCRUDTest extends TestCase
         $this->assertDatabaseHas('pops', [
             'id' => $cabang->id,
             'code' => 'CBG-SLM-REV',
-            'name' => 'POP Cabang Sleman Updated',
+            'name' => 'Region Sleman Updated',
             'pic_name' => 'Andi Santoso',
         ]);
 
@@ -268,7 +268,7 @@ class PopCRUDTest extends TestCase
 
         Pop::create([
             'code' => 'POP-UNIQUE',
-            'name' => 'POP Existing',
+            'name' => 'Region Existing',
             'type' => 'pusat',
         ]);
 
@@ -277,7 +277,7 @@ class PopCRUDTest extends TestCase
             'pop_code' => 'UNQ2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP New',
+            'name' => 'Region New',
             'type' => 'cabang',
         ]);
 
@@ -298,15 +298,15 @@ class PopCRUDTest extends TestCase
             'type' => 'pusat',
         ]);
 
-        // Create level 2: Cabang under Pusat
+        // Create level 2: Region under Pusat
         $cabang = Pop::create([
             'code' => 'LV2',
-            'name' => 'Level 2 Cabang',
+            'name' => 'Level 2 Region',
             'type' => 'cabang',
             'parent_id' => $pusat->id,
         ]);
 
-        // Create level 3: Mini POP under Cabang
+        // Create level 3: POP under Region
         $mini = Pop::create([
             'code' => 'LV3',
             'name' => 'Level 3 Mini',

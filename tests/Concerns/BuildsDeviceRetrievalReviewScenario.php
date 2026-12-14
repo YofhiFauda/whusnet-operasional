@@ -35,8 +35,8 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Data bantu Review Penarikan Alat (docs/plan/warehouse/
- * analisa-review-penarikan-deac.md): dua Cabang (A dalam scope FOP/CS/BD,
- * B di luar), pelanggan putus langganan di A lengkap POP+Desa, dan helper
+ * analisa-review-penarikan-deac.md): dua Region (A dalam scope FOP/CS/BD,
+ * B di luar), pelanggan putus langganan di A lengkap Region+Desa, dan helper
  * membuat N percobaan gagal langsung di DB (tanpa lewat form teknisi —
  * form sendiri diuji di test khusus).
  */
@@ -84,8 +84,8 @@ trait BuildsDeviceRetrievalReviewScenario
         $district = District::create(['city_id' => $city->id, 'name' => 'Review Test']);
         $this->village = Village::create(['district_id' => $district->id, 'name' => 'Desa Review', 'postal_code' => '63491']);
 
-        $this->popA = Pop::create(['code' => 'RV-A', 'pop_code' => 'RVA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Review A', 'type' => 'cabang', 'status' => 'active']);
-        $this->popB = Pop::create(['code' => 'RV-B', 'pop_code' => 'RVB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Review B', 'type' => 'cabang', 'status' => 'active']);
+        $this->popA = Pop::create(['code' => 'RV-A', 'pop_code' => 'RVA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Review A', 'type' => 'cabang', 'status' => 'active']);
+        $this->popB = Pop::create(['code' => 'RV-B', 'pop_code' => 'RVB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Review B', 'type' => 'cabang', 'status' => 'active']);
 
         $this->fop = $this->makeScopedUser('fop', $this->popA);
         $this->cs = $this->makeScopedUser('customer_service', $this->popA);

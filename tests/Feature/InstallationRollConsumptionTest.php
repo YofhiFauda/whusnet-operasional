@@ -58,7 +58,7 @@ class InstallationRollConsumptionTest extends TestCase
     private function setupInProgressInstallation(): array
     {
         $pusat = Pop::create(['code' => 'PUSAT-RR', 'pop_code' => 'PSR', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Pusat Roll Reconcile', 'type' => 'pusat', 'status' => 'active']);
-        $pop = Pop::create(['code' => 'CABANG-RR', 'pop_code' => 'CBR', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Roll Reconcile', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CABANG-RR', 'pop_code' => 'CBR', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Roll Reconcile', 'type' => 'cabang', 'status' => 'active']);
 
         $technician = User::factory()->create();
         $role = Role::where('name', 'Teknisi')->firstOrFail();

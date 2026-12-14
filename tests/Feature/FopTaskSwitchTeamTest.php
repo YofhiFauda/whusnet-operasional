@@ -58,7 +58,7 @@ class FopTaskSwitchTeamTest extends TestCase
         $city = City::create(['name' => 'Kota']);
         $district = District::create(['city_id' => $city->id, 'name' => 'Distrik']);
         $this->village = Village::create(['district_id' => $district->id, 'name' => 'Desa', 'postal_code' => '11111']);
-        $this->pop = Pop::create(['name' => 'POP', 'code' => 'POP-X', 'type' => 'branch', 'address' => 'x', 'status' => 'active', 'city_id' => $city->id]);
+        $this->pop = Pop::create(['name' => 'Region', 'code' => 'POP-X', 'type' => 'branch', 'address' => 'x', 'status' => 'active', 'city_id' => $city->id]);
     }
 
     private function createFopTask(string $tugas, array $technicianIds, ?string $taskDate = null): FopTask

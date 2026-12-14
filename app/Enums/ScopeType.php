@@ -16,18 +16,18 @@ enum ScopeType: string
     public function label(): string
     {
         return match ($this) {
-            self::ALL_POP => 'Seluruh POP',
-            self::SELECTED_POP => 'Cabang POP',
-            self::POP_TREE => 'Cabang POP',  // label sama, legacy
+            self::ALL_POP => 'Seluruh Region',
+            self::SELECTED_POP => 'Region',
+            self::POP_TREE => 'Region',  // label sama, legacy
         };
     }
 
     public function description(): string
     {
         return match ($this) {
-            self::ALL_POP => 'Akses ke seluruh POP tanpa batasan wilayah.',
-            self::SELECTED_POP => 'Akses ke Cabang POP yang dipilih beserta Mini POP dan semua distribusi di bawahnya.',
-            self::POP_TREE => 'Akses ke Cabang POP yang dipilih beserta Mini POP dan semua distribusi di bawahnya.',
+            self::ALL_POP => 'Akses ke seluruh Region tanpa batasan wilayah.',
+            self::SELECTED_POP => 'Akses ke Region yang dipilih beserta POP dan semua distribusi di bawahnya.',
+            self::POP_TREE => 'Akses ke Region yang dipilih beserta POP dan semua distribusi di bawahnya.',
         };
     }
 }

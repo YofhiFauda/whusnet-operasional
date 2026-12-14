@@ -33,7 +33,7 @@ class CustomerTerminatedListReasonSalesSurveyTest extends TestCase
             'pop_code' => 'LST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP List Test',
+            'name' => 'Region List Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

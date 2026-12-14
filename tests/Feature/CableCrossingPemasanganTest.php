@@ -60,7 +60,7 @@ class CableCrossingPemasanganTest extends TestCase
     private function setupInProgressInstallation(): array
     {
         $pusat = Pop::create(['code' => 'PUSAT-CCP', 'pop_code' => 'PCP', 'registration_prefix' => 'C', 'cid_prefix' => 'F', 'name' => 'Pusat Kabel Melintang', 'type' => 'pusat', 'status' => 'active']);
-        $pop = Pop::create(['code' => 'CABANG-CCP', 'pop_code' => 'CCP', 'registration_prefix' => 'C', 'cid_prefix' => 'G', 'name' => 'Cabang Kabel Melintang', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CABANG-CCP', 'pop_code' => 'CCP', 'registration_prefix' => 'C', 'cid_prefix' => 'G', 'name' => 'Region Kabel Melintang', 'type' => 'cabang', 'status' => 'active']);
 
         $technician = User::factory()->create();
         $role = Role::where('name', 'Teknisi')->firstOrFail();

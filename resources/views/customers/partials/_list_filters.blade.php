@@ -251,8 +251,8 @@
             <input type="hidden" name="search" value="{{ $search }}">
         @endif
 
-        {{-- POP Filter --}}
-        <x-ui.pop-filter :selected-cabang="$selectedCabang" :selected-mini="$selectedMini" />
+        {{-- Region Filter --}}
+        <x-ui.pop-filter :selected-region="$selectedCabang" :selected-mini="$selectedMini" />
 
         {{-- Wilayah Filter --}}
         <x-ui.wilayah-filter :selected-districts="$selectedDistricts" :selected-villages="$selectedVillages" />

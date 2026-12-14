@@ -103,7 +103,7 @@ Migrasi jalan bersih, 362 test ticket/payment/invoice lolos.
 
 ### Fase 2 — Selesai (2026-08-04), dengan penyesuaian scope
 
-`DashboardController`, `NocDashboardController`, `FopDashboardController` sekarang meng-cache blok **stats/angka agregasi** (`Cache::remember`, TTL 30-60 detik, key per user+filter/tanggal — scope POP efektif beda per user).
+`DashboardController`, `NocDashboardController`, `FopDashboardController` sekarang meng-cache blok **stats/angka agregasi** (`Cache::remember`, TTL 30-60 detik, key per user+filter/tanggal — scope Region efektif beda per user).
 
 **Perubahan dari rencana awal**: rencana semula cache SELURUH data halaman (termasuk listing Eloquent Collection: `activeTickets`, `activeFopTeams`, `dueInvoices`, dst). Dibatalkan setelah ditemukan bug environment: **round-trip Eloquent Collection (atau bahkan `Illuminate\Support\Collection` polos) lewat cache store apa pun di sini (`file` MAUPUN `redis`) korup jadi `__PHP_Incomplete_Class`** — reproduksi independen di luar dashboard/HTTP sama sekali:
 

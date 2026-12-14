@@ -60,7 +60,7 @@ class InvoiceWriteOffService
      * buku seluruh invoice `tak_tertagih` milik satu pelanggan dalam SATU
      * transaksi. Kalau satu invoice ditolak `reverse()`, semuanya dibatalkan —
      * jangan sampai sebagian terkembalikan diam-diam. Pemanggil bertanggung
-     * jawab memeriksa POP scope pelanggan.
+     * jawab memeriksa Region scope pelanggan.
      *
      * @return Collection<int, Invoice>
      */

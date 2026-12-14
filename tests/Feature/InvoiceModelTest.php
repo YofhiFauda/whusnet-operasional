@@ -98,7 +98,7 @@ class InvoiceModelTest extends TestCase
             'pop_code' => 'TST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

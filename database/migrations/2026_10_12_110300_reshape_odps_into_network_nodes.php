@@ -15,8 +15,8 @@ return new class extends Migration
      * saja di sana.
      *
      * Setiap ODP lama jadi node PUNCAK (`parent_id = null`) yang ditambatkan
-     * langsung ke POP-nya (`anchor_pop_id = odps.pop_id`) — sama persis dengan
-     * struktur flat lama, cabang hasil `NetworkNode::resolvePop()` tetap POP
+     * langsung ke Region-nya (`anchor_pop_id = odps.pop_id`) — sama persis dengan
+     * struktur flat lama, region hasil `NetworkNode::resolvePop()` tetap Region
      * yang sama. Timestamp disalin apa adanya: ini data historis, bukan baris
      * baru.
      */

@@ -117,7 +117,7 @@ class DashboardFinancialCashGrowthTest extends TestCase
 
     public function test_owner_melihat_posisi_kas_dan_setoran_pending(): void
     {
-        // Kas kasir POP: pembayaran manual yang belum ikut sesi setoran apa pun.
+        // Kas kasir Region: pembayaran manual yang belum ikut sesi setoran apa pun.
         $this->payAtOffice('DSH1-A', 50000);
 
         // Uang di tangan kolektor: sudah ditagih, belum disetor ke admin.

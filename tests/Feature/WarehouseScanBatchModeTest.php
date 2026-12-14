@@ -55,7 +55,7 @@ class WarehouseScanBatchModeTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'SCNB-PUSAT', 'pop_code' => 'SCBP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Batch Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'SCNB-A', 'pop_code' => 'SCBA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Batch A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'SCNB-A', 'pop_code' => 'SCBA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Batch A', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $this->modem = Item::create(['code' => 'SCNB-MODEM', 'name' => 'Modem Batch Test', 'item_category_id' => $category->id, 'unit' => 'unit', 'tracking_type' => 'serialized']);
@@ -69,7 +69,7 @@ class WarehouseScanBatchModeTest extends TestCase
         $response->assertOk()
             ->assertSee('Mode Batch', false)
             ->assertSee('Terima Barang', false)
-            ->assertSee('Transfer ke Cabang', false)
+            ->assertSee('Transfer ke Region', false)
             ->assertSee('Serah ke Teknisi', false)
             ->assertViewHas('pusatPops', fn ($pops) => $pops->contains('id', $this->pusat->id))
             ->assertViewHas('scanCategories', fn ($cats) => $cats->isNotEmpty())

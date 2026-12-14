@@ -50,7 +50,7 @@ class CollectorBatchPaymentParityTest extends TestCase
             'pop_code' => 'PRT1',
             'registration_prefix' => 'CP1',
             'cid_prefix' => 'DP1',
-            'name' => 'POP PRT1',
+            'name' => 'Region PRT1',
             'type' => 'cabang',
             'status' => 'active',
         ]);

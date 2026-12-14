@@ -35,7 +35,7 @@ Hasilnya:
 
 Kalau gagal, pesan muncul sebagai toast dan barisnya tetap di tempat. **Tekan Bayar lagi aman** — sistem memakai ulang kunci yang sama, jadi tidak akan tercatat dua kali.
 
-Ditolak dengan pesan jelas bila: bukan pelanggannya, di luar POP-nya, invoice sudah lunas/batal, nominal melebihi sisa, atau tanggal ditagih diisi masa depan.
+Ditolak dengan pesan jelas bila: bukan pelanggannya, di luar Region-nya, invoice sudah lunas/batal, nominal melebihi sisa, atau tanggal ditagih diisi masa depan.
 
 ### A-3. Menagih → pelanggan TIDAK bayar
 
@@ -63,7 +63,7 @@ Tombol **Setor ke Admin** muncul selama saldo > 0. Konfirmasinya menyebut angka:
 Setelah dikirim:
 - saldo kembali **0**;
 - setoran berstatus **Menunggu Verifikasi Admin**;
-- admin/pop_admin di POP itu menerima notifikasi;
+- admin/pop_admin di Region itu menerima notifikasi;
 - **Worksheet Admin yang sedang terbuka langsung berbunyi** (2026-08-11) — toast *"Kolektor Bayu menyetor Rp680.065 (DEP-2026-0004) — menunggu verifikasi"*. Admin tidak perlu memuat ulang untuk tahu ada uang yang menunggu dihitung.
 
 Setor selalu **seluruh** saldo — tidak ada opsi sebagian.
@@ -108,11 +108,11 @@ Dua panel:
 | Panel | Isi & aksi |
 |---|---|
 | Kiri | daftar kolektor + jumlah pelanggan + total tunggakan |
-| Kanan | pelanggan **belum punya kolektor** (dalam POP scope admin), bisa dicari & difilter |
+| Kanan | pelanggan **belum punya kolektor** (dalam Region scope admin), bisa dicari & difilter |
 
-Assign: centang pelanggan → pilih kolektor tujuan → **Assign Terpilih**. Ditolak seluruh batch bila ada pelanggan yang POP-nya di luar scope kolektor tujuan, dengan menyebut nama pelanggannya. Kolektor tujuannya **langsung diberi tahu** (2026-08-11) — lihat A-4b.
+Assign: centang pelanggan → pilih kolektor tujuan → **Assign Terpilih**. Ditolak seluruh batch bila ada pelanggan yang Region-nya di luar scope kolektor tujuan, dengan menyebut nama pelanggannya. Kolektor tujuannya **langsung diberi tahu** (2026-08-11) — lihat A-4b.
 
-**Halaman ini bersuara sendiri** (2026-08-11). Selama terbuka, ia menerima kabar seluruh aktivitas kas kolektor di POP dalam scope admin:
+**Halaman ini bersuara sendiri** (2026-08-11). Selama terbuka, ia menerima kabar seluruh aktivitas kas kolektor di Region dalam scope admin:
 
 | Kejadian | Yang muncul |
 |---|---|
@@ -135,7 +135,7 @@ Semuanya menambal angka di layar secara otomatis (2026-08-21) — fetch-ulang ha
 
 Di atas tab selalu tampil dua angka: **Saldo Belum Disetor** dan **Kurang Setor**.
 
-> Admin yang tidak membawahi seluruh POP jejak uang kolektor akan menerima **403**, bukan halaman dengan data tersaring. Halaman ini menyajikan angka total; total yang disaring diam-diam akan menyesatkan penghitungan uang fisik.
+> Admin yang tidak membawahi seluruh Region jejak uang kolektor akan menerima **403**, bukan halaman dengan data tersaring. Halaman ini menyajikan angka total; total yang disaring diam-diam akan menyesatkan penghitungan uang fisik.
 
 ### B-3. Cross check setoran
 
@@ -211,9 +211,9 @@ Tiap baris punya **dua tautan**, dan bedanya penting:
 | **Kwitansi** | kwitansi satuan pelanggan itu, dirender ulang **dari data**. Presisi sempurna, dan statusnya selalu terkini — pembayaran yang kelak ditolak akan tampil "Ditolak" |
 | **Lembar asal** | berkas unggahan apa adanya — arsip bahwa kertasnya benar tercetak & diserahkan. Bisa memuat 8 kwitansi sekaligus |
 
-Salah cocok? **Lepas kaitan** mengembalikannya ke antrean pencocokan, dan tindakan itu tercatat di audit log. Berkasnya tetap terikat POP semula — melepas kaitan bukan berarti dokumen itu jadi milik semua cabang.
+Salah cocok? **Lepas kaitan** mengembalikannya ke antrean pencocokan, dan tindakan itu tercatat di audit log. Berkasnya tetap terikat Region semula — melepas kaitan bukan berarti dokumen itu jadi milik semua region.
 
-Berkas yang **belum pernah** tercocokkan hanya terlihat oleh yang mengunggahnya (dan pemegang akses seluruh POP). Kalau rekan sesama admin mengunggah dan tak sempat merapikan, mintalah dia yang menyelesaikan — atau unggah ulang dari berkas aslinya.
+Berkas yang **belum pernah** tercocokkan hanya terlihat oleh yang mengunggahnya (dan pemegang akses seluruh Region). Kalau rekan sesama admin mengunggah dan tak sempat merapikan, mintalah dia yang menyelesaikan — atau unggah ulang dari berkas aslinya.
 
 > Kwitansi ini arsip **bukti bagi pelanggan**, bukan alat pengawas kolektor. Ia dicetak setelah pembayaran tersimpan, jadi kolektor yang tak melaporkan uang tak pernah mencetak apa pun. Yang mengawasi itu tetap laporan aging di tab Kunjungan.
 
@@ -249,10 +249,10 @@ Berkas yang **belum pernah** tercocokkan hanya terlihat oleh yang mengunggahnya 
 | "Tidak ada pembayaran yang belum disetorkan" | saldo kosong | benar — tak ada yang bisa disetor |
 | "Setoran ini sudah diverifikasi sebelumnya" | dua admin membuka setoran yang sama | benar — verifikasi hanya sekali |
 | "Anda tidak boleh memverifikasi setoran Anda sendiri" | penonton = penyetor | benar — cross check butuh dua orang |
-| "Setoran ini memuat pembayaran di luar scope POP Anda" | setoran lintas POP | benar — yang menutup harus membawahi semuanya |
+| "Setoran ini memuat pembayaran di luar scope Region Anda" | setoran lintas Region | benar — yang menutup harus membawahi semuanya |
 | "Kunjungan hari itu sudah tercatat sebagai Bayar" | mencoba menimpa jejak pembayaran | benar — batalkan pembayarannya kalau keliru |
 | "Kolektor ini masih memegang saldo / kurang setor" | menonaktifkan kolektor bermuatan | benar — uangnya harus pulang dulu |
-| Halaman kas kolektor **403** | admin di luar POP jejak uang kolektor | benar — lihat B-2 |
+| Halaman kas kolektor **403** | admin di luar Region jejak uang kolektor | benar — lihat B-2 |
 | "Invoice … sudah Batal (berubah sejak form dibuka)" | invoice dibatalkan admin selagi kolektor menagih | benar — pembayaran tak boleh mendarat di tagihan mati |
 | "Kwitansi ini belum tercocokkan dan diunggah orang lain" | membuka berkas yatim milik admin lain | benar — lihat B-7 |
 

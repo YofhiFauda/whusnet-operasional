@@ -30,7 +30,7 @@ enum CReqCategory: string
     /**
      * Tikor lama & baru wajib diisi untuk kategori ini. `MIGRASI` juga
      * pindah lokasi fisik (beda dari `PINDAH_LOKASI` cuma karena lokasi
-     * barunya lintas POP) — tikor tetap wajib.
+     * barunya lintas Region) — tikor tetap wajib.
      */
     public function requiresTikor(): bool
     {
@@ -38,9 +38,9 @@ enum CReqCategory: string
     }
 
     /**
-     * Wajib pilih POP tujuan (field creq_target_pop_id) — SATU-SATUNYA
+     * Wajib pilih Region tujuan (field creq_target_pop_id) — SATU-SATUNYA
      * kategori yang pindah pop_id pelanggan. `PINDAH_LOKASI` cuma pindah
-     * alamat, POP tetap sama; `MIGRASI` pindah alamat SEKALIGUS POP.
+     * alamat, Region tetap sama; `MIGRASI` pindah alamat SEKALIGUS Region.
      */
     public function requiresTargetPop(): bool
     {

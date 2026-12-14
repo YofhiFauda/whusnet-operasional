@@ -37,7 +37,7 @@ class CustomerValidationTest extends TestCase
             'pop_code' => 'DFT',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'Default POP',
+            'name' => 'Default Region',
             'type' => 'cabang',
             'status' => 'active',
         ]);

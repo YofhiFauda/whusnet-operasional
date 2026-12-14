@@ -84,9 +84,9 @@
                 </div>
             @endif
             <div>
-                <label for="pop_id" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">POP / OLT</label>
+                <label for="pop_id" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Region / OLT</label>
                 <select id="pop_id" name="pop_id" class="rounded-md border-slate-300 dark:border-slate-600 dark:bg-slate-900 text-sm">
-                    <option value="">Semua POP Akses</option>
+                    <option value="">Semua Region Akses</option>
                     @foreach($branches as $branch)
                         <option value="{{ $branch->id }}" @selected((int) $popId === (int) $branch->id)>{{ $branch->name }}</option>
                     @endforeach
@@ -510,7 +510,7 @@
             <div>
                 <p class="{{ $chartTitle }}">Branch Contribution</p>
                 <table class="w-full">
-                    <thead><tr><th class="{{ $th }}">Cabang</th><th class="{{ $thNum }}">Jumlah Client</th><th class="{{ $thNum }}">Kontribusi</th></tr></thead>
+                    <thead><tr><th class="{{ $th }}">Region</th><th class="{{ $thNum }}">Jumlah Client</th><th class="{{ $thNum }}">Kontribusi</th></tr></thead>
                     <tbody>
                         @forelse($ins['by_branch'] as $row)
                             <tr><td class="{{ $td }}">{{ $row['label'] }}</td><td class="{{ $tdNum }}">{{ $num($row['total']) }}</td><td class="{{ $tdNum }}">{{ $pct($row['share']) }}</td></tr>
@@ -552,7 +552,7 @@
         <div class="overflow-x-auto">
             <p class="{{ $chartTitle }}">Monthly Installation Comparison by Branch</p>
             <table class="w-full">
-                <thead><tr><th class="{{ $th }}">Cabang</th>@foreach($months as $m)<th class="{{ $thNum }}">{{ strtoupper($m) }}</th>@endforeach</tr></thead>
+                <thead><tr><th class="{{ $th }}">Region</th>@foreach($months as $m)<th class="{{ $thNum }}">{{ strtoupper($m) }}</th>@endforeach</tr></thead>
                 <tbody>
                     @foreach($ins['branch_month'] as $branch => $perMonth)
                         <tr><td class="{{ $td }}">{{ $branch }}</td>@foreach($perMonth as $v)<td class="{{ $tdNum }}">{{ $num($v) }}</td>@endforeach</tr>
@@ -651,7 +651,7 @@
             <div>
                 <p class="{{ $chartTitle }}">Branch Contribution</p>
                 <table class="w-full">
-                    <thead><tr><th class="{{ $th }}">Cabang</th><th class="{{ $thNum }}">Jumlah Client</th><th class="{{ $thNum }}">Kontribusi</th></tr></thead>
+                    <thead><tr><th class="{{ $th }}">Region</th><th class="{{ $thNum }}">Jumlah Client</th><th class="{{ $thNum }}">Kontribusi</th></tr></thead>
                     <tbody>
                         @forelse($dea['by_branch'] as $row)
                             <tr><td class="{{ $td }}">{{ $row['label'] }}</td><td class="{{ $tdNum }}">{{ $num($row['total']) }}</td><td class="{{ $tdNum }}">{{ $pct($row['share']) }}</td></tr>
@@ -674,7 +674,7 @@
             <div>
                 <p class="{{ $chartTitle }}">Reactivation</p>
                 <table class="w-full">
-                    <thead><tr><th class="{{ $th }}">Cabang</th><th class="{{ $thNum }}">Jumlah Client</th></tr></thead>
+                    <thead><tr><th class="{{ $th }}">Region</th><th class="{{ $thNum }}">Jumlah Client</th></tr></thead>
                     <tbody>
                         @forelse($dea['reactivation_by_branch'] as $branch => $total)
                             <tr><td class="{{ $td }}">{{ $branch }}</td><td class="{{ $tdNum }}">{{ $num($total) }}</td></tr>
@@ -689,7 +689,7 @@
         <div class="overflow-x-auto">
             <p class="{{ $chartTitle }}">Monthly Customer Churn Comparison by Branch</p>
             <table class="w-full">
-                <thead><tr><th class="{{ $th }}">Cabang</th>@foreach($months as $m)<th class="{{ $thNum }}">{{ strtoupper($m) }}</th>@endforeach</tr></thead>
+                <thead><tr><th class="{{ $th }}">Region</th>@foreach($months as $m)<th class="{{ $thNum }}">{{ strtoupper($m) }}</th>@endforeach</tr></thead>
                 <tbody>
                     @foreach($dea['branch_month'] as $branch => $perMonth)
                         <tr><td class="{{ $td }}">{{ $branch }}</td>@foreach($perMonth as $v)<td class="{{ $tdNum }}">{{ $num($v) }}</td>@endforeach</tr>
@@ -711,9 +711,9 @@
         </div>
 
         <div class="overflow-x-auto">
-            <p class="{{ $chartTitle }}">Installation vs Deactivation per Cabang</p>
+            <p class="{{ $chartTitle }}">Installation vs Deactivation per Region</p>
             <table class="w-full">
-                <thead><tr><th class="{{ $th }}">Cabang</th><th class="{{ $thNum }}">Installation</th><th class="{{ $thNum }}">Deactivation</th><th class="{{ $thNum }}">Growth</th></tr></thead>
+                <thead><tr><th class="{{ $th }}">Region</th><th class="{{ $thNum }}">Installation</th><th class="{{ $thNum }}">Deactivation</th><th class="{{ $thNum }}">Growth</th></tr></thead>
                 <tbody>
                     @foreach($dea['branch_net'] as $row)
                         <tr>

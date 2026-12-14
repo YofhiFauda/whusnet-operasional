@@ -62,7 +62,7 @@ class CreqBillingVerificationTest extends TestCase
         $this->seed(CreqBillingVerificationFeatureSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'CREQV-TEST', 'pop_code' => 'CQV', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Verifikasi C-REQ', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'CREQV-TEST', 'pop_code' => 'CQV', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Verifikasi C-REQ', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-CREQV-001',

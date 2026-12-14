@@ -118,7 +118,7 @@
             // tetap menembus lipatan.
             if (!this.startExpanded && (Object.keys(this.nodes).length > 400 || Object.values(this.nodes).some(n => n.lazy_url))) {
                 for (const [id, n] of Object.entries(this.nodes)) {
-                    // Slot & PON terlipat: awalnya cuma POP → OLT → Slot yang menjadi kartu (puluhan),
+                    // Slot & PON terlipat: awalnya cuma Region → OLT → Slot yang menjadi kartu (puluhan),
                     // bukan ratusan PON. Setiap kartu membawa belasan binding Alpine, jadi jumlah
                     // kartu awal menentukan lama inisialisasi (TBT).
                     if (['olt_slot', 'switch_slot', 'olt_pon'].includes(n.type) || n.lazy_url) this.collapsedIds.add(+id);
@@ -132,7 +132,7 @@
                 this.depthFilter = 'custom';
             }
             // Hanya kartu yang masuk viewport yang dirender (lihat cullVisible).
-            // Tanpa ini Buka Semua di cabang besar membuat ±13 ribu kartu SVG
+            // Tanpa ini Buka Semua di region besar membuat ±13 ribu kartu SVG
             // berisi belasan binding Alpine masing-masing — GB memori di browser.
             for (const key of ['layout', 'panX', 'panY', 'zoom']) {
                 this.$watch(key, () => this.scheduleCull());
@@ -352,7 +352,7 @@
 
         // Indeks pencarian di halaman tidak memuat SN dan, di mode ONT sembunyi,
         // tidak memuat pelanggan sama sekali. Nama / CID / SN dicari di server
-        // (scope POP dan izin SN dihormati di sana), maks. 20 hasil.
+        // (scope Region dan izin SN dihormati di sana), maks. 20 hasil.
         async searchCustomers() {
             const term = this.query.trim();
             const seq = ++this.searchSeq;
@@ -713,7 +713,7 @@
                 return { tag: 'SWITCH', color: '#4338ca', border: '#6366f1', bg: 'rgba(224, 231, 255, 0.4)' };
             }
             if (t.includes('pop') || t.includes('cabang') || t.includes('pusat')) {
-                return { tag: t.includes('pusat') ? 'PUSAT' : (t.includes('mini') ? 'MINI POP' : 'CABANG'), color: '#0f766e', border: '#14b8a6', bg: 'rgba(204, 251, 241, 0.4)' };
+                return { tag: t.includes('pusat') ? 'PUSAT' : (t.includes('mini') ? 'POP' : 'REGION'), color: '#0f766e', border: '#14b8a6', bg: 'rgba(204, 251, 241, 0.4)' };
             }
             return { tag: 'CORE', color: '#0284c7', border: '#38bdf8', bg: 'rgba(224, 242, 254, 0.4)' };
         },
@@ -730,7 +730,7 @@
             let maxDepth = 0;
             let maxX = 0;
             // ONT satu induk disusun dalam blok kolom (bukan satu baris per ONT):
-            // tinggi kanvas ±3x lebih pendek di cabang besar.
+            // tinggi kanvas ±3x lebih pendek di region besar.
             const BLOCK_COLS = 6;
             const BLOCK_GAP = 16;
 
@@ -861,7 +861,7 @@
         <div class="h-full w-1/3 animate-pulse bg-sky-600"></div>
     </div>
 
-    <!-- STATIC HEADER UNTUK TAB PER POP (POHON) & INVENTARIS
+    <!-- STATIC HEADER UNTUK TAB PER Region (POHON) & INVENTARIS
          Dua tab ini daftar/tabel biasa (scroll dokumen normal), bukan kanvas
          pan/zoom — jadi headernya statis & ikut alur dokumen (sticky, sama
          gaya kayak `network.map.terpasang`), BUKAN pulau floating + FAB.
@@ -881,7 +881,7 @@
             <button type="button" role="tab" @click="goTab('pohon', @js($tabUrl('pohon')))" :aria-selected="tab === 'pohon'"
                     :class="tab === 'pohon' ? 'bg-sky-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'"
                     class="font-display inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition active:scale-95 cursor-pointer">
-                Per POP (Pohon)
+                Per Region (Pohon)
             </button>
             <button type="button" role="tab" @click="goTab('inventaris', @js($tabUrl('inventaris')))" :aria-selected="tab === 'inventaris'"
                     :class="tab === 'inventaris' ? 'bg-sky-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'"
@@ -897,10 +897,10 @@
         <form method="GET" action="{{ route('network.map.index') }}" class="flex items-center gap-1.5">
             <input type="hidden" name="tab" x-model="tab">
             <input type="hidden" name="sort" value="{{ $sort }}">
-            <label for="map-pop-static" class="sr-only">Cabang</label>
+            <label for="map-pop-static" class="sr-only">Region</label>
             <select id="map-pop-static" name="pop_id" onchange="this.form.submit()"
                     class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer">
-                <option value="">Semua Cabang</option>
+                <option value="">Semua Region</option>
                 @foreach($cabangs as $cabang)
                     <option value="{{ $cabang->id }}" @selected($selectedPopId === $cabang->id)>{{ $cabang->name }}</option>
                 @endforeach
@@ -908,11 +908,11 @@
         </form>
     </div>
 
-    <!-- FLOATING TOP NAVIGATION ISLAND (TABS, CABANG, SEARCH, ONT) — TOPOLOGI SAJA
+    <!-- FLOATING TOP NAVIGATION ISLAND (TABS, REGION, SEARCH, ONT) — TOPOLOGI SAJA
          Satu tombol bulat (FAB) yang membuka panel berisi semua kontrolnya,
          di SEMUA ukuran layar (HP maupun desktop) — bukan deretan "pulau" yang
          numpuk/digeser lagi (percobaan sebelumnya masih ramai), dan bukan toolbar
-         baris mendatar permanen. Tab Per POP & Inventaris pakai header statis
+         baris mendatar permanen. Tab Per Region & Inventaris pakai header statis
          di atas, bukan pulau floating ini. -->
     {{-- Pembungkus `contents` (tidak ikut terlibat di layout/posisi, anak-anaknya
          tetap absolute sendiri-sendiri) WAJIB ada di sini: `@click.outside` taruh
@@ -963,7 +963,7 @@
                 :class="tab === 'pohon' ? 'bg-sky-600 text-white shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800'"
                 class="font-display inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition active:scale-95 cursor-pointer">
                 <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12H3"></path><path d="M12 3v18"></path><path d="M18 6l-6-3-6 3"></path></svg>
-                Per POP (Pohon)
+                Per Region (Pohon)
             </button>
 
             <button
@@ -984,7 +984,7 @@
             </a>
         </div>
 
-        <!-- CABANG & ONT FILTER (FLOATING SELECT & BUTTON) -->
+        <!-- REGION & ONT FILTER (FLOATING SELECT & BUTTON) -->
         <form method="GET" action="{{ route('network.map.index') }}" class="flex w-full shrink-0 items-center gap-1.5 rounded-xl p-1">
             <input type="hidden" name="tab" x-model="tab">
             <input type="hidden" name="sort" value="{{ $sort }}">
@@ -996,12 +996,12 @@
                 <span>ONT: {{ $withCustomerOnt ? 'tampil' : 'sembunyi' }}</span>
             </a>
             <span class="h-4 w-px shrink-0 bg-slate-200 dark:bg-slate-700"></span>
-            <label for="map-pop" class="sr-only">Cabang</label>
+            <label for="map-pop" class="sr-only">Region</label>
             <div class="relative flex flex-1 items-center">
                 <svg class="pointer-events-none absolute left-2 size-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>
                 <select id="map-pop" name="pop_id" onchange="this.form.submit()"
                         class="w-full rounded-lg border-0 bg-transparent py-1 pl-7 pr-7 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none dark:text-slate-200 cursor-pointer">
-                    <option value="">Semua Cabang</option>
+                    <option value="">Semua Region</option>
                     @foreach($cabangs as $cabang)
                         <option value="{{ $cabang->id }}" @selected($selectedPopId === $cabang->id)>{{ $cabang->name }}</option>
                     @endforeach
@@ -1185,13 +1185,13 @@
                             <option value="all">Kedalaman: Semua (ONT/daun)</option>
                             <option value="odp">Kedalaman: Sampai ODP</option>
                             <option value="olt">Kedalaman: Sampai OLT / PON</option>
-                            <option value="pop">Kedalaman: Sampai POP</option>
+                            <option value="pop">Kedalaman: Sampai Region</option>
                         </select>
                     </div>
 
                     <!-- BUKA / TUTUP SEMUA -->
                     <div class="flex w-full shrink-0 items-center rounded-xl bg-slate-100/90 dark:bg-slate-800/90 p-0.5 border border-slate-200/50 dark:border-slate-700/50">
-                        <button type="button" @click="expandAll()" title="Buka semua cabang sampai ONT pelanggan"
+                        <button type="button" @click="expandAll()" title="Buka semua region sampai ONT pelanggan"
                                 class="flex-1 rounded-lg px-2.5 py-1 font-display text-[11px] font-semibold text-slate-700 hover:bg-white active:bg-slate-200 hover:text-sky-700 dark:text-slate-300 dark:hover:bg-slate-700 dark:active:bg-slate-600 cursor-pointer transition active:scale-95">Buka Semua</button>
                         <button type="button" @click="collapseToSlots()" title="Tutup semua, hanya tampil sampai Slot"
                                 class="flex-1 rounded-lg px-2.5 py-1 font-display text-[11px] font-semibold text-slate-700 hover:bg-white active:bg-slate-200 hover:text-sky-700 dark:text-slate-300 dark:hover:bg-slate-700 dark:active:bg-slate-600 cursor-pointer transition active:scale-95">Tutup Semua</button>
@@ -1237,7 +1237,7 @@
                         <div class="flex h-full items-center justify-center p-8 text-center">
                             <div class="max-w-md rounded-lg border border-dashed border-slate-300 bg-white p-6 dark:border-slate-700 dark:bg-[#131d24]">
                                 <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">Belum ada node jaringan</p>
-                                <p class="mt-1 text-xs text-slate-500">Belum ada node dalam cabang yang Anda pilih atau Anda belum memiliki izin.</p>
+                                <p class="mt-1 text-xs text-slate-500">Belum ada node dalam region yang Anda pilih atau Anda belum memiliki izin.</p>
                             </div>
                         </div>
                     @else
@@ -1334,12 +1334,12 @@
                 </div>
             </section>
 
-            <!-- TAB 2: PER POP (POHON HIERARKI) -->
+            <!-- TAB 2: PER Region (POHON HIERARKI) -->
             @if($activeTab === 'pohon')
             <section x-show="tab === 'pohon'" class="flex-1 overflow-auto px-5 pb-5 pt-5 custom-scroll">
                 @if(! $hasPops && $nodeCount === 0)
                     <div class="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500 dark:border-slate-700 dark:bg-[#131d24]">
-                        Belum ada POP atau node jaringan dalam scope Anda.
+                        Belum ada Region atau node jaringan dalam scope Anda.
                     </div>
                 @else
                     <div class="space-y-4">
@@ -1392,7 +1392,7 @@
                     </div>
 
                     {{--
-                        FILTER CASCADING: POP -> MINI POP -> OLT -> SLOT -> PON -> ODP, "Semua" default.
+                        FILTER CASCADING: Region -> POP -> OLT -> SLOT -> PON -> ODP, "Semua" default.
                         Sama pola dengan tab Terpasang (ADHOC-237/238) — subtree besar tanpa filter
                         dirender sekaligus = DOM raksasa, makanya paginasi di bawah juga wajib.
                     --}}
@@ -1403,14 +1403,14 @@
                             <input type="hidden" name="sort" value="{{ $sort }}">
 
                             <select name="inv_pop_id" onchange="this.form.submit()" class="rounded border border-slate-300 bg-white px-2 py-1 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                                <option value="">Semua POP</option>
+                                <option value="">Semua Region</option>
                                 @foreach($cabangs as $cabang)
                                     <option value="{{ $cabang->id }}" @selected($invSelected['pop_id'] === $cabang->id)>{{ $cabang->name }}</option>
                                 @endforeach
                             </select>
 
                             <select name="inv_mini_id" onchange="this.form.submit()" @disabled($invMiniPops->isEmpty()) class="rounded border border-slate-300 bg-white px-2 py-1 text-xs disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                                <option value="">Semua Mini POP</option>
+                                <option value="">Semua POP</option>
                                 @foreach($invMiniPops as $mini)
                                     <option value="{{ $mini->id }}" @selected($invSelected['mini_id'] === $mini->id)>{{ $mini->name }}</option>
                                 @endforeach
@@ -1616,10 +1616,10 @@
                             <span class="font-display text-[10px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-400">Lapis 1 · Posisi & Penempatan</span>
                         </div>
                         <dl class="grid grid-cols-[100px_minmax(0,1fr)] gap-y-1.5 text-xs">
-                            <dt class="text-slate-500">Cabang:</dt>
+                            <dt class="text-slate-500">Region:</dt>
                             <dd class="font-medium text-slate-800 dark:text-slate-200" x-text="currentSelectedNode.cabang_name || '—'"></dd>
 
-                            <dt class="text-slate-500">Anchor POP:</dt>
+                            <dt class="text-slate-500">Anchor Region:</dt>
                             <dd class="font-medium text-slate-800 dark:text-slate-200" x-text="currentSelectedNode.anchor_pop_name || 'Tidak ada anchor langsung'"></dd>
 
                             <template x-if="currentSelectedNode.location_description">

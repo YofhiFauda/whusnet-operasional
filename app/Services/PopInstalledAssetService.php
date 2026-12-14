@@ -10,11 +10,11 @@ use App\Models\Pop;
 use Illuminate\Support\Collection;
 
 /**
- * Barang terpasang DI LOKASI satu POP untuk panel Master Node: yang tercatat
- * langsung di POP itu, plus di perangkat yang berdiri di sana (Rak, OLT,
- * Switch, beserta Slot/PON/Port-nya). ODP lapangan dan Mini POP turunan
+ * Barang terpasang DI LOKASI satu Region untuk panel Master Node: yang tercatat
+ * langsung di Region itu, plus di perangkat yang berdiri di sana (Rak, OLT,
+ * Switch, beserta Slot/PON/Port-nya). ODP lapangan dan POP turunan
  * SENGAJA tidak dihitung (keputusan user 2026-12-08). Pemanggil wajib sudah
- * mengecek scope POP.
+ * mengecek scope Region.
  */
 class PopInstalledAssetService
 {
@@ -58,7 +58,7 @@ class PopInstalledAssetService
             $rows->push(['owner' => $nodeId !== null ? $owner->get($nodeId) : 0, 'item' => $serial->item, 'qty' => 1.0, 'serial' => $serial->serial_number]);
         }
 
-        // Meter ruas kabel milik kabelnya, bukan lokasi POP.
+        // Meter ruas kabel milik kabelnya, bukan lokasi Region.
         $balances = InfrastructureBalance::query()->with('item')->where('qty', '>', 0)
             ->whereNull('infrastructure_cable_id')
             ->where(fn ($query) => $query
@@ -81,7 +81,7 @@ class PopInstalledAssetService
         return $rows->groupBy('owner')
             ->sortKeys()
             ->map(fn (Collection $group, int $ownerId): array => [
-                'label' => $ownerId === 0 ? 'Langsung di POP' : $devicesById[$ownerId]->code,
+                'label' => $ownerId === 0 ? 'Langsung di Region' : $devicesById[$ownerId]->code,
                 'node' => $devicesById->get($ownerId),
                 'items' => $group->groupBy(fn (array $row) => $row['item']?->id ?? 0)
                     ->map(fn (Collection $sameItem): array => [

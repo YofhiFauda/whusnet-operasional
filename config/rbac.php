@@ -693,15 +693,15 @@ return [
         'warehouse_transfer' => [
             ActionCode::VIEW->value,
             ActionCode::CREATE->value, // Pusat kirim (§2.2)
-            ActionCode::RECEIVE->value, // Cabang konfirmasi terima (§2.3)
+            ActionCode::RECEIVE->value, // Region konfirmasi terima (§2.3)
         ],
 
         // Cetak Invoice Transfer (rancangan-invoice-surat-jalan-transfer.md,
         // §7 keputusan #5) — root TERPISAH dari `warehouse_transfer`, BUKAN
         // action baru di root itu. Invoice py harga satuan tiap barang;
-        // `warehouse_transfer.view` juga dipegang pop_admin cabang (buat
+        // `warehouse_transfer.view` juga dipegang pop_admin region (buat
         // liat Surat Jalan-nya sendiri) — kalau invoice numpang action di
-        // root yang sama, cabang otomatis ikut liat harga barang Pusat.
+        // root yang sama, region otomatis ikut liat harga barang Pusat.
         // Surat Jalan SENGAJA TIDAK dapat root sendiri — dia reuse
         // `warehouse_transfer.view` apa adanya (gak ada data sensitif buat
         // disembunyikan dari sisi manapun).
@@ -711,7 +711,7 @@ return [
 
         'warehouse_issue' => [
             ActionCode::VIEW->value,
-            ActionCode::CREATE->value, // Cabang → Teknisi (§2.4)
+            ActionCode::CREATE->value, // Region → Teknisi (§2.4)
         ],
 
         // SENGAJA cuma satu action (VIEW) — "lihat custody sendiri" TIDAK
@@ -743,7 +743,7 @@ return [
         ],
 
         // Fase 2 P2 (2026-09-03, fase-2-adaptasi-wms.md) — laporan agregat
-        // periodik (movement + kerugian per gudang/cabang). Cuma VIEW,
+        // periodik (movement + kerugian per gudang/region). Cuma VIEW,
         // read-only murni — data mentahnya udah tercatat di ledger, ini
         // cuma nyusun ulang jadi angka per periode.
         'warehouse_report' => [
@@ -775,7 +775,7 @@ return [
             ActionCode::VIEW->value,
         ],
 
-        // Permintaan Stok Cabang→Pusat (2026-09-03) — jawaban gap "cabang
+        // Permintaan Stok Region→Pusat (2026-09-03) — jawaban gap "region
         // habis stok, Pusat gak sadar". APPROVE/REJECT dipegang sisi Pusat
         // (fulfill/tolak), CANCEL dipegang pengaju sendiri (dicek scope
         // "punya sendiri" di Controller, bukan permission terpisah — pola
@@ -798,11 +798,11 @@ return [
             ActionCode::REJECT->value,
         ],
 
-        // Kelola PIC Gudang per Cabang (ADHOC-313, 2026-11-23). Dulu halaman
+        // Kelola PIC Gudang per Region (ADHOC-313, 2026-11-23). Dulu halaman
         // ini numpang `users.update` — siapa pun yang boleh edit user otomatis
         // bisa menunjuk/mencabut PIC, dan Role Matrix gak punya baris untuk
         // mengaturnya. Tiga aksi = tiga tombol nyata di halaman: buka, tunjuk,
-        // cabut. TANPA .update — penunjukan cuma pasangan (cabang, user);
+        // cabut. TANPA .update — penunjukan cuma pasangan (region, user);
         // "ubah" = cabut lalu tunjuk ulang.
         'warehouse_pic_gudang' => [
             ActionCode::VIEW->value,
@@ -843,13 +843,12 @@ return [
             ActionCode::VIEW->value,
         ],
 
-        // Master Agent (Skema 3, 2026-09-12) — mitra akuisisi pelanggan,
-        // BUKAN akun login. Dikelola Business Development, dipakai sebagai
-        // dropdown saat mendaftarkan pelanggan atas nama Agent.
+        // Daftar Agent (dulu Master Agent, Skema 3) — baca-saja sejak
+        // 2026-12-12 (rancangan-satu-master-agent.md): akun agent penagih
+        // jadi satu-satunya identitas agent, dibuat admin di menu Users.
+        // VIEW juga gerbang field "Agent" (referral) di form pelanggan.
         'agents' => [
             ActionCode::VIEW->value,
-            ActionCode::CREATE->value,
-            ActionCode::UPDATE->value,
         ],
 
         // Restriksi Paket per Role (Skema 1, 2026-09-12) — halaman kelola
@@ -1118,9 +1117,7 @@ return [
         'modem_sale_reconciliation.export' => 'Ekspor Rekonsiliasi SN Terjual Belum Ditagih ke CSV',
 
         // Skema 1-3 Business Development (2026-09-12)
-        'agents.view' => 'Lihat Master Agent',
-        'agents.create' => 'Tambah Agent',
-        'agents.update' => 'Ubah Agent',
+        'agents.view' => 'Lihat Daftar Agent',
         'package_restrictions.view' => 'Lihat Restriksi Paket per Role',
         'package_restrictions.update' => 'Atur Daftar Paket Restriksi',
         'sales_omset_dashboard.view' => 'Lihat Dashboard Omset Sales',
@@ -1140,10 +1137,10 @@ return [
         'device_retrieval_review.review' => 'Approve / Tolak Laporan Penarikan Alat Gagal',
         'device_retrieval_review.comment' => 'Komentar pada Laporan Penarikan Alat',
 
-        'warehouse_branch_sale.view' => 'Lihat Dokumen Jual Beli SN Antar Cabang',
-        'warehouse_branch_sale.create' => 'Jual dan Kirim SN ke Cabang Lain',
-        'warehouse_branch_sale.receive' => 'Konfirmasi SN Dibeli dari Cabang Lain',
-        'warehouse_branch_sale_price.view' => 'Lihat Harga dan Kewajiban Jual Beli Antar Cabang',
+        'warehouse_branch_sale.view' => 'Lihat Dokumen Jual Beli SN Antar Region',
+        'warehouse_branch_sale.create' => 'Jual dan Kirim SN ke Region Lain',
+        'warehouse_branch_sale.receive' => 'Konfirmasi SN Dibeli dari Region Lain',
+        'warehouse_branch_sale_price.view' => 'Lihat Harga dan Kewajiban Jual Beli Antar Region',
 
         // Laporan Barang Terjual ke Pelanggan (Ownership Modem Sewa/Beli, Task 9)
         'warehouse_report.sold_to_customer.view' => 'Lihat Laporan Barang Terjual ke Pelanggan',
@@ -1152,9 +1149,9 @@ return [
         'warehouse.usage.view' => 'Lihat Rekap Pemakaian Material Lapangan',
         'warehouse.infra_stock.view' => 'Lihat Barang Terpasang di Infrastruktur',
 
-        // Kelola PIC Gudang per Cabang (ADHOC-313)
-        'warehouse_pic_gudang.view' => 'Lihat Daftar PIC Gudang per Cabang',
-        'warehouse_pic_gudang.create' => 'Tunjuk PIC Gudang Cabang',
-        'warehouse_pic_gudang.delete' => 'Cabut Penunjukan PIC Gudang Cabang',
+        // Kelola PIC Gudang per Region (ADHOC-313)
+        'warehouse_pic_gudang.view' => 'Lihat Daftar PIC Gudang per Region',
+        'warehouse_pic_gudang.create' => 'Tunjuk PIC Gudang Region',
+        'warehouse_pic_gudang.delete' => 'Cabut Penunjukan PIC Gudang Region',
     ],
 ];

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Semua FOP (role 'fop') ALL_POP — approve/reject Pengajuan Barang TIDAK
- * bisa dibatasi via Scope POP (itu buat cabang, bukan buat "siapa di antara
+ * bisa dibatasi via Scope Region (itu buat region, bukan buat "siapa di antara
  * role yang sama"). Keputusan user 2026-11-07: cuma 1 FOP tertentu yang
  * berwenang approve, 3 FOP lain cuma create+view. Flag boolean per-user ini
  * SATU-SATUNYA gate tambahan (dicek di `PengajuanBarangService::approve()`/

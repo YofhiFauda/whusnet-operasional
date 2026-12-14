@@ -11,7 +11,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-#[Signature('warehouse:backfill-retrieval-log-pop {--apply : Tulis POP yang terverifikasi; default hanya pratinjau}')]
+#[Signature('warehouse:backfill-retrieval-log-pop {--apply : Tulis Region yang terverifikasi; default hanya pratinjau}')]
 #[Description('Pratinjau atau isi warehouse_pop_id log CREQ_SWAP lama yang masih kosong')]
 class BackfillRetrievalLogWarehousePopCommand extends Command
 {
@@ -76,9 +76,9 @@ class BackfillRetrievalLogWarehousePopCommand extends Command
                 }
             });
 
-        $this->info("Total log tanpa POP: {$allNull}; kandidat CREQ_SWAP: {$candidates}; belum jelas: {$unresolved}.");
+        $this->info("Total log tanpa Region: {$allNull}; kandidat CREQ_SWAP: {$candidates}; belum jelas: {$unresolved}.");
         if ($preview !== []) {
-            $this->table(['Log ID', 'POP gudang usulan'], $preview);
+            $this->table(['Log ID', 'Region gudang usulan'], $preview);
         }
 
         $this->info($apply

@@ -232,7 +232,7 @@ class ItemController extends Controller
         }
         if (! $category->is_operational && ($locked ? $item->tracking_type : TrackingType::from($validated['tracking_type'])) !== TrackingType::QUANTITY) {
             throw ValidationException::withMessages([
-                'tracking_type' => 'Barang nonoperasional dengan alur Pusat ke Cabang harus menggunakan tracking Kuantitas.',
+                'tracking_type' => 'Barang nonoperasional dengan alur Pusat ke Region harus menggunakan tracking Kuantitas.',
             ]);
         }
         // Barang terkunci (sudah ada pergerakan) cuma boleh DILEBARKAN ke

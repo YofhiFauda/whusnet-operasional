@@ -94,7 +94,7 @@
 **Status:** ✅ **Selesai diimplementasi 2026-09-23** — lihat § Catatan Implementasi di dokumen (dropdown diganti di 3 form bayar, bukan 1; permission final `master_rekening.view|create|update`).
 
 **Inti (3 perubahan satu batch):**
-1. **Master Rekening Bank** (`bank_accounts`, global bukan per-POP) — dropdown pilih rekening di form bayar Transfer, ganti input teks bebas. `payments.bank_account_id` FK + snapshot nama/nomor tetap di kolom lama (riwayat gak berubah kalau rekening diedit belakangan). Permission `master.rekening` lewat matrix RBAC (gak dihardcode ke role tertentu).
+1. **Master Rekening Bank** (`bank_accounts`, global bukan per-Region) — dropdown pilih rekening di form bayar Transfer, ganti input teks bebas. `payments.bank_account_id` FK + snapshot nama/nomor tetap di kolom lama (riwayat gak berubah kalau rekening diedit belakangan). Permission `master.rekening` lewat matrix RBAC (gak dihardcode ke role tertentu).
 2. **Kolom "Nama Pengirim"** (`payments.sender_name`) — cuma tampil buat metode Transfer & Kolektor, gak masuk kwitansi cetak.
 3. **Sembunyikan badge status** "Belum Dibayar"/"Sebagian" — khusus halaman Tagihan Belum Lunas, elemen badge **gak dirender sama sekali** (bukan pil kosong) buat kedua status. Daftar Tagihan umum gak berubah.
 

@@ -27,7 +27,7 @@ use Tests\TestCase;
 
 /**
  * Permintaan user 2026-12-08: ODP tanpa kolom Nama, Server Utama tidak
- * ditambahkan lagi, klik POP menampilkan info Master POP + barang terpasang,
+ * ditambahkan lagi, klik Region menampilkan info Master Region + barang terpasang,
  * dan Tambah Node mengikuti node yang sedang dipilih.
  */
 class MasterNodeKonteksPilihanDanPanelPopTest extends TestCase
@@ -55,8 +55,8 @@ class MasterNodeKonteksPilihanDanPanelPopTest extends TestCase
 
         $this->pusat = Pop::factory()->create(['type' => 'pusat']);
         $this->cabang = Pop::factory()->create(['type' => 'cabang', 'parent_id' => $this->pusat->id,
-            'name' => 'Cabang Caruban', 'pic_name' => 'Budi PIC', 'address' => 'Jalan Caruban 1']);
-        $this->cabangLain = Pop::factory()->create(['type' => 'cabang', 'parent_id' => $this->pusat->id, 'name' => 'Cabang Lain']);
+            'name' => 'Region Caruban', 'pic_name' => 'Budi PIC', 'address' => 'Jalan Caruban 1']);
+        $this->cabangLain = Pop::factory()->create(['type' => 'cabang', 'parent_id' => $this->pusat->id, 'name' => 'Region Lain']);
 
         $positions = app(InfrastructurePositionService::class);
         $this->olt = $this->node('olt_chassis', ['anchor_pop_id' => $this->cabang->id, 'code' => 'OLT-CRB-1']);
@@ -135,7 +135,7 @@ class MasterNodeKonteksPilihanDanPanelPopTest extends TestCase
             ->assertSee('data-pop-panel-url="'.route('network.pops.panel', $this->cabang).'"', false);
 
         $html = $this->get(route('network.pops.panel', $this->cabang))->assertOk()
-            ->assertSee('Cabang Caruban')
+            ->assertSee('Region Caruban')
             ->assertSee('Budi PIC')
             ->assertSee('Jalan Caruban 1')
             ->assertSee('Modul Uplink 10G')
@@ -213,7 +213,7 @@ class MasterNodeKonteksPilihanDanPanelPopTest extends TestCase
         $this->post(route('network.nodes.infrastructure-slots.store', $this->olt), ['number' => 2, 'master_node' => $this->olt->id])
             ->assertRedirect(route('network.nodes.index', ['node' => $this->olt->id]));
 
-        // Yang dipilih POP (tidak ada node terpilih): tetap di Master Node, node baru yang dibuka.
+        // Yang dipilih Region (tidak ada node terpilih): tetap di Master Node, node baru yang dibuka.
         $this->post(route('network.nodes.store'), [...$odp, 'code' => 'ODP-B', 'master_node' => ''])
             ->assertRedirect(route('network.nodes.index', ['node' => NetworkNode::where('code', 'ODP-B')->value('id')]));
         $this->post(route('network.nodes.infrastructure-slots.store', $this->olt), ['number' => 3, 'master_node' => ''])

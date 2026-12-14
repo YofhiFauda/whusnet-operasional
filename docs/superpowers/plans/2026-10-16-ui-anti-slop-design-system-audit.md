@@ -138,7 +138,7 @@
   Jalankan: `php artisan test --filter=Report`
 - [ ] **Step 2: Refactor `reports/invoices/index.blade.php` & `reports/payments/index.blade.php`**
   - Ubah 3 card KPI mengambang (`grid grid-cols-1 md:grid-cols-3` dengan icon rounded-full) menjadi **1 Flat Summary Strip** (`divide-x divide-border rounded-lg border border-border bg-surface`) persis seperti acuan `roles/index.blade.php`.
-  - Lepas form filter tanggal/cabang dari card tebal `p-6` menjadi flat control toolbar.
+  - Lepas form filter tanggal/region dari card tebal `p-6` menjadi flat control toolbar.
   - Standarkan tabel laporan ke dalam panel `rounded-lg shadow-2xs`.
 - [ ] **Step 3: Refactor `reports/customers/index.blade.php` & `reports/collector-monthly/index.blade.php`**
   - Hilangkan multi-card KPI terpisah, integrasikan ke dalam Summary Strip horizontal.
@@ -240,7 +240,7 @@
 
 ---
 
-### Task 8: Normalisasi Master Data, Pengaturan & Audit Logs (Users, POP, Paket, Audit Logs)
+### Task 8: Normalisasi Master Data, Pengaturan & Audit Logs (Users, Region, Paket, Audit Logs)
 
 **Files:**
 - Modify: `resources/views/users/index.blade.php`
@@ -250,7 +250,7 @@
 - Test: `tests/Feature/User/*` & `tests/Feature/Master/*`
 
 **Interfaces:**
-- Consumes: User management, master data POP/Paket, Audit logs
+- Consumes: User management, master data Region/Paket, Audit logs
 - Produces: UI konsisten dengan Naked Page Header, tanpa card pembungkus header, radius seragam 8px.
 
 - [ ] **Step 1: Refactor `users/index.blade.php`**

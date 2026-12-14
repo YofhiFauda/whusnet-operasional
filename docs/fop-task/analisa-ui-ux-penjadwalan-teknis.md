@@ -210,9 +210,9 @@ Alih-alih dialog pop-up di tengah layar yang menutup seluruh pandangan:
 2. **Tab Separator yang Tegas:**
    - **Tab 1: Form Gangguan / Pelanggan (MTN / C-REQ):**
      - Input utama hanya 1: Ketik CID atau Nama Pelanggan dengan auto-complete.
-     - Begitu pelanggan dipilih, seluruh data (POP, Desa, Alamat, Paket, ODP, Koordinat) **terisi otomatis dan terkunci** (tidak perlu dipilih manual lagi).
+     - Begitu pelanggan dipilih, seluruh data (Region, Desa, Alamat, Paket, ODP, Koordinat) **terisi otomatis dan terkunci** (tidak perlu dipilih manual lagi).
    - **Tab 2: Form Infrastruktur / Internal (O-REQ / INFRA):**
-     - Form manual bebas untuk perbaikan tiang, penarikan kabel distribusi, atau perbaikan switch POP.
+     - Form manual bebas untuk perbaikan tiang, penarikan kabel distribusi, atau perbaikan switch Region.
 
 ---
 

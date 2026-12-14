@@ -23,7 +23,7 @@ use Tests\TestCase;
 
 /**
  * Bug: daftar ticket (Ticket Masuk/Diproses/dst) nampilin CID pelanggan MENTAH
- * (mis. "RQ000007" doang, gak ada prefix POP/distribusi) padahal
+ * (mis. "RQ000007" doang, gak ada prefix Region/distribusi) padahal
  * customers.cid udah nyimpen CID lengkap yang benar (mis. "C1X4CRQ000007").
  *
  * Akar masalah: TicketController::index() eager-load customer dengan kolom
@@ -63,7 +63,7 @@ class TicketCidDisplayTest extends TestCase
         $village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'cid_prefix' => 'C',
             'type' => 'branch',

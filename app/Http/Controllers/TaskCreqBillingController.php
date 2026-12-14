@@ -32,7 +32,7 @@ use Illuminate\View\View;
  * ini berbayar") menunggu disetujui/ditolak CS (role helpdesk).
  *
  * Pola meniru `CustomerRegistrationVerificationController` (index/show/aksi
- * tulis, POP-scoped, AuditLog). Sejak 2026-09-28 approve = "Setujui &
+ * tulis, Region-scoped, AuditLog). Sejak 2026-09-28 approve = "Setujui &
  * Terbitkan Tagihan": CS mengisi nominal di halaman ini, Tagihan Manual
  * terbit dan tertaut ke detail C-REQ dalam satu transaksi (lihat approve()).
  *
@@ -51,7 +51,7 @@ class TaskCreqBillingController extends Controller
 
         // OR dua tipe task berbayar — C-REQ (task_creq_details) & MTN polos
         // (task_maintenance_billing_details). Dua tabel detail BEDA, jadi
-        // tiap cabang OR wajib cek task_type DULU sebelum whereHas ke
+        // tiap region OR wajib cek task_type DULU sebelum whereHas ke
         // relasi tipe itu sendiri — whereHas tunggal lintas tipe akan salah
         // sasaran (riwayat bug sejenis: ADHOC-144, join status ambigu).
         $baseQuery = Task::query()->applyUserScope()->where(function ($q) {
@@ -255,7 +255,7 @@ class TaskCreqBillingController extends Controller
             ->implode(' + ');
 
         // Scope pelanggan (bukan cuma pop_id task) — sama dengan
-        // InvoiceController::store(): tagihan terbit di POP pelanggan saat ini.
+        // InvoiceController::store(): tagihan terbit di Region pelanggan saat ini.
         $customer = Customer::query()->applyUserScope()->with('customerService')->find($task->customer_id);
         abort_unless($customer, 403, 'Anda tidak memiliki akses ke pelanggan task ini.');
 
@@ -397,7 +397,7 @@ class TaskCreqBillingController extends Controller
 
     /**
      * Task harus C-REQ ATAU MTN berbayar (bukan sekadar task tipe itu apa
-     * pun) & di dalam POP scope aktor — sama pagar yang dipakai `index()` di
+     * pun) & di dalam Region scope aktor — sama pagar yang dipakai `index()` di
      * atas, tapi wajib dicek ulang di sini karena route model binding tidak
      * lewat query yang sudah `applyUserScope()`.
      */
@@ -423,7 +423,7 @@ class TaskCreqBillingController extends Controller
         // (int) cast — sama dengan TaskPolicy::withinPopScope(); tanpa cast,
         // pop_id string ('5' !== 5) bikin CS yang scope-nya sah kena 403.
         if (! $access->hasAllPopAccess($user) && ! in_array((int) $task->pop_id, $access->getAllowedPopIds($user), true)) {
-            abort(403, 'Task ini di luar POP scope Anda.');
+            abort(403, 'Task ini di luar Region scope Anda.');
         }
     }
 }

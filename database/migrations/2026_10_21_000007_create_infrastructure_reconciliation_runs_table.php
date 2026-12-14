@@ -7,9 +7,9 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Bukti tertulis rekonsiliasi cutover (§16.4 #6): per periode & Cabang,
+     * Bukti tertulis rekonsiliasi cutover (§16.4 #6): per periode & Region,
      * empat metrik data lama vs proyeksi baru. `pop_id` null = data lama yang
-     * tidak bisa ditautkan ke Cabang mana pun (selalu dihitung selisih).
+     * tidak bisa ditautkan ke Region mana pun (selalu dihitung selisih).
      * Append-only; satu eksekusi = satu `run_key`.
      */
     public function up(): void

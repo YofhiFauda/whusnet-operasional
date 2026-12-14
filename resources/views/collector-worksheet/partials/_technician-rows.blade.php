@@ -34,6 +34,6 @@
             </div>
         </a>
     @empty
-        <div class="p-8 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada Teknisi dalam POP yang dapat Anda kelola.</div>
+        <div class="p-8 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada Teknisi dalam Region yang dapat Anda kelola.</div>
     @endforelse
 </div>

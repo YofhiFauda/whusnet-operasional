@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Surat Pengajuan Barang (gap #2 dari 3 feature report 2026-11-05,
      * keputusan desain 2026-11-06) — dokumen formal buat minta barang yang
-     * BELUM ada di gudang (bukan Permintaan Stok Cabang→Pusat yang sudah ada
+     * BELUM ada di gudang (bukan Permintaan Stok Region→Pusat yang sudah ada
      * di `stock_requests`, itu buat barang yang SUDAH ada di katalog tapi
      * stoknya kosong). Header aja, baris barangnya di
      * `pengajuan_barang_items` — barangnya diketik manual (bukan FK ke

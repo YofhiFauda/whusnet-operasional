@@ -72,7 +72,7 @@ Terkait: `docs/warehouse/business-logic.md` §12a/§12b, `docs/plan/warehouse/an
 
 ## 5. Rekomendasi (belum dikerjakan, perlu konfirmasi)
 
-1. **C1: DIKERJAKAN (ADHOC-108, 2026-10-08).** `installSerial()` sekarang menulis `RETURN` ke `to_technician_id` (bukan `to_pop_id`) + `DeviceRetrievalLog` (`source=CREQ_SWAP`). Modem lama lanjut ke alur retur 3-tahap yang sama dengan DEAC (`docs/warehouse/business-logic.md` §12b) — stok baru bertambah di Pusat setelah Tahap 3, bukan di Cabang saat Terima Retur (yang juga bukan lagi titik final).
+1. **C1: DIKERJAKAN (ADHOC-108, 2026-10-08).** `installSerial()` sekarang menulis `RETURN` ke `to_technician_id` (bukan `to_pop_id`) + `DeviceRetrievalLog` (`source=CREQ_SWAP`). Modem lama lanjut ke alur retur 3-tahap yang sama dengan DEAC (`docs/warehouse/business-logic.md` §12b) — stok baru bertambah di Pusat setelah Tahap 3, bukan di Region saat Terima Retur (yang juga bukan lagi titik final).
 2. **C3:** tampilkan peringatan di Terima Retur bila model masih placeholder, dan wajibkan koreksi model sebelum `AVAILABLE`.
 3. **C2 & C4:** biarkan. Dokumentasikan di laporan bahwa riwayat sebelum tanggal pengambilan pertama berasal dari data legacy.
 

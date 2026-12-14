@@ -58,7 +58,7 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->seed(ItemCategorySeeder::class);
 
-        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Rencana']);
+        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Rencana']);
         $this->fop = $this->user('fop');
         $this->technician = $this->user('teknisi');
     }
@@ -99,7 +99,7 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
         $fopTask = FopTask::firstOrFail();
         $this->assertNull($fopTask->village_id);
         $this->assertSame('install', $fopTask->infra_plan_action_type);
-        $this->assertSame('Pasang barang jaringan · Cabang Rencana', $fopTask->tugas);
+        $this->assertSame('Pasang barang jaringan · Region Rencana', $fopTask->tugas);
     }
 
     #[Test]
@@ -165,7 +165,7 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
             'infra_plan_action_type' => 'cable_repair',
         ]));
         $fopTask = FopTask::firstOrFail();
-        $this->assertSame('Perbaikan kabel · Cabang Rencana', $fopTask->tugas);
+        $this->assertSame('Perbaikan kabel · Region Rencana', $fopTask->tugas);
 
         $this->actingAs($this->fop)->put(route('fop-tasks.update', $fopTask), ['infra_plan_action_type' => ''])
             ->assertSessionHasErrors('infra_plan_action_type');
@@ -175,7 +175,7 @@ class RencanaKerjaFopLaporanInfraTest extends TestCase
 
         $this->actingAs($this->fop)->put(route('fop-tasks.update', $fopTask), ['tugas' => '', 'infra_plan_action_type' => 'inspect'])
             ->assertSessionHasNoErrors();
-        $this->assertSame('Periksa lokasi · Cabang Rencana', $fopTask->refresh()->tugas);
+        $this->assertSame('Periksa lokasi · Region Rencana', $fopTask->refresh()->tugas);
     }
 
     #[Test]

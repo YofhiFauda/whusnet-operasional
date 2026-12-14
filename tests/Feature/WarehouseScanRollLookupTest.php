@@ -101,7 +101,7 @@ class WarehouseScanRollLookupTest extends TestCase
         $kabel = Item::create(['code' => 'SCR-ROLL-2', 'name' => 'Kabel FO Scan Test 2', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'roll', 'meter_per_roll' => 500]);
         $roll = app(InventoryReceiveService::class)->receiveRoll($this->pusat, $kabel, 1, null, 1500000, $this->owner)[0];
 
-        $cabangLain = Pop::create(['code' => 'SCR-CABANG', 'pop_code' => 'SCRC', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Cabang Lain Scan Roll', 'type' => 'cabang', 'status' => 'active']);
+        $cabangLain = Pop::create(['code' => 'SCR-CABANG', 'pop_code' => 'SCRC', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Region Lain Scan Roll', 'type' => 'cabang', 'status' => 'active']);
 
         $popAdminRole = Role::where('code', 'pop_admin')->firstOrFail();
         $popAdmin = User::factory()->create(['role_id' => $popAdminRole->id]);

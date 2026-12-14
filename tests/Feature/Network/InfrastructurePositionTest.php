@@ -359,8 +359,8 @@ class InfrastructurePositionTest extends TestCase
     }
 
     /**
-     * Scope POP aktor dicek lewat rantai lokasi (`InfrastructureLocationResolver`),
-     * sama seperti node biasa — PON di Cabang lain harus 403, bukan bocor
+     * Scope Region aktor dicek lewat rantai lokasi (`InfrastructureLocationResolver`),
+     * sama seperti node biasa — PON di Region lain harus 403, bukan bocor
      * lewat endpoint Slot/PON (Review Focus 4).
      */
     #[Test]

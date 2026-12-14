@@ -26,9 +26,9 @@ use Tests\TestCase;
 /**
  * Laporan Barang Terjual ke Pelanggan (Ownership Modem Sewa/Beli, Task 9,
  * .superpowers/sdd/2026-10-09-ownership-modem-sewa-beli/). Fokus test ini
- * SATU hal: data `InventorySerialSale` wajib terpotong POP scope lewat
+ * SATU hal: data `InventorySerialSale` wajib terpotong Region scope lewat
  * `customer->pop_id` (sale sendiri gak punya kolom pop_id) — sama seperti
- * "Setiap query pelanggan/task/invoice/laporan wajib lewat POP scope" di
+ * "Setiap query pelanggan/task/invoice/laporan wajib lewat Region scope" di
  * CLAUDE.md. Pola setup identik `WarehouseReportMovementSummaryTest`.
  */
 class WarehouseSoldToCustomerReportScopedByPopTest extends TestCase
@@ -52,8 +52,8 @@ class WarehouseSoldToCustomerReportScopedByPopTest extends TestCase
         $this->seed(WarehouseFeatureSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->popA = Pop::create(['code' => 'SOLD-A', 'pop_code' => 'SOLA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang A Sold Test', 'type' => 'cabang', 'status' => 'active']);
-        $this->popB = Pop::create(['code' => 'SOLD-B', 'pop_code' => 'SOLB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang B Sold Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->popA = Pop::create(['code' => 'SOLD-A', 'pop_code' => 'SOLA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region A Sold Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->popB = Pop::create(['code' => 'SOLD-B', 'pop_code' => 'SOLB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region B Sold Test', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::create(['code' => 'modem_ont_sold_test', 'name' => 'Modem/ONT Sold Test', 'default_unit' => 'pcs']);
         $this->modem = Item::create([
@@ -116,8 +116,8 @@ class WarehouseSoldToCustomerReportScopedByPopTest extends TestCase
     {
         $actor = User::factory()->create();
 
-        $customerA = $this->createCustomerInPop($this->popA, 'SOLD-A-001', 'Pelanggan Cabang A');
-        $customerB = $this->createCustomerInPop($this->popB, 'SOLD-B-001', 'Pelanggan Cabang B');
+        $customerA = $this->createCustomerInPop($this->popA, 'SOLD-A-001', 'Pelanggan Region A');
+        $customerB = $this->createCustomerInPop($this->popB, 'SOLD-B-001', 'Pelanggan Region B');
 
         $saleDiPopA = $this->createSale($customerA, 'SN-SOLD-A-001', $actor);
         $this->createSale($customerB, 'SN-SOLD-B-001', $actor);
@@ -128,7 +128,7 @@ class WarehouseSoldToCustomerReportScopedByPopTest extends TestCase
 
         $response->assertOk();
         $response->assertSee($saleDiPopA->customer->full_name);
-        $response->assertDontSee('Pelanggan Cabang B');
+        $response->assertDontSee('Pelanggan Region B');
     }
 
     #[Test]

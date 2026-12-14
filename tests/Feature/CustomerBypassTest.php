@@ -77,7 +77,7 @@ class CustomerBypassTest extends TestCase
     private function makePop(string $code, string $cidPrefix): Pop
     {
         return Pop::create([
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'code' => $code,
             'cid_prefix' => $cidPrefix,

@@ -199,7 +199,7 @@ class DeviceRetrievalReviewService
     }
 
     /**
-     * Pelanggan putus langganan dalam POP scope user yang punya kasus
+     * Pelanggan putus langganan dalam Region scope user yang punya kasus
      * penarikan sesuai tab. Dipakai halaman list (paginate) & hitungan chip tab.
      *
      * @return Builder<Customer>
@@ -227,7 +227,7 @@ class DeviceRetrievalReviewService
     }
 
     /**
-     * Laporan yang menunggu keputusan dalam POP scope user — basis badge
+     * Laporan yang menunggu keputusan dalam Region scope user — basis badge
      * sidebar (ActionQueueBadgeService::pendingRetrievalReviews()).
      *
      * @return Builder<TaskDeviceRetrieval>
@@ -326,10 +326,10 @@ class DeviceRetrievalReviewService
             $customer = $locked->task->customer;
 
             // Syarat yang sama dengan tombol Ambil Alat
-            // (CustomerController::retrieveDevice()) — FopTask DEAC butuh POP & Desa.
+            // (CustomerController::retrieveDevice()) — FopTask DEAC butuh Region & Desa.
             if (! $customer->pop_id || ! $customer->village_id) {
                 throw ValidationException::withMessages([
-                    'review_note' => 'Pelanggan ini belum lengkap POP/Desa — lengkapi dulu datanya sebelum deact diulang.',
+                    'review_note' => 'Pelanggan ini belum lengkap Region/Desa — lengkapi dulu datanya sebelum deact diulang.',
                 ]);
             }
 

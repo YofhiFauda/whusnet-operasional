@@ -18,7 +18,7 @@ class AdditionalDeviceCategoryBackfillTest extends TestCase
 
         $accessPoint = ItemCategory::create([
             'code' => 'access_point',
-            'name' => 'AP Cabang Khusus',
+            'name' => 'AP Region Khusus',
             'default_unit' => 'pcs',
             'equipment_class' => 'aktif',
             'is_active' => false,
@@ -29,7 +29,7 @@ class AdditionalDeviceCategoryBackfillTest extends TestCase
         $migration->up();
 
         $this->assertTrue($accessPoint->fresh()->is_customer_extra_device);
-        $this->assertSame('AP Cabang Khusus', $accessPoint->fresh()->name);
+        $this->assertSame('AP Region Khusus', $accessPoint->fresh()->name);
         $this->assertFalse($accessPoint->fresh()->is_active);
 
         $setTopBox = ItemCategory::query()->where('code', 'stb')->sole();
@@ -48,7 +48,7 @@ class AdditionalDeviceCategoryBackfillTest extends TestCase
     {
         $setTopBox = ItemCategory::query()->where('code', 'stb')->sole();
         $setTopBox->update([
-            'name' => 'STB Cabang',
+            'name' => 'STB Region',
             'is_active' => false,
             'is_customer_extra_device' => false,
         ]);
@@ -64,7 +64,7 @@ class AdditionalDeviceCategoryBackfillTest extends TestCase
         $this->backfillMigration()->up();
 
         $this->assertTrue($setTopBox->fresh()->is_customer_extra_device);
-        $this->assertSame('STB Cabang', $setTopBox->fresh()->name);
+        $this->assertSame('STB Region', $setTopBox->fresh()->name);
         $this->assertFalse($setTopBox->fresh()->is_active);
         $this->assertFalse($modem->fresh()->is_customer_extra_device);
     }

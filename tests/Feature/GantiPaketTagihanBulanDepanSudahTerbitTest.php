@@ -64,7 +64,7 @@ class GantiPaketTagihanBulanDepanSudahTerbitTest extends TestCase
         Village::create(['district_id' => $district->id, 'name' => 'Babadan']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Babadan',
+            'name' => 'Region Babadan',
             'type' => 'cabang',
             'code' => 'BBD-ADV',
             'cid_prefix' => 'BBD-ADV',

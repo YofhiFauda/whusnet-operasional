@@ -61,7 +61,7 @@ class MaintenanceMaterialCustodyReconcileTest extends TestCase
     public function material_item_tracked_direkonsiliasi_saat_maintenance_selesai(): void
     {
         $pusat = Pop::create(['code' => 'PUSAT-MTN', 'pop_code' => 'PST', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat MTN Test', 'type' => 'pusat', 'status' => 'active']);
-        $pop = Pop::create(['code' => 'CABANG-MTN', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang MTN Test', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CABANG-MTN', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region MTN Test', 'type' => 'cabang', 'status' => 'active']);
 
         $customer = Customer::create([
             'customer_code' => 'TEST-MTN-001',
@@ -131,7 +131,7 @@ class MaintenanceMaterialCustodyReconcileTest extends TestCase
         $this->assertEquals(25, $custody->qty_remaining, '40 diissue - 15 dipakai = 25 sisa');
 
         $balance = InventoryBalance::where('pop_id', $pop->id)->where('item_id', $kabel->id)->where('lot_no', '')->firstOrFail();
-        $this->assertEquals(60, $balance->qty, 'stok cabang TIDAK ikut terpotong lagi saat reconcile');
+        $this->assertEquals(60, $balance->qty, 'stok region TIDAK ikut terpotong lagi saat reconcile');
 
         $material = TaskMaterial::where('item_id', $kabel->id)->firstOrFail();
         $this->assertEquals(5000, $material->unit_price_snapshot);

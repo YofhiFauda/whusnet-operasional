@@ -90,7 +90,7 @@ pindah tangan.
   transisi setoran
         │
         ├─► AppNotification (in-app, SINKRON — tak lewat queue)
-        │     diajukan      → admin + pop_admin di POP setoran
+        │     diajukan      → admin + pop_admin di Region setoran
         │     diverifikasi  → kolektor penyetor
         │     dihapus_buku  → kolektor penyetor
         │
@@ -120,7 +120,7 @@ berbeda. Tiga kejadian yang sebelumnya mengubah angka orang lain tanpa suara:
 ```
   kolektor mencatat pembayaran (batch)
         │  saldo NAIK, tunggakan di Worksheet berkurang
-        ├─► AppNotification → pop_admin di POP itu          (sudah ada)
+        ├─► AppNotification → pop_admin di Region itu          (sudah ada)
         └─► CollectorActivityUpdated 'pembayaran_dicatat'   (BARU)
 
   admin menolak pembayaran ber-collected_by
@@ -165,8 +165,8 @@ CashDepositService::submit()/verify()/writeOff()
         gak ada bilah "Muat ulang" — lihat business-logic.md §9)
 ```
 
-Channel `cash-deposits` GLOBAL, bukan per-POP: pemeriksanya (`cash_deposit.view`)
-selalu Owner/atasan, yang sudah bypass scope POP (CLAUDE.md § RBAC).
+Channel `cash-deposits` GLOBAL, bukan per-Region: pemeriksanya (`cash_deposit.view`)
+selalu Owner/atasan, yang sudah bypass scope Region (CLAUDE.md § RBAC).
 
 ---
 
@@ -187,7 +187,7 @@ POST /collector-worklist/pay          POST /payment-batches/{collector}
                         ▼
         ┌────────────────────────────────┐
         │ 2. validateRows() — fase cepat │
-        │    · invoice dalam POP scope?  │
+        │    · invoice dalam Region scope?  │
         │    · customer.collector_id?    │
         │    · status lunas/batal?       │── gagal ──► 422 + alasan per baris
         │    · amount ≤ sisa & > 0?      │             (tak ada yang tersimpan)
@@ -264,7 +264,7 @@ POST /collector-worklist/visits   (gate: kolektor.visit)
    customer.collector_id == auth? ── tidak ──► tolak
               │ ya
               ▼
-   customer dalam POP scope auth? ── tidak ──► tolak
+   customer dalam Region scope auth? ── tidak ──► tolak
               │ ya
               ▼
    janji_bayar tanpa promised_date? ── ya ──► tolak
@@ -293,7 +293,7 @@ Pencarian baris memakai `whereDate()`, **bukan** `where('visited_at', …)` — 
 
 ---
 
-## 6. Pohon Keputusan Guard POP
+## 6. Pohon Keputusan Guard Region
 
 ### Membuka halaman kas kolektor
 
@@ -308,7 +308,7 @@ GET /collector-worksheet/{collector}
               │ tidak
               ▼
    popFootprint(collector)
-     = POP pelanggan ∪ POP payment ∪ POP setoran
+     = Region pelanggan ∪ Region payment ∪ Region setoran
               │
       ┌───────┴────────┐
       │ kosong         │──► IZINKAN (kolektor baru, tak ada yang bocor)
@@ -328,7 +328,7 @@ verify() / writeOff()
      ├─ verifier ≠ penyetor? ─────────────────────────────────────────── tidak ──► tolak
      └─ jumlah payment terlihat == jumlah payment setoran? ───────────── tidak ──► tolak
               (applyUserScope(verifier) atas payments — BUKAN deposits.pop_id,
-               karena setoran bisa lintas POP untuk kolektor pop_tree)
+               karena setoran bisa lintas Region untuk kolektor pop_tree)
 ```
 
 ### Menagih / mencatat kunjungan
@@ -336,10 +336,10 @@ verify() / writeOff()
 ```
 Dua lapis, dua-duanya wajib:
    1. customer.collector_id == kolektor        (pelanggan tanggung jawabnya)
-   2. applyUserScope(kolektor) atas customer   (POP scope EFEKTIF sekarang)
+   2. applyUserScope(kolektor) atas customer   (Region scope EFEKTIF sekarang)
 
 Lapis 2 penting sendiri: assign lama tidak otomatis dibersihkan saat kolektor
-dipindah cabang. Tanpa itu, pelanggan cabang lama tetap muncul dan bisa ditagih.
+dipindah region. Tanpa itu, pelanggan region lama tetap muncul dan bisa ditagih.
 ```
 
 ---
@@ -442,12 +442,12 @@ Setoran terverifikasi tanpa menunggu berkas apa pun (§13.2).
 **Siapa boleh membuka berkas:**
 
 ```
-berkas punya pop_id?  ── ya ──► POP scope penuh
+berkas punya pop_id?  ── ya ──► Region scope penuh
         │ tidak (belum pernah tercocokkan)
         ▼
-  pengunggahnya sendiri, ATAU pemegang akses seluruh POP
+  pengunggahnya sendiri, ATAU pemegang akses seluruh Region
   (bukan semua pemegang permission halaman — daftar berkas yatim
-   akan bocor lintas cabang kalau begitu)
+   akan bocor lintas region kalau begitu)
 ```
 
 ---

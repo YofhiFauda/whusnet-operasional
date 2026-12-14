@@ -47,7 +47,7 @@ use Illuminate\View\View;
  * 2026-11-05: halaman gak kebuka, OOM, gak ada paginate) — SEBELUMNYA
  * `->get()` SELURUH baris ketiga sumber tiap request lalu difilter/di-sort
  * di PHP, meledak begitu datanya ribuan. Sekarang cuma SATU sumber yang
- * di-query per request (tab aktif), scope POP didorong ke WHERE SQL (bukan
+ * di-query per request (tab aktif), scope Region didorong ke WHERE SQL (bukan
  * filter Collection pasca-load), dan breadcrumb di-memo per request supaya
  * SN/qty yang numpuk di node yang sama gak nge-walk pohon node berkali-kali.
  */
@@ -71,8 +71,8 @@ class WarehouseInfraStockController extends Controller
         $allowAll = $access->hasAllPopAccess($user);
         $allowedPopIds = $allowAll ? null : array_map('intval', $access->getAllowedPopIds($user));
 
-        // B2 analisa skala 10k: filter Cabang/barang/SN-lot/lokasi, semuanya
-        // didorong ke WHERE SQL. Filter Cabang = IRISAN dengan scope user,
+        // B2 analisa skala 10k: filter Region/barang/SN-lot/lokasi, semuanya
+        // didorong ke WHERE SQL. Filter Region = IRISAN dengan scope user,
         // tidak pernah memperluasnya.
         $cabangOptions = Pop::query()->where('type', 'cabang')
             ->when($allowedPopIds !== null, fn ($query) => $query->whereIn('id', $allowedPopIds))
@@ -85,7 +85,7 @@ class WarehouseInfraStockController extends Controller
             $popIds = $popIds === null ? $cabangTree : array_values(array_intersect($popIds, $cabangTree));
         }
 
-        // Node di bawah POP yang boleh dilihat, BERAPAPUN dalamnya — subquery
+        // Node di bawah Region yang boleh dilihat, BERAPAPUN dalamnya — subquery
         // `root_pop_id` (bukan daftar ID di PHP). Dulu `whereIn('anchor_pop_id')`
         // cuma menangkap node PUNCAK: SN/qty di ODP/Slot/PON di bawah OLT
         // hilang dari halaman untuk user ber-scope (ditemukan ADHOC-318).
@@ -133,7 +133,7 @@ class WarehouseInfraStockController extends Controller
     /**
      * Node-search khusus halaman ini — Gudang Pusat sengaja TIDAK butuh
      * permission `network_nodes.*` (lihat docblock kelas), jadi tidak bisa
-     * memakai `network.nodes.search`. Logic & scope POP sama
+     * memakai `network.nodes.search`. Logic & scope Region sama
      * (`NetworkNodeSearchService`), hanya label yang dikembalikan.
      */
     public function nodeSearch(Request $request, NetworkNodeSearchService $nodeSearch): JsonResponse
@@ -333,7 +333,7 @@ class WarehouseInfraStockController extends Controller
      * Kabel dicocokkan sampai kode roll (`lot_no`). Satu query per baris,
      * dibatasi ukuran halaman (≤25) — bukan dihitung ulang dari seluruh ledger.
      *
-     * Lokasi POP: DEPLOY mengisi `to_infrastructure_pop_id`/`to_mini_pop_id`,
+     * Lokasi Region: DEPLOY mengisi `to_infrastructure_pop_id`/`to_mini_pop_id`,
      * koreksi hanya `to_pop_id` (`InfrastructureMaterialService::positionOnly()`),
      * jadi ketiganya dicocokkan dengan syarat kolom posisi lebih dalam kosong.
      */

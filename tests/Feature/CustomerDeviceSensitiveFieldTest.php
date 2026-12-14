@@ -43,7 +43,7 @@ class CustomerDeviceSensitiveFieldTest extends TestCase
             'pop_code' => 'P-TEST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

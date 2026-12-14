@@ -1,12 +1,12 @@
 {{--
-    POP Filter (Fase 5.4b)
+    Region Filter (Fase 5.4b)
     ----------------------
-    Dropdown pill multi-select untuk filter Cabang (POP) + Mini POP di daftar
+    Dropdown pill multi-select untuk filter Region + POP di daftar
     pelanggan. Konsep sama seperti wilayah-filter:
-    - Cabang: search dinamis ke /api/pop/cabang, multi-select. → customers.pop_id
-    - Mini POP: CASCADE dari cabang terpilih (/api/pop/mini?pop_id[]=...).
+    - Region: search dinamis ke /api/pop/region, multi-select. → customers.pop_id
+    - POP: CASCADE dari region terpilih (/api/pop/mini?pop_id[]=...).
       → customers.mini_pop_id
-    Semua endpoint lewat forUser() → HANYA POP dalam scope user (aman lintas cabang).
+    Semua endpoint lewat forUser() → HANYA Region dalam scope user (aman lintas region).
     Pilihan dikirim pop_id[]/mini_pop_id[] → controller whereIn.
 
     Props:
@@ -35,7 +35,7 @@
     {{-- Pill trigger --}}
     <button type="button" @click="open ? (open = false) : openPanel($event)"
         :aria-expanded="open ? 'true' : 'false'"
-        aria-label="Filter POP atau Cabang"
+        aria-label="Filter Region atau Region"
         class="h-[38px] w-full inline-flex items-center gap-2 px-3 rounded-lg border border-border bg-surface
                text-xs text-text-main hover:border-primary/60 focus:outline-none focus:border-primary
                focus:ring-2 focus:ring-primary-border transition-colors">
@@ -71,16 +71,16 @@
             <button type="button" @click="tab = 'cabang'; searchC()"
                     class="flex-1 py-2.5 transition-colors"
                     :class="tab === 'cabang' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-text-muted hover:text-text-main'">
-                POP / Cabang <span x-show="selC.length" x-text="'(' + selC.length + ')'"></span>
+                Region <span x-show="selC.length" x-text="'(' + selC.length + ')'"></span>
             </button>
             <button type="button" @click="tab = 'mini'; searchM()"
                     class="flex-1 py-2.5 transition-colors"
                     :class="tab === 'mini' ? 'text-primary border-b-2 border-primary bg-primary/5' : 'text-text-muted hover:text-text-main'">
-                Mini POP <span x-show="selM.length" x-text="'(' + selM.length + ')'"></span>
+                POP <span x-show="selM.length" x-text="'(' + selM.length + ')'"></span>
             </button>
         </div>
 
-        {{-- ── Seksi Cabang ── --}}
+        {{-- ── Seksi Region ── --}}
         <div x-show="tab === 'cabang'">
             <div class="p-2 border-b border-border">
                 <div class="relative">
@@ -88,8 +88,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 0 5 11a6 6 0 0 0 12 0z"/>
                     </svg>
                     <input type="text" x-model="cq" @input.debounce.300ms="searchC()" @focus="searchC()"
-                           placeholder="Cari cabang..." autocomplete="off"
-                           aria-label="Cari cabang"
+                           placeholder="Cari region..." autocomplete="off"
+                           aria-label="Cari region"
                            class="w-full rounded-md border border-border bg-surface pl-7 pr-3 py-1.5 text-sm text-text-main placeholder:text-text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-border">
                 </div>
             </div>
@@ -106,14 +106,14 @@
                         <span class="text-text-secondary" x-text="item.name"></span>
                     </li>
                 </template>
-                <li x-show="cResults.length === 0 && selC.length === 0" class="px-3 py-3 text-xs text-text-muted">Ketik untuk cari cabang…</li>
+                <li x-show="cResults.length === 0 && selC.length === 0" class="px-3 py-3 text-xs text-text-muted">Ketik untuk cari region…</li>
             </ul>
         </div>
 
-        {{-- ── Seksi Mini POP (cascade dari cabang) ── --}}
+        {{-- ── Seksi POP (cascade dari region) ── --}}
         <div x-show="tab === 'mini'">
             <div x-show="selC.length === 0" class="px-3 py-6 text-center text-xs text-text-muted">
-                Pilih <button type="button" @click="tab='cabang'" class="text-primary font-medium">Cabang</button> dulu untuk memfilter Mini POP.
+                Pilih <button type="button" @click="tab='cabang'" class="text-primary font-medium">Region</button> dulu untuk memfilter POP.
             </div>
 
             <div x-show="selC.length > 0">
@@ -123,8 +123,8 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 0 5 11a6 6 0 0 0 12 0z"/>
                         </svg>
                         <input type="text" x-model="mq" @input.debounce.300ms="searchM()" @focus="searchM()"
-                               placeholder="Cari Mini POP..." autocomplete="off"
-                               aria-label="Cari Mini POP"
+                               placeholder="Cari POP..." autocomplete="off"
+                               aria-label="Cari POP"
                                class="w-full rounded-md border border-border bg-surface pl-7 pr-3 py-1.5 text-sm text-text-main placeholder:text-text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-border">
                     </div>
                 </div>
@@ -147,7 +147,7 @@
                             </span>
                         </li>
                     </template>
-                    <li x-show="mResults.length === 0 && selM.length === 0" class="px-3 py-3 text-xs text-text-muted">Ketik untuk cari Mini POP…</li>
+                    <li x-show="mResults.length === 0 && selM.length === 0" class="px-3 py-3 text-xs text-text-muted">Ketik untuk cari POP…</li>
                 </ul>
             </div>
         </div>
@@ -163,8 +163,8 @@
 
 @once
 <script>
-    /* Fase 5.4b - komponen filter POP (Cabang + Mini POP). Mini cascade dari
-       cabang terpilih. Semua fetch lewat endpoint ber-scope forUser.
+    /* Fase 5.4b - komponen filter Region + POP. Mini cascade dari
+       region terpilih. Semua fetch lewat endpoint ber-scope forUser.
        Registrasi dibungkus fungsi yang CEK dulu `window.Alpine`: hx-boost
        (layouts/app.blade.php) nge-swap SELURUH <body> tiap nav, jadi script
        ini ikut ter-insert ulang di halaman kedua-dst — pada titik itu Alpine
@@ -185,7 +185,7 @@
 
             label() {
                 const n = this.selC.length + this.selM.length;
-                return n ? (n + ' POP dipilih') : 'POP / Cabang';
+                return n ? (n + ' Region dipilih') : 'Region';
             },
 
             // Buka dropdown (diteleport ke <body>, lihat komentar di blade) —
@@ -202,7 +202,7 @@
 
             async searchC() {
                 try {
-                    const r = await fetch(`/api/pop/cabang?q=${encodeURIComponent(this.cq)}`);
+                    const r = await fetch(`/api/pop/region?q=${encodeURIComponent(this.cq)}`);
                     this.cResults = r.ok ? await r.json() : [];
                 } catch (e) { this.cResults = []; }
             },
@@ -224,7 +224,7 @@
             toggleC(i) {
                 if (this.isCSel(i)) {
                     this.selC = this.selC.filter((x) => Number(x.id) !== Number(i.id));
-                    // Cabang dicabut → buang Mini POP di bawahnya.
+                    // Region dicabut → buang POP di bawahnya.
                     this.selM = this.selM.filter((m) => Number(m.parent_id) !== Number(i.id));
                 } else {
                     this.selC.push({ id: Number(i.id), name: i.name });

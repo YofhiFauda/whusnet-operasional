@@ -19,7 +19,7 @@ Diukur langsung di browser (Chromium headless, bukan dugaan) atas skenario nyata
 `resources/views/fop_tasks/index.blade.php` satu modal dipakai semua tipe task. Untuk INFR REQ:
 - "Area (Desa)" dan "Penugasan / Pelanggan" tetap tampil dan **wajib**, walau tidak relevan untuk pekerjaan jaringan — FOP mengetik manual, mis. "Ganti SFP OLT4".
 - FOP cuma bisa menyatakan **di mana** (titik/kabel, lewat kotak cari ADHOC-323/ADHOC-326). Tidak ada tempat menyatakan **apa** yang dikerjakan — jenis tindakan atau paket (`InfrastructureActionPackage`, ADHOC-329) sama sekali tidak muncul di form ini.
-- Default kalau titik dikosongkan: teknisi boleh mencatat di **seluruh Cabang** — cuma diberi satu baris keterangan kecil, bukan pencegahan.
+- Default kalau titik dikosongkan: teknisi boleh mencatat di **seluruh Region** — cuma diberi satu baris keterangan kecil, bukan pencegahan.
 
 ### 1.2 Laporan teknisi dirancang sebagai alat serbaguna, bukan konfirmasi rencana
 
@@ -126,7 +126,7 @@ Disetujui user sekaligus dengan dua usulan tambahan dari analisa (ringkasan otom
 6. **Foto pengukuran** dipindah ke "Foto tambahan" (`<details>`), tidak dihapus. Bagian material pelanggan tidak diubah: sudah tertutup dan hanya tampil bila task punya pelanggan.
 
 Tambahan dari pengukuran (bukan di daftar awal, ditemukan saat mengukur):
-- **Lokasi kerja dari FOP** cukup satu baris + "Ubah" bila scope lebih dalam dari Cabang (dulu cascade ±715px walau terkunci).
+- **Lokasi kerja dari FOP** cukup satu baris + "Ubah" bila scope lebih dalam dari Region (dulu cascade ±715px walau terkunci).
 - **Kotak paket** tertutup bila baris sudah ada; pemberitahuan & peringatan stok tetap di luar kotak.
 - **Panel "Aset terpasang"** per baris hanya untuk Periksa/Cabut/Ganti.
 

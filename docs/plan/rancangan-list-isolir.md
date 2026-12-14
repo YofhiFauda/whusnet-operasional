@@ -113,7 +113,7 @@ waktu, dan alasan):
   `admin`, `customer_service`, `noc` di matrix role (`RolePermissionSeeder`),
   **belum diverifikasi**. Halaman antrean butuh permission view baru,
   dibuat lewat feature/action seeder, bukan hardcode.
-- POP scope wajib di setiap query antrean dan aksi isolir.
+- Region scope wajib di setiap query antrean dan aksi isolir.
 
 ### 3.3 Realtime
 
@@ -138,7 +138,7 @@ waktu, dan alasan):
 4. Quick Hub ikut update lewat event yang sama, tidak perlu logika terpisah.
 
 Alasan pakai fetch counts, bukan hitung delta di klien: badge harus benar
-untuk scope POP user, dan delta mudah salah saat banyak aksi cepat.
+untuk scope Region user, dan delta mudah salah saat banyak aksi cepat.
 
 ### 3.4 Tagihan (poin 8, menunggu verifikasi 1.5)
 
@@ -164,7 +164,7 @@ Jika halaman yang dimaksud `invoices/index`:
 - Feature: pelanggan diisolir keluar dari antrean; diaktifkan kembali dengan
   tunggakan muncul lagi.
 - Feature: role di luar eksekutor (mis. `teknisi`, `sales`) ditolak 403.
-- Feature: scope POP — user POP A tidak melihat / tidak bisa isolir pelanggan POP B.
+- Feature: scope Region — user Region A tidak melihat / tidak bisa isolir pelanggan Region B.
 - Feature: `CustomerStatusChanged` dipancarkan saat status berubah dan tidak
   saat rollback.
 - Feature: otorisasi channel `customers.pop.{id}`.

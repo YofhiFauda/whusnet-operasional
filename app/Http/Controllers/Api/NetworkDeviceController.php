@@ -18,10 +18,10 @@ use Illuminate\Validation\ValidationException;
  * Endpoint #3 — `POST /api/v1/installations/network-device`
  * (docs/api/api-pop-distribusi/business-logic.md, keputusan.md §19). Pisahan
  * dari `NetworkAssignmentController` — kredensial PPPoE & detail titik
- * sambung OLT, terpisah dari assignment Mini POP/Distribusi supaya keduanya
+ * sambung OLT, terpisah dari assignment POP/Distribusi supaya keduanya
  * bisa berkembang independen.
  */
-#[Group('PoP & Network Assignment', 'Endpoint bagi sistem mitra untuk membaca struktur Mini POP dan Distribusi, serta mengonfirmasi penugasan jaringan pelanggan setelah proses pemasangan. Seluruh permintaan diautentikasi menggunakan token Bearer.')]
+#[Group('PoP & Network Assignment', 'Endpoint bagi sistem mitra untuk membaca struktur POP dan Distribusi, serta mengonfirmasi penugasan jaringan pelanggan setelah proses pemasangan. Seluruh permintaan diautentikasi menggunakan token Bearer.')]
 class NetworkDeviceController extends Controller
 {
     public function __construct(private readonly NetworkAssignmentService $service) {}
@@ -34,7 +34,7 @@ class NetworkDeviceController extends Controller
      *
      * Pelanggan diidentifikasi melalui `idempotency_key` yang diterima pada
      * payload webhook aktivasi pemasangan, bukan melalui ID internal
-     * pelanggan. Pelanggan harus sudah memiliki Mini POP dan Distribusi
+     * pelanggan. Pelanggan harus sudah memiliki POP dan Distribusi
      * yang tersimpan — konfirmasikan lebih dulu lewat
      * `POST /api/v1/installations/network-assignment` apabila belum.
      *
@@ -66,7 +66,7 @@ class NetworkDeviceController extends Controller
     ])]
     #[Response(401, description: 'Token akses tidak disertakan atau tidak valid.')]
     #[Response(404, description: 'Pelanggan tidak ditemukan untuk `idempotency_key` yang diberikan.')]
-    #[Response(422, description: 'Permintaan tidak dapat diproses — objek `perangkat` kosong, atau pelanggan belum memiliki Mini POP/Distribusi tersimpan.')]
+    #[Response(422, description: 'Permintaan tidak dapat diproses — objek `perangkat` kosong, atau pelanggan belum memiliki POP/Distribusi tersimpan.')]
     #[Response(429, description: 'Jumlah permintaan melebihi batas yang diizinkan (20 permintaan per menit).')]
     public function store(Request $request): JsonResponse
     {

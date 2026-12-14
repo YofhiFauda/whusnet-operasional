@@ -6,8 +6,8 @@ return [
     | Penandatangan Statis Dokumen Gudang
     |--------------------------------------------------------------------------
     |
-    | Nama+jabatan Kepala Gudang yang muncul di Invoice Transfer Pusat→Cabang.
-    | TTD-nya, sama seperti TTD Admin Gudang Pusat & PJ Cabang di Surat Jalan,
+    | Nama+jabatan Kepala Gudang yang muncul di Invoice Transfer Pusat→Region.
+    | TTD-nya, sama seperti TTD Admin Gudang Pusat & PJ Region di Surat Jalan,
     | MURNI nama + garis kosong — diisi tangan di kertas, TIDAK PERNAH masuk
     | sistem (koreksi user 2026-09-17: jangan ada mekanisme upload/gambar TTD
     | sama sekali, di dokumen manapun).

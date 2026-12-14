@@ -6,9 +6,9 @@
 |---------|-----------|-------------|
 | **Role** | Siapa Anda (profil kerja)? | `users.role_id` → `roles` |
 | **Permission** | Apa yang boleh Anda lakukan? | `roles` ↔ `permissions` (via `role_permissions`) |
-| **Scope** | Data POP mana yang boleh Anda lihat? | `user_role_scopes` + `user_role_scope_targets` |
+| **Scope** | Data Region mana yang boleh Anda lihat? | `user_role_scopes` + `user_role_scope_targets` |
 
-**Aturan tegas:** dilarang bikin Role per-cabang (e.g. "NOC Ponorogo"). Kombinasikan Role generik (`NOC`) + Scope (`selected_pop` → POP Ponorogo) — bukan proliferasi Role.
+**Aturan tegas:** dilarang bikin Role per-region (e.g. "NOC Ponorogo"). Kombinasikan Role generik (`NOC`) + Scope (`selected_pop` → Region Ponorogo) — bukan proliferasi Role.
 
 ## 2. Hierarki & Kewenangan Kelola Role
 
@@ -18,7 +18,7 @@ Aturan hidup di `Role::canBeManagedBy()` + `config('rbac.role_management_scope')
 2. **Role Owner** cuma bisa dikelola oleh user ber-role Owner — role lain gak bisa sentuh permission/data Owner sama sekali.
 3. Role lain: cek `config/rbac.php` → `role_management_scope`. Saat ini cuma ada 1 aturan: `admin` boleh kelola `teknisi` dan `helpdesk`. Role yang gak terdaftar di map ini **gak punya wewenang kelola role lain** (default deny).
 4. **Bikin role baru**: cuma Owner (`Role::canBeCreatedBy()`) — role lain gak bisa nambah role baru sama sekali, walau dia admin sekalipun.
-5. **Role sistem** (`is_system=true`, 9 role bawaan: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, POP Admin) — kode (`code`) gak bisa diubah siapapun, walau nama/deskripsi boleh.
+5. **Role sistem** (`is_system=true`, 9 role bawaan: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, Region Admin) — kode (`code`) gak bisa diubah siapapun, walau nama/deskripsi boleh.
 6. **Role terproteksi** (`config('rbac.protected_roles')` — cuma `owner`) — gak bisa dihapus siapapun, termasuk Owner sendiri.
 7. Role gak bisa dihapus kalau masih dipakai user (guard count di `RolePermissionController::destroy`).
 
@@ -57,10 +57,10 @@ Role yang di-assign buat `customers.detail.devices.retrieve`: `admin`, `noc`, `f
 |---|---|---|---|
 | Tombol Ambil Alat (membuat task DEAC) | `customers.retrieve-device` | `customers.detail.devices.retrieve` | tidak berubah |
 | Teknisi mengisi Laporan Ambil Alat | `tasks.device-retrieval.{report,store}` | policy `TaskPolicy::statusComplete` (anggota tim task) | sama seperti laporan Maintenance |
-| Teknisi catat pembayaran pelanggan di lapangan (ADHOC-122) | `technician-payments.search`, `technician-payments.store` | `kolektor.pay` (matrix role `teknisi`) + gerbang `isTechnician()` di controller | dalam POP scope, tanpa assign; tidak masuk worklist kolektor; setor saldo lewat `kolektor.deposit`. Rancangan: `docs/plan/kolektor/rancangan-pembayaran-teknisi.md` |
-| Terima Retur (konfirmasi gudang) | `warehouse.returns.*` | `warehouse_reassign.create` | satu payung dengan "Sudah Dicek" & Reassign (keputusan user 2026-09-19); scope POP lewat gudang tujuan |
-| Terima modem dari pelanggan (tanpa task) | `warehouse.returns.from-customer.*` | `warehouse_reassign.create` | hanya pelanggan `terminated` dalam scope POP |
-| Riwayat Pengambilan Alat | `warehouse.retrievals.index` | `warehouse.view` | view-only, scope POP gudang tujuan |
+| Teknisi catat pembayaran pelanggan di lapangan (ADHOC-122) | `technician-payments.search`, `technician-payments.store` | `kolektor.pay` (matrix role `teknisi`) + gerbang `isTechnician()` di controller | dalam Region scope, tanpa assign; tidak masuk worklist kolektor; setor saldo lewat `kolektor.deposit`. Rancangan: `docs/plan/kolektor/rancangan-pembayaran-teknisi.md` |
+| Terima Retur (konfirmasi gudang) | `warehouse.returns.*` | `warehouse_reassign.create` | satu payung dengan "Sudah Dicek" & Reassign (keputusan user 2026-09-19); scope Region lewat gudang tujuan |
+| Terima modem dari pelanggan (tanpa task) | `warehouse.returns.from-customer.*` | `warehouse_reassign.create` | hanya pelanggan `terminated` dalam scope Region |
+| Riwayat Pengambilan Alat | `warehouse.retrievals.index` | `warehouse.view` | view-only, scope Region gudang tujuan |
 | Tab "Return dari Pelanggan" | `warehouse.custody.index` | `warehouse_custody.view` | tombol Terima hanya tampil untuk `warehouse_reassign.create` |
 | Kartu riwayat di Detail Pelanggan | tab Perangkat | `customers.detail.devices.view` | |
 
@@ -81,17 +81,17 @@ Urutan match, berhenti di match pertama:
 
 - `User::hasFullAccess()` ≡ `hasPermission('*')` — cuma true untuk Owner.
 - `CheckPermission` middleware cek bypass ini duluan sebelum evaluasi permission string apapun.
-- `HasPopScope::scopeApplyUserScope()` juga bypass filter POP untuk role `owner` DAN `atasan` (Atasan dapat previlege lihat-semua-data walau bukan permission `*` penuh — dia masih bisa dibatasi permission fitur, cuma gak dibatasi POP).
+- `HasPopScope::scopeApplyUserScope()` juga bypass filter Region untuk role `owner` DAN `atasan` (Atasan dapat previlege lihat-semua-data walau bukan permission `*` penuh — dia masih bisa dibatasi permission fitur, cuma gak dibatasi Region).
 
-## 6. Scope POP — 3 Tipe
+## 6. Scope Region — 3 Tipe
 
 | Tipe | Perilaku |
 |------|----------|
-| `all_pop` | Query gak difilter — user lihat semua POP. |
-| `selected_pop` | Filter ke POP yang jadi target (`user_role_scope_targets`) **+ semua sub-POP di bawahnya** (resolve tree turun rekursif lewat `parent_id`). |
+| `all_pop` | Query gak difilter — user lihat semua Region. |
+| `selected_pop` | Filter ke Region yang jadi target (`user_role_scope_targets`) **+ semua sub-Region di bawahnya** (resolve tree turun rekursif lewat `parent_id`). |
 | `pop_tree` | Legacy — perilaku identik `selected_pop`, dipertahankan buat data lama yang belum di-migrasi, gak lagi jadi pilihan di form. |
 
-**Kunci penting:** `getAllowedPopIds()` return array kosong `[]` untuk 2 kasus yang beda maknanya — (a) `ALL_POP` (memang gak perlu filter) dan (b) user yang belum punya scope sama sekali. `hasAllPopAccess()` dipakai buat membedakan keduanya secara eksplisit — jangan pernah infer "akses semua POP" dari `empty(getAllowedPopIds())` doang, karena kasus (b) harus deny-by-default bukan allow-all.
+**Kunci penting:** `getAllowedPopIds()` return array kosong `[]` untuk 2 kasus yang beda maknanya — (a) `ALL_POP` (memang gak perlu filter) dan (b) user yang belum punya scope sama sekali. `hasAllPopAccess()` dipakai buat membedakan keduanya secara eksplisit — jangan pernah infer "akses semua Region" dari `empty(getAllowedPopIds())` doang, karena kasus (b) harus deny-by-default bukan allow-all.
 
 **Cache:** `scope_type` dan `allowed_pop_ids` di-cache 1 jam per user, key `user.{id}.scope_type` / `user.{id}.allowed_pop_ids`. Ubah scope user → wajib clear cache (ditangani `UserScopeManagementService`).
 
@@ -118,10 +118,10 @@ Sebelumnya, semua akses customer-related di-gate oleh **satu** permission `custo
 
 | Permission | Halaman | Route | Pemegang utama |
 |------------|---------|-------|-----------------|
-| `customers.view` | List Data Pelanggan (Aktif/Isolir/Semua) | `/customers` | Admin, NOC, Helpdesk, FOP, Sales, POP Admin — **BUKAN Teknisi** |
-| `customers.detail.view` | Detail Pelanggan (tab Identitas/Alamat/Paket/Billing/Dokumen/Riwayat) | `/customers/{id}` | Admin, NOC, FOP, POP Admin, Atasan — **BUKAN Teknisi** |
-| `customers.terminated.view` | List Pelanggan Putus | `/customers/terminated` | Admin, NOC, FOP, POP Admin, Atasan (same scope as `customers.view`) |
-| `customers.failed.view` | List Pelanggan Gagal | `/customers/failed` | Admin, NOC, FOP, POP Admin, Atasan (same scope as `customers.view`) |
+| `customers.view` | List Data Pelanggan (Aktif/Isolir/Semua) | `/customers` | Admin, NOC, Helpdesk, FOP, Sales, Region Admin — **BUKAN Teknisi** |
+| `customers.detail.view` | Detail Pelanggan (tab Identitas/Alamat/Paket/Billing/Dokumen/Riwayat) | `/customers/{id}` | Admin, NOC, FOP, Region Admin, Atasan — **BUKAN Teknisi** |
+| `customers.terminated.view` | List Pelanggan Putus | `/customers/terminated` | Admin, NOC, FOP, Region Admin, Atasan (same scope as `customers.view`) |
+| `customers.failed.view` | List Pelanggan Gagal | `/customers/failed` | Admin, NOC, FOP, Region Admin, Atasan (same scope as `customers.view`) |
 
 **Teknisi akses fieldwork via permission berbeda** — lihat tabel berikutnya.
 
@@ -183,5 +183,5 @@ Detail alur bisnisnya (kenapa `waiting_acc` langsung, kenapa gak ada Task/FopTas
 
 Semua perubahan RBAC diaudit:
 - `Role`, `Permission`, `Feature`, `Action` — trait `RecordsAuditLogs`, event `created`/`updated`/`deleted`.
-- `UserRoleScope` — sama, full CRUD audit (perubahan scope POP user tercatat).
+- `UserRoleScope` — sama, full CRUD audit (perubahan scope Region user tercatat).
 - Sync permission matrix role — audit custom di `RoleManagementService::syncPermissions()`, module `Role Management`, action `sync_permissions`, simpan old vs new permission ID array.

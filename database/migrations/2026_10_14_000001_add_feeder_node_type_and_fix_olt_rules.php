@@ -14,7 +14,7 @@ return new class extends Migration
      * yang sama.
      *
      * Juga menyusulkan aturan `olt_chassis`/`olt_card` ke bentuk final Fase 0
-     * (`olt_chassis` boleh anchor Cabang langsung, `olt_card` WAJIB anak
+     * (`olt_chassis` boleh anchor Region langsung, `olt_card` WAJIB anak
      * `olt_chassis` — lihat NetworkNodeTypeSeeder) — ini AMAN diotomasi,
      * cuma nambah/hapus baris aturan.
      *
@@ -49,7 +49,7 @@ return new class extends Migration
         $odcTypeId = DB::table('network_node_types')->where('code', 'odc')->value('id');
 
         if (! DB::table('network_node_type_rules')->where('child_type_id', $feederTypeId)->exists()) {
-            // Feeder boleh anchor langsung ke Mini POP (jalur manual, belum
+            // Feeder boleh anchor langsung ke POP (jalur manual, belum
             // ada chassis tercatat) ATAU jadi anak chassis OLT (jalur normal
             // chassis -> feeder -> ODC).
             DB::table('network_node_type_rules')->insert([
@@ -91,14 +91,14 @@ return new class extends Migration
         // Rekonsiliasi aturan `olt_chassis`/`olt_card` ke bentuk final Fase 0
         // (lihat NetworkNodeTypeSeeder `$defaultRules`). DB yang migration
         // 145033/ADHOC-166-168 sudah jalan sebelumnya masih punya aturan
-        // LAMA: chassis cuma anchor Mini POP, kartu anchor POP langsung.
+        // LAMA: chassis cuma anchor POP, kartu anchor Region langsung.
         // Idempotent (exists-check per baris) — aman dijalankan di DB baru
         // (belum ada baris apa pun, seeder yang isi) maupun DB lama (baris
         // lama dikoreksi, bukan didobel).
         if ($chassisTypeId !== null) {
-            // `olt_chassis` WAJIB boleh anchor Cabang langsung (chassis
-            // nempel di gedung Cabang tanpa Mini POP) — baris anchor Mini
-            // POP yang sudah ada TIDAK disentuh, cuma nambah Cabang.
+            // `olt_chassis` WAJIB boleh anchor Region langsung (chassis
+            // nempel di gedung Region tanpa POP) — baris anchor
+            // POP yang sudah ada TIDAK disentuh, cuma nambah Region.
             $chassisAnchorsCabang = DB::table('network_node_type_rules')
                 ->where('child_type_id', $chassisTypeId)
                 ->where('anchor_pop_type', 'cabang')
@@ -114,7 +114,7 @@ return new class extends Migration
         }
 
         if ($cardTypeId !== null) {
-            // Baris LAMA "`olt_card` anchor Mini POP langsung" sudah gak
+            // Baris LAMA "`olt_card` anchor POP langsung" sudah gak
             // berlaku — kartu OLT sekarang WAJIB jadi anak `olt_chassis`
             // (satu chassis bisa punya banyak kartu, kartu tanpa chassis
             // gak bermakna). Hapus baris stale-nya kalau masih ada.

@@ -145,7 +145,7 @@ class ReceiptPresenter
             // tidak mengira orang itu kolektor (ADHOC-122, snapshot collected_by_role).
             'penagih' => $payment->collector?->name
                 ? ($payment->collected_by_role === CollectorRole::TEKNISI->value ? 'Teknisi '.$payment->collector->name : $payment->collector->name)
-                : 'Kasir POP '.($payment->pop->name ?? '-'),
+                : 'Kasir Region '.($payment->pop->name ?? '-'),
 
             // Catatan kosong tetap null. Versi A4 dulu mengarang kalimat
             // "Tagihan Bulanan…" saat catatan kosong, sehingga kwitansi
@@ -159,8 +159,8 @@ class ReceiptPresenter
     /**
      * Isi contoh untuk pratinjau Pengaturan Kwitansi (ADHOC-335). Sengaja
      * data karangan, BUKAN pembayaran asli: halaman pengaturan global tidak
-     * terikat POP, jadi mengambil pembayaran nyata = membocorkan data
-     * pelanggan lintas cabang ke siapa pun yang boleh mengatur kwitansi.
+     * terikat Region, jadi mengambil pembayaran nyata = membocorkan data
+     * pelanggan lintas region ke siapa pun yang boleh mengatur kwitansi.
      * Baris Lebih Bayar & Titip Saldo diisi supaya labelnya ikut terlihat.
      *
      * @return ReceiptData
@@ -176,7 +176,7 @@ class ReceiptPresenter
             'tanggal_ditagih' => now()->format('d/m/Y'),
             'jatuh_tempo' => now()->startOfMonth()->addDays(9)->format('d/m/Y'),
             'metode' => 'Tunai',
-            'pop' => 'Contoh Cabang',
+            'pop' => 'Contoh Region',
             'pelanggan' => [
                 'nama' => 'Nama Pelanggan Contoh',
                 'cid' => 'C1X4ARQ000001',
@@ -200,7 +200,7 @@ class ReceiptPresenter
             'lebih_bayar' => 'Rp 10.000',
             'titip_saldo' => 'Rp 50.000',
             'penerima' => 'Kasir Contoh',
-            'penagih' => 'Kasir POP Contoh Cabang',
+            'penagih' => 'Kasir Region Contoh Region',
             'catatan' => null,
             'dicetak' => now()->format('d/m/Y H:i'),
         ];

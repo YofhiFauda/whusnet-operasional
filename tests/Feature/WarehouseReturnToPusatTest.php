@@ -51,7 +51,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * TAHAP 2 & 3 (ADHOC-108) — Cabang kirim retur ke Pusat, Pusat konfirmasi
+ * TAHAP 2 & 3 (ADHOC-108) — Region kirim retur ke Pusat, Pusat konfirmasi
  * final. Menyusul Tahap 1 (`DeviceRetrievalDeacToWarehouseTest`). Rancangan:
  * docs/plan/warehouse/rancangan-retur-ke-pusat-dan-modem-rusak.md.
  */
@@ -106,8 +106,8 @@ class WarehouseReturnToPusatTest extends TestCase
         $this->owner->roleScopes()->create(['role_id' => $ownerRole->id, 'scope_type' => ScopeType::ALL_POP->value]);
 
         $this->pusat = Pop::create(['code' => 'RTP-PUSAT', 'pop_code' => 'RTP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Retur Pusat Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'RTP-CABANG', 'pop_code' => 'RTC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Retur Pusat Test', 'type' => 'cabang', 'status' => 'active']);
-        $this->miniPop = Pop::create(['code' => 'RTP-MINI', 'pop_code' => 'RTM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Mini POP Retur Pusat Test', 'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $this->cabang->id]);
+        $this->cabang = Pop::create(['code' => 'RTP-CABANG', 'pop_code' => 'RTC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Retur Pusat Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->miniPop = Pop::create(['code' => 'RTP-MINI', 'pop_code' => 'RTM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Retur Pusat Test', 'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $this->cabang->id]);
 
         $cat = ItemCategory::where('equipment_class', 'aktif')->firstOrFail();
         $this->modem = Item::create(['code' => 'RTP-MODEM', 'name' => 'Modem Retur Pusat Test', 'item_category_id' => $cat->id, 'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);
@@ -129,8 +129,8 @@ class WarehouseReturnToPusatTest extends TestCase
     }
 
     /**
-     * SN `INSTALLED`, lapor DEAC, Cabang terima dari teknisi (Tahap 1) —
-     * mendarat di state `RETURNED`, `current_pop_id` = Cabang, siap Tahap 2.
+     * SN `INSTALLED`, lapor DEAC, Region terima dari teknisi (Tahap 1) —
+     * mendarat di state `RETURNED`, `current_pop_id` = Region, siap Tahap 2.
      */
     private function makeSerialAtCabangPendingDispatch(string $sn): InventorySerial
     {
@@ -345,7 +345,7 @@ class WarehouseReturnToPusatTest extends TestCase
         $serial = $this->makeSerialAtCabangPendingDispatch('RTP-SN-001');
         $this->assertEquals(SerialStatus::RETURNED, $serial->status);
 
-        // TAHAP 2 — Cabang kirim ke Pusat.
+        // TAHAP 2 — Region kirim ke Pusat.
         $this->actingAs($this->owner)
             ->post(route('warehouse.returns.dispatch.store'), [
                 'serial_ids' => [$serial->id],
@@ -505,7 +505,7 @@ class WarehouseReturnToPusatTest extends TestCase
             ->assertSee('data-badge="returns-total"', false)
             ->assertDontSee('data-badge="return-pusat"', false);
 
-        // Sudah diterima cabang — tetap RETURNED, tapi bukan antrian Terima Retur lagi.
+        // Sudah diterima region — tetap RETURNED, tapi bukan antrian Terima Retur lagi.
         $this->actingAs($this->owner)
             ->post(route('warehouse.returns.receive.store', $serial->refresh()), ['condition' => 'used_good'])
             ->assertSessionHas('success');
@@ -544,7 +544,7 @@ class WarehouseReturnToPusatTest extends TestCase
 
         $role = Role::where('code', 'admin_gudang')->firstOrFail();
         $outsider = User::factory()->create(['role_id' => $role->id]);
-        $otherPop = Pop::create(['code' => 'RTP-LAIN', 'pop_code' => 'RTL', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Lain', 'type' => 'cabang', 'status' => 'active']);
+        $otherPop = Pop::create(['code' => 'RTP-LAIN', 'pop_code' => 'RTL', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Lain', 'type' => 'cabang', 'status' => 'active']);
         $scope = $outsider->roleScopes()->create(['role_id' => $role->id, 'scope_type' => ScopeType::SELECTED_POP->value]);
         $scope->targets()->create(['pop_id' => $otherPop->id]);
 

@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
  * - Sheet "Report Monthly July 2026", "Report August 2026", "Report
  *   September 2026", "Report October 2026" → periode 2026-07 s/d 2026-10
  *   (mode Bulanan). Sheet April–Juni TIDAK ditanam: bulannya sudah diisi
- *   dari sheet Semester 1, dan angka per cabang di sheet bulanan April–Juni
+ *   dari sheet Semester 1, dan angka per region di sheet bulanan April–Juni
  *   berbeda dengan sheet Semester (mis. Mei Siman 36 vs 34) — satu DB tak
  *   bisa cocok ke dua-duanya.
  * - Sheet "Report Semester 1"   → 2026 Semester I (mode Semester).
@@ -37,8 +37,8 @@ use Illuminate\Support\Str;
  * Penanda demo: `customers.customer_code` berawalan `CSX-`, paket berkode
  * `CSX-…` (non-aktif, tidak muncul di dropdown), user demo ber-email
  * `@csx.demo`. Seeder IDEMPOTEN — data CSX lama dihapus dulu, lalu ditanam
- * ulang. POP dicari berdasarkan NAMA persis Excel (Siman, Jetis, …) dan
- * dibuat kalau belum ada; di DB yang sudah berisi pelanggan sungguhan di POP
+ * ulang. Region dicari berdasarkan NAMA persis Excel (Siman, Jetis, …) dan
+ * dibuat kalau belum ada; di DB yang sudah berisi pelanggan sungguhan di Region
  * itu, angka laporan = data asli + data demo. Untuk perbandingan bersih,
  * jalankan di DB kosong/terpisah.
  *
@@ -74,7 +74,7 @@ class CsReportExcelSeeder extends Seeder
         6 => [0 => 1, 100 => 1, 110 => 40, 111 => 9, 115 => 6, 120 => 2, 138 => 41, 150 => 21, 165 => 5, 198 => 1, 1190 => 1],
     ];
 
-    /** Sheet Semester B126:N136 — pemasangan per cabang per bulan. */
+    /** Sheet Semester B126:N136 — pemasangan per region per bulan. */
     private const SEMESTER_INSTALL = [
         'Whusnet' => [24, 24, 11, 34, 39, 31],
         'Sumberejo' => [11, 10, 4, 20, 3, 7],
@@ -88,7 +88,7 @@ class CsReportExcelSeeder extends Seeder
         'Sambit' => [0, 1, 0, 2, 7, 6],
     ];
 
-    /** Sheet Semester B375:N385 — putus langganan per cabang per bulan. */
+    /** Sheet Semester B375:N385 — putus langganan per region per bulan. */
     private const SEMESTER_DEACT = [
         'Whusnet' => [12, 18, 7, 30, 15, 11],
         'Sumberejo' => [19, 9, 3, 3, 2, 7],
@@ -114,7 +114,7 @@ class CsReportExcelSeeder extends Seeder
         'Lain-lain' => 2,
     ];
 
-    /** Sheet Semester I352:K361 — reactivation per cabang. */
+    /** Sheet Semester I352:K361 — reactivation per region. */
     private const SEMESTER_REACTIVATION = [
         'Whusnet' => 14, 'Sumberejo' => 8, 'Jetis' => 9, 'Siman' => 9, 'Slahung' => 7, 'Temon' => 1, 'Pacitan' => 10,
     ];
@@ -588,7 +588,7 @@ class CsReportExcelSeeder extends Seeder
 
     private function semesterOne(): void
     {
-        // INSTALLATION 812 — cabang × bulan, paket per bulan (omzet tiap bulan = Excel).
+        // INSTALLATION 812 — region × bulan, paket per bulan (omzet tiap bulan = Excel).
         foreach (range(1, 6) as $month) {
             $branches = $this->expand(array_map(fn ($perMonth) => $perMonth[$month - 1], self::SEMESTER_INSTALL));
             $prices = $this->expand(self::SEMESTER_PACKAGES[$month]);
@@ -608,7 +608,7 @@ class CsReportExcelSeeder extends Seeder
             }
         }
 
-        // DEACTIVATION 444 — cabang × bulan, alasan (443 + 1 tanpa alasan),
+        // DEACTIVATION 444 — region × bulan, alasan (443 + 1 tanpa alasan),
         // Revenue Loss Rp26.928.400, alat 258 sudah / 132 belum / 54 dibebaskan.
         $reasons = $this->expand(self::SEMESTER_REASONS);
         $reasons[] = null;
@@ -624,7 +624,7 @@ class CsReportExcelSeeder extends Seeder
             }
         }
 
-        // REACTIVATION 58 per cabang (bulan disebar).
+        // REACTIVATION 58 per region (bulan disebar).
         $i = 0;
         foreach ($this->expand(self::SEMESTER_REACTIVATION) as $branch) {
             $customer = $this->customer($branch, ['full_name' => 'Reaktivasi '.($i + 1)], $this->pricePackage(138000));

@@ -22,20 +22,20 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Pindah POP lewat Edit Pelanggan (kasus JETIS → SANDYA, CID C1X4… jadi
+ * Pindah Region lewat Edit Pelanggan (kasus JETIS → SANDYA, CID C1X4… jadi
  * D1X6…): cuma `pop_id` yang berganti, `mini_pop_id` tetap menunjuk OLT
- * cabang lama, dan Pop::resolveMiniPopSegment() mengambil segmen CID dari
- * situ — hasilnya CID campuran prefix cabang baru + segmen OLT cabang lama.
+ * region lama, dan Pop::resolveMiniPopSegment() mengambil segmen CID dari
+ * situ — hasilnya CID campuran prefix region baru + segmen OLT region lama.
  *
  * Aturan yang dikunci di sini (keputusan user 2026-09-26):
- * - Hierarki Cabang → Mini POP → Distribusi wajib konsisten dari jalur mana
+ * - Hierarki Region → POP → Distribusi wajib konsisten dari jalur mana
  *   pun (CustomerObserver::updating); yang tidak cocok dilepas.
- * - Edit punya dropdown Mini POP; pilihan yang tidak cocok ditolak.
- * - CID boleh berubah (POP + Mini POP + Distribusi); REQ ID permanen.
- * - Pindah Cabang lewat Edit wajib lunas dulu; tagihan TIDAK pernah ikut
- *   pindah — laporan pembayaran & piutang tetap di cabang lama (2026-09-28).
- * - Edit tanpa pindah Cabang tidak menyentuh Mini POP/Distribusi sama sekali.
- * - Kolektor tanpa akses POP baru dilepas.
+ * - Edit punya dropdown POP; pilihan yang tidak cocok ditolak.
+ * - CID boleh berubah (Region + POP + Distribusi); REQ ID permanen.
+ * - Pindah Region lewat Edit wajib lunas dulu; tagihan TIDAK pernah ikut
+ *   pindah — laporan pembayaran & piutang tetap di region lama (2026-09-28).
+ * - Edit tanpa pindah Region tidak menyentuh POP/Distribusi sama sekali.
+ * - Kolektor tanpa akses Region baru dilepas.
  */
 class CustomerPindahPopResetMiniPopTest extends TestCase
 {
@@ -61,12 +61,12 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
         $this->miniJetis = Pop::factory()->create([
             'pop_code' => 'C1X', 'cid_prefix' => 'C', 'type' => 'mini_pop', 'parent_id' => $this->jetis->id,
         ]);
-        // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312).
+        // Distribusi anak Region, BUKAN anak POP (ADHOC-312).
         $this->distJetis = Distribution::create(['pop_id' => $this->jetis->id, 'code' => '4A', 'name' => 'Dist Jetis']);
 
         // pop_code SANDYA = cid_prefix-nya (sama seperti data asli "D"),
         // jadi segmen dari pop_code kosong dan resolveMiniPopSegment() akan
-        // jatuh ke fallback olt_number kalau Mini POP tidak ada.
+        // jatuh ke fallback olt_number kalau POP tidak ada.
         $this->sandya = Pop::factory()->create(['pop_code' => 'D', 'cid_prefix' => 'D', 'name' => 'SANDYA']);
         $this->miniSandya = Pop::factory()->create([
             'pop_code' => 'D2Y', 'cid_prefix' => 'D', 'type' => 'mini_pop', 'parent_id' => $this->sandya->id,
@@ -90,7 +90,7 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
         ], $overrides));
 
         // Nomor OLT JETIS dari laporan pemasangan — sumber CID campuran kalau
-        // distribusi dibiarkan tanpa Mini POP.
+        // distribusi dibiarkan tanpa POP.
         CustomerTechnicalDetail::create(['customer_id' => $customer->id, 'olt_number' => '1X']);
 
         return $customer;
@@ -169,8 +169,8 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
             ->assertOk()
             ->assertSee('name="mini_pop_id"', false)
             ->assertSee('name="distribution_id"', false)
-            // Mini POP & Distribusi SANDYA keduanya anak Cabang SANDYA
-            // langsung (ADHOC-312) — sama-sama bawa data-pop-id Cabangnya.
+            // POP & Distribusi SANDYA keduanya anak Region SANDYA
+            // langsung (ADHOC-312) — sama-sama bawa data-pop-id Regionnya.
             ->assertSee('data-pop-id="'.$this->sandya->id.'"', false)
             ->assertSee($this->distSandya->code);
     }
@@ -211,7 +211,7 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
             'address' => 'Jl. Calon No. 1',
         ]);
 
-        // Mini POP & Distribusi ditolak sebelum pemasangan dimulai…
+        // POP & Distribusi ditolak sebelum pemasangan dimulai…
         $this->put(route('customers.update', $calon->id), $this->payloadEdit($calon, [
             'pop_id' => $this->sandya->id,
             'mini_pop_id' => $this->miniSandya->id,
@@ -219,7 +219,7 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
         ]))->assertSessionHasErrors(['mini_pop_id', 'distribution_id']);
         $this->assertSame($this->jetis->id, (int) $calon->fresh()->pop_id);
 
-        // …tapi pindah POP-nya sendiri tetap boleh.
+        // …tapi pindah Region-nya sendiri tetap boleh.
         $this->put(route('customers.update', $calon->id), $this->payloadEdit($calon, [
             'pop_id' => $this->sandya->id,
             'mini_pop_id' => null,
@@ -268,7 +268,7 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
         $customer->refresh();
         $this->assertSame($this->miniSandya->id, (int) $customer->mini_pop_id);
         $this->assertSame($this->distSandya->id, (int) $customer->distribution_id);
-        // CID berubah ikut POP + Mini POP + Distribusi baru; REQ ID tetap.
+        // CID berubah ikut Region + POP + Distribusi baru; REQ ID tetap.
         $this->assertSame('D2Y6BRQ000631', $customer->cid);
         $this->assertSame('RQ000631', $customer->customer_code);
     }
@@ -318,8 +318,8 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
         $this->loginAsAdmin();
         $customer = $this->pelangganAktifDiJetis();
 
-        // Dropdown masih pre-select Mini POP & Distribusi JETIS. Distribusinya
-        // sendiri konsisten dengan Mini POP JETIS — yang ditolak Mini POP-nya.
+        // Dropdown masih pre-select POP & Distribusi JETIS. Distribusinya
+        // sendiri konsisten dengan POP JETIS — yang ditolak POP-nya.
         $this->put(route('customers.update', $customer->id), $this->payloadEdit($customer, [
             'pop_id' => $this->sandya->id,
         ]))->assertSessionHasErrors('mini_pop_id');
@@ -330,9 +330,9 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
     }
 
     /**
-     * Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312, laporan user:
-     * Cabang Siman D1/D2 dipakai lintas Mini POP) — sah dipilih tanpa Mini
-     * POP, atau dari Mini POP mana pun, selama tetap dalam Cabang yang sama.
+     * Distribusi anak Region, BUKAN anak POP (ADHOC-312, laporan user:
+     * Region Siman D1/D2 dipakai lintas POP) — sah dipilih tanpa
+     * POP, atau dari POP mana pun, selama tetap dalam Region yang sama.
      */
     #[Test]
     public function edit_menerima_distribusi_tanpa_mini_pop_atau_dari_mini_pop_lain_dalam_cabang_sama(): void
@@ -347,9 +347,9 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
         ]))->assertSessionHasNoErrors();
         $this->assertSame($this->distSandya->id, (int) $customerTanpaMiniPop->fresh()->distribution_id);
 
-        // Mini POP lain dalam Cabang yang sama — distribusinya tetap sah
+        // POP lain dalam Region yang sama — distribusinya tetap sah
         // dipakai bareng (pop_id berubah dalam SATU request yang sama,
-        // karena mini_pop_id/distribution_id diabaikan selama Cabang tidak
+        // karena mini_pop_id/distribution_id diabaikan selama Region tidak
         // ikut berubah).
         $miniSandyaLain = Pop::factory()->create([
             'pop_code' => 'D3Z', 'cid_prefix' => 'D', 'type' => 'mini_pop', 'parent_id' => $this->sandya->id,
@@ -372,8 +372,8 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
     {
         $this->loginAsAdmin();
         $customer = $this->pelangganAktifDiJetis();
-        $cabangLain = Pop::factory()->create(['pop_code' => 'E', 'cid_prefix' => 'E', 'name' => 'Cabang Lain']);
-        $distCabangLain = Distribution::create(['pop_id' => $cabangLain->id, 'code' => 'E1A', 'name' => 'Dist Cabang Lain']);
+        $cabangLain = Pop::factory()->create(['pop_code' => 'E', 'cid_prefix' => 'E', 'name' => 'Region Lain']);
+        $distCabangLain = Distribution::create(['pop_id' => $cabangLain->id, 'code' => 'E1A', 'name' => 'Dist Region Lain']);
 
         $this->put(route('customers.update', $customer->id), $this->payloadEdit($customer, [
             'pop_id' => $this->sandya->id,
@@ -400,7 +400,7 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
     #[Test]
     public function edit_menolak_pindah_ke_pop_di_luar_scope_user(): void
     {
-        $role = Role::create(['code' => 'uji_pop_admin', 'name' => 'Uji POP Admin', 'guard_name' => 'web']);
+        $role = Role::create(['code' => 'uji_pop_admin', 'name' => 'Uji Region Admin', 'guard_name' => 'web']);
         $user = User::factory()->create(['status' => 'active', 'role_id' => $role->id]);
         $scope = UserRoleScope::create([
             'user_id' => $user->id, 'role_id' => $role->id, 'scope_type' => ScopeType::SELECTED_POP->value,
@@ -461,8 +461,8 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
     }
 
     /**
-     * Distribusi anak Cabang (ADHOC-312) — tetap sah dipertahankan walau
-     * Mini POP-nya sendiri dilepas karena bukan anak Cabang baru (Mini POP
+     * Distribusi anak Region (ADHOC-312) — tetap sah dipertahankan walau
+     * POP-nya sendiri dilepas karena bukan anak Region baru (POP
      * JETIS lama tidak dilepas manual di sini, ikut dilepas observer).
      */
     #[Test]
@@ -527,7 +527,7 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
         ]))->assertSessionHasNoErrors();
 
         $this->assertSame($this->sandya->id, (int) $customer->fresh()->pop_id);
-        // Riwayat tagihan & pembayaran tetap milik cabang lama.
+        // Riwayat tagihan & pembayaran tetap milik region lama.
         $this->assertSame($this->jetis->id, (int) $lunas->fresh()->pop_id);
     }
 
@@ -541,9 +541,9 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
         // Jalur import/tinker — tanpa validasi controller.
         $customer->update(['pop_id' => $this->sandya->id]);
 
-        // Laporan pembayaran & piutang tetap milik cabang lama (keputusan
+        // Laporan pembayaran & piutang tetap milik region lama (keputusan
         // user 2026-09-28); tagihan bulan berjalan yang belum dibayar ikut
-        // pindah supaya pembayarannya masuk cabang baru (K6).
+        // pindah supaya pembayarannya masuk region baru (K6).
         $this->assertSame($this->jetis->id, (int) $lunas->fresh()->pop_id);
         $this->assertSame($this->sandya->id, (int) $belum->fresh()->pop_id);
     }
@@ -551,7 +551,7 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
     #[Test]
     public function edit_tanpa_ganti_pop_tidak_melepas_distribusi_legacy_tanpa_mini_pop(): void
     {
-        // Data lama: distribusi terisi tapi Mini POP kosong. Dropdown berantai
+        // Data lama: distribusi terisi tapi POP kosong. Dropdown berantai
         // mengirim string kosong untuk keduanya — dulu distribusinya terhapus
         // dan CID dibuat ulang hanya karena admin ganti nomor HP.
         $this->loginAsAdmin();
@@ -626,8 +626,8 @@ class CustomerPindahPopResetMiniPopTest extends TestCase
 
         $customer->update(['pop_id' => $this->sandya->id]);
 
-        // Kolektor SELALU dilepas saat pindah Cabang (keputusan user
-        // 2026-09-28, R8), walau aksesnya mencakup cabang baru.
+        // Kolektor SELALU dilepas saat pindah Region (keputusan user
+        // 2026-09-28, R8), walau aksesnya mencakup region baru.
         $this->assertNull($customer->fresh()->collector_id);
     }
 

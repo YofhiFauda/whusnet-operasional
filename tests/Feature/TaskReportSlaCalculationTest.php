@@ -46,7 +46,7 @@ class TaskReportSlaCalculationTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko',
+            'name' => 'Region Sooko',
             'type' => 'cabang',
             'status' => 'active',
         ]);

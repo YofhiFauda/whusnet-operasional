@@ -60,7 +60,7 @@ class CustomerCreateTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko',
+            'name' => 'Region Sooko',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -121,7 +121,7 @@ class CustomerCreateTest extends TestCase
         ]);
 
         // Assert customer code matches new format: {registration_prefix}{######}
-        // POP ini: registration_prefix='C' → C000001
+        // Region ini: registration_prefix='C' → C000001
         $customer = Customer::where('full_name', 'Fajar Pratama')->firstOrFail();
         $this->assertMatchesRegularExpression('/^C\d{6}$/', $customer->customer_code);
 
@@ -142,10 +142,10 @@ class CustomerCreateTest extends TestCase
 
     /**
      * Customer Lifecycle: siapa pun yang pegang `customer_registration_verification.approve`
-     * di POP yang sama dikasih tau ada pendaftaran baru — sebelumnya nol notif
+     * di Region yang sama dikasih tau ada pendaftaran baru — sebelumnya nol notif
      * (docs/plan/notifications/urutan-pengerjaan-notifikasi.md Tahap 3). Dua
-     * POP dipakai sekaligus biar kebuktinya BUKAN broadcast semua approver,
-     * cuma yang scope-nya nyakup POP pendaftaran ini.
+     * Region dipakai sekaligus biar kebuktinya BUKAN broadcast semua approver,
+     * cuma yang scope-nya nyakup Region pendaftaran ini.
      */
     public function test_registration_notifies_approvers_scoped_to_same_pop(): void
     {
@@ -157,7 +157,7 @@ class CustomerCreateTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko',
+            'name' => 'Region Sooko',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -167,7 +167,7 @@ class CustomerCreateTest extends TestCase
             'pop_code' => 'SIM',
             'registration_prefix' => 'C',
             'cid_prefix' => 'E',
-            'name' => 'POP Siman',
+            'name' => 'Region Siman',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -226,7 +226,7 @@ class CustomerCreateTest extends TestCase
         Notification::assertNotSentTo($admin, AppNotification::class);
 
         // Push device (ADHOC-288 Tahap 6, event disetujui #4) — sama
-        // penerima/scope dengan in-app, cuma reviewer dalam POP yang sama.
+        // penerima/scope dengan in-app, cuma reviewer dalam Region yang sama.
         Notification::assertSentTo(
             $approverInPop,
             AppPushNotification::class,
@@ -270,7 +270,7 @@ class CustomerCreateTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko',
+            'name' => 'Region Sooko',
             'type' => 'cabang',
             'status' => 'active',
         ]);

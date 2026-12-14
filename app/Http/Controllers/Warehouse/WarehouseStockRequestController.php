@@ -16,12 +16,12 @@ use Illuminate\View\View;
 use InvalidArgumentException;
 
 /**
- * Permintaan Stok Cabang→Pusat (2026-09-03) — lihat docblock lengkap di
+ * Permintaan Stok Region→Pusat (2026-09-03) — lihat docblock lengkap di
  * migration `create_stock_requests_table`. Jawaban gap yang ditemukan user:
- * "kalau stok cabang habis dan admin Pusat gak sadar, gimana?" — sebelum
+ * "kalau stok region habis dan admin Pusat gak sadar, gimana?" — sebelum
  * ini cuma ada badge Stok Rendah PASIF (butuh Pusat buka halaman & notice
  * sendiri, dan `minimum_stock`-nya pun gak ada form buat ngisi — lihat
- * `WarehouseStockController::createThreshold()`). Di sini cabang ATAS
+ * `WarehouseStockController::createThreshold()`). Di sini region ATAS
  * INISIATIF SENDIRI ngirim sinyal eksplisit, tampil di antrean Pusat.
  */
 class WarehouseStockRequestController extends Controller
@@ -157,8 +157,8 @@ class WarehouseStockRequestController extends Controller
      * Pembatalan cuma boleh SI PENGAJU sendiri (atau full-access) — beda
      * dari `reject()` yang wewenang Pusat. `warehouse_stock_request.cancel`
      * dipegang role `pop_admin` secara umum, jadi kepemilikan dicek DI SINI,
-     * bukan cuma lewat permission (pop_admin cabang A gak boleh batalin
-     * punya cabang B walau POP-scope-nya kebetulan nyertain — kasus jarang
+     * bukan cuma lewat permission (pop_admin region A gak boleh batalin
+     * punya region B walau Region-scope-nya kebetulan nyertain — kasus jarang
      * tapi bukan berarti aman diasumsikan gak pernah terjadi).
      */
     public function cancel(StockRequest $stockRequest, StockRequestService $service, EffectiveAccessService $access): RedirectResponse

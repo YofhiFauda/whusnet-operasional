@@ -37,7 +37,7 @@ class TerminatedCustomerAutoWriteOffTest extends TestCase
         parent::setUp();
         Carbon::setTestNow('2026-11-01 00:20:00');
         $this->seedBase();
-        $this->pop = $this->makePop('Cabang A');
+        $this->pop = $this->makePop('Region A');
     }
 
     protected function tearDown(): void
@@ -234,7 +234,7 @@ class TerminatedCustomerAutoWriteOffTest extends TestCase
             'status' => 'active',
         ]);
         $adminDalamScope = $this->adminWithScope($this->pop);
-        $adminLuarScope = $this->adminWithScope($this->makePop('Cabang B'));
+        $adminLuarScope = $this->adminWithScope($this->makePop('Region B'));
 
         $customer = $this->terminatedCustomer('2026-09-15 10:00:00', createdBy: $pendaftar->id);
         $this->makeInvoice($this->pop, '2026-08', 150000, customer: $customer);
@@ -249,7 +249,7 @@ class TerminatedCustomerAutoWriteOffTest extends TestCase
             $this->assertStringContainsString('2 tagihan', $notifikasi->first()->data['message']);
         }
 
-        $this->assertSame(0, $adminLuarScope->notifications()->count(), 'Admin cabang lain tidak boleh dikabari.');
+        $this->assertSame(0, $adminLuarScope->notifications()->count(), 'Admin region lain tidak boleh dikabari.');
     }
 
     private function adminWithScope(Pop $pop): User

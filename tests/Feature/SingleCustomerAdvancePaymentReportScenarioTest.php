@@ -22,7 +22,7 @@ class SingleCustomerAdvancePaymentReportScenarioTest extends TestCase
         $this->travelTo(Carbon::parse('2026-10-29 10:00:00'));
         $this->seedBase();
 
-        $pop = $this->makePop('Cabang Skenario Bayar Dimuka');
+        $pop = $this->makePop('Region Skenario Bayar Dimuka');
         $customer = $this->makeCustomer($pop);
         $octoberInvoice = $this->makeInvoice($pop, '2026-10', 100000, customer: $customer);
         $this->assertDatabaseCount('customers', 1);

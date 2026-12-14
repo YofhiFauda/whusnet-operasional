@@ -1,12 +1,12 @@
 {{--
-    Invoice Transfer Pusat→Cabang — mengikuti struktur template resmi
+    Invoice Transfer Pusat→Region — mengikuti struktur template resmi
     docs/plan/warehouse/laporan/INVOICE.{docx,md,png} (header brand kiri
     atas, blok "Tagihan ke"/"Kirim ke", tabel Rincian Biaya Qty/Nama Barang/
     Harga Satuan/Diskon/Jumlah, Ringkasan Total Diskon/Subtotal/Pajak/Total,
     TTD kanan bawah) — field "Pelanggan"/"ID Pelanggan"/"Penjual" template
     aslinya buat penjualan ke pelanggan, di sini diadaptasi ke konteks
-    internal Pusat→Cabang (Cabang tujuan yang "ditagih" nilai barangnya).
-    Brand & alamat pengirim diambil dari POP Pusat (`fromPop`), BUKAN
+    internal Pusat→Region (Region tujuan yang "ditagih" nilai barangnya).
+    Brand & alamat pengirim diambil dari Pusat (`fromPop`), BUKAN
     dihardcode — konsisten dengan Surat Jalan.
 
     `$lines` di sini SUDAH DIGABUNG per item+harga di controller
@@ -303,8 +303,8 @@
             </tr>
             <tr>
                 <td>
-                    <div class="row"><span class="label">Cabang</span>{{ $transfer->toPop->name }}</div>
-                    <div class="row"><span class="label">Kode Cabang</span>{{ $transfer->toPop->code }}</div>
+                    <div class="row"><span class="label">Region</span>{{ $transfer->toPop->name }}</div>
+                    <div class="row"><span class="label">Kode Region</span>{{ $transfer->toPop->code }}</div>
                     <div class="row"><span class="label">Tanggal</span>{{ \App\Support\IndonesianDate::date($transfer->created_at) }}</div>
                 </td>
                 <td>
@@ -319,7 +319,7 @@
                     <div class="row"><span class="label">Pembayaran</span>Internal (Non-Kas)</div>
                 </td>
                 <td>
-                    <div class="row"><span class="label">Metode</span>Transfer Gudang Pusat ke Cabang</div>
+                    <div class="row"><span class="label">Metode</span>Transfer Gudang Pusat ke Region</div>
                 </td>
             </tr>
         </table>

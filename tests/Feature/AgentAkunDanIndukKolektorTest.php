@@ -12,7 +12,8 @@ use Tests\Concerns\BuildsAgentScenario;
 use Tests\TestCase;
 
 /**
- * Akun agent di form User: kolektor induk, tautan master referral, dan
+ * Akun agent di form User: kolektor induk (tautan master referral dihapus,
+ * rancangan-satu-master-agent.md), dan
  * guard uang saat nonaktif / pindah induk (rancangan-agent-penagih.md §5.1, §8, §10.3).
  */
 class AgentAkunDanIndukKolektorTest extends TestCase
@@ -75,19 +76,22 @@ class AgentAkunDanIndukKolektorTest extends TestCase
         $this->assertSame($this->kolektor->id, (int) User::where('email', 'ok@example.com')->value('parent_collector_id'));
     }
 
+    /**
+     * Sejak Satu Master Agent (rancangan-satu-master-agent.md) akun agent
+     * SENDIRI adalah identitas referral — tak ada lagi master Busdev yang
+     * perlu ditautkan, jadi pilihan "Data Agent Referral" hilang dari form.
+     */
     #[Test]
-    public function form_user_menampilkan_pilihan_induk_dan_referral(): void
+    public function form_user_agent_tidak_lagi_menampilkan_master_referral(): void
     {
-        Agent::create(['code' => 'AG-F', 'name' => 'Referral Bebas', 'is_active' => true]);
-
         $this->get(route('users.create'))
             ->assertOk()
             ->assertSee('name="parent_collector_id"', false)
             ->assertSee($this->kolektor->name)
-            ->assertSee('Referral Bebas');
+            ->assertDontSee('name="referral_agent_id"', false);
 
         $agent = $this->makeAgent($this->kolektor, $this->pop);
-        $this->get(route('users.edit', $agent))->assertOk()->assertSee('name="referral_agent_id"', false);
+        $this->get(route('users.edit', $agent))->assertOk()->assertDontSee('name="referral_agent_id"', false);
     }
 
     #[Test]
@@ -114,24 +118,15 @@ class AgentAkunDanIndukKolektorTest extends TestCase
     }
 
     #[Test]
-    public function tautkan_master_referral_ke_akun_agent(): void
+    public function simpan_akun_agent_tidak_lagi_menautkan_master_referral(): void
     {
         $referral = Agent::create(['code' => 'AG-1', 'name' => 'Budi Referral', 'is_active' => true]);
 
         $this->post(route('users.store'), $this->payload(['email' => 'budi@example.com', 'referral_agent_id' => $referral->id]))
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(User::where('email', 'budi@example.com')->value('id'), (int) $referral->fresh()->user_id);
-    }
-
-    #[Test]
-    public function master_referral_tidak_bisa_ditautkan_dua_akun(): void
-    {
-        $pemilik = $this->makeAgent($this->kolektor, $this->pop);
-        $referral = Agent::create(['code' => 'AG-2', 'name' => 'Sudah Tertaut', 'is_active' => true, 'user_id' => $pemilik->id]);
-
-        $this->post(route('users.store'), $this->payload(['referral_agent_id' => $referral->id]))
-            ->assertSessionHasErrors('referral_agent_id');
+        $this->assertNotNull(User::where('email', 'budi@example.com')->value('id'));
+        $this->assertNull($referral->fresh()->user_id);
     }
 
     #[Test]

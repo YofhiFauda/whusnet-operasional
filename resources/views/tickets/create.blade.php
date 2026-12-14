@@ -333,7 +333,7 @@
                                         <div class="font-bold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate" x-text="r.nama"></div>
                                         <div class="text-[10px] text-text-muted font-mono" x-text="r.cid"></div>
                                     </div>
-                                    <span class="inline-block px-1.5 py-0.5 rounded bg-surface-muted text-text-secondary border border-border font-bold text-[9px] shrink-0" x-text="r.pop || 'NO POP'"></span>
+                                    <span class="inline-block px-1.5 py-0.5 rounded bg-surface-muted text-text-secondary border border-border font-bold text-[9px] shrink-0" x-text="r.pop || 'NO Region'"></span>
                                 </button>
                             </template>
                         </div>
@@ -346,7 +346,7 @@
                         </p>
 
                         <p x-show="!searching && searched && results.length === 0 && !selected" x-cloak class="text-[10px] text-sky-600 dark:text-sky-400 mt-1 font-medium">
-                            Pelanggan tidak ditemukan. Teks di atas digunakan sebagai label tiket. Tentukan POP di bawah:
+                            Pelanggan tidak ditemukan. Teks di atas digunakan sebagai label tiket. Tentukan Region di bawah:
                         </p>
 
                         <p x-show="errors.cid_query || errors.customer_id" x-cloak x-text="errors.cid_query || errors.customer_id" class="text-[10px] text-rose-500 font-semibold mt-1"></p>
@@ -367,7 +367,7 @@
                             </button>
                         </div>
 
-                        {{-- Row 2: WhatsApp Link, Paket, and POP / ODP Chips --}}
+                        {{-- Row 2: WhatsApp Link, Paket, and Region / ODP Chips --}}
                         <div class="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-border/40 text-[10px]">
                             <template x-if="selected?.no_hp">
                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-mono font-bold"
@@ -400,13 +400,13 @@
                         </div>
                     </div>
 
-                    {{-- POP Selector (only when manual non-customer mode) --}}
+                    {{-- Region Selector (only when manual non-customer mode) --}}
                     <div class="space-y-1 relative" x-show="!selected && searched && results.length === 0" x-cloak>
                         <div class="flex items-center justify-between">
                             <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
-                                Wilayah Jaringan / POP <span class="text-rose-500">*</span>
+                                Wilayah Jaringan / Region <span class="text-rose-500">*</span>
                             </label>
-                            <span class="text-[9px] font-mono text-text-muted" x-text="allowedPops.length + ' POP'"></span>
+                            <span class="text-[9px] font-mono text-text-muted" x-text="allowedPops.length + ' Region'"></span>
                         </div>
 
                         {{-- Trigger Box --}}
@@ -418,7 +418,7 @@
                                     <svg class="h-3.5 w-3.5 text-sky-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
                                     </svg>
-                                    <span>-- Pilih POP / Cabang / Mini POP --</span>
+                                    <span>-- Pilih Region / POP --</span>
                                 </span>
                                 <svg class="h-3.5 w-3.5 text-text-muted shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
@@ -432,14 +432,14 @@
                                      'border-sky-300 dark:border-sky-800 bg-sky-50/30 dark:bg-sky-950/20': selectedPop?.type === 'cabang',
                                      'border-emerald-300 dark:border-emerald-800 bg-emerald-50/30 dark:bg-emerald-950/20': selectedPop?.type === 'mini_pop'
                                  }">
-                                <div class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer" @click="openPopPicker()" title="Klik untuk mengganti POP">
+                                <div class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer" @click="openPopPicker()" title="Klik untuk mengganti Region">
                                     <span class="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase font-mono tracking-wide shrink-0"
                                           :class="{
                                               'bg-purple-600 text-white': selectedPop?.type === 'pusat',
                                               'bg-sky-600 text-white': selectedPop?.type === 'cabang',
                                               'bg-emerald-600 text-white': selectedPop?.type === 'mini_pop'
                                           }"
-                                          x-text="selectedPop?.type === 'pusat' ? 'PUSAT' : (selectedPop?.type === 'cabang' ? 'CABANG' : 'MINI POP')">
+                                          x-text="selectedPop?.type === 'pusat' ? 'PUSAT' : (selectedPop?.type === 'cabang' ? 'REGION' : 'POP')">
                                     </span>
                                     <span class="font-bold text-text-main truncate text-xs" x-text="selectedPop?.name"></span>
                                     <span x-show="selectedPop?.code" class="text-[9px] font-mono text-text-muted shrink-0" x-text="'[' + selectedPop?.code + ']'"></span>
@@ -474,7 +474,7 @@
                                         </div>
                                         <input type="text" x-ref="popSearchInput" x-model="popSearchQuery"
                                                @input="popHighlightedIndex = 0"
-                                               placeholder="Ketik nama POP, kode, cabang, atau mini pop..."
+                                               placeholder="Ketik nama Region, kode, region, atau POP..."
                                                class="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-border bg-background text-text-main placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-sky-500 font-medium">
                                         <button type="button" x-show="popSearchQuery" @click="popSearchQuery = ''; popHighlightedIndex = 0"
                                                 class="absolute inset-y-0 right-0 pr-2 flex items-center text-text-muted hover:text-text-main cursor-pointer">
@@ -493,12 +493,12 @@
                                         <button type="button" @click="popTypeFilter = 'cabang'; popHighlightedIndex = 0"
                                                 :class="popTypeFilter === 'cabang' ? 'bg-surface text-sky-600 dark:text-sky-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
                                                 class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
-                                            Cabang
+                                            Region
                                         </button>
                                         <button type="button" @click="popTypeFilter = 'mini_pop'; popHighlightedIndex = 0"
                                                 :class="popTypeFilter === 'mini_pop' ? 'bg-surface text-emerald-600 dark:text-emerald-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
                                                 class="flex-1 py-0.5 px-1 rounded text-center transition-all cursor-pointer">
-                                            Mini POP
+                                            POP
                                         </button>
                                         <button type="button" @click="popTypeFilter = 'pusat'; popHighlightedIndex = 0"
                                                 :class="popTypeFilter === 'pusat' ? 'bg-surface text-purple-600 dark:text-purple-400 shadow-2xs' : 'text-text-muted hover:text-text-main'"
@@ -538,7 +538,7 @@
                                                                   'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300': item.type === 'cabang',
                                                                   'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300': item.type === 'mini_pop'
                                                               }"
-                                                              x-text="item.type_label || (item.type === 'pusat' ? 'PUSAT' : (item.type === 'cabang' ? 'CABANG' : 'MINI POP'))">
+                                                              x-text="item.type_label || (item.type === 'pusat' ? 'PUSAT' : (item.type === 'cabang' ? 'REGION' : 'POP'))">
                                                         </span>
                                                         <span class="text-xs font-semibold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 truncate"
                                                               :class="{'font-bold': item.type === 'pusat' || item.type === 'cabang'}"
@@ -911,7 +911,7 @@
                 --}}
                 {{--
                     Jumlah kolom ikut lebar layar, BUKAN cuma dikecilin:
-                      < 2xl → 5 kolom (Lokasi/POP/ODP disembunyiin; POP & ODP
+                      < 2xl → 5 kolom (Lokasi/Region/ODP disembunyiin; Region & ODP
                               nyempil jadi baris kecil di kolom Pelanggan)
                       ≥ 2xl → 6 kolom penuh sesuai Frame 139
 
@@ -931,7 +931,7 @@
                                 {{--
                                     3 kolom sortable (docs/plan/analisa-percepatan-alur-helpdesk-noc.md §6.1):
                                     Ticket ID & Time → by `code` (nomor tiket), Status/Issue → by
-                                    `issue_category`, Lokasi/POP/ODP → by `odp`. Pelanggan SENGAJA
+                                    `issue_category`, Lokasi/Region/ODP → by `odp`. Pelanggan SENGAJA
                                     gak sortable (keputusan user). Klik header = toggle ASC/DESC,
                                     klik header lain = pindah kolom sort mulai dari ASC lagi.
                                 --}}
@@ -954,7 +954,7 @@
                                 <th class="py-2.5 px-3 w-[20%] 2xl:w-[18%]">Pelanggan (CID &amp; Contact)</th>
                                 <th class="py-2.5 px-3 hidden 2xl:table-cell 2xl:w-[15%]">
                                     <button type="button" @click="sortBy('odp')" class="inline-flex items-center gap-1 cursor-pointer hover:text-text-main">
-                                        Lokasi / POP / ODP
+                                        Lokasi / Region / ODP
                                         <svg class="h-3 w-3 shrink-0 transition-transform" :class="sortField === 'odp' && sortDir === 'desc' ? 'rotate-180' : ''" :style="sortField === 'odp' ? '' : 'opacity:.35'" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
                                         </svg>
@@ -1051,7 +1051,7 @@
                                              x-text="task.pop + ' / ' + task.odp"></div>
                                     </td>
 
-                                    {{-- Lokasi / POP / ODP --}}
+                                    {{-- Lokasi / Region / ODP --}}
                                     <td class="py-2.5 px-3 text-[11px] hidden 2xl:table-cell">
                                         <div class="font-semibold text-text-secondary truncate" :title="task.pop + ' / ' + task.odp">
                                             <span x-text="task.pop"></span>
@@ -1533,7 +1533,7 @@
             catatanTeknis: '',
             // Revisi Worksheet Helpdesk poin 1-3: kategori ber-checklist Batch
             // (mis. "ODP LOS") bikin Search Customer Data jadi label bebas
-            // (bukan wajib match CID) + POP dipilih manual + No. HP Pelapor
+            // (bukan wajib match CID) + Region dipilih manual + No. HP Pelapor
             // opsional. `popId`/`reporterPhone` cuma dipakai dua mode itu
             // kalau relevan — lihat selectedCategoryIsBatch & submitForm().
             popId: '',
@@ -1543,11 +1543,11 @@
             popHighlightedIndex: 0,
             reporterPhone: '',
             clientRequestDate: '',
-            // Daftar POP buat dropdown manual — {id, name}, disuplai server
+            // Daftar Region buat dropdown manual — {id, name}, disuplai server
             // (Pop::forUser()), beda dari allowedPopIds yang cuma ID buat
             // subscribe channel realtime.
             allowedPops: @json($allowedPops),
-            // Posisi mouse terakhir di daftar POP — lihat onPopMouseMove().
+            // Posisi mouse terakhir di daftar Region — lihat onPopMouseMove().
             popLastMouse: null,
             attachments: [],
             showExtra: false,
@@ -1581,7 +1581,7 @@
             // Sort kolom panel kanan (docs/plan/analisa-percepatan-alur-helpdesk-noc.md
             // §6.1) — clientside di atas `filteredTasks`, null = urutan asli dari
             // server (priority/SLA dulu, lihat worksheetTasks()). 'code' = Ticket ID
-            // & Time, 'issue_category' = Status/Issue, 'odp' = Lokasi/POP/ODP.
+            // & Time, 'issue_category' = Status/Issue, 'odp' = Lokasi/Region/ODP.
             // Pelanggan sengaja gak sortable (keputusan user).
             sortField: null,
             sortDir: 'asc',
@@ -1680,8 +1680,8 @@
             doneTasks: @json($initialDoneTasks),
             canViewSelesai: @json($canViewSelesai),
 
-            // POP yang kelihatan user — subscribe Echo.private('tickets.{popId}')
-            // per POP ini (Gap #3).
+            // Region yang kelihatan user — subscribe Echo.private('tickets.{popId}')
+            // per Region ini (Gap #3).
             allowedPopIds: @json($allowedPopIds),
 
             // Prefill dari scan QR (QrTicketController — Fungsi B,
@@ -1733,7 +1733,7 @@
             },
 
             /**
-             * Auto-refresh (Gap #3) — subscribe channel tickets.{popId} per POP
+             * Auto-refresh (Gap #3) — subscribe channel tickets.{popId} per Region
              * yang kelihatan user, dengerin App\Events\TicketQueueUpdated (broadcast
              * dari TicketService setelah create/close/escalate commit). Retry loop
              * nunggu window.Echo kebentuk sama kayak pola fop/dashboard.blade.php
@@ -1895,7 +1895,7 @@
             },
 
             // Kategori "Batch" (Master Issue, mis. "ODP LOS") — Search Customer
-            // Data boleh jadi label bebas + POP dipilih manual (revisi
+            // Data boleh jadi label bebas + Region dipilih manual (revisi
             // Worksheet Helpdesk poin 1-2). false selama belum pilih kategori
             // atau pilih "Lainnya".
             get selectedCategoryIsBatch() {
@@ -1903,7 +1903,7 @@
                 return !!this.issueCategories.find(c => c.id == this.issueCategoryId)?.is_batch;
             },
 
-            // ── POP Hierarchical Picker Helpers & Getters ──
+            // ── Region Hierarchical Picker Helpers & Getters ──
             get selectedPop() {
                 if (!this.popId) return null;
                 return this.allowedPops.find(p => String(p.id) === String(this.popId)) || null;
@@ -1945,7 +1945,7 @@
                 }
 
                 if (cabangList.length > 0) {
-                    list.push({ is_header: true, header_title: 'Cabang & Mini POP', id: 'hdr-cabang' });
+                    list.push({ is_header: true, header_title: 'Region & POP', id: 'hdr-region' });
                     cabangList.forEach(c => {
                         list.push({ ...c, is_header: false, indent: false, is_cabang: true });
                         const children = pops.filter(p => p.type === 'mini_pop' && p.parent_id === c.id);
@@ -1956,7 +1956,7 @@
                 }
 
                 if (standaloneMiniList.length > 0) {
-                    list.push({ is_header: true, header_title: 'Mini POP Mandiri', id: 'hdr-standalone' });
+                    list.push({ is_header: true, header_title: 'POP Mandiri', id: 'hdr-standalone' });
                     standaloneMiniList.forEach(s => list.push({ ...s, is_header: false, indent: false, is_mini: true }));
                 }
 
@@ -2037,7 +2037,7 @@
             },
 
             // Form boleh disubmit kalau: (a) pelanggan sungguhan terpilih
-            // atau (b) label tiket diisi + POP dipilih manual.
+            // atau (b) label tiket diisi + Region dipilih manual.
             get canSubmit() {
                 if (this.selected) return true;
                 return this.cidQuery.trim() !== '' && this.popId !== '';
@@ -2599,7 +2599,7 @@
                     return;
                 }
 
-                // Abaikan jika popup picker POP sedang terbuka
+                // Abaikan jika popup picker Region sedang terbuka
                 if (this.popPickerOpen) {
                     if (e.key === 'Escape') {
                         e.preventDefault();
@@ -2743,8 +2743,8 @@
                         return;
                     }
                     if (!this.popId) {
-                        this.errors.pop_id = 'Pilih Wilayah Jaringan / POP terlebih dahulu.';
-                        this.showToast('Tentukan Wilayah Jaringan / POP.', 'error');
+                        this.errors.pop_id = 'Pilih Wilayah Jaringan / Region terlebih dahulu.';
+                        this.showToast('Tentukan Wilayah Jaringan / Region.', 'error');
                         this.openPopPicker();
                         return;
                     }
@@ -2762,7 +2762,7 @@
                 formData.append('type', this.ticketType);
                 formData.append('priority', this.priority);
                 // Mode batch (revisi poin 1-2/4): gak ada pelanggan tunggal —
-                // kirim label bebas + POP manual. Mode normal: customer_id
+                // kirim label bebas + Region manual. Mode normal: customer_id
                 // dari hasil pick(). Dua mode ini saling eksklusif, lihat
                 // canSubmit getter & TicketService::create().
                 if (this.selected) {

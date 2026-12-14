@@ -89,8 +89,8 @@ class BusinessCustomerController extends Controller
                 'inventorySerials' => fn ($q) => $q->where('status', SerialStatus::INSTALLED->value),
                 'inventorySerials.item',
             ])
-            // Wajib lewat POP scope (CLAUDE.md) — role ber-scope cuma boleh
-            // lihat pelanggan di POP yang diizinkan.
+            // Wajib lewat Region scope (CLAUDE.md) — role ber-scope cuma boleh
+            // lihat pelanggan di Region yang diizinkan.
             ->when(! $access->hasAllPopAccess($user), function ($query) use ($access, $user) {
                 $query->whereIn('pop_id', $access->getAllowedPopIds($user));
             })

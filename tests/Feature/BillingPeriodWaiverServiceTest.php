@@ -40,7 +40,7 @@ class BillingPeriodWaiverServiceTest extends TestCase
             'pop_code' => 'WVR',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Waiver Test',
+            'name' => 'Region Waiver Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

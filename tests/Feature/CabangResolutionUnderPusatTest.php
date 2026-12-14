@@ -14,13 +14,13 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Gejala yang dijaga: di data produksi hierarki POP-nya tiga tingkat —
+ * Gejala yang dijaga: di data produksi hierarki Region-nya tiga tingkat —
  * WHUSNET (pusat) > Jetis/Sandya (cabang) > C1/D1 (mini_pop), dipasang
  * `app:import-legacy-sql --pusat-code`. `Pop::resolveCabangId()` dulu naik
- * sampai akar pohon, jadi SEMUA cabang terbaca sebagai Pusat: Jetis dan
- * Sandya dianggap "cabang yang sama", seluruh guard lintas-cabang (port ODP,
+ * sampai akar pohon, jadi SEMUA region terbaca sebagai Pusat: Jetis dan
+ * Sandya dianggap "region yang sama", seluruh guard lintas-region (port ODP,
  * node tujuan, deploy SN) diam-diam lolos. Test lama gak nangkep karena
- * factory selalu bikin Cabang tanpa induk.
+ * factory selalu bikin Region tanpa induk.
  */
 class CabangResolutionUnderPusatTest extends TestCase
 {
@@ -91,7 +91,7 @@ class CabangResolutionUnderPusatTest extends TestCase
         $sandyaCustomer = Customer::factory()->create(['pop_id' => $this->d1->id]);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Pelanggan dan ODP berada di cabang berbeda.');
+        $this->expectExceptionMessage('Pelanggan dan ODP berada di region berbeda.');
 
         app(NetworkPortAssignmentService::class)->assignCustomer($port, $sandyaCustomer, User::factory()->create());
     }
@@ -117,7 +117,7 @@ class CabangResolutionUnderPusatTest extends TestCase
         $target = NetworkNode::factory()->create(['anchor_pop_id' => $this->d1->id]);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Node tujuan berada di cabang berbeda.');
+        $this->expectExceptionMessage('Node tujuan berada di region berbeda.');
 
         app(NetworkPortAssignmentService::class)->assignNode($port, $target, User::factory()->create());
     }

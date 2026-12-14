@@ -49,13 +49,13 @@ Pelanggan **Budi**, sudah selesai dipasang, Task Pemasangan-nya `selesai`, nungg
 
 ## Root Cause
 
-`TaskController::review()` didesain generik untuk semua tipe Task (approve laporan Survey → transisi ke `waiting_installation`, approve laporan Pemasangan → transisi ke `active`). Tapi transisi ke `active` untuk Pemasangan **seharusnya bukan aksi sederhana** — itu titik bisnis kritikal yang wajib disertai penerbitan invoice & CID. Developer yang bikin `finalVerify()` sepertinya menganggap itu satu-satunya jalur, tapi lupa `review()` juga punya cabang yang menyentuh transisi `ACTIVE` yang sama tanpa lewat proses lengkap itu.
+`TaskController::review()` didesain generik untuk semua tipe Task (approve laporan Survey → transisi ke `waiting_installation`, approve laporan Pemasangan → transisi ke `active`). Tapi transisi ke `active` untuk Pemasangan **seharusnya bukan aksi sederhana** — itu titik bisnis kritikal yang wajib disertai penerbitan invoice & CID. Developer yang bikin `finalVerify()` sepertinya menganggap itu satu-satunya jalur, tapi lupa `review()` juga punya region yang menyentuh transisi `ACTIVE` yang sama tanpa lewat proses lengkap itu.
 
 ## Solusi yang Disarankan (belum dieksekusi, tunggu keputusan)
 
 **Opsi 1 — Block di controller (paling aman, disarankan):**
 ```php
-// TaskController::review(), cabang action=approve
+// TaskController::review(), region action=approve
 if ($action === 'approve' && $task->task_type === TaskType::PEMASANGAN) {
     return back()->with('error', 'Approve pemasangan wajib lewat halaman Verifikasi Admin (generate invoice & CID).');
 }

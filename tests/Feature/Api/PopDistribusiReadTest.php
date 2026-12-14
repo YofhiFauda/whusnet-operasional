@@ -30,11 +30,11 @@ class PopDistribusiReadTest extends TestCase
         ]);
 
         $miniPop = Pop::create([
-            'code' => 'JTS-C1', 'pop_code' => 'C1', 'name' => 'Mini POP C1',
+            'code' => 'JTS-C1', 'pop_code' => 'C1', 'name' => 'POP C1',
             'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $cabang->id,
         ]);
 
-        // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312).
+        // Distribusi anak Region, BUKAN anak POP (ADHOC-312).
         Distribution::create(['pop_id' => $cabang->id, 'code' => 'A', 'name' => 'Distribusi A', 'description' => '-']);
         Distribution::create(['pop_id' => $cabang->id, 'code' => 'B', 'name' => 'Distribusi B', 'description' => '-']);
     }
@@ -52,10 +52,10 @@ class PopDistribusiReadTest extends TestCase
                     'pop_code' => 'PNR-JTS',
                     'pop_name' => 'Jetis',
                     'mini_pops' => [
-                        ['code' => 'C1', 'name' => 'Mini POP C1'],
+                        ['code' => 'C1', 'name' => 'POP C1'],
                     ],
-                    // Distribusi sejajar Mini POP (anak Cabang, ADHOC-312),
-                    // BUKAN nested di dalam Mini POP.
+                    // Distribusi sejajar POP (anak Region, ADHOC-312),
+                    // BUKAN nested di dalam POP.
                     'distributions' => [
                         ['code' => 'A', 'name' => 'Distribusi A'],
                         ['code' => 'B', 'name' => 'Distribusi B'],

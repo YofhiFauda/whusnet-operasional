@@ -19,16 +19,16 @@ use Illuminate\Support\Collection;
  * sumber kebenaran, docs/warehouse/business-logic.md §10).
  *
  * Baris terakhir per SERIALIZED/ROLL menentukan lokasi stok pada cutoff.
- * DEPLOY dan REGISTER_INFRA mencatat lokasi POP aset terpasang, sehingga
+ * DEPLOY dan REGISTER_INFRA mencatat lokasi Region aset terpasang, sehingga
  * keduanya dikecualikan dari saldo gudang. Replay QUANTITY juga mengecualikan
  * kedua tipe itu karena ISSUE sudah mengurangi stok gudang.
  *
- * **"Barang Masuk"** (ADHOC-79 ronde ke-6) = SEMUA arrival ke POP ini dalam
+ * **"Barang Masuk"** (ADHOC-79 ronde ke-6) = SEMUA arrival ke Region ini dalam
  * satu periode, TERLEPAS dari `type`-nya (RECEIVE di Pusat MAUPUN
- * TRANSFER-confirm di Cabang) — niru cara laporan manual lama nyatet
- * "Stok Beli" buat SEMUA cabang, bukan cuma Pusat (dibuktikan langsung dari
- * `laporan_admin_gudang_per_pop.md`: sheet cabang tetap punya angka "Stok
- * Beli" walau cabang gak pernah RECEIVE langsung dari distributor).
+ * TRANSFER-confirm di Region) — niru cara laporan manual lama nyatet
+ * "Stok Beli" buat SEMUA region, bukan cuma Pusat (dibuktikan langsung dari
+ * `laporan_admin_gudang_per_pop.md`: sheet region tetap punya angka "Stok
+ * Beli" walau region gak pernah RECEIVE langsung dari distributor).
  */
 class WarehouseStockAsOfService
 {
@@ -76,7 +76,7 @@ class WarehouseStockAsOfService
 
     /**
      * Siapkan saldo QUANTITY/SERIALIZED/ROLL untuk dua cutoff laporan
-     * dalam query per jenis, bukan query per kombinasi POP dan item. Hanya POP yang diberikan pemanggil
+     * dalam query per jenis, bukan query per kombinasi Region dan item. Hanya Region yang diberikan pemanggil
      * yang boleh masuk hasil cache.
      *
      * @param  Collection<int, Pop>  $pops
@@ -165,7 +165,7 @@ class WarehouseStockAsOfService
     }
 
     /**
-     * Replay QUANTITY untuk seluruh item/POP laporan dalam dua query ledger.
+     * Replay QUANTITY untuk seluruh item/Region laporan dalam dua query ledger.
      *
      * @param  Collection<int, Pop>  $pops
      * @param  Collection<int, Item>  $items
@@ -207,7 +207,7 @@ class WarehouseStockAsOfService
     }
 
     /**
-     * "Barang Masuk" — SUM arrival (`to_pop_id`=POP ini) dalam rentang
+     * "Barang Masuk" — SUM arrival (`to_pop_id`=Region ini) dalam rentang
      * `[$periodStart, $periodEndExclusive)`, bukan snapshot saldo.
      *
      * @return array{lama: array{qty: float, harga: ?float}, baru: array{qty: float, harga: ?float}, nilai: float}
@@ -336,7 +336,7 @@ class WarehouseStockAsOfService
 
     /**
      * Lot mana yang "Lama" (arrival PERTAMA) / "Baru" (lainnya) buat item
-     * QUANTITY di POP ini, sampai `$exclusiveCutoff`.
+     * QUANTITY di Region ini, sampai `$exclusiveCutoff`.
      *
      * @return array{0: ?string, 1: ?string} [lamaLot, baruLot]
      */
@@ -466,7 +466,7 @@ class WarehouseStockAsOfService
             }
 
             // Untuk Barang Masuk / Stok Akhir:
-            // Cek harga pertama kali item ini pernah diterima di POP ini
+            // Cek harga pertama kali item ini pernah diterima di Region ini
             if ($earliestPrices !== null) {
                 $earliestPrice = $pop && $item ? ($earliestPrices[$pop->id][$item->id] ?? null) : null;
             } else {

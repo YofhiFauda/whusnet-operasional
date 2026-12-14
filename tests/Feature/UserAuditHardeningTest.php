@@ -38,7 +38,7 @@ class UserAuditHardeningTest extends TestCase
             'pop_code' => 'AD1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Audit 01',
+            'name' => 'Region Audit 01',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -47,7 +47,7 @@ class UserAuditHardeningTest extends TestCase
             'pop_code' => 'AD2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Audit 02',
+            'name' => 'Region Audit 02',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -130,6 +130,6 @@ class UserAuditHardeningTest extends TestCase
         $this->assertSame('Status user tidak valid. Pilih aktif atau nonaktif.', $errors->first('status'));
         $this->assertSame('Role user yang dipilih tidak valid.', $errors->first('role_id'));
         $this->assertSame('Password user minimal 8 karakter.', $errors->first('password'));
-        $this->assertSame('Format POP yang dipilih tidak valid.', $errors->first('pop_ids'));
+        $this->assertSame('Format Region yang dipilih tidak valid.', $errors->first('pop_ids'));
     }
 }

@@ -24,25 +24,25 @@ test.describe('Skenario 3: Alur Kerja Form Transfer Barang & Validasi UI/UX', ()
     expect(page.getConsoleErrors()).toHaveLength(0);
   });
 
-  test('3.2. Form Ergonomics: Pencegahan Transfer ke POP yang Sama', async ({ authenticatedPage: page }) => {
+  test('3.2. Form Ergonomics: Pencegahan Transfer ke Region yang Sama', async ({ authenticatedPage: page }) => {
     await page.goto('/warehouse/transfers/create', { waitUntil: 'networkidle' });
 
     const sourcePopSelect = page.locator('select[name="from_pop_id"], select[name="source_pop_id"]').first();
     const destPopSelect = page.locator('select[name="to_pop_id"], select[name="destination_pop_id"]').first();
 
     if (await sourcePopSelect.isVisible() && await destPopSelect.isVisible()) {
-      // Pilih option pertama pada POP asal
+      // Pilih option pertama pada Region asal
       await sourcePopSelect.selectOption({ index: 1 });
       const selectedSourceVal = await sourcePopSelect.inputValue();
 
-      // Pilih option yang sama pada POP tujuan jika sistem mengizinkan, lalu submit
+      // Pilih option yang sama pada Region tujuan jika sistem mengizinkan, lalu submit
       await destPopSelect.selectOption(selectedSourceVal);
       
       const submitBtn = page.locator('button[type="submit"]').first();
       await submitBtn.click();
       await page.waitForTimeout(500);
 
-      // Verifikasi pesan peringatan UX "POP Asal dan Tujuan tidak boleh sama"
+      // Verifikasi pesan peringatan UX "Region Asal dan Tujuan tidak boleh sama"
       const alertWarning = page.locator('.text-error, .alert, [role="alert"], body');
       const pageText = await alertWarning.first().innerText();
       expect(pageText.toLowerCase()).toMatch(/sama|invalid|pilih|error|wajib/i);

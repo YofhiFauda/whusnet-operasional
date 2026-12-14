@@ -174,7 +174,7 @@ Menu sidebar: masuk grup Master (sejajar `Master Alat Kerja`, `Kategori Material
 - Master alasan: CRUD dasar (create/update/toggle) — pola sama pengujian `TicketIssueCategory` yang sudah ada: unique name, toggle aktif/nonaktif menghilangkan dari dropdown form putus tapi data lama tetap utuh.
 - Master alasan: gate permission `termination_reasons.view|create|update|delete` terpisah dari `customers.deactivate` — role yang cuma pegang `customers.deactivate` bisa lihat dropdown alasan tapi tidak bisa akses halaman Master-nya.
 - List Putus: filter & sort berdasarkan `termination_reason_id` bekerja di level query (bukan di memori setelah fetch) — regresi terhadap performa/pagination.
-- POP scope: `CustomerTerminatedController`/list tetap tunduk scope existing (regresi, bukan test baru).
+- Region scope: `CustomerTerminatedController`/list tetap tunduk scope existing (regresi, bukan test baru).
 
 ### 4.5 Migrasi data lama
 

@@ -59,7 +59,7 @@ class FopTaskDeleteRestrictionTest extends TestCase
         $this->village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo', 'code' => 'POP-PLR', 'cid_prefix' => 'C',
+            'name' => 'Region Polorejo', 'code' => 'POP-PLR', 'cid_prefix' => 'C',
             'type' => 'branch', 'address' => 'Polorejo', 'status' => 'active', 'city_id' => $city->id,
         ]);
 

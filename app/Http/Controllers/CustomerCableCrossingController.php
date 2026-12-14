@@ -10,7 +10,7 @@ use Illuminate\View\View;
 
 /**
  * Daftar pemantauan Kabel Melintang Jalan (ADHOC-205). Tim memakainya untuk
- * menindaklanjuti rute yang belum ditarik. Dibatasi POP scope pelanggan.
+ * menindaklanjuti rute yang belum ditarik. Dibatasi Region scope pelanggan.
  */
 class CustomerCableCrossingController extends Controller
 {

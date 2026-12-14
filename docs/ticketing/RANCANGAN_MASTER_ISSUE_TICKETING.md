@@ -183,9 +183,9 @@ setelah A siap):
 
 ### Task 3 — Realtime Panel Kanan (List Task Ticketing)
 - Event `TicketQueueUpdated` + dispatch dari `TicketService::create()`
-- Channel `tickets.{pop_id}` di `routes/channels.php` (POP-scoped, `EffectiveAccessService`)
+- Channel `tickets.{pop_id}` di `routes/channels.php` (Region-scoped, `EffectiveAccessService`)
 - Alpine Echo listener di `tickets/create.blade.php`, update panel tanpa refetch
-- Test: user beda POP tidak menerima broadcast; payload tidak bocor `catatan_teknis`
+- Test: user beda Region tidak menerima broadcast; payload tidak bocor `catatan_teknis`
 
 **Dependency**: Task 2 butuh Task 1 selesai (kolom & dropdown kategori). Task 3 bisa paralel
 dengan Task 2 setelah kerangka `ticketForm()` ada, tapi realistis dikerjakan setelah Task 2 supaya

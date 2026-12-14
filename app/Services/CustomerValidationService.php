@@ -19,7 +19,7 @@ use App\Models\CustomerService;
  *   4.  Desa/Kelurahan         → village_id
  *   5.  Kecamatan              → district_id
  *   6.  Kota/Kabupaten         → city_id
- *   7.  POP/Cabang             → pop_id
+ *   7.  Region             → pop_id
  *   8.  Paket internet         → internet_package_id
  *   9.  Harga bulanan          → customerService.monthly_price
  *  10.  Tanggal aktivasi       → customerService.activation_date
@@ -39,7 +39,7 @@ class CustomerValidationService
         'village_id' => 'Desa / Kelurahan',
         'district_id' => 'Kecamatan',
         'city_id' => 'Kota / Kabupaten',
-        'pop_id' => 'POP / Cabang',
+        'pop_id' => 'Region',
         'internet_package_id' => 'Paket Internet',
         // Service-level required fields (checked via relation):
         'service_monthly_price' => 'Harga Bulanan',

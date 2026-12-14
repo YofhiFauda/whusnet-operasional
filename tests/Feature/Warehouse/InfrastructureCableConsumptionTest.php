@@ -228,7 +228,7 @@ class InfrastructureCableConsumptionTest extends TestCase
         $source = $this->consume(35);
 
         app(InfrastructureMaterialService::class)->correct(
-            $source, $this->loc(InfrastructureLocation::POP, $this->cabang->id), 35, $this->fopTask, $this->technician, 'Bukan di Mini POP', 'cbl-correct-2'
+            $source, $this->loc(InfrastructureLocation::POP, $this->cabang->id), 35, $this->fopTask, $this->technician, 'Bukan di POP', 'cbl-correct-2'
         );
 
         $positive = InventoryTransaction::where('type', InventoryTransactionType::ADJUSTMENT->value)->where('qty', '>', 0)->sole();
@@ -237,8 +237,8 @@ class InfrastructureCableConsumptionTest extends TestCase
         $this->assertEquals(65, $this->roll->refresh()->length_remaining);
     }
 
-    // ADHOC-332 K4 (keputusan user 2026-11-28): skala POP hanya untuk barang
-    // SN dan kabel. Dulu test ini memastikan qty boleh tercatat di POP/Mini POP.
+    // ADHOC-332 K4 (keputusan user 2026-11-28): skala Region hanya untuk barang
+    // SN dan kabel. Dulu test ini memastikan qty boleh tercatat di Region/POP.
     #[Test]
     public function barang_qty_non_kabel_ditolak_di_pop_tanpa_memotong_custody(): void
     {
@@ -250,7 +250,7 @@ class InfrastructureCableConsumptionTest extends TestCase
         foreach ([$this->loc(InfrastructureLocation::POP, $this->cabang->id), $this->loc(InfrastructureLocation::MINI_POP, $this->miniPop->id)] as $location) {
             try {
                 app(InventoryService::class)->deployQuantityAt([$this->technician], $item, 3, $location, $this->fopTask, $this->technician);
-                $this->fail('Qty di POP seharusnya ditolak.');
+                $this->fail('Qty di Region seharusnya ditolak.');
             } catch (InvalidArgumentException) {
             }
         }

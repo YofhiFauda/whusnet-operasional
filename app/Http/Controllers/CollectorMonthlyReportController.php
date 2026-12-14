@@ -76,7 +76,7 @@ class CollectorMonthlyReportController extends Controller
         $branches = $service->branchesFor($request->user());
 
         // pop_id di luar scope → 403, bukan diam-diam dikosongkan.
-        abort_if($popId && ! $branches->contains('id', $popId), 403, 'Anda tidak memiliki akses ke POP ini.');
+        abort_if($popId && ! $branches->contains('id', $popId), 403, 'Anda tidak memiliki akses ke Region ini.');
 
         $report = $service->report($period, $popId ? $branches->where('id', $popId) : $branches, $segment);
 
@@ -99,7 +99,7 @@ class CollectorMonthlyReportController extends Controller
      * Rincian baris di balik satu sel angka ("siapa saja yang sudah
      * membayar", dst.) — dipanggil modal via fetch. SELALU live dari DB
      * (lihat docblock `CollectorMonthlyReportService::detail()`), jadi kalau
-     * POP-nya sudah ditutup & ada drift, tetap dikembalikan tapi diberi
+     * Region-nya sudah ditutup & ada drift, tetap dikembalikan tapi diberi
      * tanda `frozen_differs` supaya modal bisa memperingatkan.
      */
     public function detail(Request $request, Report $service): JsonResponse
@@ -123,7 +123,7 @@ class CollectorMonthlyReportController extends Controller
             'total' => array_sum(array_column($rows, 'nominal')),
             'count' => count($rows),
             // Angka di tabel laporan bisa dibaca dari snapshot beku; rincian
-            // di sini selalu live — beri tahu kalau POP-nya sudah ditutup
+            // di sini selalu live — beri tahu kalau Region-nya sudah ditutup
             // supaya admin tidak bingung kalau jumlahnya tak persis sama.
             'from_closed_period' => $isClosed,
         ]);
@@ -174,7 +174,7 @@ class CollectorMonthlyReportController extends Controller
         $segment = BillingSegment::fromRoute($request);
 
         $branches = $service->branchesFor($request->user(), (int) $validated['pop_id']);
-        abort_if($branches->isEmpty(), 403, 'Anda tidak memiliki akses ke POP ini.');
+        abort_if($branches->isEmpty(), 403, 'Anda tidak memiliki akses ke Region ini.');
 
         try {
             $rows = $service->detail($validated['period'], (int) $validated['pop_id'], $validated['block'], $validated['column'], $segment);

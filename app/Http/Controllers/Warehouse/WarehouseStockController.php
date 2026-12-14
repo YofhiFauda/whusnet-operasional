@@ -28,7 +28,7 @@ use Illuminate\View\View;
 
 /**
  * Management Stock (koreksi IA Gudang, 2026-09-03) — hub tunggal buat lihat
- * stok Pusat→Cabang sekaligus jadi titik masuk 4 aksi (Tambah Barang/
+ * stok Pusat→Region sekaligus jadi titik masuk 4 aksi (Tambah Barang/
  * Receive, Penyesuaian Stok/Adjustment, Transfer ke Gudang Lain, Serahkan ke
  * Teknisi/Issue). Sebelumnya 4 aksi ini nav item terpisah + tabel stok
  * mentah tanpa filter/pagination numpuk di Dashboard (`WarehouseController`)
@@ -40,7 +40,7 @@ use Illuminate\View\View;
  * balik tombol itu TIDAK berubah, cuma dipindah titik aksesnya.
  *
  * Discope sama persis pola `WarehouseController` — query balance dibatasi ke
- * POP dalam scope aktor, BUKAN 403 kalau filter `pop_id` di luar scope
+ * Region dalam scope aktor, BUKAN 403 kalau filter `pop_id` di luar scope
  * (list controller: filter di luar scope cukup gak match apa-apa, beda dari
  * controller mutasi yang wajib tolak keras — lihat `AuthorizesWarehousePop`).
  */
@@ -95,7 +95,7 @@ class WarehouseStockController extends Controller
     }
 
     /**
-     * Mode papan. `$popIds` sudah hasil POP scope (EffectiveAccessService) di
+     * Mode papan. `$popIds` sudah hasil Region scope (EffectiveAccessService) di
      * index(); `$popFilter` hanya menyempitkan — id di luar scope membuat
      * build() kosong, bukan membuka data gudang itu.
      *

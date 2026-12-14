@@ -15,15 +15,15 @@
         <label for="code" class="{{ $label }}">Kode kabel <span class="text-rose-500">*</span></label>
         <input type="text" name="code" id="code" required maxlength="60" value="{{ old('code', $cable?->code) }}"
                placeholder="Contoh: DC-8C-I1-1-I1-2" class="{{ $field }} font-mono">
-        <p class="text-[11px] text-slate-400 mt-1">Ketik sesuai label fisik di lapangan. Unik per Cabang. Bukan kode barang gudang.</p>
+        <p class="text-[11px] text-slate-400 mt-1">Ketik sesuai label fisik di lapangan. Unik per Region. Bukan kode barang gudang.</p>
         @error('code') <p class="text-[11px] text-rose-500 mt-1 font-semibold">{{ $message }}</p> @enderror
     </div>
 
     <div>
-        <label for="pop_id" class="{{ $label }}">Cabang <span class="text-rose-500">*</span></label>
+        <label for="pop_id" class="{{ $label }}">Region <span class="text-rose-500">*</span></label>
         @if($cable === null)
             <select name="pop_id" id="pop_id" required class="{{ $field }}">
-                <option value="">Pilih Cabang</option>
+                <option value="">Pilih Region</option>
                 @foreach($cabangs as $cabang)
                     <option value="{{ $cabang->id }}" @selected((string) old('pop_id') === (string) $cabang->id)>{{ $cabang->name }}</option>
                 @endforeach

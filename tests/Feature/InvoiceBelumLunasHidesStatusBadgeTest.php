@@ -35,7 +35,7 @@ class InvoiceBelumLunasHidesStatusBadgeTest extends TestCase
             'pop_code' => 'BDG',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Badge',
+            'name' => 'Region Badge',
             'type' => 'cabang',
             'status' => 'active',
         ]);

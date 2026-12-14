@@ -6,11 +6,11 @@ Status: **DIANALISA 2026-07-15, revisi ke-2 setelah koreksi arah — solusi dira
 
 ## Koreksi dari analisa pertama (kenapa versi awal salah arah)
 
-Draft pertama bikin "1 kamus 11 label" yang nyelipin `Menunggu Verifikasi`/`Ditolak Verifikasi`/`Perlu Review` sebagai VARIAN dari status Task. Itu **ngelanggar prinsip yang udah ditetapin di `project_verifikasi_reject_gap.md`**: Task (kerjaan lapangan teknisi) dan alur pelanggan (verifikasi/keputusan bisnis) itu 2 hal beda, sengaja gak dicampur. Nyelipin status verifikasi ke dalam vocabulary status Task — walaupun cuma di teks label, bukan di kolom `status` mentah — tetep ngelanggar prinsip itu, dan bikin maintenance ke depan rumit: tiap kali ada proses bisnis baru (verifikasi, review, approval, dst), orang harus inget nambahin cabang baru di "kamus status Task". Itu bukan status Task, itu status PROSES LAIN yang numpang nampil di badge Task — sumber kerumitan yang bakal numpuk.
+Draft pertama bikin "1 kamus 11 label" yang nyelipin `Menunggu Verifikasi`/`Ditolak Verifikasi`/`Perlu Review` sebagai VARIAN dari status Task. Itu **ngelanggar prinsip yang udah ditetapin di `project_verifikasi_reject_gap.md`**: Task (kerjaan lapangan teknisi) dan alur pelanggan (verifikasi/keputusan bisnis) itu 2 hal beda, sengaja gak dicampur. Nyelipin status verifikasi ke dalam vocabulary status Task — walaupun cuma di teks label, bukan di kolom `status` mentah — tetep ngelanggar prinsip itu, dan bikin maintenance ke depan rumit: tiap kali ada proses bisnis baru (verifikasi, review, approval, dst), orang harus inget nambahin region baru di "kamus status Task". Itu bukan status Task, itu status PROSES LAIN yang numpang nampil di badge Task — sumber kerumitan yang bakal numpuk.
 
 **Prinsip yang ditegasin ulang:** Task itu representasi "penugasan teknisi buat 1 pekerjaan (pelanggan/request tertentu)". Selesai dari sisi Task = teknisi udah kelar kerja lapangan, TITIK. Task gak perlu "nunggu" apapun dari proses lain (verifikasi admin, review FOP, dst) buat nyatain dirinya beres — proses lain itu jalan di dunia/modul mereka sendiri (Customer module), gak numpang di status Task.
 
-## Solusi yang benar: vocabulary Task murni, tetap (fixed), gak ada cabang
+## Solusi yang benar: vocabulary Task murni, tetap (fixed), gak ada region
 
 ### A. Status Task = 6 label TETAP, gak nambah, gak berubah tergantung proses lain
 
@@ -102,6 +102,6 @@ Gak perlu `TaskStatusResolver` kompleks kayak draft pertama, gak perlu `FopTaskS
 
 ## Kenapa ini lebih robust buat maintenance jangka panjang
 
-- **Vocabulary status Task FIXED — 7 kata, gak nambah lagi** selamanya, karena gak nyambungin ke proses bisnis luar apapun. Proses baru (misal nanti ada "approval budget", "jadwal ulang customer", dst) gak akan pernah butuh nambahin cabang baru ke label Task — cukup ditambah sebagai CTA link terpisah kalau relevan, gak ganggu vocabulary status.
+- **Vocabulary status Task FIXED — 7 kata, gak nambah lagi** selamanya, karena gak nyambungin ke proses bisnis luar apapun. Proses baru (misal nanti ada "approval budget", "jadwal ulang customer", dst) gak akan pernah butuh nambahin region baru ke label Task — cukup ditambah sebagai CTA link terpisah kalau relevan, gak ganggu vocabulary status.
 - **1 sumber (`TaskStatus::displayLabel()`), bukan fungsi baru yang perlu di-maintain paralel** di 3 tempat — dan cuma 2 baris pengecualian di dalemnya (reschedule→Pending, lapor_nanti→beda), sisanya passthrough polos.
 - **Task dan alur pelanggan resmi kepisah di SEMUA layer** — data (`FopTaskStatus` bucket), maupun display (label teks) — bukan cuma di data doang kayak fix sebelumnya.

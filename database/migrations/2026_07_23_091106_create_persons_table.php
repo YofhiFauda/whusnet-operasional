@@ -29,7 +29,7 @@ return new class extends Migration
             $table->char('uuid', 36)->unique();
 
             // Anchor backfill yang selamat dari import ulang legacy. Diisi
-            // "{cabang}:{IDPENGGUNA}" saat MigrateLegacyDataCommand jalan. Tanpa
+            // "{region}:{IDPENGGUNA}" saat MigrateLegacyDataCommand jalan. Tanpa
             // ini, tiap import ulang melahirkan person baru dan menghapus semua
             // kerja merge manual (rancangan §3.2). Nullable karena pelanggan
             // baru (non-legacy) tidak punya legacy_key.

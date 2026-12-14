@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Transfer Pusat↔Cabang disederhanakan (2026-11-01): satu aksi "Terima
+ * Transfer Pusat↔Region disederhanakan (2026-11-01): satu aksi "Terima
  * Semua", tanpa mode partial — dianggap internal, tidak ditracking rugi-kirim.
  */
 class WarehouseTransferReceiveSimplifiedTest extends TestCase
@@ -53,7 +53,7 @@ class WarehouseTransferReceiveSimplifiedTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'RCV-PUSAT', 'pop_code' => 'RVP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Gudang Pusat RCV', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'RCV-CABANG', 'pop_code' => 'RVC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang RCV', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'RCV-CABANG', 'pop_code' => 'RVC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region RCV', 'type' => 'cabang', 'status' => 'active']);
     }
 
     #[Test]

@@ -51,7 +51,7 @@ class CollectorWorklistDueWindowTest extends TestCase
             'pop_code' => 'DW1',
             'registration_prefix' => 'CD',
             'cid_prefix' => 'DD',
-            'name' => 'POP Due Window',
+            'name' => 'Region Due Window',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -12,7 +12,7 @@
 
 ## Global Constraints
 - Permission `customers.isolir_payment_claims.{view,create,approve}`; NOC: view+create; admin: view+approve.
-- Bukti di disk `local`, diunduh lewat controller ber-permission + POP scope.
+- Bukti di disk `local`, diunduh lewat controller ber-permission + Region scope.
 - Semua query klaim `applyUserScope()` (HasPopScope).
 - Enum, bukan string literal. Komentar Indonesia menjelaskan kenapa.
 - Jangan jalankan full suite; jalankan file test terdampak saja.
@@ -22,7 +22,7 @@
 2. Tagihan lunas lewat form Tagihan selama klaim menunggu → klaim `dibatalkan`, kasus COMPLETED.
 3. Approve listener jalan di dalam transaksi → klaim harus sudah `disetujui` SEBELUM payment dibuat (kalau tidak, listener membatalkan klaim sendiri).
 4. Tanggal terima di periode tutup buku → approve gagal utuh, klaim tetap menunggu.
-5. Admin POP lain tidak bisa lihat/approve klaim POP lain.
+5. Admin Region lain tidak bisa lihat/approve klaim Region lain.
 
 ---
 
@@ -35,7 +35,7 @@
 - `claim(IsolationCase, array $data, ?UploadedFile $proof, User $actor): IsolationPaymentClaim`
 - `approve(IsolationPaymentClaim, User $actor): IsolationPaymentClaim`
 - `reject(IsolationPaymentClaim, User $actor, string $reason): IsolationPaymentClaim`
-- Test: klaim tidak mengubah invoice; approve lunas+COMPLETED+received_by NOC; tolak → READY_FOR_ISOLATION + event dispatch; dobel approve; lunas jalur lain → klaim dibatalkan; tutup buku; POP scope; NOC tak bisa approve.
+- Test: klaim tidak mengubah invoice; approve lunas+COMPLETED+received_by NOC; tolak → READY_FOR_ISOLATION + event dispatch; dobel approve; lunas jalur lain → klaim dibatalkan; tutup buku; Region scope; NOC tak bisa approve.
 
 ### Task 3: RBAC
 **Files:** `config/rbac.php`, `FeatureSeeder`, `RolePermissionSeeder`, migration data untuk feature di DB produksi (ikuti pola seeder feature tersendiri `IsolirPaymentClaimFeatureSeeder` + panggil dari `DatabaseSeeder`).

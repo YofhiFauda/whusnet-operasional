@@ -83,8 +83,8 @@ class OdpNetworkManagementTest extends TestCase
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
         $pop = Pop::create([
-            'code' => 'LOC-A', 'name' => 'POP Lokasi', 'type' => 'cabang', 'status' => 'active',
-            'address' => 'Jalan POP 1', 'city' => 'Ponorogo', 'latitude' => -7.8650000, 'longitude' => 111.4690000,
+            'code' => 'LOC-A', 'name' => 'Region Lokasi', 'type' => 'cabang', 'status' => 'active',
+            'address' => 'Jalan Region 1', 'city' => 'Ponorogo', 'latitude' => -7.8650000, 'longitude' => 111.4690000,
         ]);
         // Tipe generik tanpa aturan induk khusus — tes ini menguji warisan
         // lokasi lewat `parent_id` (fitur umum NetworkNode), bukan aturan
@@ -125,8 +125,8 @@ class OdpNetworkManagementTest extends TestCase
     public function test_odp_memiliki_port_child_dan_red_zone_dihitung_dari_status_port(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-A', 'name' => 'POP ODP A', 'type' => 'cabang', 'status' => 'active']);
-        // ODP wajib anak langsung PON sejak Task 12 — tidak lagi anchor POP langsung.
+        $pop = Pop::create(['code' => 'ODP-A', 'name' => 'Region ODP A', 'type' => 'cabang', 'status' => 'active']);
+        // ODP wajib anak langsung PON sejak Task 12 — tidak lagi anchor Region langsung.
         $pon = $this->makePon($pop);
 
         $this->actingAs($owner)->post(route('network.nodes.store'), [
@@ -162,14 +162,14 @@ class OdpNetworkManagementTest extends TestCase
     }
 
     /**
-     * Task 12: ODP tanpa induk PON wajib ditolak — anchor POP langsung
+     * Task 12: ODP tanpa induk PON wajib ditolak — anchor Region langsung
      * (gaya lama) maupun tanpa induk sama sekali keduanya kena.
      */
     #[Test]
     public function buat_odp_tanpa_pon_ditolak(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-NOPON', 'name' => 'POP Tanpa PON', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-NOPON', 'name' => 'Region Tanpa PON', 'type' => 'cabang', 'status' => 'active']);
 
         $this->actingAs($owner)->post(route('network.nodes.store'), [
             'node_type_id' => $this->odpTypeId,
@@ -201,7 +201,7 @@ class OdpNetworkManagementTest extends TestCase
     public function buat_odp_di_pon_membuat_induk_pon(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-PON', 'name' => 'POP Dengan PON', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-PON', 'name' => 'Region Dengan PON', 'type' => 'cabang', 'status' => 'active']);
         $pon = $this->makePon($pop);
 
         $this->actingAs($owner)->post(route('network.nodes.store'), [
@@ -220,8 +220,8 @@ class OdpNetworkManagementTest extends TestCase
 
     public function test_fop_hanya_bisa_mengelola_odp_di_pop_scope_nya(): void
     {
-        $allowedPop = Pop::create(['code' => 'ODP-B', 'name' => 'POP ODP B', 'type' => 'cabang', 'status' => 'active']);
-        $foreignPop = Pop::create(['code' => 'ODP-C', 'name' => 'POP ODP C', 'type' => 'cabang', 'status' => 'active']);
+        $allowedPop = Pop::create(['code' => 'ODP-B', 'name' => 'Region ODP B', 'type' => 'cabang', 'status' => 'active']);
+        $foreignPop = Pop::create(['code' => 'ODP-C', 'name' => 'Region ODP C', 'type' => 'cabang', 'status' => 'active']);
         $role = Role::where('code', 'fop')->firstOrFail();
         $fop = User::factory()->create(['role_id' => $role->id]);
         $scope = UserRoleScope::create(['user_id' => $fop->id, 'role_id' => $role->id, 'scope_type' => ScopeType::SELECTED_POP]);
@@ -265,7 +265,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_kapasitas_odp_bisa_ditambah_tanpa_menghapus_port_lama(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-D', 'name' => 'POP ODP D', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-D', 'name' => 'Region ODP D', 'type' => 'cabang', 'status' => 'active']);
         $node = $this->makeNode($pop->id, 'ODP-D-1', 'Perlu Ekspansi');
         $usedPort = $node->ports()->create(['number' => 1, 'is_used' => true]);
 
@@ -280,7 +280,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_atasan_dapat_melihat_odp_tetapi_tidak_dapat_mengubah_port(): void
     {
         $atasan = User::factory()->create(['role_id' => Role::where('code', 'atasan')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-E', 'name' => 'POP ODP E', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-E', 'name' => 'Region ODP E', 'type' => 'cabang', 'status' => 'active']);
         $node = $this->makeNode($pop->id, 'ODP-E-1', 'ODP Pantau');
         $port = $node->ports()->create(['number' => 1]);
 
@@ -302,7 +302,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_tambah_port_ditolak_kalau_melebihi_max_ports_tipe_node(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-F', 'name' => 'POP ODP F', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-F', 'name' => 'Region ODP F', 'type' => 'cabang', 'status' => 'active']);
         NetworkNodeType::where('id', $this->odpTypeId)->update(['max_ports' => 4]);
         $node = $this->makeNode($pop->id, 'ODP-F-1', 'Kecil');
         $node->ports()->create(['number' => 1]);
@@ -322,7 +322,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_store_menerima_tipe_node_tanpa_port_tanpa_membuat_port(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-G', 'name' => 'POP ODP G', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-G', 'name' => 'Region ODP G', 'type' => 'cabang', 'status' => 'active']);
         // core_router dinonaktifkan 2026-10-23 (bukan bagian hierarki resmi,
         // §17 rancangan hierarki) — pakai tipe generik tanpa port buatan
         // sendiri supaya tes tetap menguji behavior "tipe tanpa port", bukan
@@ -349,7 +349,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_store_tipe_tanpa_max_ports_tetap_dibatasi_plafon_datar(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-H', 'name' => 'POP ODP H', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-H', 'name' => 'Region ODP H', 'type' => 'cabang', 'status' => 'active']);
         NetworkNodeType::where('id', $this->odpTypeId)->update(['max_ports' => null]);
 
         $this->actingAs($owner)->post(route('network.nodes.store'), [
@@ -371,7 +371,7 @@ class OdpNetworkManagementTest extends TestCase
      */
     public function test_red_zone_memakai_ambang_per_tipe_node(): void
     {
-        $pop = Pop::create(['code' => 'ODP-H', 'name' => 'POP ODP H', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-H', 'name' => 'Region ODP H', 'type' => 'cabang', 'status' => 'active']);
         $node = $this->makeNode($pop->id, 'ODP-H-1', 'Ambang');
         for ($number = 1; $number <= 10; $number++) {
             $node->ports()->create(['number' => $number, 'is_used' => $number <= 7]);
@@ -397,7 +397,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_badge_red_zone_listing_memakai_ambang_per_tipe_sama_dengan_dashboard(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'ODP-RZ', 'name' => 'POP ODP RZ', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-RZ', 'name' => 'Region ODP RZ', 'type' => 'cabang', 'status' => 'active']);
         $node = $this->makeNode($pop->id, 'ODP-RZ-1', 'Ambang Listing');
         // 5/7 = 71% — di bawah 85% hardcode lama.
         for ($number = 1; $number <= 7; $number++) {
@@ -425,7 +425,7 @@ class OdpNetworkManagementTest extends TestCase
 
     public function test_is_in_red_zone_aman_tanpa_with_count(): void
     {
-        $pop = Pop::create(['code' => 'ODP-NC', 'name' => 'POP ODP NC', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-NC', 'name' => 'Region ODP NC', 'type' => 'cabang', 'status' => 'active']);
         $node = $this->makeNode($pop->id, 'ODP-NC-1', 'Tanpa WithCount');
         $node->ports()->create(['number' => 1, 'is_used' => true]);
 
@@ -519,7 +519,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_admin_dapat_membuat_node_tanpa_port_dan_anak_bertingkat(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'TREE-A', 'name' => 'POP Pohon', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'TREE-A', 'name' => 'Region Pohon', 'type' => 'cabang', 'status' => 'active']);
         // core_router/odc dinonaktifkan 2026-10-23 (bukan bagian hierarki
         // resmi, §17 rancangan hierarki). "Core" di sini memakai tipe
         // generik tanpa port buatan sendiri, murni untuk menguji node
@@ -578,7 +578,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_route_pindah_node_mengikuti_scope_dan_menolak_siklus(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'TREE-B', 'name' => 'POP Pohon B', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'TREE-B', 'name' => 'Region Pohon B', 'type' => 'cabang', 'status' => 'active']);
         $root = $this->makeNode($pop->id, 'ROOT-B', 'Root');
         $child = NetworkNode::create([
             'parent_id' => $root->id,
@@ -594,9 +594,9 @@ class OdpNetworkManagementTest extends TestCase
 
         $this->assertNull($root->fresh()->parent_id);
 
-        // Memindah ODP ke anchor POP langsung ditolak sejak Task 12 (ODP
+        // Memindah ODP ke anchor Region langsung ditolak sejak Task 12 (ODP
         // wajib anak PON) — bagian "scope" tes ini sekarang dibuktikan lewat
-        // pemindahan ke PON yang sah di Cabang yang sama.
+        // pemindahan ke PON yang sah di Region yang sama.
         $pon = $this->makePon($pop);
         $this->actingAs($owner)->patch(route('network.nodes.move', $child), [
             'parent_id' => $pon->id,
@@ -607,7 +607,7 @@ class OdpNetworkManagementTest extends TestCase
     public function test_index_menampilkan_pohon_node_dengan_anak_bertingkat(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'TREE-C', 'name' => 'Cabang Pohon', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'TREE-C', 'name' => 'Region Pohon', 'type' => 'cabang', 'status' => 'active']);
         $root = $this->makeNode($pop->id, 'TREE-ROOT', 'Node Induk');
         NetworkNode::create([
             'parent_id' => $root->id,
@@ -626,11 +626,11 @@ class OdpNetworkManagementTest extends TestCase
 
     public function test_index_menampilkan_server_di_atas_pop_lalu_cabang_mini_pop_dan_olt(): void
     {
-        // Hierarki baru (§1): Server → POP → Mini POP → OLT/Switch. Backbone dan
+        // Hierarki baru (§1): Server → Region → POP → OLT/Switch. Backbone dan
         // agregasi bukan tingkat pohon lagi.
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
         $pusat = Pop::create(['code' => 'TREE-P', 'name' => 'WHUSNET', 'type' => 'pusat', 'status' => 'active']);
-        $cabang = Pop::create(['code' => 'TREE-C', 'name' => 'Cabang Pohon', 'type' => 'cabang', 'parent_id' => $pusat->id, 'status' => 'active']);
+        $cabang = Pop::create(['code' => 'TREE-C', 'name' => 'Region Pohon', 'type' => 'cabang', 'parent_id' => $pusat->id, 'status' => 'active']);
         $mini = Pop::create(['code' => 'TREE-M', 'name' => 'C1', 'type' => 'mini_pop', 'parent_id' => $cabang->id, 'status' => 'active']);
         NetworkNode::create([
             'anchor_pop_id' => $pusat->id, 'node_type_id' => NetworkNodeType::where('code', 'server')->value('id'),
@@ -643,13 +643,13 @@ class OdpNetworkManagementTest extends TestCase
 
         $this->actingAs($owner)->get(route('network.nodes.index'))
             ->assertOk()
-            ->assertSeeInOrder(['TREE-SERVER', 'WHUSNET', 'Cabang Pohon', 'C1', 'TREE-OLT']);
+            ->assertSeeInOrder(['TREE-SERVER', 'WHUSNET', 'Region Pohon', 'C1', 'TREE-OLT']);
     }
 
     public function test_tipe_tanpa_port_tidak_bisa_diberi_port_melalui_endpoint(): void
     {
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $pop = Pop::create(['code' => 'CORE-NP', 'name' => 'POP Core', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CORE-NP', 'name' => 'Region Core', 'type' => 'cabang', 'status' => 'active']);
         // core_router DIHAPUS 2026-10-23 (ADHOC-211) — tipe generik buatan
         // sendiri, cukup buat menguji "tipe tanpa port".
         $noPortType = NetworkNodeType::create(['code' => 'test-core-np', 'name' => 'Tipe Tanpa Port', 'has_ports' => false]);
@@ -717,7 +717,7 @@ class OdpNetworkManagementTest extends TestCase
             'permission_id' => DB::table('permissions')->where('code', 'network_odps.view')->value('id'),
         ]);
 
-        $pop = Pop::create(['code' => 'ODP-M', 'name' => 'POP Migrasi', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'ODP-M', 'name' => 'Region Migrasi', 'type' => 'cabang', 'status' => 'active']);
         $createdAt = '2026-10-01 08:00:00';
         $odpId = DB::table('odps')->insertGetId([
             'pop_id' => $pop->id, 'code' => 'ODP-LAMA-1', 'name' => 'ODP Lama',

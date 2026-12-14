@@ -142,7 +142,7 @@ class ActionSeeder extends Seeder
             [
                 'code' => ActionCode::RECEIVE,
                 'name' => 'Receive',
-                'description' => 'Konfirmasi fisik penerimaan barang (Transfer gudang Pusat ke Cabang)',
+                'description' => 'Konfirmasi fisik penerimaan barang (Transfer gudang Pusat ke Region)',
             ],
             [
                 'code' => ActionCode::CHANGE,

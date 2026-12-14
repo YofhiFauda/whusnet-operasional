@@ -36,7 +36,7 @@ class DashboardExecutiveMonitoringTest extends TestCase
             'status' => 'active',
         ]);
 
-        $this->pop = Pop::first() ?? Pop::factory()->create(['name' => 'POP Pusat']);
+        $this->pop = Pop::first() ?? Pop::factory()->create(['name' => 'Pusat']);
     }
 
     private function createInvoice(array $attributes): Invoice

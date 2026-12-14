@@ -26,8 +26,8 @@ use Tests\TestCase;
 /**
  * Analisa UI/UX gudang §S2 — pencarian universal satu kotak: SN, roll,
  * nomor transfer, dan nomor surat jalan sekaligus dari header, terjangkau
- * di semua halaman gudang. Scope POP memakai aturan yang SAMA dengan
- * Traceability (`ChecksAssetScope`) — tidak boleh bocor lintas cabang.
+ * di semua halaman gudang. Scope Region memakai aturan yang SAMA dengan
+ * Traceability (`ChecksAssetScope`) — tidak boleh bocor lintas region.
  */
 class WarehouseUniversalSearchTest extends TestCase
 {
@@ -61,8 +61,8 @@ class WarehouseUniversalSearchTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'USR-PUSAT', 'pop_code' => 'USRP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Cari Universal', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'USR-A', 'pop_code' => 'USRA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Cari A', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'USR-B', 'pop_code' => 'USRB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Cari B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'USR-A', 'pop_code' => 'USRA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Cari A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'USR-B', 'pop_code' => 'USRB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Cari B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $this->modem = Item::create(['code' => 'USR-MODEM', 'name' => 'Modem Cari Universal', 'item_category_id' => $category->id, 'unit' => 'pcs', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);

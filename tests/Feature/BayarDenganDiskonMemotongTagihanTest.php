@@ -41,7 +41,7 @@ class BayarDenganDiskonMemotongTagihanTest extends TestCase
         $pop = Pop::create([
             'code' => 'POP-DISKON-1', 'pop_code' => 'DSK1',
             'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Diskon 1', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Diskon 1', 'type' => 'cabang', 'status' => 'active',
         ]);
         $invoice = $this->createBulananInvoice($pop, 'INV-202606-DSK1', subtotal: 150000, ppn: 0);
 
@@ -80,7 +80,7 @@ class BayarDenganDiskonMemotongTagihanTest extends TestCase
         $pop = Pop::create([
             'code' => 'POP-DISKON-2', 'pop_code' => 'DSK2',
             'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Diskon 2', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Diskon 2', 'type' => 'cabang', 'status' => 'active',
         ]);
         // subtotal 150.000, ppn 11%, diskon 20.000
         // setelah_diskon = 130.000 ; ppn_amount = 14.300 ; total = 144.300

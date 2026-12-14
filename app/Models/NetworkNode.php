@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
 /**
  * Pohon simpul jaringan (ODC/ODP/splitter/dst) — model "folder di drive":
  * sebuah node BERADA di dalam node induk (`parent_id`) ATAU ditambatkan
- * langsung ke POP (`anchor_pop_id`), tidak pernah dua-duanya, tidak pernah
+ * langsung ke Region (`anchor_pop_id`), tidak pernah dua-duanya, tidak pernah
  * tidak ada satu pun. Aturan XOR itu ditegakkan `NetworkNodeService`
  * (Task 6) — model ini SENGAJA tidak menolak kombinasi ilegal, supaya
  * migration seeding/import bisa bertahap tanpa kena guard sebelum
@@ -105,7 +105,7 @@ class NetworkNode extends Model
     }
 
     /**
-     * Node induk langsung di pohon `network_nodes` (bukan POP).
+     * Node induk langsung di pohon `network_nodes` (bukan Region).
      *
      * @return BelongsTo<NetworkNode, $this>
      */
@@ -173,15 +173,15 @@ class NetworkNode extends Model
     }
 
     /**
-     * POP tempat node ini ditambatkan langsung (kalau dia node puncak
+     * Region tempat node ini ditambatkan langsung (kalau dia node puncak
      * subtree). Null kalau node ini berada di dalam node induk lain.
      *
      * @return BelongsTo<Pop, $this>
      */
     /**
-     * Perangkat yang "berada di" POP: ditambatkan langsung, ATAU di dalam Rak
-     * yang ditambatkan ke POP itu (Mini POP → Rak → OLT/Switch). Semua query
-     * "OLT/Switch milik POP ini" wajib lewat sini — `where('anchor_pop_id')`
+     * Perangkat yang "berada di" Region: ditambatkan langsung, ATAU di dalam Rak
+     * yang ditambatkan ke Region itu (POP → Rak → OLT/Switch). Semua query
+     * "OLT/Switch milik Region ini" wajib lewat sini — `where('anchor_pop_id')`
      * polos membuat perangkat di dalam Rak hilang dari dropdown & laporan.
      *
      * @param  Builder<NetworkNode>  $query
@@ -311,7 +311,7 @@ class NetworkNode extends Model
      * PON pemasok node ini: induk langsung bila PON, atau — untuk ODP
      * bertingkat (ODP B disuplai port ODP A, ADHOC-325) — naik melewati
      * rantai ODP sampai ketemu PON. Null bila rantainya tidak berakhir di
-     * PON (ditambatkan ke POP/node lain).
+     * PON (ditambatkan ke Region/node lain).
      *
      * SATU-SATUNYA definisi "ODP ini milik PON mana". Parser laporan, scope
      * Task FOP, kapasitas PON, dan Detail Pelanggan wajib bertanya ke sini —
@@ -477,11 +477,11 @@ class NetworkNode extends Model
 
     /**
      * Naik rantai `parent` sampai node puncak (yang punya `anchor_pop_id`),
-     * lalu resolve anchor-nya ke Cabang lewat `Pop::resolveCabangId()`:
-     * anchor Mini POP → Cabang induknya, anchor Cabang → dirinya, anchor
+     * lalu resolve anchor-nya ke Region lewat `Pop::resolveCabangId()`:
+     * anchor POP → Region induknya, anchor Region → dirinya, anchor
      * Pusat → Pusat. JANGAN balik ke "kalau anchor punya parent, ambil
-     * parent-nya" — Cabang produksi punya parent (Pusat), jadi node yang
-     * ditambatkan ke Cabang bakal terbaca Pusat.
+     * parent-nya" — Region produksi punya parent (Pusat), jadi node yang
+     * ditambatkan ke Region bakal terbaca Pusat.
      *
      * Di-memo pakai `once()` — dipanggil berulang dari breadcrumb/listing
      * dalam satu request/loop tampilan, dan hasilnya tidak berubah selama
@@ -569,7 +569,7 @@ class NetworkNode extends Model
     public function scopeInPops(Builder $query, array $popIds): Builder
     {
         if ($popIds === []) {
-            // Scope kosong = tidak ada POP yang boleh diakses — deny-by-default,
+            // Scope kosong = tidak ada Region yang boleh diakses — deny-by-default,
             // bukan "semua node" (array kosong di IN (...) tanpa guard ini
             // bisa salah ditafsirkan jadi bypass filter).
             return $query->whereRaw('1 = 0');
@@ -612,19 +612,19 @@ class NetworkNode extends Model
     }
 
     /**
-     * Label breadcrumb lengkap: nama Cabang, (Mini POP kalau anchor-nya di
+     * Label breadcrumb lengkap: nama Region, (POP kalau anchor-nya di
      * sana), lalu nama setiap node dari puncak subtree sampai node ini,
      * dipisah " → ". Null-safe — kalau `resolvePop()`/anchor tidak
      * terselesaikan (mis. data belum lengkap/XOR belum ditegakkan), bagian
-     * POP cuma dilewati, bukan melempar error.
+     * Region cuma dilewati, bukan melempar error.
      */
     public function breadcrumbLabel(): string
     {
         $parts = [];
 
         // Jalur cepat: nama node puncak → node ini sudah tersimpan di
-        // `path_label`; tinggal nama POP anchor (≤ 2 query, bukan 1 query
-        // per level). Nama POP sengaja tidak ikut disimpan — POP bisa
+        // `path_label`; tinggal nama Region anchor (≤ 2 query, bukan 1 query
+        // per level). Nama Region sengaja tidak ikut disimpan — Region bisa
         // berganti nama tanpa menyentuh `network_nodes`.
         if ($this->root_pop_id !== null && $this->path_label !== null) {
             $anchor = $this->relationLoaded('anchorPop') && $this->anchorPop?->id === $this->root_pop_id

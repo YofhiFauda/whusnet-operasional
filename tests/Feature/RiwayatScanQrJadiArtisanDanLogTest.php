@@ -87,7 +87,7 @@ class RiwayatScanQrJadiArtisanDanLogTest extends TestCase
     #[Test]
     public function artisan_menampilkan_scan_gagal_dan_berhasil_dalam_periode(): void
     {
-        $customer = Customer::factory()->create(['pop_id' => Pop::create(['code' => 'QRA', 'name' => 'POP QR A', 'type' => 'cabang', 'status' => 'active'])->id]);
+        $customer = Customer::factory()->create(['pop_id' => Pop::create(['code' => 'QRA', 'name' => 'Region QR A', 'type' => 'cabang', 'status' => 'active'])->id]);
         $teknisi = User::factory()->create(['name' => 'Teknisi Lokal']);
 
         QrScanLog::create(['customer_id' => $customer->id, 'user_id' => $teknisi->id, 'purpose' => 'attendance', 'result' => 'out_of_radius', 'distance_meters' => 820, 'scanned_at' => now()]);

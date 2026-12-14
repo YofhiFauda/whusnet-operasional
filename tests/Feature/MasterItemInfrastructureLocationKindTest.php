@@ -85,7 +85,7 @@ class MasterItemInfrastructureLocationKindTest extends TestCase
 
         $this->actingAs($this->owner)->get(route('master.items.create'))
             ->assertOk()
-            ->assertSee('POP Cabang');
+            ->assertSee('Region');
     }
 
     #[Test]
@@ -118,7 +118,7 @@ class MasterItemInfrastructureLocationKindTest extends TestCase
         $this->actingAs($this->owner)->get(route('master.items.create'))
             ->assertOk()
             ->assertSee('name="infrastructure_location_kind"', false)
-            ->assertSee('Mini POP');
+            ->assertSee('POP');
     }
 
     // ADHOC-331 (keputusan user 2026-11-26): "Tipe Node Tujuan" + "Posisi

@@ -77,7 +77,7 @@ class TicketStatusPanelLiveUpdateTest extends TestCase
         ]);
 
         return Pop::create([
-            'name' => "POP {$code}",
+            'name' => "Region {$code}",
             'code' => $code,
             'type' => 'branch',
             'address' => $code,

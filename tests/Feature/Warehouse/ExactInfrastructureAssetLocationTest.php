@@ -29,7 +29,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Lokasi aset berserial tepat satu posisi (§16.1): Mini POP, node, Slot, atau
+ * Lokasi aset berserial tepat satu posisi (§16.1): POP, node, Slot, atau
  * Port — masing-masing FK sendiri, saling eksklusif dengan Gudang, custody,
  * dan pelanggan. Ledger mencatat asal/tujuan dengan FK yang sama.
  */
@@ -232,13 +232,13 @@ class ExactInfrastructureAssetLocationTest extends TestCase
     public function item_tidak_kompatibel_ditolak(): void
     {
         $cases = [
-            'kartu ke mini pop' => [$this->item('X1', 'olt_module', 'infrastructure_asset', InfrastructureLocationKind::SLOT), InfrastructureLocation::MINI_POP, $this->miniPop->id],
+            'kartu ke POP' => [$this->item('X1', 'olt_module', 'infrastructure_asset', InfrastructureLocationKind::SLOT), InfrastructureLocation::MINI_POP, $this->miniPop->id],
             'slot olt bukan modul olt' => [$this->item('X2', 'sfp_transceiver', 'infrastructure_asset', InfrastructureLocationKind::SLOT), InfrastructureLocation::SLOT, $this->slot1->id],
             'modem pelanggan' => [$this->item('X3', 'modem_ont', 'installable', null), InfrastructureLocation::MINI_POP, $this->miniPop->id],
             // "Dipasang di: ODP" — hanya node ODP, bukan PON/Port.
             'khusus odp bukan port' => [$this->item('X4', 'switch_jaringan', 'infrastructure_asset', null, 'odp'), InfrastructureLocation::PORT, $this->switchPort->id],
             'khusus odp bukan olt' => [$this->item('X6', 'switch_jaringan', 'infrastructure_asset', null, 'odp'), InfrastructureLocation::NODE, $this->olt->id],
-            'pop cabang bukan lokasi aset' => [$this->item('X5', 'infra_rack', 'infrastructure_asset', InfrastructureLocationKind::MINI_POP), InfrastructureLocation::POP, $this->cabang->id],
+            'pop region bukan lokasi aset' => [$this->item('X5', 'infra_rack', 'infrastructure_asset', InfrastructureLocationKind::MINI_POP), InfrastructureLocation::POP, $this->cabang->id],
         ];
 
         foreach ($cases as $label => [$item, $kind, $id]) {
@@ -282,7 +282,7 @@ class ExactInfrastructureAssetLocationTest extends TestCase
         $this->assertSame(2, InventorySerial::where('current_network_node_id', $this->olt->id)->count());
     }
 
-    // ADHOC-332 K4: skala POP hanya untuk barang SN dan kabel.
+    // ADHOC-332 K4: skala Region hanya untuk barang SN dan kabel.
     #[Test]
     public function barang_qty_tidak_bisa_dipasang_langsung_di_pop(): void
     {

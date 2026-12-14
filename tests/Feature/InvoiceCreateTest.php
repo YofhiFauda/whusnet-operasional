@@ -64,7 +64,7 @@ class InvoiceCreateTest extends TestCase
             'pop_code' => "T{$suffix}",
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => "POP Test{$suffix}",
+            'name' => "Region Test{$suffix}",
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -282,7 +282,7 @@ class InvoiceCreateTest extends TestCase
 
     public function test_admin_cabang_cannot_create_invoice_for_customer_outside_assigned_pop()
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id]);
 
         $pop1 = $this->createPop('1');
@@ -306,7 +306,7 @@ class InvoiceCreateTest extends TestCase
         $response1 = $this->actingAs($user)->post(route('invoices.store'), [
             'customer_id' => $customerInPop1->id,
             'manual_category' => 'perbaikan',
-            'description' => 'Perbaikan POP 1',
+            'description' => 'Perbaikan Region 1',
             'amount' => '50000',
         ]);
         $response1->assertRedirect();
@@ -314,7 +314,7 @@ class InvoiceCreateTest extends TestCase
         $response2 = $this->actingAs($user)->post(route('invoices.store'), [
             'customer_id' => $customerInPop2->id,
             'manual_category' => 'perbaikan',
-            'description' => 'Perbaikan POP 2',
+            'description' => 'Perbaikan Region 2',
             'amount' => '50000',
         ]);
         $response2->assertStatus(403);

@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Tipis: semua logic cocok/tidak-cocok + filter ada di
  * `ModemSaleReconciliationService`. Permission (`modem_sale_reconciliation.*`)
  * sudah membatasi siapa yang boleh akses halaman ini sama sekali (K1:
- * owner/atasan/admin) — POP scope tambahan ditegakkan di dalam service lewat
- * `EffectiveAccessService`, jadi admin Cabang (kalau suatu saat diberi izin
+ * owner/atasan/admin) — Region scope tambahan ditegakkan di dalam service lewat
+ * `EffectiveAccessService`, jadi admin Region (kalau suatu saat diberi izin
  * ini) tidak melihat pelanggan luar scope-nya.
  */
 class ModemSaleReconciliationController extends Controller
@@ -46,7 +46,7 @@ class ModemSaleReconciliationController extends Controller
             'summary' => $service->summary($rows),
             'filters' => $filters,
             'statusOptions' => $service->statusOptions(),
-            // Dropdown cuma Cabang — Pusat & Mini POP bukan satuan billing
+            // Dropdown cuma Region — Pusat & POP bukan satuan billing
             // (pola sama halaman Tagihan).
             'pops' => Pop::forUser()->where('type', 'cabang')->orderBy('name')->get(['id', 'name']),
             'canExport' => $request->user()->hasPermission('modem_sale_reconciliation.export'),
@@ -72,7 +72,7 @@ class ModemSaleReconciliationController extends Controller
                 'Barang' => $safe($sale->inventorySerial?->item?->name),
                 'Pelanggan' => $safe($sale->customer?->full_name),
                 'CID' => $safe($sale->customer?->cid ?? $sale->customer?->customer_code),
-                'Cabang' => $safe($sale->customer?->pop?->name),
+                'Region' => $safe($sale->customer?->pop?->name),
                 'Harga Jual' => (float) $sale->price,
                 'Tanggal Jual' => $sale->created_at->format('Y-m-d H:i'),
                 'Status' => $row['status_label'],

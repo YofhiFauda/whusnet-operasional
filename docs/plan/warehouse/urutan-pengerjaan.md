@@ -15,7 +15,7 @@ Ini di luar Sprint 8.10 aktif (S8.10-T003 masih jalan). Sebelum baris kode perta
 2. Migration — urut karena ada FK
     1. Alter items: tracking_type, ownership_mode, equipment_class_override
     2. Alter item_categories: equipment_class
-    3. inventory_balances (pakai pop_id langsung sebagai referensi gudang — gak perlu tabel warehouses terpisah, cukup pops.type IN (pusat,cabang), sesuai keputusan "reuse pops.id" §29.9. Ini simplifikasi, satu migration lebih dikit dari draf awal)
+    3. inventory_balances (pakai pop_id langsung sebagai referensi gudang — gak perlu tabel warehouses terpisah, cukup pops.type IN (pusat,region), sesuai keputusan "reuse pops.id" §29.9. Ini simplifikasi, satu migration lebih dikit dari draf awal)
     4. inventory_transactions (ledger)
     5. inventory_serials
     6. technician_custody

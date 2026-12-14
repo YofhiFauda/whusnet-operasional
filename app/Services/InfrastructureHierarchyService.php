@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * SATU proyeksi hierarki infrastruktur untuk Master Node, Peta, dan metrik
  * rekonsiliasi (Task 10/11, rancangan "Slot & PON sebagai node" §7):
  *
- *   Server Utama → POP Pusat → POP Cabang → Mini POP
+ *   Server Utama → Pusat → Region → POP
  *     ├── OLT → Slot → PON → ODP → ONT pelanggan
  *     └── Switch → Slot → Port Switch (berhenti; tujuan port = info koneksi)
  *
@@ -38,11 +38,11 @@ use Illuminate\Support\Facades\DB;
  * `metricsByCabang()`) memuat seluruh subtree seperti sebelumnya, karena
  * kanvas Peta & metrik ODP butuh rantai lengkap sekaligus.
  *
- * ODP lama yang masih ditambatkan LANGSUNG ke POP (anchor_pop_id, bukan
+ * ODP lama yang masih ditambatkan LANGSUNG ke Region (anchor_pop_id, bukan
  * PON) — peninggalan sebelum keputusan "ODP wajib punya PON" — tetap tampil
- * sejajar perangkat lain di bawah POP-nya, termasuk turunan non-posisinya.
+ * sejajar perangkat lain di bawah Region-nya, termasuk turunan non-posisinya.
  *
- * Scope: hanya POP yang boleh dilihat aktor (`Pop::forUser`) dan node di
+ * Scope: hanya Region yang boleh dilihat aktor (`Pop::forUser`) dan node di
  * dalamnya. Proyeksi ini TIDAK memuat pelanggan/SN ONT (item `customer`
  * sudah tidak dibangun); SN ONT bermasker `customers.detail.devices.view_sensitive`
  * ada di Peta (`InfrastructureMapService`) dan Detail node.
@@ -88,7 +88,7 @@ class InfrastructureHierarchyService
                     'latitude' => $pop->latitude,
                     'longitude' => $pop->longitude,
                     'type_label' => match ($pop->type) {
-                        'pusat' => 'POP Pusat', 'cabang' => 'POP Cabang', default => 'Mini POP'
+                        'pusat' => 'Pusat', 'cabang' => 'Region', default => 'POP'
                     },
                     'url' => $user?->hasPermission('pops.view') ? route('master.pop.show', $pop) : null,
                 ]);
@@ -158,7 +158,7 @@ class InfrastructureHierarchyService
     }
 
     /**
-     * Empat metrik rekonsiliasi per POP Pusat/Cabang (Task 1/11, §16.4 #6): ODP,
+     * Empat metrik rekonsiliasi per Pusat/Region (Task 1/11, §16.4 #6): ODP,
      * pelanggan terhubung, port pelanggan terpakai, aset DEPLOYED. Selalu
      * lewat subtree LENGKAP ($withPositions) — kalau tidak, ODP yang jadi
      * anak PON tidak pernah dihitung karena lazy load.
@@ -216,7 +216,7 @@ class InfrastructureHierarchyService
     /**
      * Node yang boleh dilihat aktor. `$withPositions = false` (default,
      * Master Node) memuat node non-posisi yang tidak berada di bawah posisi:
-     * perangkat OLT/Switch/Server, ODP lama anchor-POP, dan turunan non-posisi
+     * perangkat OLT/Switch/Server, ODP lama anchor-Region, dan turunan non-posisi
      * mereka — Slot/PON/Port beserta ODP di bawah PON tidak pernah ikut
      * sebelum diminta lewat endpoint lazy. `$withPositions = true` (Peta,
      * metrik) memuat seluruh subtree lewat CTE rekursif seperti proyeksi
@@ -340,7 +340,7 @@ class InfrastructureHierarchyService
     }
 
     /**
-     * Server Utama ditambatkan ke POP Pusat tetapi tampil di atasnya.
+     * Server Utama ditambatkan ke Pusat tetapi tampil di atasnya.
      *
      * @param  array<string, array<string, mixed>>  $items
      * @param  Collection<int, NetworkNode>  $nodes
@@ -406,8 +406,8 @@ class InfrastructureHierarchyService
         }
 
         // Sama aturan `InfrastructureLocation::breadcrumb()`: Server (proyeksi
-        // navigasi) dan POP Pusat tidak ditampilkan bila lokasi ada di bawah
-        // Cabang — breadcrumb operasional dimulai dari Cabang (§12).
+        // navigasi) dan Pusat tidak ditampilkan bila lokasi ada di bawah
+        // Region — breadcrumb operasional dimulai dari Region (§12).
         $hasCabang = collect($chain)->contains(fn (array $item): bool => $item['type'] === 'pop_cabang');
         $labels = collect($chain)
             ->reject(fn (array $item): bool => $item['key'] !== $key

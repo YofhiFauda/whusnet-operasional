@@ -51,8 +51,8 @@ class BranchInventorySaleTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class, PermissionSeeder::class, WarehouseFeatureSeeder::class, RolePermissionSeeder::class, ItemCategorySeeder::class]);
         $this->owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
         $this->pusat = Pop::create(['code' => 'BSA-PUSAT', 'pop_code' => 'BSP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Sale Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'BSA-A', 'pop_code' => 'BSA', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Cabang A Sale Test', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'BSA-B', 'pop_code' => 'BSB', 'registration_prefix' => 'C', 'cid_prefix' => 'F', 'name' => 'Cabang B Sale Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'BSA-A', 'pop_code' => 'BSA', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Region A Sale Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'BSA-B', 'pop_code' => 'BSB', 'registration_prefix' => 'C', 'cid_prefix' => 'F', 'name' => 'Region B Sale Test', 'type' => 'cabang', 'status' => 'active']);
     }
 
     #[Test]
@@ -265,7 +265,7 @@ class BranchInventorySaleTest extends TestCase
             ],
         ])->assertRedirect();
         $this->actingAs($this->owner)->get(route('warehouse.branch-sales.index'))
-            ->assertOk()->assertSee('Cabang A Sale Test')->assertSee('Cabang B Sale Test');
+            ->assertOk()->assertSee('Region A Sale Test')->assertSee('Region B Sale Test');
     }
 
     #[Test]
@@ -280,7 +280,7 @@ class BranchInventorySaleTest extends TestCase
                 [['serial_id' => $serial->id, 'sale_price' => '230000.00']],
                 $this->owner
             );
-            $this->fail('Barang ROLL tidak boleh dijual antar Cabang.');
+            $this->fail('Barang ROLL tidak boleh dijual antar Region.');
         } catch (InvalidArgumentException $exception) {
             $this->assertStringContainsString('tidak layak', $exception->getMessage());
         }
@@ -296,7 +296,7 @@ class BranchInventorySaleTest extends TestCase
             ['serial_id' => $serial->id, 'sale_price' => '230000.00'],
         ], $this->owner);
         $service->receive($firstSale, [$serial->id], $this->owner);
-        $cabangC = Pop::factory()->create(['code' => 'BSA-C', 'name' => 'Cabang C Sale Test']);
+        $cabangC = Pop::factory()->create(['code' => 'BSA-C', 'name' => 'Region C Sale Test']);
 
         $secondSale = $service->create($this->cabangB, $cabangC, [
             ['serial_id' => $serial->id, 'sale_price' => '260000.00'],
@@ -497,14 +497,14 @@ class BranchInventorySaleTest extends TestCase
         // Dalam perjalanan: belum menjadi stok pembeli, jadi belum ada label "Dibeli dari".
         $this->actingAs($this->owner)->get($url)->assertOk()
             ->assertDontSee('Dibeli dari')
-            ->assertSee('Jual Beli Dikirim (Cabang Penjual)');
+            ->assertSee('Jual Beli Dikirim (Region Penjual)');
 
         app(BranchInventorySaleService::class)->receive($sale, [$serial->id], $this->owner);
 
         $this->actingAs($this->owner)->get($url)->assertOk()
             ->assertSee('Dibeli dari '.$this->cabangA->name)
             ->assertSee($sale->reference_number)
-            ->assertSee('Dibeli — Diterima (Cabang Pembeli)');
+            ->assertSee('Dibeli — Diterima (Region Pembeli)');
     }
 
     #[Test]
@@ -519,7 +519,7 @@ class BranchInventorySaleTest extends TestCase
             ->assertOk()
             ->assertSee('for="to_pop_id"', false)
             ->assertSee('id="to_pop_id" name="to_pop_id" required', false)
-            ->assertSee('Cabang pembeli');
+            ->assertSee('Region pembeli');
     }
 
     #[Test]
@@ -709,8 +709,8 @@ class BranchInventorySaleTest extends TestCase
 
         $this->actingAs($this->userAtPop('admin_gudang', $this->cabangA))
             ->get(route('warehouse.branch-sales.index'))
-            ->assertOk()->assertSee('Penjualan (Cabang Anda sebagai penjual)')
-            ->assertSee('Pembelian (Cabang Anda sebagai pembeli)');
+            ->assertOk()->assertSee('Penjualan (Region Anda sebagai penjual)')
+            ->assertSee('Pembelian (Region Anda sebagai pembeli)');
     }
 
     /**

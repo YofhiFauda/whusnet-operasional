@@ -64,7 +64,7 @@ class WarehouseTransferAvailableStockSearchTest extends TestCase
             'pop_code' => 'TCB',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'Gudang Cabang Transfer',
+            'name' => 'Gudang Region Transfer',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -120,7 +120,7 @@ Komentar: snapshot jumlah Pack yang diketik staf, murni audit — `qty` tetap sa
 
 - [ ] **Step 6: Validasi di `ItemController`**
 
-Di blok yang sama dengan `meter_per_roll` (`store()`/`update()`): kalau `tracking_type === TrackingType::QUANTITY`, `pack_size` = `['nullable', 'numeric', 'min:0.01']`; selain itu `['prohibited']`. Di `update()` pada baris sejenis `$validated['meter_per_roll'] = null;` (~273), tambahkan `$validated['pack_size'] = null;` di cabang yang sama (tracking_type berubah keluar dari QUANTITY).
+Di blok yang sama dengan `meter_per_roll` (`store()`/`update()`): kalau `tracking_type === TrackingType::QUANTITY`, `pack_size` = `['nullable', 'numeric', 'min:0.01']`; selain itu `['prohibited']`. Di `update()` pada baris sejenis `$validated['meter_per_roll'] = null;` (~273), tambahkan `$validated['pack_size'] = null;` di region yang sama (tracking_type berubah keluar dari QUANTITY).
 
 - [ ] **Step 7: Field form di `create.blade.php`/`edit.blade.php`**
 
@@ -251,7 +251,7 @@ public function receive_barang_tanpa_pack_size_tetap_pcs_langsung(): void
 }
 ```
 
-Cek dulu field request minimal yang `WarehouseReceiveController::store()` butuhkan (`pop_id` harus POP tipe pusat yang masuk scope actor — pakai `loginAsAdmin()` yang full access) sebelum finalisasi payload test.
+Cek dulu field request minimal yang `WarehouseReceiveController::store()` butuhkan (`pop_id` harus Region tipe pusat yang masuk scope actor — pakai `loginAsAdmin()` yang full access) sebelum finalisasi payload test.
 
 - [ ] **Step 2: Run tests, verify first case fails (qty tersimpan 2, bukan 100) dan kedua lulus**
 
@@ -266,7 +266,7 @@ Tambahkan `'entered_pack_qty' => $enteredPackQty,` di array `create()` yang suda
 
 - [ ] **Step 5: `WarehouseReceiveController::normalizeLines()` — konversi Pack→pcs**
 
-Load `pack_size` di query Item (`$items = Item::whereIn('id', $itemIds)->get(['id', 'tracking_type', 'auto_generate_serial', 'pack_size'])->keyBy('id');` — sudah dipakai pola `keyBy('id')` di method ini). Di cabang akhir (QUANTITY, ~baris 206-213):
+Load `pack_size` di query Item (`$items = Item::whereIn('id', $itemIds)->get(['id', 'tracking_type', 'auto_generate_serial', 'pack_size'])->keyBy('id');` — sudah dipakai pola `keyBy('id')` di method ini). Di region akhir (QUANTITY, ~baris 206-213):
 
 ```php
 if ($item?->pack_size) {
@@ -351,7 +351,7 @@ public function issue_barang_berpack_size_dikonversi_ke_pcs(): void
         'pack_size' => 50,
     ]);
     $technician = User::factory()->create();
-    // seed saldo cabang dulu lewat InventoryBalance (atau Receive+Transfer kalau helper factory belum ada)
+    // seed saldo region dulu lewat InventoryBalance (atau Receive+Transfer kalau helper factory belum ada)
     InventoryBalance::factory()->create(['pop_id' => $cabang->id, 'item_id' => $item->id, 'lot_no' => '', 'qty' => 200]);
 
     $response = $this->post(route('warehouse.issues.store'), [
@@ -385,7 +385,7 @@ Expected: FAIL
 
 - [ ] **Step 5: `WarehouseIssueController::normalizeLines()` — sama pola Task 2 Step 5**
 
-Ganti `$trackingTypes = Item::whereIn(...)->pluck('tracking_type', 'id')` jadi `$items = Item::whereIn(...)->get(['id', 'tracking_type', 'pack_size'])->keyBy('id')`, lalu `$trackingType = $items[$itemId]?->tracking_type`. Cabang akhir (~baris 262-267) dapat if `pack_size` sama seperti Task 2.
+Ganti `$trackingTypes = Item::whereIn(...)->pluck('tracking_type', 'id')` jadi `$items = Item::whereIn(...)->get(['id', 'tracking_type', 'pack_size'])->keyBy('id')`, lalu `$trackingType = $items[$itemId]?->tracking_type`. Region akhir (~baris 262-267) dapat if `pack_size` sama seperti Task 2.
 
 - [ ] **Step 6: Run test, verify passes**
 
@@ -405,7 +405,7 @@ git commit -m "feat(warehouse): konversi Pack ke pcs di Issue ke teknisi"
 
 ---
 
-## Task 4: Transfer Dispatch — Pack Pusat→Cabang
+## Task 4: Transfer Dispatch — Pack Pusat→Region
 
 **Files:**
 - Modify: `app/Services/InventoryTransferService.php` (`dispatchQuantity()`, `createTransfer()`)
@@ -481,7 +481,7 @@ git commit -m "feat(warehouse): konversi Pack ke pcs di dispatch Transfer"
 
 ---
 
-## Task 5: Transfer Confirm — Pack diterima Cabang (termasuk partial)
+## Task 5: Transfer Confirm — Pack diterima Region (termasuk partial)
 
 **Files:**
 - Modify: `app/Services/InventoryTransferService.php` (`receiveTransfer()`)
@@ -572,7 +572,7 @@ Verifikasi dulu nama route `warehouse.transfers.receive` dan relasi `InventoryTr
 
 - [ ] **Step 3: `InventoryTransferService::receiveTransfer()` — tambah param `array $confirmedPackQuantities = []`**
 
-Di cabang QUANTITY (~baris 416-449): hitung `$enteredPackQty`:
+Di region QUANTITY (~baris 416-449): hitung `$enteredPackQty`:
 
 ```php
 $confirmedPackForItem = $confirmedPackQuantities['_lines'][$line->id] ?? null;
@@ -581,7 +581,7 @@ $enteredPackQty = $confirmedPackForItem !== null
     : ($item->pack_size ? round($confirmedQty / $item->pack_size, 2) : null);
 ```
 
-(`$item` perlu di-resolve dari `$line->item_id` — cek apakah `$line` di loop ini sudah py relasi `item` dimuat; kalau belum, tambahkan `with('item')` di query `$dispatchLines` di atas method, atau `Item::find($line->item_id)` sekali per baris.) Tambahkan `'entered_pack_qty' => $enteredPackQty,` ke `InventoryTransaction::create([...])` QUANTITY (~baris 438-447). **Jangan** ubah cabang SERIALIZED/ROLL di atasnya — itu di luar scope (bukan QUANTITY).
+(`$item` perlu di-resolve dari `$line->item_id` — cek apakah `$line` di loop ini sudah py relasi `item` dimuat; kalau belum, tambahkan `with('item')` di query `$dispatchLines` di atas method, atau `Item::find($line->item_id)` sekali per baris.) Tambahkan `'entered_pack_qty' => $enteredPackQty,` ke `InventoryTransaction::create([...])` QUANTITY (~baris 438-447). **Jangan** ubah region SERIALIZED/ROLL di atasnya — itu di luar scope (bukan QUANTITY).
 
 - [ ] **Step 4: `WarehouseTransferController::receive()` — bangun `$confirmedPackQuantities` & konversi Pack→pcs sebelum masuk `$confirmedQuantities`**
 

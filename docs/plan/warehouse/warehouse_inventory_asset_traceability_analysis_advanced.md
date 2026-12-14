@@ -281,7 +281,7 @@ Berapa rata-rata biaya material untuk pemasangan pelanggan?
 
 Bahkan bisa dianalisis berdasarkan:
 
-- POP
+- Region
 - Teknisi
 - Paket internet
 - Wilayah
@@ -324,7 +324,7 @@ Barang-barang ini adalah inventory perusahaan yang sedang dipegang oleh teknisi.
 
 Contoh alur:
 ```
-Teknisi menerima barang dari POP:
+Teknisi menerima barang dari Region:
 ISSUED_TO_TECHNICIAN
    ↓
 Teknisi melakukan instalasi:
@@ -335,7 +335,7 @@ Modem terpasang di pelanggan.
 Teknisi mengembalikan barang rusak:
 RETURN_TO_POP
    ↓
-Di POP bisa menjadi:
+Di Region bisa menjadi:
 - DAMAGED
 - REPAIR
 - AVAILABLE
@@ -522,7 +522,7 @@ Tetapi:
 
 **Inventory**
 ```
-Berapa stok RJ45 di seluruh POP?
+Berapa stok RJ45 di seluruh Region?
 ```
 
 **Asset**
@@ -559,7 +559,7 @@ Material apa saja yang digunakan pada pemasangan X?
 ```
 
 
-**POP**
+**Region**
 ```
 Barang apa yang hampir habis di POP-PON?
 ```
@@ -642,7 +642,7 @@ Consumable/Sparepart/Returnable itu properti PEMAKAIAN (habis vs balik), bukan c
 
 Keduanya sama-sama `SERIALIZED` tapi lifecycle beda total. Modem/ONT (installable) berakhir di `INSTALLED` (custody pindah ke pelanggan, gak balik). OTDR/laptop/Optical Power Meter (company asset/tools) **tidak pernah** `INSTALLED` — cuma looping `ISSUED ⇄ RETURNED`.
 
-**Koreksi:** tambah kolom `ownership_mode` (`installable` | `company_asset`) di `items`, bukan tracking_type baru. State machine cabang berdasarkan ini: `installable` boleh transisi ke `INSTALLED`, `company_asset` dilarang keras transisi ke situ (guard di level Service/Observer — biar OTDR gak nyasar ketag "terpasang di pelanggan"). Ini nyambung ke `work_tools`/`task_work_tools` yang **sudah ada** (sengaja tanpa qty/kepemilikan) — kalau `company_asset` mau dilacak per-unit (OTDR punya SN, bukan cuma checklist "dibawa/tidak"), itu perluasan `work_tools` (tambah `serial_number` opsional) di fase Inventory, **bukan** entity custody baru yang duplikat `work_tools`.
+**Koreksi:** tambah kolom `ownership_mode` (`installable` | `company_asset`) di `items`, bukan tracking_type baru. State machine region berdasarkan ini: `installable` boleh transisi ke `INSTALLED`, `company_asset` dilarang keras transisi ke situ (guard di level Service/Observer — biar OTDR gak nyasar ketag "terpasang di pelanggan"). Ini nyambung ke `work_tools`/`task_work_tools` yang **sudah ada** (sengaja tanpa qty/kepemilikan) — kalau `company_asset` mau dilacak per-unit (OTDR punya SN, bukan cuma checklist "dibawa/tidak"), itu perluasan `work_tools` (tambah `serial_number` opsional) di fase Inventory, **bukan** entity custody baru yang duplikat `work_tools`.
 
 ### 16.3 BATCH/LOT — gap nyata, tapi jangan bangun genealogy penuh
 

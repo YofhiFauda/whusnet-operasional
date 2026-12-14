@@ -59,7 +59,7 @@ use Illuminate\Support\Collection;
  * data mentah calon pelanggan yang tidak dicatat sistem. Yang dilaporkan
  * hanya registrasi + Pelanggan Gagal (tahap, alasan, kategori).
  *
- * Semua query lewat `Customer::applyUserScope()` (POP scope) + filter POP
+ * Semua query lewat `Customer::applyUserScope()` (Region scope) + filter Region
  * opsional. Hasil berupa array/Collection polos — tidak di-cache.
  */
 class CsReportService
@@ -94,7 +94,7 @@ class CsReportService
     private ?array $popNames = null;
 
     /**
-     * POP cabang yang boleh dipilih di filter (pola laporan bulanan admin).
+     * Region region yang boleh dipilih di filter (pola laporan bulanan admin).
      *
      * @return Collection<int, Pop>
      */
@@ -229,7 +229,7 @@ class CsReportService
         $installByBranch = $this->countBy($psb, 'pop');
         $deactByBranch = $this->countBy($terminations, 'pop');
 
-        // Tabel "Cabang | Installation | Deactivation | Growth" — rumus Excel
+        // Tabel "Region | Installation | Deactivation | Growth" — rumus Excel
         // (install − putus) / putus; putus 0 → null (Excel IFERROR → 0).
         $branchNet = $branches->map(fn ($branch) => [
             'label' => $branch,
@@ -340,9 +340,9 @@ class CsReportService
             }
             $top = $rows->first();
             $low = $rows->last();
-            $text = "Cabang {$top['label']} memiliki kontribusi {$subject} terbesar, yaitu {$top['total']} client atau ".$pct($top['share']).' dari total.';
+            $text = "Region {$top['label']} memiliki kontribusi {$subject} terbesar, yaitu {$top['total']} client atau ".$pct($top['share']).' dari total.';
             if ($rows->count() > 1) {
-                $text .= " Cabang {$low['label']} memiliki kontribusi terendah, yaitu {$low['total']} client (".$pct($low['share']).')'.$closing;
+                $text .= " Region {$low['label']} memiliki kontribusi terendah, yaitu {$low['total']} client (".$pct($low['share']).')'.$closing;
             }
 
             return $text;
@@ -377,7 +377,7 @@ class CsReportService
             'reason' => $topReason === null ? null
                 : "Kategori alasan putus langganan terbanyak adalah {$topReason} dengan total {$dea['by_reason']->first()} client "
                     .'('.$pct($dea['by_reason']->first() / max(1, $dea['total'])).' dari total putus langganan).',
-            'deactivation_branch' => $branchSentence($dea['by_branch'], 'pelanggan putus', ' — cabang dengan putus langganan paling sedikit.'),
+            'deactivation_branch' => $branchSentence($dea['by_branch'], 'pelanggan putus', ' — region dengan putus langganan paling sedikit.'),
         ];
     }
 
@@ -400,7 +400,7 @@ class CsReportService
                 ->where('customer_status_logs.from_status', WorkflowTransition::TERMINATED->value)
                 ->whereColumn('customer_status_logs.created_at', '<=', 'customer_acquisitions.verified_at'))
             ->whereHas('customer', fn (Builder $q) => $this->scope($q, $user, $popId))
-            ->with(['customer:id,cid,full_name,pop_id,sales_user_id,agent_id', 'customer.customerService', 'customer.salesUser:id,name', 'customer.agent'])
+            ->with(['customer:id,cid,full_name,pop_id,sales_user_id,referral_agent_user_id', 'customer.customerService', 'customer.salesUser:id,name', 'customer.referralAgent:id,name'])
             ->orderBy('verified_at')
             ->get()
             ->map(fn (CustomerAcquisition $acq) => [
@@ -410,7 +410,7 @@ class CsReportService
                 'pop' => $this->popName($acq->customer->pop_id),
                 'period' => $acq->periode,
                 'date' => $acq->verified_at,
-                'source' => $acq->customer->salesUser?->name ?? $acq->customer->agent?->name ?? self::SOURCE_CS,
+                'source' => $acq->customer->salesUser?->name ?? $acq->customer->referralAgent?->name ?? self::SOURCE_CS,
                 'package' => $acq->customer->customerService?->package_name_snapshot,
                 'monthly_price' => (float) ($acq->customer->customerService?->monthly_price ?? 0),
             ]);
@@ -619,7 +619,7 @@ class CsReportService
     {
         $this->popNames ??= Pop::query()->pluck('name', 'id')->all();
 
-        return $this->popNames[$popId] ?? 'Tanpa POP';
+        return $this->popNames[$popId] ?? 'Tanpa Region';
     }
 
     /**

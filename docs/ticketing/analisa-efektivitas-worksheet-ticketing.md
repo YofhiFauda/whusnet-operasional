@@ -147,8 +147,8 @@ Infra Reverb/Echo udah dipakai di tempat lain (`fop.{pop_id}` channel di
 bangun dari nol:
 
 - `App\Events\TicketQueueUpdated implements ShouldBroadcast` — sinyal "sesuatu di
-  antrean POP ini berubah" doang, gak bawa payload tiket lengkap. Listener refetch
-  sendiri lewat endpoint yang udah lolos scope POP & permission user, bukan percaya
+  antrean Region ini berubah" doang, gak bawa payload tiket lengkap. Listener refetch
+  sendiri lewat endpoint yang udah lolos scope Region & permission user, bukan percaya
   payload broadcast mentah.
 - `routes/channels.php` — channel `tickets.{popId}` baru, otorisasi pakai
   `EffectiveAccessService::getAllowedPopIds()`/`hasAllPopAccess()` (jalur BENAR per
@@ -161,7 +161,7 @@ bangun dari nol:
 - **Worksheet panel** (`tickets/create.blade.php`): endpoint baru
   `GET /api/tickets/worksheet-tasks` (`TicketController::worksheetJson()`) balikin
   JSON bentuk sama persis kayak initial load. Alpine `initEchoListeners()` subscribe
-  `tickets.{popId}` per POP yang kelihatan user (`Pop::forUser()`), `.listen('.TicketQueueUpdated', ...)`
+  `tickets.{popId}` per Region yang kelihatan user (`Pop::forUser()`), `.listen('.TicketQueueUpdated', ...)`
   → `refreshWorksheet()` replace `this.tasks`. Tombol "Refresh" manual jadi fallback
   kalau Reverb gak jalan di browser user (default `.env.example` `BROADCAST_CONNECTION=log`,
   bukan `reverb` — perlu dikonfigurasi eksplisit biar broadcast beneran nyampe).
@@ -312,7 +312,7 @@ Test regresi: `test_store_validation_failure_returns_specific_field_errors`,
     (BENAR — sejak Gap #2 diperbaiki).
 
 **G — Auto-refresh & indikator cap (Gap #3 & #4)**
-16. Buka worksheet (`/tickets/new`) di 2 tab beda user (Helpdesk A & B, POP sama).
+16. Buka worksheet (`/tickets/new`) di 2 tab beda user (Helpdesk A & B, Region sama).
     Dari tab A, submit tiket baru → tab B (kalau Reverb kekoneksi) list panelnya
     ke-update sendiri dalam beberapa detik tanpa refresh manual. Kalau Reverb gak
     jalan di environment (`BROADCAST_CONNECTION` bukan `reverb`), klik tombol

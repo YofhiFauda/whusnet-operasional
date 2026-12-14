@@ -190,12 +190,12 @@ ada baris kategori jasa_layanan_internet?
 
 ### Revisi 2026-09-26 — `InvoiceType::REAKTIVASI` dihapus
 
-Cabang "pelanggan sedang suspended? → REAKTIVASI" di atas **dihapus**. Ternyata
+Region "pelanggan sedang suspended? → REAKTIVASI" di atas **dihapus**. Ternyata
 kondisinya salah sasaran sejak awal: dia mengecek status `suspended` (isolir),
 padahal definisi yang disepakati §3.2 dokumen `analisa-rancangan-tagihan-manual.md`
 adalah "pelanggan **putus** lalu berlangganan lagi" (`terminated → active`, alur
 "Langganan Lagi"). Karena `reactivate()` mengubah status `terminated` langsung ke
-`active` (tidak pernah singgah di `suspended`), cabang ini **tidak pernah**
+`active` (tidak pernah singgah di `suspended`), region ini **tidak pernah**
 menghasilkan kasus yang dimaksud §3.2 — yang kena justru pelanggan isolir nunggak
 yang secara bisnis cukup melunasi tagihan lama, bukan butuh invoice jenis baru.
 
@@ -344,7 +344,7 @@ begitu `RevenueBreakdownService` menambahkan `join('invoices', …)` di atas que
 sudah discope, `pop_id` jadi ambigu dan SQL-nya ditolak (`ambiguous column name: pop_id` di
 SQLite, error setara di MySQL). Owner/Atasan tidak pernah kena — scope mereka `return $query`
 tanpa where sama sekali — jadi lolos tak terdeteksi sampai user ber-scope `selected_pop`/
-`pop_tree` (admin cabang, pop_admin, dst — mayoritas pengguna nyata) membuka
+`pop_tree` (admin region, pop_admin, dst — mayoritas pengguna nyata) membuka
 `/reports/payments` dan mendapat **HTTP 500**.
 
 Diperbaiki di `RevenueBreakdownService::joinPaymentsToInvoices()`: `$payments` yang masuk
@@ -489,17 +489,17 @@ Action: `view`, `create`, `update`. **Tanpa `delete`** — master tidak pernah d
 hanya dinonaktifkan lewat toggle (pola `Master/ItemCategoryController::toggleStatus()`).
 
 Assignment role di `RolePermissionSeeder`: `owner` (lewat `*`), `admin` penuh,
-`atasan` view saja. `pop_admin` **tidak** dapat — master pendapatan berlaku lintas cabang,
-mengubahnya dari satu cabang berdampak ke semua.
+`atasan` view saja. `pop_admin` **tidak** dapat — master pendapatan berlaku lintas region,
+mengubahnya dari satu region berdampak ke semua.
 
 ## Test
 
 | Test | Yang dijaga |
 |---|---|
 | `InvoiceItemSubtotalInvariantTest` | `SUM(items) == subtotal` di **ketiga** jalur penerbit |
-| `ManualInvoiceCreateTest` | happy path; gate `invoices.create`; POP scope; nominal langganan dari server bukan klien; kategori Lainnya wajib nama ketikan; INSIDENTAL boleh 2× sebulan; non-insidental kena guard langganan |
+| `ManualInvoiceCreateTest` | happy path; gate `invoices.create`; Region scope; nominal langganan dari server bukan klien; kategori Lainnya wajib nama ketikan; INSIDENTAL boleh 2× sebulan; non-insidental kena guard langganan |
 | `RevenueCategoryMasterTest` | CRUD sub kategori; kategori tidak bisa ditambah/dihapus; `code` kategori tidak bisa disunting; toggle nonaktif; gate permission |
-| `RevenueBreakdownReportTest` | breakdown eksak di Laporan Tagihan; alokasi proporsional di Laporan Pembayaran; baris PPN terpisah; POP scope; **regresi ambiguous-column `pop_id` untuk user ber-scope `selected_pop`**; filter kategori/sub kategori (tabel tetap total dokumen, breakdown murni terisolasi); sub kategori kategori-lain diabaikan; export CSV bawa kolom kategori |
+| `RevenueBreakdownReportTest` | breakdown eksak di Laporan Tagihan; alokasi proporsional di Laporan Pembayaran; baris PPN terpisah; Region scope; **regresi ambiguous-column `pop_id` untuk user ber-scope `selected_pop`**; filter kategori/sub kategori (tabel tetap total dokumen, breakdown murni terisolasi); sub kategori kategori-lain diabaikan; export CSV bawa kolom kategori |
 | `BackfillInvoiceItemsCommandTest` | tagihan legacy → satu baris senilai `subtotal`, kolom tambahan diabaikan (regresi penggelembungan 4×); tagihan non-legacy → pemetaan per kolom dengan residual; idempotent; tagihan tak seimbang dilewati & dilaporkan |
 
 ## Urutan kerja

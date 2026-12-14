@@ -31,7 +31,7 @@ use InvalidArgumentException;
  * Detail & aksi kontekstual posisi kanonis (Task 10, §5 "Aksi tambah
  * mengikuti konteks"): perangkat → tambah Slot, Slot → tambah PON/Port,
  * PON → hubungkan ODP. Detail hanya baca (tanpa mutasi). Semua aksi tulis
- * redirect balik ke halaman Detail (PRG) dan memeriksa POP scope aktor
+ * redirect balik ke halaman Detail (PRG) dan memeriksa Region scope aktor
  * lewat rantai lokasi.
  *
  * `{slot}`/`{port}` adalah `NetworkNode` biasa sejak Task 2 (bukan lagi
@@ -98,7 +98,7 @@ class InfrastructurePositionController extends Controller
             'canManage' => auth()->user()->hasPermission('network_nodes.update'),
             // ODP = anak langsung PON (`parent_id`, rancangan §2.4). Hanya
             // anak PON INI — scope-nya ikut PON yang sudah lolos
-            // `authorizeLocation()` di atas, tidak ada ODP cabang lain yang
+            // `authorizeLocation()` di atas, tidak ada ODP region lain yang
             // bisa ikut tampil.
             // ODP bertingkat (ADHOC-325) ikut tampil: subtree lewat `path`,
             // urut jalur supaya ODP B tepat di bawah ODP A pemasoknya.
@@ -156,7 +156,7 @@ class InfrastructurePositionController extends Controller
     /**
      * Edit satu form Slot/PON/Port Switch (nomor + kapasitas + Red Zone).
      * `{position}` = NetworkNode bertipe Slot atau Port; tipe diverifikasi
-     * manual, scope POP lewat rantai lokasi (resolver).
+     * manual, scope Region lewat rantai lokasi (resolver).
      */
     public function updatePosition(Request $request, NetworkNode $position, InfrastructurePositionService $positions): RedirectResponse
     {

@@ -296,7 +296,7 @@
                     @php $popName = collect($popOptions)->firstWhere('id', (int) $filters['pop_id'])?->name; @endphp
                     @if($popName)
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface border border-border text-text-main shadow-2xs">
-                            <span class="text-text-muted">POP:</span> {{ $popName }}
+                            <span class="text-text-muted">Region:</span> {{ $popName }}
                             <a href="{{ route('tickets.history', request()->except(['pop_id', 'page'])) }}" class="hover:text-rose-500 font-bold ml-0.5">×</a>
                         </span>
                     @endif
@@ -381,9 +381,9 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                 <div class="space-y-1.5">
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-text-muted">POP / Cabang</label>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-text-muted">Region</label>
                     <select name="pop_id" class="w-full text-xs rounded-lg border border-border bg-background px-3 py-2 text-text-main focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-sky-500 transition-all font-medium">
-                        <option value="">Semua POP</option>
+                        <option value="">Semua Region</option>
                         @foreach($popOptions as $pop)
                             <option value="{{ $pop->id }}" @selected((string) $filters['pop_id'] === (string) $pop->id)>{{ $pop->name }}</option>
                         @endforeach

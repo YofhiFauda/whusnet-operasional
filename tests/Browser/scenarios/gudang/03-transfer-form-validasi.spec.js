@@ -36,7 +36,7 @@ test.describe('WH-E2E-03 Form transfer', () => {
     expect(health.pageErrors).toEqual([]);
   });
 
-  test('label POP asal & tujuan terhubung ke select (klik label memfokus select)', async ({ page }) => {
+  test('label Region asal & tujuan terhubung ke select (klik label memfokus select)', async ({ page }) => {
     await page.goto(GUDANG_ROUTES.transferCreate);
 
     for (const id of ['from_pop_id', 'to_pop_id']) {
@@ -48,19 +48,19 @@ test.describe('WH-E2E-03 Form transfer', () => {
     }
   });
 
-  test('keyboard: Tab dari POP asal menuju POP tujuan dengan focus-visible', async ({ page }) => {
+  test('keyboard: Tab dari Region asal menuju Region tujuan dengan focus-visible', async ({ page }) => {
     await page.goto(GUDANG_ROUTES.transferCreate);
     await page.locator('#from_pop_id').focus();
     await page.keyboard.press('Tab');
     const next = await page.evaluate(() => document.activeElement?.id);
-    expect(next, 'Urutan Tab POP asal → POP tujuan tidak logis').toBe('to_pop_id');
+    expect(next, 'Urutan Tab Region asal → Region tujuan tidak logis').toBe('to_pop_id');
 
     const outline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
     const ring = await page.evaluate(() => getComputedStyle(document.activeElement).boxShadow);
-    expect(outline !== 'none' || ring !== 'none', 'Fokus POP tujuan tidak terlihat').toBeTruthy();
+    expect(outline !== 'none' || ring !== 'none', 'Fokus Region tujuan tidak terlihat').toBeTruthy();
   });
 
-  test('POP asal = POP tujuan ditolak sebelum kirim', async ({ page }) => {
+  test('Region asal = Region tujuan ditolak sebelum kirim', async ({ page }) => {
     await page.goto(GUDANG_ROUTES.transferCreate);
     const from = page.locator('#from_pop_id');
     const to = page.locator('#to_pop_id');
@@ -75,13 +75,13 @@ test.describe('WH-E2E-03 Form transfer', () => {
     await page.locator('button[type="submit"][form="transfer-form"]').filter({ visible: true }).first().click();
     await page.waitForTimeout(500);
 
-    expect(postCount, 'POP sama tetap dikirim ke server').toBe(0);
+    expect(postCount, 'Region sama tetap dikirim ke server').toBe(0);
   });
 
   test('MUTASI: transfer valid tersimpan lalu muncul di daftar dan surat jalan', async ({ page }) => {
     test.skip(process.env.E2E_MUTATION !== '1', 'Set E2E_MUTATION=1 hanya di DB sekali pakai');
     await page.goto(GUDANG_ROUTES.transferCreate);
-    // Belum dibuat: perlu tahu dulu data stok tersedia di DB uji (POP, barang, SN).
+    // Belum dibuat: perlu tahu dulu data stok tersedia di DB uji (Region, barang, SN).
     // Sengaja gagal supaya tidak terlihat hijau tanpa pernah menulis data.
     throw new Error('Alur mutasi belum dilengkapi: isi langkah pilih barang + SN sesuai DB uji');
   });

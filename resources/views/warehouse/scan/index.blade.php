@@ -170,7 +170,7 @@
                     Gak ada aksi cepat yang bisa dilakukan buat SN ini dari peran Anda saat ini.
                 </p>
 
-                {{-- Form "Kirim Cepat" — Transfer ke Cabang. POST LANGSUNG ke
+                {{-- Form "Kirim Cepat" — Transfer ke Region. POST LANGSUNG ke
                      `warehouse.transfers.store` (rute aslinya, bukan endpoint
                      baru) — SN/Barang/Gudang Asal udah otomatis dari hasil scan,
                      staf cuma pilih Gudang Tujuan. Sukses/gagal ditangani PRG +
@@ -186,7 +186,7 @@
                         <label class="block text-[11px] font-bold text-violet-800 dark:text-violet-300 uppercase tracking-wide">Kirim Cepat — Pilih Gudang Tujuan</label>
                         <select name="to_pop_id" required
                                 class="w-full min-h-[42px] text-xs font-semibold px-3 py-2 border border-violet-200 dark:border-violet-800 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500">
-                            <option value="">— Pilih Gudang Cabang Tujuan —</option>
+                            <option value="">— Pilih Gudang Region Tujuan —</option>
                             <template x-for="pop in cabangPops" :key="pop.id">
                                 <option :value="pop.id" x-text="pop.name"></option>
                             </template>
@@ -258,7 +258,7 @@
             <button type="button" @click="batchType = 'transfer'"
                     :class="batchType === 'transfer' ? 'bg-white dark:bg-slate-700 text-sky-700 dark:text-sky-300 shadow-xs ring-1 ring-black/5 dark:ring-white/5 font-bold' : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium'"
                     class="shrink-0 px-3.5 py-2 rounded-lg text-xs transition-all cursor-pointer">
-                Transfer ke Cabang
+                Transfer ke Region
             </button>
             @endif
             @if($canIssue)
@@ -354,7 +354,7 @@
         </div>
         @endif
 
-        {{-- ===== SUB-TAB: TRANSFER KE CABANG ===== --}}
+        {{-- ===== SUB-TAB: TRANSFER KE REGION ===== --}}
         @if($canTransfer)
         <div x-show="batchType === 'transfer'" x-cloak class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-lg p-4 sm:p-5 shadow-xs space-y-3.5">
             <p class="text-[11px] text-slate-500 dark:text-slate-400">SN yang di-scan divalidasi terhadap stok Gudang Asal — ketemu langsung masuk daftar (barangnya otomatis ketauan), gak ketemu ditandai mismatch.</p>
@@ -370,7 +370,7 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Ke Gudang Tujuan (Cabang)</label>
+                    <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Ke Gudang Tujuan (Region)</label>
                     <select x-model="transferToPopId" class="w-full min-h-[42px] text-xs font-semibold px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
                         <option value="">-- Pilih Gudang Tujuan --</option>
                         <template x-for="pop in cabangPops" :key="pop.id">
@@ -453,13 +453,13 @@
         {{-- ===== SUB-TAB: SERAH KE TEKNISI (ISSUE) ===== --}}
         @if($canIssue)
         <div x-show="batchType === 'issue'" x-cloak class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-lg p-4 sm:p-5 shadow-xs space-y-3.5">
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">SN yang di-scan divalidasi terhadap stok Gudang Cabang — ketemu langsung masuk daftar, gak ketemu ditandai mismatch.</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">SN yang di-scan divalidasi terhadap stok Gudang Region — ketemu langsung masuk daftar, gak ketemu ditandai mismatch.</p>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div>
-                    <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Gudang Cabang Asal</label>
+                    <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">Gudang Region Asal</label>
                     <select x-model="issueCabangPopId" @change="loadIssueStock()" class="w-full min-h-[42px] text-xs font-semibold px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">
-                        <option value="">-- Pilih Gudang Cabang --</option>
+                        <option value="">-- Pilih Gudang Region --</option>
                         <template x-for="pop in cabangPops" :key="pop.id">
                             <option :value="pop.id" x-text="pop.name"></option>
                         </template>
@@ -491,7 +491,7 @@
 
                 <div x-show="issueMismatches.length > 0" x-cloak class="mt-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg p-3">
                     <div class="flex items-center justify-between mb-1.5">
-                        <p class="text-[11px] font-bold text-rose-800 dark:text-rose-300">⚠ SN Gak Ada di Stok Cabang Ini</p>
+                        <p class="text-[11px] font-bold text-rose-800 dark:text-rose-300">⚠ SN Gak Ada di Stok Region Ini</p>
                         <button type="button" @click="issueMismatches = []" class="text-[10px] font-semibold text-rose-500 hover:text-rose-600 cursor-pointer">Tutup</button>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
@@ -501,7 +501,7 @@
                     </div>
                 </div>
             </div>
-            <p class="text-[11px] text-amber-600 dark:text-amber-400" x-show="!issueCabangPopId">Pilih Gudang Cabang dulu sebelum scan.</p>
+            <p class="text-[11px] text-amber-600 dark:text-amber-400" x-show="!issueCabangPopId">Pilih Gudang Region dulu sebelum scan.</p>
 
             <form :action="issueStoreUrl" method="POST" class="pt-3 border-t border-slate-100 dark:border-slate-700/60 space-y-2.5">
                 <input type="hidden" name="_token" :value="csrfToken">
@@ -788,7 +788,7 @@ function scanBatchManager(opts) {
 
             if (! match) {
                 if (! this.issueMismatches.includes(code)) this.issueMismatches.push(code);
-                window.Toast?.warning('SN Tidak Ditemukan', `"${code}" bukan stok Gudang Cabang ini.`);
+                window.Toast?.warning('SN Tidak Ditemukan', `"${code}" bukan stok Gudang Region ini.`);
                 return;
             }
 

@@ -43,7 +43,7 @@ class UserManagementTest extends TestCase
             'pop_code' => 'USR',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP User Test',
+            'name' => 'Region User Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -52,7 +52,7 @@ class UserManagementTest extends TestCase
         $response = $this->get(route('users.index'));
 
         $response->assertOk();
-        $response->assertSee('Manajemen User & POP');
+        $response->assertSee('Manajemen User & Region');
         $response->assertSee('A User Operasional', false);
         $response->assertSee($pop->name, false);
     }
@@ -70,7 +70,7 @@ class UserManagementTest extends TestCase
             'pop_code' => 'UA3',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP User Alpha',
+            'name' => 'Region User Alpha',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -79,7 +79,7 @@ class UserManagementTest extends TestCase
             'pop_code' => 'UB4',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP User Beta',
+            'name' => 'Region User Beta',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -111,7 +111,7 @@ class UserManagementTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Filter User', false);
-        $response->assertSee('POP User Alpha', false);
+        $response->assertSee('Region User Alpha', false);
         $response->assertDontSee('Other User', false);
     }
 }

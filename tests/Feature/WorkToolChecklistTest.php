@@ -67,7 +67,7 @@ class WorkToolChecklistTest extends TestCase
             'pop_code' => 'WT',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Alat',
+            'name' => 'Region Alat',
             'type' => 'cabang',
             'status' => 'active',
         ]);

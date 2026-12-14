@@ -70,7 +70,7 @@ class CustomerPackageChangeTest extends TestCase
         Village::create(['district_id' => $district->id, 'name' => 'Babadan']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Babadan',
+            'name' => 'Region Babadan',
             'type' => 'cabang',
             'code' => 'BBD-PKT',
             'cid_prefix' => 'BBD-PKT',

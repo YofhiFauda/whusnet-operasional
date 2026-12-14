@@ -52,12 +52,12 @@ class CollectorBatchNotificationTest extends TestCase
             'pop_code' => 'CBN1',
             'registration_prefix' => 'CN',
             'cid_prefix' => 'DN',
-            'name' => 'POP Collector Notif Test',
+            'name' => 'Region Collector Notif Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
 
-        $adminRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminRole = Role::where('name', 'Region Admin')->firstOrFail();
 
         $this->admin = User::factory()->create(['role_id' => $adminRole->id, 'status' => 'active']);
         $this->admin->pops()->attach($this->pop->id);
@@ -68,8 +68,8 @@ class CollectorBatchNotificationTest extends TestCase
         ]);
         UserRoleScopeTarget::create(['user_role_scope_id' => $scope->id, 'pop_id' => $this->pop->id]);
 
-        // pop_admin KEDUA di POP yang sama — buat mastiin notif nyampe ke
-        // SEMUA pop_admin di POP itu, gak cuma yang submit batch.
+        // pop_admin KEDUA di Region yang sama — buat mastiin notif nyampe ke
+        // SEMUA pop_admin di Region itu, gak cuma yang submit batch.
         $this->popAdmin2 = User::factory()->create(['role_id' => $adminRole->id, 'status' => 'active']);
         $scope2 = UserRoleScope::create([
             'user_id' => $this->popAdmin2->id,

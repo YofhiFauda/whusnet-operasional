@@ -9,7 +9,7 @@ use Illuminate\Console\Command;
 use Illuminate\Validation\ValidationException;
 
 #[Signature('billing:close-period {--period= : Periode YYYY-MM (default: bulan lalu)}')]
-#[Description('Tutup buku otomatis: bekukan angka Laporan Bulanan Admin periode lalu untuk semua POP pusat/cabang.')]
+#[Description('Tutup buku otomatis: bekukan angka Laporan Bulanan Admin periode lalu untuk semua Region pusat/region.')]
 class ClosePeriodCommand extends Command
 {
     /**
@@ -30,7 +30,7 @@ class ClosePeriodCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info("Periode {$period} dibekukan untuk {$closed} POP.");
+        $this->info("Periode {$period} dibekukan untuk {$closed} Region.");
 
         return self::SUCCESS;
     }

@@ -57,7 +57,7 @@ POST /tickets (TicketController::store())
 TicketService::create($data, $actor, $attachments, $assignment, $fopOrigin)
 │
 ├─ 1. Resolve Customer (applyUserScope + with pop_id/status/distribution_id)
-│      └─ pop_id null? → ValidationException "belum punya POP/Cabang"
+│      └─ pop_id null? → ValidationException "belum punya Region"
 │
 ├─ 2. Simpan Ticket
 │      ├─ snapshotCustomer(): 8 kolom customer_* dibekukan
@@ -103,7 +103,7 @@ POST /tickets/{id}/{aksi}
 ├─ Middleware permission (tickets.update, atau tickets.cancel buat Batalkan)
 │      NO → 403
 │
-├─ authorizeTicketScope() — tiket ada dalam POP scope user?
+├─ authorizeTicketScope() — tiket ada dalam Region scope user?
 │      NO → 403
 │
 ▼
@@ -317,7 +317,7 @@ TicketService::<aksi>()  — DB::transaction { ... } COMMIT
         ▼
    Channel private tickets.{popId}
    [otorisasi: EffectiveAccessService::hasAllPopAccess()/getAllowedPopIds()
-    — jalur POP-scope yang BENAR, bukan $user->pops() legacy]
+    — jalur Region-scope yang BENAR, bukan $user->pops() legacy]
         │
         ├─ Panel List Task Ticketing (/tickets/new)
         │    └─ refreshWorksheet() → GET /api/tickets/worksheet-tasks

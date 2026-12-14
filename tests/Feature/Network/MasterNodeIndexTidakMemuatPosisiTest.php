@@ -46,7 +46,7 @@ class MasterNodeIndexTidakMemuatPosisiTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class,
             PermissionSeeder::class, NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
         $this->owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Skala']);
+        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Skala']);
     }
 
     private function olt(string $code): NetworkNode
@@ -83,8 +83,8 @@ class MasterNodeIndexTidakMemuatPosisiTest extends TestCase
         $this->assertCount(256, $pons);
         $odpTypeId = NetworkNodeType::where('code', 'odp')->value('id');
         // NetworkNode::create, BUKAN factory: definisi factory selalu membuat
-        // satu POP baru per node, dan jumlah POP memang (sah) menambah query
-        // per-POP — itu akan mengaburkan apa yang diuji di sini.
+        // satu Region baru per node, dan jumlah Region memang (sah) menambah query
+        // per-Region — itu akan mengaburkan apa yang diuji di sini.
         $pons->take(20)->each(fn (NetworkNode $pon, int $i) => NetworkNode::create([
             'node_type_id' => $odpTypeId, 'parent_id' => $pon->id, 'anchor_pop_id' => null,
             'code' => "ODP-SKALA-{$i}", 'name' => "ODP Skala {$i}", 'status' => 'active',

@@ -40,7 +40,7 @@
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-text-main tracking-tight">Riwayat Transaksi Pembayaran</h1>
             <p class="text-xs text-text-muted mt-1">
-                Seluruh riwayat transaksi pembayaran tagihan pelanggan ISP terhubung dengan Invoice & POP.
+                Seluruh riwayat transaksi pembayaran tagihan pelanggan ISP terhubung dengan Invoice & Region.
             </p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
@@ -175,11 +175,11 @@
                        class="w-full px-3 py-2 text-xs font-mono border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
             </div>
 
-            <!-- POP / Cabang -->
+            <!-- Region -->
             <div>
-                <label for="pop_id" class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">POP / Cabang</label>
+                <label for="pop_id" class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Region</label>
                 <select name="pop_id" id="pop_id" class="w-full px-3 py-2 text-xs border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors">
-                    <option value="">— Semua Cabang POP —</option>
+                    <option value="">— Semua Region —</option>
                     @foreach($pops as $pop)
                         <option value="{{ $pop->id }}" {{ (string) $popId === (string) $pop->id ? 'selected' : '' }}>
                             {{ $pop->name }}
@@ -245,7 +245,7 @@
                         <x-sortable-th sort-key="payment_number" label="No. Transaksi" class="px-4 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="invoice" label="No. Invoice" class="px-4 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="customer" label="Pelanggan" class="px-4 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
-                        <x-sortable-th sort-key="pop" label="POP / Cabang" class="px-4 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
+                        <x-sortable-th sort-key="pop" label="Region" class="px-4 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="payment_date" label="Tanggal" class="px-4 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="payment_method" label="Metode" class="px-4 py-3" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <th class="px-4 py-3">Penerima / Kolektor</th>
@@ -306,7 +306,7 @@
                                 </div>
                             </td>
 
-                            <!-- POP -->
+                            <!-- Region -->
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-surface-muted text-text-secondary border border-border">
                                     {{ $payment->pop->name ?? '-' }}

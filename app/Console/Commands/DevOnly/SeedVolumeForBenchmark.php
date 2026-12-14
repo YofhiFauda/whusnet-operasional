@@ -125,7 +125,7 @@ class SeedVolumeForBenchmark extends Command
                 DB::table('pops')->insert([
                     'code' => "PERF{$i}",
                     'pop_code' => "PERF{$i}",
-                    'name' => "POP Benchmark {$i}",
+                    'name' => "Region Benchmark {$i}",
                     'type' => 'cabang',
                     'status' => 'active',
                     'created_at' => $now,

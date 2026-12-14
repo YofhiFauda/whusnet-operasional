@@ -61,7 +61,7 @@ class KtpPhotoRemovedFromSystemTest extends TestCase
             'code' => 'POP-KTP-1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Tanpa KTP',
+            'name' => 'Region Tanpa KTP',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -103,7 +103,7 @@ class KtpPhotoRemovedFromSystemTest extends TestCase
             'code' => 'POP-KTP-2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Tanpa KTP 2',
+            'name' => 'Region Tanpa KTP 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);

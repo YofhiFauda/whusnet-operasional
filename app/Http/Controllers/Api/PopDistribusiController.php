@@ -12,24 +12,24 @@ use Illuminate\Http\JsonResponse;
 /**
  * Endpoint #1 — `GET /api/v1/pop-distribusi`
  * (docs/api/api-pop-distribusi/business-logic.md). Baca-saja, seluruh
- * Cabang POP dengan Mini POP dan Distribusi di bawahnya — Website B mau
+ * Region dengan POP dan Distribusi di bawahnya — Website B mau
  * daftar LENGKAP, bukan yang relevan buat satu pemasangan (dikonfirmasi
  * kebutuhan, lihat business-logic.md).
  *
- * Distribusi SEJAJAR Mini POP (keduanya anak langsung Cabang), BUKAN nested
- * di dalam Mini POP — Distribusi (ODP) lazim dipakai bareng lebih dari satu
- * Mini POP dalam Cabang yang sama (ADHOC-312, laporan user 2026-11-23:
- * Cabang Siman D1/D2 lintas Mini POP). BREAKING CHANGE kontrak API dari
- * bentuk sebelumnya (Distribusi nested per Mini POP) — Website B wajib
+ * Distribusi SEJAJAR POP (keduanya anak langsung Region), BUKAN nested
+ * di dalam POP — Distribusi (ODP) lazim dipakai bareng lebih dari satu
+ * POP dalam Region yang sama (ADHOC-312, laporan user 2026-11-23:
+ * Region Siman D1/D2 lintas POP). BREAKING CHANGE kontrak API dari
+ * bentuk sebelumnya (Distribusi nested per POP) — Website B wajib
  * update parsing-nya.
  */
-#[Group('PoP & Network Assignment', 'Endpoint bagi sistem mitra untuk membaca struktur Mini POP dan Distribusi, serta mengonfirmasi penugasan jaringan pelanggan setelah proses pemasangan. Seluruh permintaan diautentikasi menggunakan token Bearer.')]
+#[Group('PoP & Network Assignment', 'Endpoint bagi sistem mitra untuk membaca struktur POP dan Distribusi, serta mengonfirmasi penugasan jaringan pelanggan setelah proses pemasangan. Seluruh permintaan diautentikasi menggunakan token Bearer.')]
 class PopDistribusiController extends Controller
 {
     /**
-     *  POP & Distribusi
+     *  Region & Distribusi
      *
-     * Mengembalikan seluruh struktur Cabang POP, Mini POP, dan Distribusi
+     * Mengembalikan seluruh struktur Region, POP, dan Distribusi
      * yang tersedia dalam sistem. Gunakan endpoint ini untuk memperoleh kode
      * `mini_pop_code` dan `distribution_code` yang valid sebelum
      * mengonfirmasi penugasan jaringan pelanggan.
@@ -44,7 +44,7 @@ class PopDistribusiController extends Controller
                 'pop_code' => 'PNR-JTS',
                 'pop_name' => 'Jetis',
                 'mini_pops' => [
-                    ['code' => 'C1', 'name' => 'Mini POP C1'],
+                    ['code' => 'C1', 'name' => 'POP C1'],
                 ],
                 'distributions' => [
                     ['code' => 'A', 'name' => 'Distribusi A'],
@@ -66,9 +66,9 @@ class PopDistribusiController extends Controller
             ->orderBy('name')
             ->get(['id', 'parent_id', 'pop_code', 'name']);
 
-        // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312: satu
-        // Distribusi lazim dipakai bareng lebih dari satu Mini POP dalam
-        // Cabang yang sama) — jadi sejajar `mini_pops`, bukan nested di
+        // Distribusi anak Region, BUKAN anak POP (ADHOC-312: satu
+        // Distribusi lazim dipakai bareng lebih dari satu POP dalam
+        // Region yang sama) — jadi sejajar `mini_pops`, bukan nested di
         // dalamnya. BREAKING CHANGE kontrak API (keputusan user 2026-11-23):
         // Website B wajib update parsing-nya.
         $distributions = Distribution::whereIn('pop_id', $cabangPops->pluck('id'))

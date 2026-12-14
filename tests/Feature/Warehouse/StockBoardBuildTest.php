@@ -251,7 +251,7 @@ class StockBoardBuildTest extends StockBoardTestCase
 
         $row = $this->row($this->build([$this->pusat->id]), $this->pusat->id, $item->id);
         $this->assertNotNull($row['last_opname_at']);
-        $this->assertTrue($row['last_opname_at']->equalTo($opnamePusat), 'opname cabang lain tidak ikut');
+        $this->assertTrue($row['last_opname_at']->equalTo($opnamePusat), 'opname region lain tidak ikut');
     }
 
     private function opname(Item $item, int $popId): void

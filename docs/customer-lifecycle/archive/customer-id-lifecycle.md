@@ -11,7 +11,7 @@
 
 ```
 [REGISTRASI]
-Admin pilih POP/Cabang → Sistem generate customer_code
+Admin pilih Region → Sistem generate customer_code
 customer_code = C00RQ000001
 Bersifat PERMANEN — tidak berubah seumur hidup pelanggan
 
@@ -24,7 +24,7 @@ Teknisi mengisi olt_number di data teknis
         ↓
 
 [AKTIVASI]
-Sistem generate CID dari: POP + OLT + Distribusi + customer_code + Desa + Nama
+Sistem generate CID dari: Region + OLT + Distribusi + customer_code + Desa + Nama
 CID = C1X1AC00RQ000001_MANGKUJAYAN_DYAHPURBA
 Tampilkan: CID
 
@@ -36,7 +36,7 @@ Tampilkan: CID (masih aktif secara billing)
         ↓
 
 [TERMINATED / PUTUS]
-Tampilkan: RQ000001  (hanya nomor urut bare — tanpa prefix cabang)
+Tampilkan: RQ000001  (hanya nomor urut bare — tanpa prefix region)
 CID tetap tersimpan di DB sebagai histori
 ```
 
@@ -63,18 +63,18 @@ Format: `{cid_prefix}00{registration_prefix}{######}`
 
 | Segmen | Nilai | Sumber | Makna |
 |---|---|---|---|
-| `C` | Huruf | `pops.cid_prefix` | Kode prefix cabang POP |
+| `C` | Huruf | `pops.cid_prefix` | Kode prefix region Region |
 | `00` | Dua digit | Hardcoded | Placeholder OLT saat registrasi (OLT belum diketahui) |
 | `RQ` | Huruf | `pops.registration_prefix` | Prefix tipe registrasi |
-| `000001` | 6 digit | `pop_sequences` counter | Nomor urut per POP, sequential, tidak berulang |
+| `000001` | 6 digit | `pop_sequences` counter | Nomor urut per Region, sequential, tidak berulang |
 
-**Contoh:** Cabang Jetis (`cid_prefix='C'`, `registration_prefix='RQ'`):
+**Contoh:** Region Jetis (`cid_prefix='C'`, `registration_prefix='RQ'`):
 ```
 C  00  RQ  000001
-│  │   │   └── Nomor urut ke-1 di cabang Jetis
-│  │   └────── Registration prefix cabang Jetis
+│  │   │   └── Nomor urut ke-1 di region Jetis
+│  │   └────── Registration prefix region Jetis
 │  └────────── OLT placeholder default (belum diisi)
-└───────────── Kode prefix cabang Jetis
+└───────────── Kode prefix region Jetis
 ```
 
 ### Kenapa `00`?
@@ -91,7 +91,7 @@ Format: `{cid_prefix}{olt_number}{dist_code}{customer_code}_{DESA}_{NAMA}`
 
 | Segmen | Nilai | Sumber | Makna |
 |---|---|---|---|
-| `C` | Huruf | `pops.cid_prefix` | Kode prefix cabang |
+| `C` | Huruf | `pops.cid_prefix` | Kode prefix region |
 | `1` | Angka | `customer_technical_details.olt_number` | Nomor OLT yang melayani pelanggan |
 | `X1A` | Kode | `distributions.code` | Kode area distribusi |
 | `C00RQ000001` | Mixed | `customers.customer_code` | customer_code permanen (includes prefix) |
@@ -135,10 +135,10 @@ Ini berguna untuk referensi historis: admin bisa menelusuri data lama dari nomor
 - Menjadi kunci relasi ke tabel lain (invoice, payment, audit log)
 - Selalu mengikut ke manapun status pelanggan berubah
 
-### Counter per POP
-- Setiap POP memiliki counter sequential tersendiri di tabel `pop_sequences`
-- Dua pelanggan di POP berbeda bisa memiliki nomor yang sama (misal: `C00RQ000001` dan `D00RQ000001`)
-- Dalam satu POP, nomor tidak pernah berulang (dijaga dengan `lockForUpdate` dalam DB transaction)
+### Counter per Region
+- Setiap Region memiliki counter sequential tersendiri di tabel `pop_sequences`
+- Dua pelanggan di Region berbeda bisa memiliki nomor yang sama (misal: `C00RQ000001` dan `D00RQ000001`)
+- Dalam satu Region, nomor tidak pernah berulang (dijaga dengan `lockForUpdate` dalam DB transaction)
 
 ### CID hanya di-generate sekali saat aktivasi
 - Dipanggil di `CustomerController::activate()`
@@ -218,10 +218,10 @@ if (in_array($status, ['active', 'suspended']) && $customer->cid) {
 
 ## 9. Contoh Skenario Lengkap
 
-### Skenario: Pelanggan Cabang Jetis
+### Skenario: Pelanggan Region Jetis
 
 ```
-1. Admin memilih POP: Cabang Jetis (cid_prefix='C', registration_prefix='RQ')
+1. Admin memilih Region: Region Jetis (cid_prefix='C', registration_prefix='RQ')
 2. Sistem generate: customer_code = C00RQ000001
 3. Di list pelanggan tampil: C00RQ000001  (status: registered)
 

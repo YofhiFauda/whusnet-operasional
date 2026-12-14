@@ -27,10 +27,10 @@ use Illuminate\View\View;
  * Dashboard Gudang (ADHOC-54, rancangan-ui.md §2.1) — cuma VIEW, semua
  * penulisan data lewat WarehouseTransferController/WarehouseIssueController.
  *
- * Discope lewat POP scope existing (`EffectiveAccessService`) — pop_admin
- * cuma liat gudang cabangnya sendiri, admin/owner liat semua. Ini query
+ * Discope lewat Region scope existing (`EffectiveAccessService`) — pop_admin
+ * cuma liat gudang regionnya sendiri, admin/owner liat semua. Ini query
  * langsung (bukan `Pop::scopeForUser()`) karena butuh gabung `scopeWarehouse()`
- * (pusat/cabang doang, exclude mini_pop) SEKALIGUS scope user.
+ * (pusat/region doang, exclude mini_pop) SEKALIGUS scope user.
  */
 class WarehouseController extends Controller
 {
@@ -48,7 +48,7 @@ class WarehouseController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Konteks cabang global (analisa-ui-ux-warehouse.md §S1) — `pop_id` di
+        // Konteks region global (analisa-ui-ux-warehouse.md §S1) — `pop_id` di
         // query string tetap menang (dropdown scope di halaman ini sendiri);
         // kalau benar-benar absen, pakai pilihan switcher header dari session.
         $selectedPopId = $this->resolveSelectedPopId(request(), $access, $user);
@@ -78,7 +78,7 @@ class WarehouseController extends Controller
         // Roll kabel "Sisa Kecil" (docs/plan/warehouse/analisa-gap-roll-kabel.md
         // §8) — roll bisa lagi di gudang (`current_pop_id`) ATAU di custody
         // teknisi (`issued_from_pop_id`, current_pop_id null), dua-duanya
-        // discope ke $popIds biar pop_admin cuma liat cabangnya sendiri.
+        // discope ke $popIds biar pop_admin cuma liat regionnya sendiri.
         $lowRolls = InventoryRoll::query()
             ->lowRemaining()
             ->where(fn ($q) => $q->whereIn('inventory_rolls.current_pop_id', $popIds)->orWhereIn('inventory_rolls.issued_from_pop_id', $popIds))
@@ -87,7 +87,7 @@ class WarehouseController extends Controller
 
         // Transfer lagi in-transit dalam scope (asal ATAU tujuan) — dua sisi
         // sengaja diikutkan: Pusat mau lihat kiriman yang belum dikonfirmasi
-        // cabang, cabang mau lihat kiriman yang lagi menuju dia.
+        // region, region mau lihat kiriman yang lagi menuju dia.
         $transitTransfers = InventoryTransfer::query()
             ->whereIn('status', [TransferStatus::IN_TRANSIT->value, TransferStatus::RECEIVED_PARTIAL->value])
             ->where(fn ($q) => $q->whereIn('from_pop_id', $popIds)->orWhereIn('to_pop_id', $popIds))
@@ -165,11 +165,11 @@ class WarehouseController extends Controller
             ->where('status', SerialStatus::QUARANTINE->value)
             ->count();
 
-        // Permintaan Stok Cabang→Pusat masih TERBUKA (PENDING + PARTIAL,
+        // Permintaan Stok Region→Pusat masih TERBUKA (PENDING + PARTIAL,
         // sama makna `StockRequestStatus::isOpen()`) — antrean kerja Pusat
         // yang SEBELUM ini gak kelihatan sama sekali dari Dashboard (laporan
         // user 2026-09-08: KPI Zona 1 gak on-point, modul ini justru
-        // dibangun buat jawab "Cabang habis stok, Pusat gak sadar" tapi gak
+        // dibangun buat jawab "Region habis stok, Pusat gak sadar" tapi gak
         // ada satu pun angkanya di Dashboard). `cabang_pop_id` discope ke
         // $popIds yang UDAH lolos filter akses user di atas.
         $pendingStockRequestCount = StockRequest::query()
@@ -299,12 +299,12 @@ class WarehouseController extends Controller
         ];
 
         // ═══════════════════════════════════════════════════════
-        // CARD PER GUDANG (POP) — Menggantikan list flat panjang
-        // Menampilkan 3 pilar: Barang Masuk, Transfer Cabang, Serah Terima Teknisi
+        // CARD PER GUDANG (Region) — Menggantikan list flat panjang
+        // Menampilkan 3 pilar: Barang Masuk, Transfer Region, Serah Terima Teknisi
         // ═══════════════════════════════════════════════════════
         $displayPops = $activePop ? collect([$activePop]) : $pops;
 
-        // 1. Barang Masuk (Receive) per POP
+        // 1. Barang Masuk (Receive) per Region
         $todayReceivesByPop = InventoryTransaction::query()
             ->whereIn('to_pop_id', $popIds)
             ->where('type', InventoryTransactionType::RECEIVE->value)
@@ -322,7 +322,7 @@ class WarehouseController extends Controller
             ->get()
             ->groupBy('to_pop_id');
 
-        // 2. Transfer ke Cabang (Transfer) per POP
+        // 2. Transfer ke Region (Transfer) per Region
         $todayTransfersByPop = InventoryTransaction::query()
             ->whereIn('from_pop_id', $popIds)
             ->where('type', InventoryTransactionType::TRANSFER->value)
@@ -361,7 +361,7 @@ class WarehouseController extends Controller
                 ->values();
         }
 
-        // 3. Diserahkan ke Teknisi (Issue) per POP
+        // 3. Diserahkan ke Teknisi (Issue) per Region
         $todayIssuesByPop = InventoryTransaction::query()
             ->whereIn('from_pop_id', $popIds)
             ->where('type', InventoryTransactionType::ISSUE->value)
@@ -394,7 +394,7 @@ class WarehouseController extends Controller
             ->get()
             ->groupBy('from_pop_id');
 
-        // 4. Status Stok Kritis & Total SKU per POP
+        // 4. Status Stok Kritis & Total SKU per Region
         $lowStockCountByPop = InventoryBalance::query()
             ->whereIn('pop_id', $popIds)
             ->lowStock()

@@ -15,7 +15,7 @@
 - Permission tetap `warehouse_adjustment.create`; tanpa migrasi, tanpa perubahan `InventoryAdjustmentService`.
 - URL aksi POST dirender server lewat `route()` (atribut `data-*`/`action` default); klien hanya memilih di antara URL itu, tidak merakit path (lihat `PostTargetRenderedServerSideTest`).
 - Route statis sebelum dinamis di `routes/web.php` (blok `permission:warehouse_adjustment.create`, ±baris 999).
-- Semua query lewat POP scope: `AuthorizesWarehousePop::assertPopInScope()`.
+- Semua query lewat Region scope: `AuthorizesWarehousePop::assertPopInScope()`.
 - Barang kategori `ItemCategory::CODE_MERCHANDISE_MARKETING` dikecualikan dari semua pencarian.
 - Teks UI, komentar, commit: bahasa Indonesia. Test: `#[Test]`, nama sesuai gejala. Jangan jalankan full suite.
 - Setiap commit: `vendor/bin/pint --dirty` dulu.
@@ -55,7 +55,7 @@
   - `need_unit` → `{type, label}` (item ber-SN/roll cocok nama)
   - `none` → `{type}`
 
-- [ ] **Step 1: Tulis test** — setUp meniru `WarehouseUnitOpnameTest` (seeder yang sama, owner, `$pusat`), plus satu gudang kedua dan user scoped dari pola test POP-scope gudang yang sudah ada (cari `Anda tidak memiliki akses ke Gudang` di `tests/Feature`). Test (nama = gejala), assertion JSON:
+- [ ] **Step 1: Tulis test** — setUp meniru `WarehouseUnitOpnameTest` (seeder yang sama, owner, `$pusat`), plus satu gudang kedua dan user scoped dari pola test Region-scope gudang yang sudah ada (cari `Anda tidak memiliki akses ke Gudang` di `tests/Feature`). Test (nama = gejala), assertion JSON:
   - `sn_di_gudang_terpilih_terselesaikan_sebagai_serial` → `type=serial`
   - `sn_milik_gudang_lain_tidak_terselesaikan` → `type=none`
   - `sn_yang_sedang_di_custody_teknisi_tidak_terselesaikan` → `type=none` (current_pop_id null)

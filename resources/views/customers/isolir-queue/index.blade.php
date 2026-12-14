@@ -67,11 +67,11 @@
     </div>
 </div>
 
-{{-- KPI/ringkasan (§8.2) — angka ikut filter POP scope user, tanpa filter tab
+{{-- KPI/ringkasan (§8.2) — angka ikut filter Region scope user, tanpa filter tab
      aktif (ringkasan lintas tab, bukan hitungan tab yang sedang ditampilkan).
      Tiap kolom = satu/beberapa status `IsolationCaseStatus` (lihat
      `IsolationCaseService::kpiSummary()`) dari tabel `isolation_cases`
-     ter-scope POP user — BUKAN hitungan pelanggan, satu pelanggan bisa punya
+     ter-scope Region user — BUKAN hitungan pelanggan, satu pelanggan bisa punya
      >1 kasus di tab Riwayat.
 
      Dirender sebagai SATU summary-strip (bar flat + divider vertikal),
@@ -174,9 +174,9 @@
                    class="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:border-sky-500">
         </div>
         <div class="min-w-[9rem]">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">POP/Cabang</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Region</label>
             <select name="pop_id" class="w-full h-9 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs focus:outline-none focus:border-sky-500">
-                <option value="">Semua POP</option>
+                <option value="">Semua Region</option>
                 @foreach($pops as $pop)
                 <option value="{{ $pop->id }}" {{ (string) $filters['pop_id'] === (string) $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                 @endforeach
@@ -225,7 +225,7 @@
             $sortHeaders = [
                 'case_number' => 'Kasus',
                 'customer_name' => 'Nama Pelanggan',
-                'pop_name' => 'POP',
+                'pop_name' => 'Region',
                 'outstanding' => 'Piutang Kasus',
                 'status' => 'Status Proses',
             ];
@@ -500,9 +500,9 @@
          ulang, bukan patch baris per baris: halaman ini sudah berisi banyak
          timeline per kasus (events/caseInvoices eager-loaded), jadi fetch +
          render ulang parsial lebih rawan drift daripada reload penuh.
-         Channel sama dengan badge sidebar (layouts/app.blade.php) — POP yang
+         Channel sama dengan badge sidebar (layouts/app.blade.php) — Region yang
          kelihatan di halaman ini (dari filter/daftar) cukup, tidak perlu
-         daftar POP pengguna secara penuh. --}}
+         daftar Region pengguna secara penuh. --}}
     (function () {
         const popIds = @json($pops->pluck('id'));
         // Hanya channel yang izinnya dipegang user — lihat

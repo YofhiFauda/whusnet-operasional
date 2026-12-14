@@ -36,7 +36,7 @@
             ] : null,
             ($canViewStockRequest && $stats['pending_stock_request_count'] > 0) ? [
                 'label' => 'Permintaan Stok Pending', 'count' => $stats['pending_stock_request_count'], 'unit' => 'tiket',
-                'desc' => 'Dari cabang, antre di pusat', 'url' => route('warehouse.stock-requests.index'),
+                'desc' => 'Dari region, antre di pusat', 'url' => route('warehouse.stock-requests.index'),
             ] : null,
             $stats['transit_count'] > 0 ? [
                 'label' => 'Transfer Menunggu Konfirmasi', 'count' => $stats['transit_count'], 'unit' => 'transfer',
@@ -118,7 +118,7 @@
                 </div>
             </div>
             <div class="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700/60 text-[11.5px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
-                <span>Dari Cabang, antre di Pusat</span>
+                <span>Dari Region, antre di Pusat</span>
                 @if($canViewStockRequest)
                 <a href="{{ route('warehouse.stock-requests.index') }}" class="text-amber-600 dark:text-amber-400 font-semibold hover:underline">Proses →</a>
                 @endif
@@ -219,7 +219,7 @@
 
                     {{-- Row 3: Transfer Hari Ini --}}
                     <div class="flex items-center justify-between py-3">
-                        <span class="text-slate-600 dark:text-slate-300 font-medium">Transfer Keluar (Cabang)</span>
+                        <span class="text-slate-600 dark:text-slate-300 font-medium">Transfer Keluar (Region)</span>
                         <span class="font-mono font-bold text-sky-600 dark:text-sky-400 text-sm tabular-nums">
                             {{ $stats['today_transfer_count'] }} Transaksi
                         </span>
@@ -508,7 +508,7 @@
     </div>
 
     {{-- ═══════════════════════════════════════════════════════
-         ZONA 4 : CARD PER GUDANG (POP) — ARUS OPERASIONAL LOGISTIK
+         ZONA 4 : CARD PER GUDANG (Region) — ARUS OPERASIONAL LOGISTIK
          Sesuai Spesifikasi Design.md (Solid Sky Blue, 8px Radius, Single Panel Surface)
          1. Barang Masuk (Receive / Inbound)
          2. Transfer Distribusi (Transfer / Logistics)
@@ -533,14 +533,14 @@
                 <div class="flex items-center gap-2.5">
                     <span class="w-2 h-2 rounded-full bg-sky-500"></span>
                     <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100 uppercase tracking-wider">
-                        Aktivitas &amp; Mutasi per Gudang (POP)
+                        Aktivitas &amp; Mutasi per Gudang (Region)
                     </h3>
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                         {{ $popCards->count() }} Titik Logistik
                     </span>
                 </div>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Kendali arus fisik harian, distribusi antar-cabang, dan alokasi custody teknisi per lokasi operasional.
+                    Kendali arus fisik harian, distribusi antar-region, dan alokasi custody teknisi per lokasi operasional.
                 </p>
             </div>
 
@@ -551,7 +551,7 @@
                             @click="popFilter = 'all'"
                             :class="popFilter === 'all' ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-2xs' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
                             class="px-2.5 py-1 rounded-md transition-all cursor-pointer">
-                        Semua POP ({{ $popCards->count() }})
+                        Semua Region ({{ $popCards->count() }})
                     </button>
                     @if($popCards->where('pop.type', 'pusat')->isNotEmpty())
                     <button type="button" 
@@ -569,7 +569,7 @@
                             :class="popFilter === 'cabang' ? 'bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-2xs' : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
                             class="px-2.5 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1.5">
                         <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                        <span>Cabang</span>
+                        <span>Region</span>
                         <span class="text-[10px] font-mono opacity-80">({{ $popCards->where('pop.type', 'cabang')->count() }})</span>
                     </button>
                     @endif
@@ -642,7 +642,7 @@
                                     @else
                                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 dark:bg-slate-700/60 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
                                         <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                                        Cabang Distribusi
+                                        Region Distribusi
                                     </span>
                                     @endif
                                 </div>
@@ -674,7 +674,7 @@
                                 <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
                                 </svg>
-                                <span>Buku Besar POP</span>
+                                <span>Buku Besar Region</span>
                             </a>
                             <a href="{{ route('warehouse.stock.index', ['pop_id' => $pop->id]) }}"
                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 dark:hover:bg-sky-900/80 border border-sky-200/80 dark:border-sky-800/80 shadow-2xs transition-colors">
@@ -747,7 +747,7 @@
                                             Barang Masuk
                                         </h4>
                                         <p class="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                                            {{ $isPusat ? 'Pengadaan Vendor & Registrasi SN' : 'Penerimaan Masuk Cabang' }}
+                                            {{ $isPusat ? 'Pengadaan Vendor & Registrasi SN' : 'Penerimaan Masuk Region' }}
                                         </p>
                                     </div>
                                 </div>
@@ -836,7 +836,7 @@
                                             Transfer Antar Gudang
                                         </h4>
                                         <p class="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
-                                            {{ $isPusat ? 'Distribusi Logistik ke Cabang' : 'Mutasi Masuk & Minta Stok' }}
+                                            {{ $isPusat ? 'Distribusi Logistik ke Region' : 'Mutasi Masuk & Minta Stok' }}
                                         </p>
                                     </div>
                                 </div>
@@ -877,7 +877,7 @@
                                     $trfRoute = $canTransfer && $trf->inventory_transfer_id ? route('warehouse.transfers.show', $trf->inventory_transfer_id) : null;
                                     $isOutgoing = (int) $trf->from_pop_id === (int) $pop->id;
                                     $targetPopName = $isOutgoing
-                                        ? ($trf->toPop->name ?? ($trf->transfer->toPop->name ?? 'Cabang Tujuan'))
+                                        ? ($trf->toPop->name ?? ($trf->transfer->toPop->name ?? 'Region Tujuan'))
                                         : ($trf->fromPop->name ?? ($trf->transfer?->fromPop?->name ?? 'Gudang Asal'));
                                 @endphp
                                 <div class="p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 transition-colors group">
@@ -927,7 +927,7 @@
                             <a href="{{ route('warehouse.transfers.create', ['from_pop_id' => $pop->id]) }}"
                                class="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold text-white bg-sky-600 hover:bg-sky-700 shadow-2xs transition-colors">
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5"/></svg>
-                                <span>Kirim Transfer ke Cabang</span>
+                                <span>Kirim Transfer ke Region</span>
                             </a>
                             @elseif(!$isPusat && $user->hasPermission('warehouse_stock_request.create'))
                             <a href="{{ route('warehouse.stock-requests.create', ['pop_id' => $pop->id]) }}"

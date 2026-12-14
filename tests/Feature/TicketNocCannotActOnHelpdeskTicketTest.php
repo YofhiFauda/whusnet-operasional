@@ -51,7 +51,7 @@ class TicketNocCannotActOnHelpdeskTicketTest extends TestCase
 
         $city = City::create(['name' => 'Ponorogo']);
         $this->pop = Pop::create([
-            'name' => 'POP Jetis',
+            'name' => 'Region Jetis',
             'code' => 'POP-JTS',
             'type' => 'branch',
             'address' => 'Jetis',

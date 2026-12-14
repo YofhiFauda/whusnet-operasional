@@ -79,7 +79,7 @@ Lakukan HANYA setelah Prioritas 1 lolos dan user setuju:
 Tiga tes gagal sebelum pekerjaan papan; teksnya sudah tidak ada di view:
 
 - `tests/Feature/DashboardWarehouseAlertTest.php`: "low stock dihitung…" mencari
-  teks `Alert Stok Kritis POP`; "user tanpa warehouse…" dapat 302, bukan 200.
+  teks `Alert Stok Kritis Region`; "user tanpa warehouse…" dapat 302, bukan 200.
 - `tests/Feature/WarehouseDashboardPageTest.php`: `owner_can_render…` mencari
   teks `Dasbor & Riwayat Gudang`.
 
@@ -102,8 +102,8 @@ Tanya user: sesuaikan tesnya, atau kembalikan teks/tampilannya.
 
 ## Lanjutan implementasi ADHOC-242 (2026-10-30)
 
-- Rincian dan Ringkasan lama tidak dirender lagi. Tautan `?view=rincian` dan `?view=ringkasan` dialihkan ke Papan, dengan filter relevan dipertahankan. Tab dan modal SN/roll lama dihapus; drawer Papan dan Matriks tetap memakai endpoint SN/roll yang dibatasi POP.
+- Rincian dan Ringkasan lama tidak dirender lagi. Tautan `?view=rincian` dan `?view=ringkasan` dialihkan ke Papan, dengan filter relevan dipertahankan. Tab dan modal SN/roll lama dihapus; drawer Papan dan Matriks tetap memakai endpoint SN/roll yang dibatasi Region.
 - Master Barang kini mempunyai `short_specification` opsional (maksimal 255 karakter). Form tambah/edit dan Papan menampilkannya. Barang roll juga menampilkan panjang per roll dari master; migrasi tambahan bersifat nullable, tidak mengubah data lama, dan telah diterapkan khusus pada database aplikasi lokal.
-- Tes yang khusus memeriksa antarmuka Rincian/Ringkasan dihapus dengan persetujuan user. Tes stok, pencarian, ambang, dan POP scope diperbarui untuk Papan; tes service Posisi Stok tetap dipertahankan.
+- Tes yang khusus memeriksa antarmuka Rincian/Ringkasan dihapus dengan persetujuan user. Tes stok, pencarian, ambang, dan Region scope diperbarui untuk Papan; tes service Posisi Stok tetap dipertahankan.
 - Audit baca-saja pada database aplikasi: 39 baris `inventory_balances` mempunyai ambang di `lot_no` tidak kosong; 0 baris berambang di `lot_no` kosong; 0 baris berada di bawah ambangnya saat audit. Papan membaca ambang dari `lot_no` kosong, sehingga ambang lama itu belum terlihat di Papan. Data ambang tidak dipindahkan karena aturan handoff menyebut perilaku ini disengaja dan memerlukan keputusan tersendiri. Dashboard tetap dapat menghitung dengan dasar per lot yang berbeda.
 - Browser Chromium pada database SQLite uji: Papan dan Matriks terbuka tanpa error JavaScript, tautan Rincian dialihkan ke Papan, tab lama tidak ada. Build Vite lulus.

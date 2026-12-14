@@ -48,7 +48,7 @@ use Tests\TestCase;
  * Laporan O-REQ/INFR REQ — seksi "Pasang/Ganti Infrastruktur": teknisi
  * memasang SN/qty/roll aset infrastruktur netap di titik jaringan
  * (`NetworkNode`), atau mencabut SN lama dari titik itu balik ke custody.
- * Node wajib di cabang task DAN di scope POP aktor — penolakan harus muncul
+ * Node wajib di region task DAN di scope Region aktor — penolakan harus muncul
  * sebagai error form (redirect back), bukan 403 mentah.
  */
 class TaskInfrastructureDeployReportTest extends TestCase
@@ -81,8 +81,8 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->seed(ItemCategorySeeder::class);
 
-        $this->pop = Pop::create(['code' => 'INF-DPL', 'pop_code' => 'IFD', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Infra Deploy', 'type' => 'cabang', 'status' => 'active']);
-        $this->popLain = Pop::create(['code' => 'INF-LAIN', 'pop_code' => 'IFL', 'registration_prefix' => 'E', 'cid_prefix' => 'F', 'name' => 'Cabang Lain', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'INF-DPL', 'pop_code' => 'IFD', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Infra Deploy', 'type' => 'cabang', 'status' => 'active']);
+        $this->popLain = Pop::create(['code' => 'INF-LAIN', 'pop_code' => 'IFL', 'registration_prefix' => 'E', 'cid_prefix' => 'F', 'name' => 'Region Lain', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-INFRA-DPL-001',
@@ -217,14 +217,14 @@ class TaskInfrastructureDeployReportTest extends TestCase
     {
         $miniPop = Pop::create([
             'code' => 'INF-MINI', 'pop_code' => 'IFM', 'registration_prefix' => 'M',
-            'cid_prefix' => 'M', 'name' => 'Mini POP Infra', 'type' => 'mini_pop',
+            'cid_prefix' => 'M', 'name' => 'POP Infra', 'type' => 'mini_pop',
             'parent_id' => $this->pop->id, 'status' => 'active',
         ]);
         $node = NetworkNode::factory()->create(['anchor_pop_id' => $miniPop->id]);
         $task = $this->makeTask(TaskType::INFR, false);
 
         $this->actingAs($this->technician)->post(route('tasks.maintenance.store', $task), [
-            'kendala_teknis' => 'Periksa node mini POP.',
+            'kendala_teknis' => 'Periksa node POP.',
             'infra_actions' => [[
                 'action_key' => 'd83bd300-9bc1-4845-8b11-c03771579444',
                 'action_type' => 'inspect', 'network_node_id' => $node->id,
@@ -433,7 +433,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
         $nodeLain = NetworkNode::factory()->create(['anchor_pop_id' => $this->popLain->id]);
 
         $response = $this->actingAs($this->technician)->post(route('tasks.maintenance.store', $task), [
-            'kendala_teknis' => 'Coba pasang di node cabang lain.',
+            'kendala_teknis' => 'Coba pasang di node region lain.',
             'infra_target_network_node_id' => $nodeLain->id,
             'infra_selected_serial_id' => $serial->id,
         ]);
@@ -448,8 +448,8 @@ class TaskInfrastructureDeployReportTest extends TestCase
     #[Test]
     public function node_di_luar_scope_pop_aktor_ditolak_sebagai_error_form_bukan_403(): void
     {
-        // Teknisi scope-nya cuma Cabang Lain, tapi tetap anggota tim task di
-        // Cabang Infra Deploy — node di cabang task lolos cek "cabang task",
+        // Teknisi scope-nya cuma Region Lain, tapi tetap anggota tim task di
+        // Region Infra Deploy — node di region task lolos cek "region task",
         // harus tetap ditolak lewat assertNetworkNodeInScope().
         $technician = User::factory()->create(['role_id' => $this->teknisiRole->id]);
         $scope = $technician->roleScopes()->create(['role_id' => $this->teknisiRole->id, 'scope_type' => ScopeType::SELECTED_POP]);
@@ -1329,7 +1329,7 @@ class TaskInfrastructureDeployReportTest extends TestCase
             app(InventoryService::class)->deploySerial(
                 $serial, $foreignNode, $task->fopTask, [$this->technician], $this->technician
             );
-            $this->fail('Node cabang lain harus ditolak pada level service.');
+            $this->fail('Node region lain harus ditolak pada level service.');
         } catch (\InvalidArgumentException) {
             $this->assertSame(SerialStatus::ISSUED, $serial->fresh()->status);
         }

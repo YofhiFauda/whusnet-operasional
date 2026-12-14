@@ -157,7 +157,7 @@ RBAC: **gak bikin permission baru** — reuse `fop_tasks.create`/`fop_tasks.upda
 - [x] `isActive()` derived status + badge Aktif/Riwayat di modal Kelola Team
 - [x] Smoke test via tinker: create team → attach FopTask → relasi `team()` jalan, `isActive()` benar (false tanpa task, true pas ada task Proses), `workloadSummary()` akurat — cleanup sukses
 
-- [x] **Gap Edit Roster ditutup** — tombol Edit (pencil icon) per team di modal Kelola Team, buka form yang sama (mode edit: nama/POP/anggota bisa diubah, tanggal berlaku dikunci). Submit ke `PUT /fop-tasks/teams/{team}`.
+- [x] **Gap Edit Roster ditutup** — tombol Edit (pencil icon) per team di modal Kelola Team, buka form yang sama (mode edit: nama/Region/anggota bisa diubah, tanggal berlaku dikunci). Submit ke `PUT /fop-tasks/teams/{team}`.
 - [x] Smoke test: edit roster (keluarin A, masukin C) → task yang udah di-assign ke A tetep PIC-nya A, gak ikut kepindah. Sesuai desain.
 
 ### Belum diverifikasi (manual browser test)
@@ -168,7 +168,7 @@ RBAC: **gak bikin permission baru** — reuse `fop_tasks.create`/`fop_tasks.upda
 ## Review Ulang — 5 Temuan + Keputusan
 
 1. **Dropdown Team gak difilter tanggal.** Dokumen sempat bilang mau filter berdasarkan `task_date` = `work_date`, tapi implementasi nampilin semua team tanpa filter. **Status: belum di-fix, backlog.** FOP mesti hati-hati manual milih team yang bener.
-2. **`pop_id` di level Team redundant** — tiap `FopTask` udah punya `pop_id`/`village_id` sendiri. **Status: DIHAPUS.** Field "POP / Cabang" dicabut dari form + kolom DB.
+2. **`pop_id` di level Team redundant** — tiap `FopTask` udah punya `pop_id`/`village_id` sendiri. **Status: DIHAPUS.** Field "Region" dicabut dari form + kolom DB.
 3. **Gak ada validasi 1 teknisi rangkap 2 team aktif di hari yang sama.** **Status: DITAMBAHIN.** `teamStore()`/`teamUpdate()` sekarang nolak kalau ada member yang udah kepasang di team lain yang masih aktif & `work_date` sama.
 4. **`work_date` dikunci pas edit, gak bisa di-extend manual.** **Status: gak perlu fix** — karena `isActive()` itu derived dari status task (bukan dari `work_date`), team otomatis tetep dianggap aktif walau tanggal berjalan udah lewat `work_date` aslinya. Gak butuh field tanggal diubah manual.
 5. **Gak ada visibility "kenapa Team ini masih aktif".** **Status: DITUTUP** via fitur baru Team Card di Dashboard FOP (lihat bagian di bawah) — nunjukin task per anggota, jadi kelihatan task mana yang bikin team itu belum closed.
@@ -214,7 +214,7 @@ Di `teamStore()`/`teamUpdate()`, sebelum sync member, cek tiap `member_id`:
 
 - [x] Migration drop `pop_id` dari `fop_task_teams` (kolom + FK constraint dicabut bersih)
 - [x] Model `FopTaskTeam::findMemberConflicts()` — static helper, dipake `teamStore()` & `teamUpdate()`
-- [x] Form "POP / Cabang" dicabut dari modal Kelola Team (create + edit)
+- [x] Form "Region" dicabut dari modal Kelola Team (create + edit)
 - [x] `FopDashboardController::index()` — tambah `$activeFopTeams` (team aktif + task per anggota)
 - [x] `fop/dashboard.blade.php` — section "Team FOP Aktif" (card grid, di atas Antrean Survey)
 - [x] Smoke test tinker: konflik kedetect bener (teknisi yang udah di Team 1 ditolak masuk Team 2 tanggal sama), kolom `pop_id` konfirmasi hilang dari schema, data card dashboard (team → member → task count) akurat

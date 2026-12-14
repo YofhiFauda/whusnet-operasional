@@ -171,7 +171,7 @@
 
         // Custom localized / friendly message mapping
         if (el.tagName === 'SELECT' && (el.validity.valueMissing || !el.value)) {
-            // Sebut kolomnya: form bisa punya satu select wajib di luar layar (mis. Cabang
+            // Sebut kolomnya: form bisa punya satu select wajib di luar layar (mis. Region
             // pembeli di atas tabel SN panjang), dan pesan generik tidak menunjuk yang mana.
             const selectLabel = el.labels && el.labels[0] ? el.labels[0].innerText.replace('*', '').trim() : '';
             message = selectLabel

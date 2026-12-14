@@ -66,7 +66,7 @@ class TaskOwnStokSayaRetensiHintTest extends TestCase
         $technician = $this->teknisi();
         $pop = Pop::create([
             'code' => 'SMN8', 'pop_code' => 'SMN8', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Hint 8', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Hint 8', 'type' => 'cabang', 'status' => 'active',
         ]);
         $category = ItemCategory::create([
             'code' => 'hint_roll_cat', 'name' => 'Kategori Hint Roll', 'default_unit' => 'meter',
@@ -93,7 +93,7 @@ class TaskOwnStokSayaRetensiHintTest extends TestCase
         $technician = $this->teknisi();
         $pop = Pop::create([
             'code' => 'SMN9', 'pop_code' => 'SMN9', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Hint 9', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Hint 9', 'type' => 'cabang', 'status' => 'active',
         ]);
         $category = ItemCategory::create([
             'code' => 'hint_qty_cat', 'name' => 'Kategori Hint Qty', 'default_unit' => 'pcs',

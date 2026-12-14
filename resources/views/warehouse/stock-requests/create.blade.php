@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-warehouse.header active="stock-requests" title="Ajukan Permintaan Stok" subtitle="Beritahu Gudang Pusat barang apa yang mau habis di cabang Anda — jangan nunggu sampai bener-bener kosong." backUrl="{{ route('warehouse.stock-requests.index') }}" />
+<x-warehouse.header active="stock-requests" title="Ajukan Permintaan Stok" subtitle="Beritahu Gudang Pusat barang apa yang mau habis di region Anda — jangan nunggu sampai bener-bener kosong." backUrl="{{ route('warehouse.stock-requests.index') }}" />
 
 @php
     // Kategori → Barang cascading (2026-09-07) — SAMAIN pola sama
@@ -13,7 +13,7 @@
     // biar staf gak bingung 1 halaman ada cascade 1 halaman enggak. TIDAK
     // reuse komponennya langsung: itu punya mode capture Serial Number
     // (nama beneran satuan barang yang lagi bergerak), sedangkan Permintaan
-    // Stok minta by QTY doang — cabang belum tau SN mana yang bakal dikirim
+    // Stok minta by QTY doang — region belum tau SN mana yang bakal dikirim
     // Pusat, jadi mode SN gak relevan di sini.
     $itemOptions = collect($items)->map(fn ($item) => [
         'id' => $item->id,
@@ -35,9 +35,9 @@
         @csrf
 
         <div>
-            <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Gudang Cabang <span class="text-rose-500">*</span></label>
+            <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Gudang Region <span class="text-rose-500">*</span></label>
             <select name="cabang_pop_id" required class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
-                <option value="">— Pilih Cabang —</option>
+                <option value="">— Pilih Region —</option>
                 @foreach($cabangPops as $pop)
                 <option value="{{ $pop->id }}" {{ old('cabang_pop_id', request()->query('pop_id')) == $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                 @endforeach

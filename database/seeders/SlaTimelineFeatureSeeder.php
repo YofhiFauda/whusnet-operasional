@@ -24,7 +24,7 @@ class SlaTimelineFeatureSeeder extends Seeder
     public function run(): void
     {
         // sort_order fixed = 7, biar nyambung sama blok Master Data lain
-        // (Wilayah=2, POP/Cabang=3, Distribusi=4, Paket Internet=5, Status
+        // (Wilayah=2, Region=3, Distribusi=4, Paket Internet=5, Status
         // Pelanggan=6) yang diatur di FeatureSeeder.php — jangan pakai
         // max()+1 lagi, itu bikin fitur ini selalu jatuh di paling bawah.
         Feature::updateOrCreate(

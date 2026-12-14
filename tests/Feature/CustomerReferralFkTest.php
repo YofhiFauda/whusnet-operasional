@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Agent;
 use App\Models\City;
 use App\Models\Customer;
 use App\Models\District;
@@ -173,19 +172,34 @@ class CustomerReferralFkTest extends TestCase
         $this->assertDatabaseHas('customers', ['sales_user_id' => $sales->id]);
     }
 
+    /**
+     * Akun agent penagih — satu-satunya identitas agent sejak 2026-12-12
+     * (rancangan-satu-master-agent.md), menggantikan master `agents`.
+     */
+    private function makeAgentAccount(): User
+    {
+        $kolektor = User::factory()->create(['status' => 'active', 'role_id' => Role::where('code', 'kolektor')->value('id')]);
+
+        return User::factory()->create([
+            'status' => 'active',
+            'role_id' => Role::where('code', 'agent')->value('id'),
+            'parent_collector_id' => $kolektor->id,
+        ]);
+    }
+
     public function test_agent_id_ignored_when_actor_has_no_agents_permission(): void
     {
         $sales = $this->makeSales();
         $this->actingAs($sales);
 
-        $agent = Agent::create(['code' => 'AGT-01', 'name' => 'Agent Uji', 'is_active' => true]);
+        $agent = $this->makeAgentAccount();
 
-        $payload = $this->basePayload() + ['agent_id' => $agent->id];
+        $payload = $this->basePayload() + ['referral_agent_user_id' => $agent->id];
 
         $response = $this->post(route('customers.store'), $payload);
 
         $response->assertSessionDoesntHaveErrors();
-        $this->assertDatabaseHas('customers', ['full_name' => 'Pelanggan Uji', 'agent_id' => null]);
+        $this->assertDatabaseHas('customers', ['full_name' => 'Pelanggan Uji', 'referral_agent_user_id' => null]);
     }
 
     public function test_business_development_can_register_customer_on_behalf_of_agent(): void
@@ -194,14 +208,26 @@ class CustomerReferralFkTest extends TestCase
         $busdev = User::factory()->create(['status' => 'active', 'role_id' => $role->id]);
         $this->actingAs($busdev);
 
-        $agent = Agent::create(['code' => 'AGT-01', 'name' => 'Agent Uji', 'is_active' => true]);
+        $agent = $this->makeAgentAccount();
 
-        $payload = $this->basePayload() + ['agent_id' => $agent->id];
+        $payload = $this->basePayload() + ['referral_agent_user_id' => $agent->id];
 
         $response = $this->post(route('customers.store'), $payload);
 
         $response->assertSessionDoesntHaveErrors();
-        $this->assertDatabaseHas('customers', ['agent_id' => $agent->id]);
+        $this->assertDatabaseHas('customers', ['referral_agent_user_id' => $agent->id]);
+    }
+
+    public function test_referral_agent_must_be_agent_account(): void
+    {
+        $role = Role::where('code', 'business_development')->firstOrFail();
+        $busdev = User::factory()->create(['status' => 'active', 'role_id' => $role->id]);
+        $this->actingAs($busdev);
+
+        $payload = $this->basePayload() + ['referral_agent_user_id' => $this->makeSales()->id];
+
+        $this->post(route('customers.store'), $payload)->assertSessionHasErrors('referral_agent_user_id');
+        $this->assertDatabaseMissing('customers', ['full_name' => 'Pelanggan Uji']);
     }
 
     public function test_referral_customer_cannot_reference_itself(): void

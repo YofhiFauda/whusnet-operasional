@@ -17,7 +17,7 @@ GET /api/fop/pipeline       Policy: viewAll (Task)     → FopDashboardControlle
 
 ### `index(Request $request): View`
 
-Data yang disiapkan (POP-scoped via `EffectiveAccessService` — user tanpa akses semua POP cuma lihat data POP yang di-assign ke dia):
+Data yang disiapkan (Region-scoped via `EffectiveAccessService` — user tanpa akses semua Region cuma lihat data Region yang di-assign ke dia):
 
 1. **`$surveyQueue`** — max 50 pelanggan status `calon_pelanggan`/`waiting_survey`/`registered`, urut created_at terlama dulu. Tiap item bawa `remain_seconds`/`total_seconds` (SLA 1×24 jam) buat countdown di UI.
 2. **`$stats`**:
@@ -28,11 +28,11 @@ Data yang disiapkan (POP-scoped via `EffectiveAccessService` — user tanpa akse
    - `total_hari_ini` — total Task terjadwal/berjalan/selesai hari ini
    - `overdue_survey` — customer antrean survey yang `created_at + 1 hari < now()`
    - `overdue_installation` — customer nunggu instalasi yang Task survey-nya `completed_at + 3 hari < now()`
-3. **`$teknisiList`** — semua user role `teknisi` (scoped POP), status `aktif`/`terjadwal`/`standby` + lokasi (alamat customer) kalau lagi ada Task in-progress.
+3. **`$teknisiList`** — semua user role `teknisi` (scoped Region), status `aktif`/`terjadwal`/`standby` + lokasi (alamat customer) kalau lagi ada Task in-progress.
 4. **`$activeTeams`** — legacy, **gak dipakai di blade** (dikonfirmasi lewat riset kode, lihat [analisa-sync-execution-task.md](analisa-sync-execution-task.md#3-logika-tombol--masukkan-ke-team--simptom-dari-bug-1-bukan-bug-terpisah)). Task yang punya >1 anggota tim (`teamMembers`), terjadwal/in-progress hari ini, dikelompokkan sebagai "Tim Gabungan" dengan nama diparsing dari prefix `[...]` di judul Task — variabel ini masih dihitung tapi gak pernah dirender, jadi harus diabaikan sebagai sumber kebenaran soal Team (pakai poin 5 di bawah).
-5. **`$activeFopTeams`** — sumber data Team yang BENERAN ditampilkan. `FopTaskTeam` yang `isActive()` (POP-scoped), tiap team bawa list `FopTask` + status (fallback ke status Task eksekusi kalau ada) + progress percent + avatar inisial anggota. Sejak Task 1/2, ini query LANGSUNG ke DB tiap load — otomatis reflect hasil auto-team rebuild & switch teknisi tanpa cache/delay (dikonfirmasi lewat test, lihat [analisa-sync-execution-task.md](analisa-sync-execution-task.md)).
+5. **`$activeFopTeams`** — sumber data Team yang BENERAN ditampilkan. `FopTaskTeam` yang `isActive()` (Region-scoped), tiap team bawa list `FopTask` + status (fallback ke status Task eksekusi kalau ada) + progress percent + avatar inisial anggota. Sejak Task 1/2, ini query LANGSUNG ke DB tiap load — otomatis reflect hasil auto-team rebuild & switch teknisi tanpa cache/delay (dikonfirmasi lewat test, lihat [analisa-sync-execution-task.md](analisa-sync-execution-task.md)).
 
-   **Jendela tanggal (diperbaiki 2026-08-13).** Perbaikan 2026-07-22 memangkas papan jadi `work_date` = **hari ini saja** untuk membunuh query 300+ team per refresh (versi lama memuat SEMUA team beserta anaknya lalu memfilter di PHP). Itu kebablasan: tim yang sudah dijadwalkan di `/fop-tasks` **lenyap dari papan begitu ganti hari**, padahal task-nya masih hidup dan teknisinya masih melihatnya (`TaskController::index()` punya cabang overdue, papan tidak).
+   **Jendela tanggal (diperbaiki 2026-08-13).** Perbaikan 2026-07-22 memangkas papan jadi `work_date` = **hari ini saja** untuk membunuh query 300+ team per refresh (versi lama memuat SEMUA team beserta anaknya lalu memfilter di PHP). Itu kebablasan: tim yang sudah dijadwalkan di `/fop-tasks` **lenyap dari papan begitu ganti hari**, padahal task-nya masih hidup dan teknisinya masih melihatnya (`TaskController::index()` punya region overdue, papan tidak).
 
    Aturan sekarang:
    - `work_date` = hari ini → **selalu** tampil;
@@ -43,7 +43,7 @@ Data yang disiapkan (POP-scoped via `EffectiveAccessService` — user tanpa akse
    Kartu tim sudah menampilkan `work_date`-nya sendiri, jadi tim dari tanggal lampau terbaca apa adanya tanpa perlu penanda tambahan.
 
    Penjaga: `FopDashboardPastTeamsTest` (6 test).
-6. **`$pops`** — daftar POP untuk filter (opsional).
+6. **`$pops`** — daftar Region untuk filter (opsional).
 
 > Catatan: `fop:reset-cancelled-tasks` **sudah dihapus** (2026-08-13). Dulu ia mengubah task `dibatalkan` jadi `in_progress` tiap 00:01 tanpa memberi `task_date` baru — yang akan menjadikannya penghuni tetap papan sebagai tim lampau, di samping menghapus keputusan pembatalan tanpa jejak di riwayat tiket. **Pembatalan Task FOP bersifat final**; penundaan sehari lewat Pending atau ubah tanggal. Lihat `docs/RUNBOOK_COMMANDS.md` dan ADHOC-34 di `docs/TASKS.md`.
 
@@ -92,23 +92,23 @@ Customer::whereIn('status', ['waiting_installation', 'installation_in_progress',
 
 Query ini basisnya tabel `customers` join `tasks` (bukan `customer_surveys` seperti versi dokumen lama) — samain sama logic di `FopTask::slaDeadline()` ([database-schema.md](database-schema.md)).
 
-**Alert SLA breach (baru, 2026-08-07) — bukan cuma indikator visual pasif lagi.** Sebelumnya angka/badge SLA di dashboard ini murni pull (dashboard harus dibuka buat kelihatan). Command scheduled `fop-tasks:check-sla-breach` (`everyThirtyMinutes()`, `routes/console.php`) sekarang notif in-app (lonceng + toast) ke semua user role `fop` di POP terkait begitu `FopTask::slaDeadline()` kelewat, pakai deadline yang SAMA PERSIS dipakai badge di dashboard ini — gak ada logic kedua yang bisa menyimpang. Dedup lewat kolom `fop_tasks.sla_breach_notified_at` (lihat [database-schema.md](database-schema.md)). Detail: `docs/plan/analisa-status-implementasi-notifikasi.md` §8.4.
+**Alert SLA breach (baru, 2026-08-07) — bukan cuma indikator visual pasif lagi.** Sebelumnya angka/badge SLA di dashboard ini murni pull (dashboard harus dibuka buat kelihatan). Command scheduled `fop-tasks:check-sla-breach` (`everyThirtyMinutes()`, `routes/console.php`) sekarang notif in-app (lonceng + toast) ke semua user role `fop` di Region terkait begitu `FopTask::slaDeadline()` kelewat, pakai deadline yang SAMA PERSIS dipakai badge di dashboard ini — gak ada logic kedua yang bisa menyimpang. Dedup lewat kolom `fop_tasks.sla_breach_notified_at` (lihat [database-schema.md](database-schema.md)). Detail: `docs/plan/analisa-status-implementasi-notifikasi.md` §8.4.
 
 > ⚠️ **Known issue (ketemu gak sengaja pas verifikasi Task 1/2, belum difix):** `DATE_ADD(...)`/`NOW()` di atas MySQL-only, error kalau `index()` dijalanin di atas SQLite. Gak berdampak ke production (asumsi DB production MySQL), tapi bikin dashboard ini gak bisa diikutkan test otomatis di atas SQLite. Detail di [analisa-sync-execution-task.md](analisa-sync-execution-task.md#10-isu-lain-yang-ketemu-terpisah-belum-difix).
 
 ## Access Control
 
 - **Guard:** `$this->authorize('viewAll', Task::class)` — policy, bukan middleware permission string.
-- **POP scope:** `EffectiveAccessService::hasAllPopAccess()` / `getAllowedPopIds()` — user tanpa akses semua POP cuma lihat data POP dia.
+- **Region scope:** `EffectiveAccessService::hasAllPopAccess()` / `getAllowedPopIds()` — user tanpa akses semua Region cuma lihat data Region dia.
 - Sub-komponen punya gerbang sendiri: tiket `tickets.view`/`tickets.history.view`, gudang `warehouse.usage.view` (bukan `warehouse.view` penuh — sengaja sempit biar `fop` gak ikut kebuka Stok/Scan/History/Damaged/Retrievals, lihat `routes/web.php` gerbang OR `warehouse.view|warehouse.usage.view`), ODP `network_nodes.view`/`.create`/`.update`.
 
 ## Dashboard Analitik FOP (`/fop/analitik`)
 
-Halaman terpisah (`FopAnalyticsController`), agregat lintas periode (harian/mingguan/bulanan/tahunan + custom `from`/`to`) — **bukan** operasional live kayak `/fop`. Permission sendiri (`fop_analytics.view`). Sejak audit 2026-10-12: setiap tabel ranking/leaderboard/backlog/durasi punya link drill-down ke `FopAnalyticsController::drilldown()` (route `fop.analytics.drilldown`) yang nampilin daftar Task/FopTask individual di balik satu angka ranking, tetap di-scope `applyUserScope($user)` + filter POP. Detail lengkap tiap section: [docs/plan/analisa-dashboard-analitik-fop.md](../plan/analisa-dashboard-analitik-fop.md) dan §5 [rancangan-fop-unified-dashboard.md](../plan/fop/rancangan-fop-unified-dashboard.md).
+Halaman terpisah (`FopAnalyticsController`), agregat lintas periode (harian/mingguan/bulanan/tahunan + custom `from`/`to`) — **bukan** operasional live kayak `/fop`. Permission sendiri (`fop_analytics.view`). Sejak audit 2026-10-12: setiap tabel ranking/leaderboard/backlog/durasi punya link drill-down ke `FopAnalyticsController::drilldown()` (route `fop.analytics.drilldown`) yang nampilin daftar Task/FopTask individual di balik satu angka ranking, tetap di-scope `applyUserScope($user)` + filter Region. Detail lengkap tiap section: [docs/plan/analisa-dashboard-analitik-fop.md](../plan/analisa-dashboard-analitik-fop.md) dan §5 [rancangan-fop-unified-dashboard.md](../plan/fop/rancangan-fop-unified-dashboard.md).
 
 ## Riwayat Scan QR (`/qr-scan-logs`)
 
-Halaman baru 2026-10-12 (`QrScanLogController`, permission `qr_scan_logs.view` — **owner, atasan, fop**, bukan `admin`) — satu-satunya pembaca tabel `qr_scan_logs` yang sejak Fase 1 QR Attendance sudah menjejak SETIAP percobaan scan termasuk gagal (`bad_signature`/`token_revoked`/`out_of_radius`/dll) tapi gak pernah dibaca controller/view apa pun. Jawaban langsung buat "sulit melihat celah orang main di lapangan" — scan gagal berulang dari teknisi yang sama adalah sinyal nyata. POP diturunkan dari relasi (`customer`/`task`/`ticket`, paling spesifik duluan); baris yang gak bisa diturunkan POP-nya dibuang buat user yang discope POP (deny-by-default). Rancangan asal & tabel kolom: `docs/plan/qr-code/rancangan-qr-pelanggan-final.md` §4.2/§5.
+Halaman baru 2026-10-12 (`QrScanLogController`, permission `qr_scan_logs.view` — **owner, atasan, fop**, bukan `admin`) — satu-satunya pembaca tabel `qr_scan_logs` yang sejak Fase 1 QR Attendance sudah menjejak SETIAP percobaan scan termasuk gagal (`bad_signature`/`token_revoked`/`out_of_radius`/dll) tapi gak pernah dibaca controller/view apa pun. Jawaban langsung buat "sulit melihat celah orang main di lapangan" — scan gagal berulang dari teknisi yang sama adalah sinyal nyata. Region diturunkan dari relasi (`customer`/`task`/`ticket`, paling spesifik duluan); baris yang gak bisa diturunkan Region-nya dibuang buat user yang discope Region (deny-by-default). Rancangan asal & tabel kolom: `docs/plan/qr-code/rancangan-qr-pelanggan-final.md` §4.2/§5.
 
 ## Related
 

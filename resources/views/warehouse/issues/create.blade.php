@@ -64,7 +64,7 @@
     <x-warehouse.header
         active="stock"
         title="Serah ke Teknisi"
-        subtitle="Penyerahan material / ONT Cabang $\rightarrow$ Teknisi Lapangan"
+        subtitle="Penyerahan material / ONT Region $\rightarrow$ Teknisi Lapangan"
         backUrl="{{ route('warehouse.stock.index') }}"
     />
 
@@ -82,7 +82,7 @@
                 
                 {{-- ========================================================
                      KOLOM UTAMA (KIRI - LG: 8 KOLOM)
-                     Gudang Cabang, Teknisi, Asisten Dispatch & Rincian Barang
+                     Gudang Region, Teknisi, Asisten Dispatch & Rincian Barang
                      ======================================================== --}}
                 <div class="lg:col-span-8 flex flex-col justify-between">
                     <div>
@@ -100,19 +100,19 @@
                             </div>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                                {{-- Gudang Cabang Asal --}}
+                                {{-- Gudang Region Asal --}}
                                 <div>
                                     <label for="cabang_pop_id" class="block mb-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between">
-                                        <span>Gudang Cabang Asal <span class="text-rose-500">*</span></span>
-                                        <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">CABANG</span>
+                                        <span>Gudang Region Asal <span class="text-rose-500">*</span></span>
+                                        <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800">REGION</span>
                                     </label>
                                     <div class="relative">
                                         <select name="cabang_pop_id" id="cabang_pop_id" x-model="cabangPopId" @change="onCabangChange()" required
                                                 class="w-full min-h-[42px] text-xs font-semibold pl-9 pr-8 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/60 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-colors cursor-pointer">
-                                            <option value="">— Pilih Gudang Cabang —</option>
+                                            <option value="">— Pilih Gudang Region —</option>
                                             @foreach($cabangPops as $pop)
                                             <option value="{{ $pop->id }}">
-                                                {{ $pop->name }} (Cabang)
+                                                {{ $pop->name }} (Region)
                                             </option>
                                             @endforeach
                                         </select>
@@ -181,7 +181,7 @@
                                 },
                                 submitBulk() {
                                     if (! cabangPopId) {
-                                        window.Toast?.warning('Pilih Gudang Cabang', 'Pilih Gudang Cabang terlebih dahulu sebelum memproses nomor seri.');
+                                        window.Toast?.warning('Pilih Gudang Region', 'Pilih Gudang Region terlebih dahulu sebelum memproses nomor seri.');
                                         return;
                                     }
                                     processBulk(this.bulkInput);
@@ -213,10 +213,10 @@
                                 </div>
                             </div>
 
-                            {{-- Warning jika belum pilih Gudang Cabang --}}
+                            {{-- Warning jika belum pilih Gudang Region --}}
                             <div x-show="!cabangPopId" class="mt-3 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-center gap-2">
                                 <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
-                                <span>Pilih <strong>Gudang Cabang</strong> di atas untuk memuat data stok fisik dan mengaktifkan scanner.</span>
+                                <span>Pilih <strong>Gudang Region</strong> di atas untuk memuat data stok fisik dan mengaktifkan scanner.</span>
                             </div>
 
                             {{-- Collapsible Assistant Drawer Container --}}
@@ -255,7 +255,7 @@
                                                   class="w-full font-mono text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500"></textarea>
                                         
                                         <div class="mt-2 flex items-center justify-between gap-3">
-                                            <p class="text-[10px] text-slate-400">Sistem otomatis mencocokkan SN dengan stok fisik di Gudang Cabang ini.</p>
+                                            <p class="text-[10px] text-slate-400">Sistem otomatis mencocokkan SN dengan stok fisik di Gudang Region ini.</p>
                                             <button type="button" @click="submitBulk()" :disabled="bulkParsedCount === 0"
                                                     class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-sky-600 hover:bg-sky-700 disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 text-white rounded-lg text-xs font-semibold transition-colors cursor-pointer shrink-0">
                                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
@@ -271,12 +271,12 @@
                                 <div class="flex items-center justify-between mb-1">
                                     <div class="flex items-center gap-1.5">
                                         <svg class="w-4 h-4 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
-                                        <p class="text-xs font-semibold text-rose-800 dark:text-rose-300">SN Tidak Ditemukan di Stok Cabang Ini</p>
+                                        <p class="text-xs font-semibold text-rose-800 dark:text-rose-300">SN Tidak Ditemukan di Stok Region Ini</p>
                                     </div>
                                     <button type="button" @click="mismatches = []" class="text-[10px] font-semibold text-rose-500 hover:text-rose-600 cursor-pointer">Tutup</button>
                                 </div>
                                 <p class="text-[11px] text-rose-700/90 dark:text-rose-400 mb-2">
-                                    Nomor seri berikut tidak berstatus <em>AVAILABLE</em> di Gudang Cabang yang dipilih:
+                                    Nomor seri berikut tidak berstatus <em>AVAILABLE</em> di Gudang Region yang dipilih:
                                 </p>
                                 <div class="flex flex-wrap gap-1">
                                     <template x-for="code in mismatches" :key="code">
@@ -316,7 +316,7 @@
                             <template x-if="rows.length === 0">
                                 <div class="py-10 px-4 text-center border-2 border-dashed border-slate-200 dark:border-slate-700/80 rounded-lg bg-slate-50/50 dark:bg-slate-900/30">
                                     <h4 class="text-xs font-semibold text-slate-700 dark:text-slate-200">Belum ada barang pada pengeluaran ini</h4>
-                                    <p class="text-[11px] text-slate-400 mt-0.5">Gunakan asisten di atas, pilih chip dari stok cabang, atau tambah item manual.</p>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">Gunakan asisten di atas, pilih chip dari stok region, atau tambah item manual.</p>
                                     <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
                                         <button type="button" @click="$dispatch('open-stock-sheet', { tab: 'stock' })" class="inline-flex items-center gap-1.5 px-4 min-h-[40px] bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg transition-colors shadow-xs cursor-pointer">
                                             <span>Pilih dari Stok</span>
@@ -541,7 +541,7 @@
                         <div class="space-y-1.5 text-xs">
                             <div class="flex items-center gap-2">
                                 <span :class="cabangPopId ? 'text-emerald-500 font-bold' : 'text-slate-300 dark:text-slate-600'">✓</span>
-                                <span :class="cabangPopId ? 'text-slate-700 dark:text-slate-200 font-medium' : 'text-slate-400'">Gudang Cabang Terpilih</span>
+                                <span :class="cabangPopId ? 'text-slate-700 dark:text-slate-200 font-medium' : 'text-slate-400'">Gudang Region Terpilih</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <span :class="technicianId ? 'text-emerald-500 font-bold' : 'text-slate-300 dark:text-slate-600'">✓</span>
@@ -558,7 +558,7 @@
                         </div>
                     </div>
 
-                    {{-- Peringatan Transfer Pending Cabang --}}
+                    {{-- Peringatan Transfer Pending Region --}}
                     <div x-show="pendingTransferCount > 0" x-cloak
                          class="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 space-y-1">
                         <div class="flex items-center gap-1.5 font-bold">
@@ -566,7 +566,7 @@
                             <span>Ada <span class="font-mono" x-text="pendingTransferCount"></span> Transfer Belum Dikonfirmasi</span>
                         </div>
                         <p class="text-[11px] text-amber-700/90 dark:text-amber-400">
-                            Stok dari transfer yang masih berstatus <em>In-Transit</em> belum bisa dikeluarkan ke teknisi sampai Anda mengonfirmasi penerimaan transfer fisik di cabang ini.
+                            Stok dari transfer yang masih berstatus <em>In-Transit</em> belum bisa dikeluarkan ke teknisi sampai Anda mengonfirmasi penerimaan transfer fisik di region ini.
                         </p>
                     </div>
 
@@ -594,7 +594,7 @@
                                 <span>Pilih Barang dari Stok</span>
                             </span>
                             <span class="text-[10px] font-mono text-sky-600/80 dark:text-sky-400/80"
-                                  x-text="!cabangPopId ? 'pilih gudang cabang' : (loadingStock ? 'memuat…' : availableStockItems.length + ' jenis tersedia')"></span>
+                                  x-text="!cabangPopId ? 'pilih gudang region' : (loadingStock ? 'memuat…' : availableStockItems.length + ' jenis tersedia')"></span>
                         </button>
 
                         <div class="max-h-[50vh] overflow-y-auto pr-1">
@@ -634,14 +634,14 @@
             title="Rincian Serah Terima & Pilih Barang"
             submit-label="Serahkan Barang Sekarang"
             submit-short="Serahkan"
-            stock-title="Stok di Cabang Ini"
-            bar-hint="(cabangPopId ? 'Cabang ✓' : 'Pilih cabang') + ' • ' + (technicianId ? 'Teknisi ✓' : 'Pilih teknisi')"
-            empty-pop-text="Pilih Gudang Cabang di form untuk memuat stok siap serah."
-            empty-stock-text="Stok fisik kosong di gudang cabang ini.">
+            stock-title="Stok di Region Ini"
+            bar-hint="(cabangPopId ? 'Region ✓' : 'Pilih region') + ' • ' + (technicianId ? 'Teknisi ✓' : 'Pilih teknisi')"
+            empty-pop-text="Pilih Gudang Region di form untuk memuat stok siap serah."
+            empty-stock-text="Stok fisik kosong di gudang region ini.">
             <x-slot:status>
                 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold border"
                       :class="cabangPopId ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'">
-                    <span x-text="cabangPopId ? '✓' : '○'"></span> Cabang
+                    <span x-text="cabangPopId ? '✓' : '○'"></span> Region
                 </span>
                 <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-semibold border"
                       :class="technicianId ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300' : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400'">
@@ -723,7 +723,7 @@ function warehouseIssueManager(itemOptions, categoryOptions, oldRows, stockEndpo
                 }
             }
 
-            // 3. Load stok awal jika gudang cabang sudah terisi
+            // 3. Load stok awal jika gudang region sudah terisi
             if (this.cabangPopId) {
                 this.loadAvailableStock(this.cabangPopId);
             }
@@ -977,7 +977,7 @@ function warehouseIssueManager(itemOptions, categoryOptions, oldRows, stockEndpo
                 this.mismatches.push(code);
             }
 
-            window.Toast?.warning('SN Tidak Ditemukan', `"${code}" bukan stok Gudang Cabang yang dipilih.`);
+            window.Toast?.warning('SN Tidak Ditemukan', `"${code}" bukan stok Gudang Region yang dipilih.`);
         },
 
         processBulk(input) {

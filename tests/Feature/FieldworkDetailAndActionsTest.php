@@ -46,7 +46,7 @@ class FieldworkDetailAndActionsTest extends TestCase
             'pop_code' => 'FDA',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Field Detail Test',
+            'name' => 'Region Field Detail Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -209,7 +209,7 @@ class FieldworkDetailAndActionsTest extends TestCase
 
     /**
      * Bug: ikon Detail muncul dua kali di antrean Verifikasi & Pemasangan (satu dari blok
-     * else, satu lagi dari cabang installation). Satu pelanggan = satu ikon Detail.
+     * else, satu lagi dari region installation). Satu pelanggan = satu ikon Detail.
      */
     #[Test]
     public function verification_queue_renders_single_detail_icon_per_customer(): void

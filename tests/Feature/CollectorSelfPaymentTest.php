@@ -29,7 +29,7 @@ use Tests\TestCase;
  *   - kolektornya SELALU auth user (rute tanpa parameter), jadi mustahil
  *     mencatat atas nama kolektor lain;
  *   - cuma invoice pelanggan ber-`collector_id` dirinya;
- *   - cuma dalam POP scope efektifnya;
+ *   - cuma dalam Region scope efektifnya;
  *   - `collected_by` terisi dirinya — kalau kosong/salah, laporan setoran
  *     mencatat uang atas nama orang yang tak pernah menagihnya.
  */
@@ -55,11 +55,11 @@ class CollectorSelfPaymentTest extends TestCase
     private function createPop(string $code): Pop
     {
         return Pop::create([
-            'code' => 'POP-'.$code,
+            'code' => 'Region-'.$code,
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -217,9 +217,9 @@ class CollectorSelfPaymentTest extends TestCase
     }
 
     /**
-     * `collector_id` cocok tapi POP-nya di luar scope kolektor (dia dipindah
-     * cabang setelah assign). Ditolak — assign lama tidak boleh jadi pintu
-     * belakang ke cabang yang bukan wilayahnya lagi.
+     * `collector_id` cocok tapi Region-nya di luar scope kolektor (dia dipindah
+     * region setelah assign). Ditolak — assign lama tidak boleh jadi pintu
+     * belakang ke region yang bukan wilayahnya lagi.
      */
     public function test_kolektor_cannot_pay_assigned_customer_outside_own_pop_scope(): void
     {

@@ -285,7 +285,7 @@
 @can('customers.detail.survey.reject')
 {{-- Server menolak isian (mis. Kategori Cancel baru dinonaktifkan) → back() ke
      sini; modal dibuka lagi supaya error & isian tidak hilang di modal tertutup.
-     Pelanggannya diambil dari antrean yang sedang tampil (sudah ter-scope POP),
+     Pelanggannya diambil dari antrean yang sedang tampil (sudah ter-scope Region),
      action tetap dari route() — bukan dirakit klien. --}}
 @php
     $cancelReopenCustomer = $errors->any() && old('_reject_form') === 'survey_cancel'

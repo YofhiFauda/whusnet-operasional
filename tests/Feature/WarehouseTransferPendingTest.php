@@ -29,8 +29,8 @@ use Tests\TestCase;
  * Halaman "Konfirmasi Barang Transfer" (warehouse.transfers.pending) — daftar
  * ringkas semua transfer in_transit, dipisah dua: yang bisa dikonfirmasi di
  * scope user ini (actionable), dan yang cuma dikirim dari sini tapi
- * konfirmasinya di cabang lain (awaitingOtherSide). Read-only, gak nulis
- * apa pun — POP scope wajib sama seperti Traceability (out-of-scope = gak
+ * konfirmasinya di region lain (awaitingOtherSide). Read-only, gak nulis
+ * apa pun — Region scope wajib sama seperti Traceability (out-of-scope = gak
  * kelihatan di kedua daftar, bukan 403).
  */
 class WarehouseTransferPendingTest extends TestCase
@@ -61,7 +61,7 @@ class WarehouseTransferPendingTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'TP-PUSAT', 'pop_code' => 'TPP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Gudang Pusat Pending Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'TP-CABANG', 'pop_code' => 'TPC', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Cabang Pending Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'TP-CABANG', 'pop_code' => 'TPC', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Region Pending Test', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'TP-KABEL', 'name' => 'Dropcore Pending Test', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
@@ -135,12 +135,12 @@ class WarehouseTransferPendingTest extends TestCase
 
         $response = $this->actingAs($popAdmin)->get(route('warehouse.transfers.pending'))
             ->assertOk()
-            ->assertSee('Terkirim, Menunggu Cabang Tujuan')
+            ->assertSee('Terkirim, Menunggu Region Tujuan')
             ->assertSee($transfer->reference_number)
             ->assertSee('Dalam Perjalanan');
 
         // Transfer ini gak boleh nongol di daftar actionable pop_admin pusat —
-        // dia gak punya scope ke cabang tujuan buat konfirmasi.
+        // dia gak punya scope ke region tujuan buat konfirmasi.
         $response->assertDontSee('Tinjau &amp; Konfirmasi', false);
         $response->assertDontSee('data-badge="transfer-confirmation"', false);
     }
@@ -150,7 +150,7 @@ class WarehouseTransferPendingTest extends TestCase
     {
         $transfer = $this->dispatchTransfer();
 
-        $cabangLain = Pop::create(['code' => 'TP-LAIN', 'pop_code' => 'TPL', 'registration_prefix' => 'C', 'cid_prefix' => 'F', 'name' => 'Cabang Lain Pending Test', 'type' => 'cabang', 'status' => 'active']);
+        $cabangLain = Pop::create(['code' => 'TP-LAIN', 'pop_code' => 'TPL', 'registration_prefix' => 'C', 'cid_prefix' => 'F', 'name' => 'Region Lain Pending Test', 'type' => 'cabang', 'status' => 'active']);
 
         $popAdminRole = Role::where('code', 'pop_admin')->firstOrFail();
         $popAdmin = User::factory()->create(['role_id' => $popAdminRole->id]);

@@ -9,12 +9,12 @@ Dokumen ini berisi analisis mendalam berdasarkan visualisasi nyata halaman Permi
 Berdasarkan perbandingan antara tangkapan layar **Sidebar** dan **Halaman Matrix**, ditemukan ketidakselarasan yang sangat membingungkan bagi pengguna/operator:
 
 ### A. Pengelompokan Menu vs Fitur Matrix
-* **Manajemen User & POP**:
-  * **Di Sidebar**: Menu digabung menjadi satu item navigasi bernama **"Manajemen User & POP"** di bawah grup SISTEM.
-  * **Di Matrix**: Fitur ini dipecah menjadi dua modul terpisah, yaitu **"POP/Cabang"** dan **"User Management"**. Hal ini membuat operator bingung mencari checkbox yang mengontrol menu tersebut.
+* **Manajemen User & Region**:
+  * **Di Sidebar**: Menu digabung menjadi satu item navigasi bernama **"Manajemen User & Region"** di bawah grup SISTEM.
+  * **Di Matrix**: Fitur ini dipecah menjadi dua modul terpisah, yaitu **"Region"** dan **"User Management"**. Hal ini membuat operator bingung mencari checkbox yang mengontrol menu tersebut.
 * **Master Data**:
-  * **Di Sidebar**: Terdapat 6 sub-menu: *Master Data Wilayah*, *Master POP/Cabang*, *Master Distribusi*, *Master Paket Internet*, *Master Status Pelanggan*, dan *Master Timeline SLA*.
-  * **Di Matrix**: Hanya ada 3 modul: *POP/Cabang*, *Paket Internet*, dan *Master Timeline SLA*.
+  * **Di Sidebar**: Terdapat 6 sub-menu: *Master Data Wilayah*, *Master Region*, *Master Distribusi*, *Master Paket Internet*, *Master Status Pelanggan*, dan *Master Timeline SLA*.
+  * **Di Matrix**: Hanya ada 3 modul: *Region*, *Paket Internet*, dan *Master Timeline SLA*.
   * **Dampak**: Menu **Master Data Wilayah**, **Master Distribusi**, dan **Master Status Pelanggan** tidak dapat dikontrol hak aksesnya melalui matrix karena fiturnya tidak terdaftar secara eksplisit.
 * **Laporan**:
   * **Di Sidebar**: Laporan dipecah detail menjadi *Laporan Pelanggan*, *Laporan Tagihan*, *Laporan Pembayaran*, dan *Laporan Import Data*.
@@ -89,11 +89,11 @@ Untuk membuat sistem RBAC ini **langsung dipahami** oleh operator baru, perubaha
 
 Setelah S1-S6 (lihat [migrasi-mapping-permission.md](migrasi-mapping-permission.md)) dikerjakan, dicek ulang pakai screenshot nyata halaman matrix (`halaman-matrix-rbac.png`, role Admin, 82 permission aktif) dibanding `sidebar1.png`/`sidebar2.png` yang sama. Sebagian besar temuan bagian 1-3 di atas sudah terbukti selesai (Master Data 3 modul baru muncul, label Task FOP/Task Management udah gak ambigu, Action label kontekstual, dependency chaining jalan). Tapi 3 gap baru ketauan, dan 1 dari 3 itu sebenarnya **temuan lama dari bagian 1.A yang kelewat, gak pernah masuk ke daftar solusi S1-S7**.
 
-### A. "Manajemen User & POP" — mismatch asli belum kesentuh
-Ini poin pertama di bagian 1.A dokumen ini, tapi gak pernah diangkat jadi solusi (S1-S7 di dokumen migrasi cuma bahas Master Data/Task/Action label). Sidebar (`sidebar1.png`) tetap gabung jadi 1 menu **"Manajemen User & POP"**. Matrix (`halaman-matrix-rbac.png`) masih pecah jadi 2 modul terpisah berdampingan: **"POP/Cabang"** dan **"User Management"**. Operator yang cari checkbox buat kontrol menu gabungan itu tetap harus nebak "yang mana yang ngatur menu ini — POP/Cabang, User Management, atau dua-duanya?" — persis pertanyaan yang mau dihindari di bagian 1.A.
+### A. "Manajemen User & Region" — mismatch asli belum kesentuh
+Ini poin pertama di bagian 1.A dokumen ini, tapi gak pernah diangkat jadi solusi (S1-S7 di dokumen migrasi cuma bahas Master Data/Task/Action label). Sidebar (`sidebar1.png`) tetap gabung jadi 1 menu **"Manajemen User & Region"**. Matrix (`halaman-matrix-rbac.png`) masih pecah jadi 2 modul terpisah berdampingan: **"Region"** dan **"User Management"**. Operator yang cari checkbox buat kontrol menu gabungan itu tetap harus nebak "yang mana yang ngatur menu ini — Region, User Management, atau dua-duanya?" — persis pertanyaan yang mau dihindari di bagian 1.A.
 
 ### B. Grouping visual Master Data gak niru sidebar
-Permission-nya udah lengkap (S3 selesai — `master_wilayah`, `master_distribusi`, `master_status_pelanggan` semua ada). Tapi **urutan/posisi** modul di matrix gak niru pengelompokan sidebar. Sidebar (`sidebar2.png`) nampilin 6 item Master Data (Wilayah, POP/Cabang, Distribusi, Paket Internet, Status Pelanggan, Timeline SLA) sebagai **1 grup dropdown yang nyambung**. Di matrix, "POP/Cabang" & "Paket Internet" nongol di urutan atas (dekat Dashboard/User Management — `sort_order` lama), sedangkan "Master Data Wilayah/Distribusi/Status Pelanggan" nongol di **paling bawah** (`sort_order` 12-14, ditambahin belakangan pas S3). Admin harus scroll ke atas DAN ke bawah buat ngatur 1 grup menu yang sama. Akar masalah: `sort_order` cuma nambah nomor baru di belakang, gak reorder biar nyatu sama modul Master Data existing (`pops`, `packages`).
+Permission-nya udah lengkap (S3 selesai — `master_wilayah`, `master_distribusi`, `master_status_pelanggan` semua ada). Tapi **urutan/posisi** modul di matrix gak niru pengelompokan sidebar. Sidebar (`sidebar2.png`) nampilin 6 item Master Data (Wilayah, Region, Distribusi, Paket Internet, Status Pelanggan, Timeline SLA) sebagai **1 grup dropdown yang nyambung**. Di matrix, "Region" & "Paket Internet" nongol di urutan atas (dekat Dashboard/User Management — `sort_order` lama), sedangkan "Master Data Wilayah/Distribusi/Status Pelanggan" nongol di **paling bawah** (`sort_order` 12-14, ditambahin belakangan pas S3). Admin harus scroll ke atas DAN ke bawah buat ngatur 1 grup menu yang sama. Akar masalah: `sort_order` cuma nambah nomor baru di belakang, gak reorder biar nyatu sama modul Master Data existing (`pops`, `packages`).
 
 ### C. Styling "⚠ sensitif" gak konsisten antar level nesting
 Ketemu pas cek screenshot: checkbox **"Update Timer SLA"** (kode: `fop_tasks.update_sensitive`) di baris root "Tiket FOP" render **polos** — gak merah, gak ada ikon ⚠ — padahal ini permission paling beresiko di modul itu (siapa boleh ubah kategori & prioritas tiket). Bandingin sama `customers.detail.devices.update_sensitive` yang muncul jelas merah + ⚠ di level *grandchild* (nested Detail Pelanggan). Root cause: `resources/views/roles/matrix.blade.php` cuma taro logic `$isSensitive = str_contains($perm->code, 'sensitive')` di loop level grandchild (baris ~229) — loop level **root** (tempat `fop_tasks.*` di-render, karena `fop_tasks` itu `FeatureType::ROOT`) gak punya logic itu sama sekali. Jadi permission sensitif yang kebetulan nempel di Feature ROOT (bukan nested/grandchild) kehilangan visual warning-nya.

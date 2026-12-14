@@ -61,7 +61,7 @@ class RolePermissionSeederTest extends TestCase
             ->where('code', 'customers.detail.devices.view_sensitive')
             ->exists();
 
-        $this->assertFalse($hasSensitiveView, 'POP Admin should not have sensitive device view permission');
+        $this->assertFalse($hasSensitiveView, 'Region Admin should not have sensitive device view permission');
     }
 
     public function test_it_assigns_sensitive_device_view_to_admin_per_ui_matrix(): void

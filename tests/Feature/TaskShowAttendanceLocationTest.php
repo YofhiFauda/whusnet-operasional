@@ -53,7 +53,7 @@ class TaskShowAttendanceLocationTest extends TestCase
             'pop_code' => 'ATT',
             'registration_prefix' => 'A',
             'cid_prefix' => 'A',
-            'name' => 'POP Attendance',
+            'name' => 'Region Attendance',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -1,7 +1,7 @@
 # Rancangan Master Data Distribusi
 
 ## 1. Deskripsi Umum
-Master Data Distribusi digunakan untuk mengelola data titik distribusi atau sub-area di bawah suatu POP (Point of Presence) / Cabang. Data ini nantinya dapat digunakan untuk pemetaan area, pengelompokan pelanggan, atau manajemen teknis jaringan.
+Master Data Distribusi digunakan untuk mengelola data titik distribusi atau sub-area di bawah suatu Region (Point of Presence) / Region. Data ini nantinya dapat digunakan untuk pemetaan area, pengelompokan pelanggan, atau manajemen teknis jaringan.
 
 ## 2. Struktur Database
 Tabel: `distributions`
@@ -9,7 +9,7 @@ Tabel: `distributions`
 | Nama Kolom | Tipe Data | Keterangan |
 | :--- | :--- | :--- |
 | `id` | bigint (pk) | Auto increment (No) |
-| `pop_id` | bigint (fk) | Relasi ke tabel `pops` (Cabang/POP) |
+| `pop_id` | bigint (fk) | Relasi ke tabel `pops` (Region) |
 | `code` | varchar(50) | Kode Distribusi (unik) |
 | `name` | varchar(150) | Nama Distribusi |
 | `description` | varchar(255) | Deskripsi Distribusi |
@@ -26,14 +26,14 @@ Tabel: `distributions`
 Lokasi Menu: **Master Data** -> **Distribusi**
 
 ### A. Halaman Index (Daftar Distribusi)
-- Menampilkan tabel dengan kolom: No, Kode, Nama Distribusi, Deskripsi, Cabang, dan Aksi.
+- Menampilkan tabel dengan kolom: No, Kode, Nama Distribusi, Deskripsi, Region, dan Aksi.
 - Terdapat tombol "Tambah Distribusi".
 - Aksi: Edit, Hapus (atau non-aktifkan jika ada relasi).
 
 ### B. Form Tambah/Edit
 - **Kode Distribusi:** Input text, wajib diisi, harus unik.
 - **Nama Distribusi:** Input text, wajib diisi.
-- **Cabang/POP:** Dropdown list (Select2) yang mengambil data dari tabel `pops`. Wajib diisi.
+- **Region:** Dropdown list (Select2) yang mengambil data dari tabel `pops`. Wajib diisi.
 - **Deskripsi:** Input text/textarea.
 
 ## 5. Validasi
@@ -47,6 +47,6 @@ Lokasi Menu: **Master Data** -> **Distribusi**
 - [ ] Model `Distribution` dibuat dan memiliki relasi yang benar ke model `Pop`.
 - [ ] Controller `DistributionController` dibuat untuk menangani CRUD.
 - [ ] Halaman Index menampilkan daftar distribusi dengan paginasi.
-- [ ] Form Create berhasil menyimpan data dengan dropdown POP.
+- [ ] Form Create berhasil menyimpan data dengan dropdown Region.
 - [ ] Form Edit berhasil mengubah data.
 - [ ] Hak akses diatur agar hanya role yang berwenang (misal: Owner, Admin Pusat) yang dapat mengubah data master ini (jika RBAC diterapkan).

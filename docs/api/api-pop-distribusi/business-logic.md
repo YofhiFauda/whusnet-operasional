@@ -4,15 +4,15 @@
 
 `installation.activated` (`api-webhook-pemasangan`) satu arah — Whusnet kasih data pemasangan ke
 Website B, titik. Tapi Website B yang tahu OLT/port fisik mana pelanggan tersambung,
-dan itu perlu dipetakan ke **Mini POP** + **Distribusi** di sistem Whusnet supaya CID
-pelanggan benar dan billing/laporan per-cabang akurat.
+dan itu perlu dipetakan ke **POP** + **Distribusi** di sistem Whusnet supaya CID
+pelanggan benar dan billing/laporan per-region akurat.
 
 Sebelum bisa mengonfirmasi assignment yang benar, Website B perlu tahu **kode apa
 saja yang valid** — mereka tidak tahu skema internal Whusnet begitu saja. Karena itu
 tiga endpoint, bukan satu:
 
-1. **Baca dulu** (`GET /pop-distribusi`) — apa saja pilihan Mini POP/Distribusi yang ada.
-2. **Konfirmasi assignment** (`POST /installations/network-assignment`) — Mini POP/Distribusi mana yang benar untuk pelanggan spesifik.
+1. **Baca dulu** (`GET /pop-distribusi`) — apa saja pilihan POP/Distribusi yang ada.
+2. **Konfirmasi assignment** (`POST /installations/network-assignment`) — POP/Distribusi mana yang benar untuk pelanggan spesifik.
 3. **Konfirmasi perangkat** (`POST /installations/network-device`) — kredensial PPPoE & titik sambung OLT hasil provisioning.
 
 Endpoint #2 dan #3 awalnya satu endpoint gabungan (rev 1-10) — dipecah (rev 12) atas
@@ -21,8 +21,8 @@ keputusan.md §19 untuk analisis lengkap.
 
 ## Endpoint #1 — `GET /api/v1/pop-distribusi`
 
-Referensi, baca-saja. Balikin **seluruh hierarki**: Cabang POP, dengan Mini POP
-dan Distribusi SEJAJAR di bawahnya (**bukan** Distribusi nested di dalam Mini
+Referensi, baca-saja. Balikin **seluruh hierarki**: Region, dengan POP
+dan Distribusi SEJAJAR di bawahnya (**bukan** Distribusi nested di dalam
 POP — lihat "ADHOC-312" di bawah).
 
 ```json
@@ -32,7 +32,7 @@ POP — lihat "ADHOC-312" di bawah).
       "pop_code": "PNR-JTS",
       "pop_name": "Jetis",
       "mini_pops": [
-        { "code": "C1", "name": "Mini POP C1" }
+        { "code": "C1", "name": "POP C1" }
       ],
       "distributions": [
         { "code": "A", "name": "Distribusi A" },
@@ -45,27 +45,27 @@ POP — lihat "ADHOC-312" di bawah).
 
 **ADHOC-312 (2026-11-23, laporan user) — BREAKING CHANGE kontrak.** Sebelumnya
 `distributions` nested di dalam tiap `mini_pops[]` (satu Distribusi dianggap
-cuma milik satu Mini POP). Itu salah: Distribusi (ODP) adalah anak CABANG,
-lazim dipakai bareng lebih dari satu Mini POP dalam Cabang yang sama (Cabang
-Siman: D1/D2 lintas Mini POP). Struktur baru: `distributions` SEJAJAR
-`mini_pops`, keduanya anak langsung objek Cabang. **Website B wajib update
+cuma milik satu POP). Itu salah: Distribusi (ODP) adalah anak REGION,
+lazim dipakai bareng lebih dari satu POP dalam Region yang sama (Region
+Siman: D1/D2 lintas POP). Struktur baru: `distributions` SEJAJAR
+`mini_pops`, keduanya anak langsung objek Region. **Website B wajib update
 parsing-nya** — kode yang baca `mini_pops[].distributions` akan dapat array
 kosong/`null` (key itu tidak ada lagi di level itu), harus baca
-`data[].distributions` di level Cabang.
+`data[].distributions` di level Region.
 
 **Kenapa daftar lengkap, bukan di-scope per pelanggan.** Dikonfirmasi kebutuhan:
-Website B mau tahu **semua** POP/Mini POP/Distribusi sekaligus, bukan cuma yang
+Website B mau tahu **semua** Region/POP/Distribusi sekaligus, bukan cuma yang
 relevan untuk satu pelanggan — mereka cache di sisi mereka, dipakai lintas
 pemasangan.
 
 **Kenapa endpoint baca terpisah, bukan dikirim di tiap payload `installation.activated`.**
-Mini POP dan Distribusi **jarang berubah** (bulanan/tahunan) — mengirim daftar
+POP dan Distribusi **jarang berubah** (bulanan/tahunan) — mengirim daftar
 lengkap di **setiap** event pemasangan itu boros, data yang sama diulang-ulang.
 Endpoint baca yang dipanggil sesuka Website B (cache, refresh berkala) lebih pas
 untuk data yang jarang berubah tapi tetap harus selalu benar.
 
-**Sumber data.** `pops` (type `mini_pop`, `parent_id` = Cabang POP) dan
-`distributions` (`pop_id` = Cabang POP, ADHOC-312) — tabel yang sudah ada, tidak
+**Sumber data.** `pops` (type `mini_pop`, `parent_id` = Region) dan
+`distributions` (`pop_id` = Region, ADHOC-312) — tabel yang sudah ada, tidak
 ada perubahan skema.
 
 **Auth.** Token bearer baca-saja, hardcode di `.env` — risiko rendah, cuma expose
@@ -73,7 +73,7 @@ struktur topologi internal, bukan data pelanggan.
 
 ## Endpoint #2 — `POST /api/v1/installations/network-assignment`
 
-Tulis. Konfirmasi Mini POP + Distribusi yang benar untuk satu pelanggan.
+Tulis. Konfirmasi POP + Distribusi yang benar untuk satu pelanggan.
 
 ```json
 {
@@ -102,10 +102,10 @@ berbeda:
    `waiting_survey`, `survey_in_progress`, `surveyed`, `waiting_acc`,
    `waiting_installation`, `rejected`) — belum ada dasar teknis untuk assignment.
 3. `mini_pop_code` → resolve ke `Pop` dengan `type=mini_pop` **dan**
-   `parent_id` = Cabang POP pelanggan. Tidak cocok → 422.
-4. `distribution_code` → resolve ke `Distribution` dengan `pop_id` = Cabang POP
-   pelanggan (ADHOC-312, dulu `pop_id` = Mini POP hasil langkah 3 — satu
-   Distribusi cuma sah untuk satu Mini POP spesifik, salah baca kenyataan
+   `parent_id` = Region pelanggan. Tidak cocok → 422.
+4. `distribution_code` → resolve ke `Distribution` dengan `pop_id` = Region
+   pelanggan (ADHOC-312, dulu `pop_id` = POP hasil langkah 3 — satu
+   Distribusi cuma sah untuk satu POP spesifik, salah baca kenyataan
    lapangan). Tidak cocok → 422.
 5. Simpan `customer.mini_pop_id`, `customer.distribution_id`.
 6. **Kalau pelanggan `active`/`suspended` (CID sudah final)**, regenerate CID:
@@ -193,7 +193,7 @@ sama yang datang nyaris bersamaan.
 ## Endpoint #3 — `POST /api/v1/installations/network-device`
 
 Tulis. Perbarui kredensial PPPoE dan/atau detail titik sambung OLT untuk
-pelanggan yang **assignment Mini POP/Distribusi-nya sudah ada** (lewat endpoint
+pelanggan yang **assignment POP/Distribusi-nya sudah ada** (lewat endpoint
 #2 sebelumnya).
 
 ```json
@@ -235,7 +235,7 @@ ada lagi, jadi tidak ada kolom tujuan buat field ini menulis apa pun.
 2. `perangkat` tidak boleh seluruhnya kosong/null → 422.
 3. Pelanggan **wajib** sudah punya `mini_pop_id` **dan** `distribution_id`
    tersimpan — tanpa itu, kredensial jaringan tidak ada gunanya (gak jelas
-   ini kredensial buat Mini POP/Distribusi yang mana). Belum ada → 422,
+   ini kredensial buat POP/Distribusi yang mana). Belum ada → 422,
    pesan mengarahkan ke endpoint #2.
 4. Upsert ke **dua tabel sekaligus** — lihat "Dua tabel, satu object
    `perangkat`" di bawah. Tiap tabel di-`array_filter` sendiri-sendiri

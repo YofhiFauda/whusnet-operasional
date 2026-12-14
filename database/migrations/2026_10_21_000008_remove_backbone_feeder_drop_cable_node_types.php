@@ -7,9 +7,9 @@ return new class extends Migration
 {
     /**
      * Keputusan user 21-10-2026: Backbone, Feeder, dan Drop Cable bukan lagi
-     * tingkat pohon. Hierarki baru (§1): Server → POP → Mini POP → OLT → Slot →
-     * PON → ODP → ONT dan Mini POP → Switch → Slot → Port. Ketiganya kini:
-     * - Backbone  → garis uplink antar POP (`pops.uplink_node_id`).
+     * tingkat pohon. Hierarki baru (§1): Server → Region → POP → OLT → Slot →
+     * PON → ODP → ONT dan POP → Switch → Slot → Port. Ketiganya kini:
+     * - Backbone  → garis uplink antar Region (`pops.uplink_node_id`).
      * - Feeder    → koneksi PON → ODP (`infrastructure_connections`) + pemakaian roll kabel.
      * - Drop core → assignment pelanggan di port ODP + pemakaian roll kabel.
      *

@@ -206,12 +206,12 @@ class AdminCashBalanceService
     }
 
     /**
-     * Seluruh POP yang tersentuh jejak uang admin ini.
+     * Seluruh Region yang tersentuh jejak uang admin ini.
      *
      * Sama alasannya dengan [[CollectorBalanceService::popFootprint()]]: yang
      * relevan bukan "admin ini ditugaskan di mana", tapi "uang di halaman ini
-     * berasal dari POP mana" — dua hal yang bisa berbeda setelah seseorang
-     * dipindah cabang, dan yang bocor adalah uangnya.
+     * berasal dari Region mana" — dua hal yang bisa berbeda setelah seseorang
+     * dipindah region, dan yang bocor adalah uangnya.
      *
      * @return array<int, int>
      */
@@ -264,7 +264,7 @@ class AdminCashBalanceService
         // Alasannya bukan kelalaian: `HasPopScope::scopeApplyUserScope()`
         // memberi owner & atasan akses penuh TANPA melihat scope mereka, jadi
         // seluruh query di halaman ini memang sudah mengembalikan data lintas
-        // POP untuk keduanya. Kalau gerbang di sini memakai aturan yang berbeda,
+        // Region untuk keduanya. Kalau gerbang di sini memakai aturan yang berbeda,
         // hasilnya tidak konsisten: halamannya ditolak padahal datanya boleh
         // dibaca lewat jalur mana pun yang lain.
         //
@@ -288,7 +288,7 @@ class AdminCashBalanceService
     }
 
     /**
-     * POP representatif untuk setoran yang sedang dibuat — diambil dari sumber
+     * Region representatif untuk setoran yang sedang dibuat — diambil dari sumber
      * uangnya, bukan dari profil admin. Otorisasi tidak bersandar ke kolom ini
      * (lihat CashDepositService::assertVerifierCanSeeAllSources()).
      */

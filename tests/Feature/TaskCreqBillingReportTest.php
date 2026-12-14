@@ -57,7 +57,7 @@ class TaskCreqBillingReportTest extends TestCase
         $this->seed(WorkflowTransitionPermissionSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'CREQ-TEST', 'pop_code' => 'CRQ', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang C-REQ Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'CREQ-TEST', 'pop_code' => 'CRQ', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region C-REQ Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-CREQ-001',

@@ -8,8 +8,8 @@ return new class extends Migration
 {
     /**
      * Akar scope Task FOP O-REQ/INFR-REQ (§10.3, §13). `fop_tasks.pop_id`
-     * TETAP konteks Cabang; akar scope menunjuk TEPAT SATU posisi lewat FK
-     * per jenis (POP/Mini POP, node, Slot, atau Port) — semua null = akar
+     * TETAP konteks Region; akar scope menunjuk TEPAT SATU posisi lewat FK
+     * per jenis (Region/POP, node, Slot, atau Port) — semua null = akar
      * jatuh ke `pop_id` (task lama sebelum fitur ini).
      *
      * `scope_snapshot` membekukan breadcrumb + rantai ID saat scope disetel;

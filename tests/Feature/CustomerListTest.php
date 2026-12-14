@@ -34,7 +34,7 @@ class CustomerListTest extends TestCase
             'pop_code' => 'DFT',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'Default POP',
+            'name' => 'Default Region',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -45,13 +45,13 @@ class CustomerListTest extends TestCase
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
         $this->loginAsAdmin($owner);
 
-        // Create two POPs
+        // Create two Region
         $pop1 = Pop::create([
             'code' => 'PON1',
             'pop_code' => 'PON1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Ponorogo 1',
+            'name' => 'Region Ponorogo 1',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -61,12 +61,12 @@ class CustomerListTest extends TestCase
             'pop_code' => 'PON2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Ponorogo 2',
+            'name' => 'Region Ponorogo 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);
 
-        // Create a customer in each POP
+        // Create a customer in each Region
         $c1 = Customer::create([
             'customer_code' => 'C-PON1-000001',
             'full_name' => 'Customer Satu',
@@ -96,22 +96,22 @@ class CustomerListTest extends TestCase
 
     public function test_branch_admin_only_sees_assigned_pop_customers(): void
     {
-        // Get POP Admin role
-        $branchAdminRole = Role::where('name', 'POP Admin')->firstOrFail();
+        // Get Region Admin role
+        $branchAdminRole = Role::where('name', 'Region Admin')->firstOrFail();
 
-        // Create Admin Cabang User
+        // Create Admin Region User
         $adminCabang = User::factory()->create([
             'status' => 'active',
             'role_id' => $branchAdminRole->id,
         ]);
 
-        // Create two POPs
+        // Create two Region
         $pop1 = Pop::create([
             'code' => 'PON1',
             'pop_code' => 'PON1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Ponorogo 1',
+            'name' => 'Region Ponorogo 1',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -121,12 +121,12 @@ class CustomerListTest extends TestCase
             'pop_code' => 'PON2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Ponorogo 2',
+            'name' => 'Region Ponorogo 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);
 
-        // Assign Admin to POP 1 only
+        // Assign Admin to Region 1 only
         $adminCabang->pops()->attach($pop1->id);
 
         $scope = UserRoleScope::create([
@@ -225,7 +225,7 @@ class CustomerListTest extends TestCase
         $response->assertSee('Ahmad Subarjo');
         $response->assertDontSee('Bambang Tri');
 
-        // Search by CID suffix (nomor urut buntut, bukan prefix cabang)
+        // Search by CID suffix (nomor urut buntut, bukan prefix region)
         $response = $this->get('/customers?search=0004&status=');
         $response->assertSee('Ahmad Subarjo');
         $response->assertDontSee('Bambang Tri');
@@ -251,7 +251,7 @@ class CustomerListTest extends TestCase
             'pop_code' => 'PON1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Ponorogo 1',
+            'name' => 'Region Ponorogo 1',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -261,7 +261,7 @@ class CustomerListTest extends TestCase
             'pop_code' => 'PON2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Ponorogo 2',
+            'name' => 'Region Ponorogo 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);

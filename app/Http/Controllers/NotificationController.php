@@ -14,16 +14,16 @@ use Illuminate\Support\Carbon;
 class NotificationController extends Controller
 {
     /**
-     * Display a listing of notifications with dynamic filters and POP scope filtering.
+     * Display a listing of notifications with dynamic filters and Region scope filtering.
      *
      * Scope-nya CUMA 2 kasus nyata, bukan 4 kombinasi (versi lama nge-duplikasi
      * baris "batasi ke notif sendiri" di dua cabang `scopeType` yang beda —
      * gampang salah tempel kalau nambah modul consumer notifikasi baru, lihat
      * docs/plan/analisa-status-implementasi-notifikasi.md §4 no. 3):
      *   1. Punya `task.view.all` (FOP/NOC/CS/Admin) → lihat notif semua user
-     *      di POP yang dia punya akses (kalau `ALL_POP`, gak perlu filter POP
+     *      di Region yang dia punya akses (kalau `ALL_POP`, gak perlu filter Region
      *      sama sekali — dia emang lihat semua).
-     *   2. Gak punya → cuma lihat notifnya sendiri, titik. Scope POP-nya gak
+     *   2. Gak punya → cuma lihat notifnya sendiri, titik. Scope Region-nya gak
      *      relevan lagi di titik ini karena dia udah dibatasi ke diri sendiri.
      */
     public function index(Request $request)
@@ -63,7 +63,7 @@ class NotificationController extends Controller
 
         $notifications = $query->orderBy('created_at', 'desc')->paginate(15)->withQueryString();
 
-        // Fetch users for dropdown filtering (scoped by POP)
+        // Fetch users for dropdown filtering (scoped by Region)
         // `role` dipakai per baris di dropdown (notifications/index.blade.php:34) —
         // tanpa eager load ini satu query per user yang tampil di filter.
         $usersQuery = User::with('role:id,name');
@@ -76,7 +76,7 @@ class NotificationController extends Controller
     }
 
     /**
-     * Fragmen where "user ini punya akses ke salah satu POP di $allowedPopIds"
+     * Fragmen where "user ini punya akses ke salah satu Region di $allowedPopIds"
      * — dipakai 2x di index() (filter notifiable & dropdown filter user),
      * disatukan biar gak menyimpang diam-diam kalau salah satu diedit doang.
      *

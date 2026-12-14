@@ -1,7 +1,7 @@
 # Rancangan — Agent Penagih di Bawah Kolektor
 
 **Tanggal:** 2026-12-07
-**Status:** rancangan **disetujui user 2026-12-07**. **Fase 1–4 dikoding 2026-12-07** (commit lokal di `dev`, belum push; plan `plan-agent-penagih-fase-1-2.md`, `plan-agent-penagih-fase-3.md`). Fase 3: kwitansi **tidak** mengunci unverify (keputusan user). Fase 4: Setoran Kas + Laporan Bayar Kolektor sampai tingkat agent; `CollectorMonthlyReportService` tidak diubah (rekap per cabang, tak membaca penagih).
+**Status:** rancangan **disetujui user 2026-12-07**. **Fase 1–4 dikoding 2026-12-07** (commit lokal di `dev`, belum push; plan `plan-agent-penagih-fase-1-2.md`, `plan-agent-penagih-fase-3.md`). Fase 3: kwitansi **tidak** mengunci unverify (keputusan user). Fase 4: Setoran Kas + Laporan Bayar Kolektor sampai tingkat agent; `CollectorMonthlyReportService` tidak diubah (rekap per region, tak membaca penagih).
 **Pemicu:** permintaan user — *"Admin memerintahkan para kolektornya untuk melakukan penagihan … kolektor mempunyai banyak agent yang menagih uang kepada pelanggan yang dikelola kolektor tersebut, Agent lapor ke Kolektor, Kolektor setor ke Admin, Admin cross check nominal dan pelanggannya, salah input bisa di-undo. Lalu Admin menyerahkan ke Setoran Kas."*
 
 Konteks modul yang wajib dibaca dulu: [`docs/kolektor/README.md`](../../kolektor/README.md), [`business-logic.md`](../../kolektor/business-logic.md), [`database-schema.md`](../../kolektor/database-schema.md), [`analisa-setoran-kas-admin.md`](analisa-setoran-kas-admin.md).
@@ -68,7 +68,7 @@ Prinsip yang sudah tertanam dan **wajib dipertahankan** di tingkat baru:
 
 | # | Keputusan |
 |---|---|
-| U1 | Agent = orang yang sama dengan agent referral BD. Daftar `agents` tetap untuk sortir referral; agent sekarang **punya akun login**. |
+| U1 | Agent = orang yang sama dengan agent referral BD. Daftar `agents` tetap untuk sortir referral; agent sekarang **punya akun login**. **Digantikan 2026-12-12** oleh `rancangan-satu-master-agent.md`: akun agent jadi satu-satunya identitas, referral menunjuk akun itu, master `agents` dipensiunkan. |
 | U2 | Agent mencatat pembayaran seperti kolektor. |
 | U3 | Aturan setoran agent → kolektor ikut pola yang ada: setor wajib seluruh saldo, uang fisik dihitung penerima (kolektor), selisih wajib bercatatan. |
 | U4 | **Kolektor memilih pelanggan untuk tiap agent.** Satu pelanggan dipegang satu agent; tiap agent memegang pelanggan yang berbeda. |
@@ -99,7 +99,7 @@ Semua kolom baru **nullable**, sehingga data lama tetap sah tanpa backfill.
 
 | Perubahan | Isi | Alasan |
 |---|---|---|
-| Role baru `agent` (`RoleSeeder`, `is_system`) | Role global; batasnya lewat POP scope, **bukan** role per cabang | CLAUDE.md larangan keras #1 |
+| Role baru `agent` (`RoleSeeder`, `is_system`) | Role global; batasnya lewat Region scope, **bukan** role per region | CLAUDE.md larangan keras #1 |
 | `users.parent_collector_id` FK `users`, nullable, `restrictOnDelete` | Kolektor induk agent. Wajib diisi untuk user ber-role `agent` (divalidasi di form user) | U4: satu agent hanya punya satu induk. Kalau induknya dua, tidak jelas ke mana agent harus setor |
 | `agents.user_id` FK `users`, nullable, **unique**, `nullOnDelete` | Menyambungkan master referral ke akun penagih | U1: satu orang, satu identitas. Agent referral yang tidak menagih tetap tanpa akun |
 
@@ -111,8 +111,8 @@ Semua kolom baru **nullable**, sehingga data lama tetap sah tanpa backfill.
 
 Invariant ditegakkan di aplikasi, dari **satu** method assign (§8):
 - `collecting_agent_id` hanya boleh terisi kalau `collector_id` terisi, dan agent tersebut adalah anak (`parent_collector_id`) dari `collector_id` itu.
-- POP pelanggan harus masuk POP scope agent (`EffectiveAccessService`).
-- `CustomerObserver::updating()`: kalau `collector_id` **atau** `pop_id` berubah → `collecting_agent_id` di-NULL-kan. Ini sejalan dengan aturan pindah cabang yang sekarang melepas kolektor tanpa syarat (ADHOC-107). Supaya tidak bergantung pada urutan kode, NULL tetap dipaksa juga saat kolektor dilepas.
+- Region pelanggan harus masuk Region scope agent (`EffectiveAccessService`).
+- `CustomerObserver::updating()`: kalau `collector_id` **atau** `pop_id` berubah → `collecting_agent_id` di-NULL-kan. Ini sejalan dengan aturan pindah region yang sekarang melepas kolektor tanpa syarat (ADHOC-107). Supaya tidak bergantung pada urutan kode, NULL tetap dipaksa juga saat kolektor dilepas.
 
 ### 5.3 Setoran (`collector_deposits`)
 
@@ -158,7 +158,7 @@ computedAmount(setoran kolektor) = Σ payment yang ditautkan langsung (tagihan s
 
 ### 6.1 Agent — `/collector-worklist` (halaman yang sama dengan kolektor)
 
-- Tagihan yang tampil: pelanggan dengan `collecting_agent_id = auth()->id()` + POP scope + periode berjalan (aturan §1 `business-logic.md`).
+- Tagihan yang tampil: pelanggan dengan `collecting_agent_id = auth()->id()` + Region scope + periode berjalan (aturan §1 `business-logic.md`).
 - Catat pembayaran, catat kunjungan, setor. Rute **tanpa** parameter user; pelakunya `auth()->user()`.
 - Setor → `recipient_id` = `parent_collector_id` agent saat itu.
 - Portal QR staf (`/customer-portal/kolektor/...`) juga terbuka untuk agent, dengan aturan batch yang sama.
@@ -174,7 +174,7 @@ computedAmount(setoran kolektor) = Σ payment yang ditautkan langsung (tagihan s
     - **Setoran:** daftar setoran agent; verifikasi (hitung uang fisik, `note` wajib bila selisih, pelunasan selisih lama); **Batalkan verifikasi** (§7.2).
     - **Kunjungan:** laporan aging agent.
     - **Atur Pelanggan:** assign / lepas.
-  - Gerbang: penonton = kolektor induk agent itu, **atau** admin dengan `collector_worksheet.view` + POP scope (all-or-nothing, seperti `CollectorWorksheetController::show()`).
+  - Gerbang: penonton = kolektor induk agent itu, **atau** admin dengan `collector_worksheet.view` + Region scope (all-or-nothing, seperti `CollectorWorksheetController::show()`).
 
 ### 6.3 Admin
 
@@ -223,7 +223,7 @@ Dipakai satu sumber aturan yang sama dengan `PaymentController::reject()` (`Depo
 | `settled_amount = 0` | Kalau sudah ada setoran lain yang mencicil selisihnya, setoran pelunas itu harus dibatalkan dulu |
 | Setoran agent: `forwarded_deposit_id` NULL | Uangnya belum diteruskan kolektor ke admin. Kalau sudah diteruskan, batalkan dari atas dulu |
 | Setoran kolektor: `cash_deposit_id` NULL | Uangnya belum masuk Setoran Kas |
-| Pelaku = `verified_by`, **Owner**, atau **admin lain** pemegang `collector_worksheet.validate` (keputusan user 2026-12-07: admin lain boleh, untuk berjaga-jaga kalau verifikatornya tidak masuk). Untuk setoran agent: kolektor induk (verifikator), Owner, atau admin | Admin lain tetap wajib lolos guard POP all-or-nothing (`assertVerifierCanSeeAllPayments()`) |
+| Pelaku = `verified_by`, **Owner**, atau **admin lain** pemegang `collector_worksheet.validate` (keputusan user 2026-12-07: admin lain boleh, untuk berjaga-jaga kalau verifikatornya tidak masuk). Untuk setoran agent: kolektor induk (verifikator), Owner, atau admin | Admin lain tetap wajib lolos guard Region all-or-nothing (`assertVerifierCanSeeAllPayments()`) |
 | Pelaku ≠ **penyetor** setoran itu | Kolektor tidak boleh membatalkan verifikasi setorannya sendiri ke admin. Kalau bisa, dia bisa menghapus catatan kurang setor miliknya |
 | Alasan wajib (`ReasonValidationRule`) | Undo uang tanpa alasan adalah celah |
 
@@ -247,7 +247,7 @@ Efek samping di **transaksi yang sama**:
 | `collector_worksheet.assign` (sudah ada) | admin, pop_admin | Admin assign ke agent dari Detail Kolektor |
 | `collector_worksheet.validate` (sudah ada) | admin, pop_admin | + batal verifikasi setoran kolektor |
 
-Hapus buku selisih **agent**: permission baru `agent_worksheet.approve`, default **admin + Owner** (keputusan user 2026-12-07), dan **tidak** untuk kolektor. Kolektor yang menemukan selisih agent tidak boleh sekaligus menghapus bukunya. Admin boleh, karena admin bukan pihak yang memverifikasi setoran agent. Guard POP dan "bukan penyetor sendiri" tetap sama dengan `writeOff()`. Hapus buku selisih **kolektor** tetap `collector_worksheet.approve` (Owner saja, aturan lama).
+Hapus buku selisih **agent**: permission baru `agent_worksheet.approve`, default **admin + Owner** (keputusan user 2026-12-07), dan **tidak** untuk kolektor. Kolektor yang menemukan selisih agent tidak boleh sekaligus menghapus bukunya. Admin boleh, karena admin bukan pihak yang memverifikasi setoran agent. Guard Region dan "bukan penyetor sendiri" tetap sama dengan `writeOff()`. Hapus buku selisih **kolektor** tetap `collector_worksheet.approve` (Owner saja, aturan lama).
 
 Guard yang dipakai ulang, **bukan disalin**:
 - Verifikator ≠ penyetor.

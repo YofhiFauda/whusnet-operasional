@@ -1,9 +1,9 @@
 {{--
-    POP Tree Picker Component
+    Region Tree Picker Component
     -------------------------
     Props:
-      - $popTree   : Collection dari Pop model (root POPs dengan children eager-loaded)
-      - $selected  : array of selected POP IDs (integer)
+      - $popTree   : Collection dari Pop model (root Region dengan children eager-loaded)
+      - $selected  : array of selected Region IDs (integer)
       - $name      : input name (default: "pop_ids[]")
       - $id        : element ID prefix untuk JS (default: "pop-tree")
 --}}
@@ -27,7 +27,7 @@
     <div class="flex items-center justify-between gap-3 border-b border-border bg-surface-muted px-3 py-2">
         <div class="flex items-center gap-3">
             <span class="text-xs font-semibold text-text-muted uppercase tracking-wide">
-                POP / Cabang
+                Region
             </span>
             <span
                 class="data-text inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary"
@@ -49,22 +49,22 @@
 
     {{--
         Peringatan "kecentang semua" (2026-09-04) — scope `selected_pop`
-        yang isinya SEMUA POP yang lagi ada itu KELIATAN sama efeknya
-        kayak `all_pop` hari ini, tapi beda struktural: POP BARU yang
+        yang isinya SEMUA Region yang lagi ada itu KELIATAN sama efeknya
+        kayak `all_pop` hari ini, tapi beda struktural: Region BARU yang
         dibuat besok TIDAK otomatis kecentang di sini (snapshot ID
         eksplisit), beda dari `all_pop` yang gak difilter sama sekali
         (`EffectiveAccessService::getAllowedPopIds()` — kosong = otomatis
-        nyakup POP baru selamanya). User yang nyentang semua lewat
-        "Pilih Semua" gampang gak sadar bedanya, padahal cabang baru
+        nyakup Region baru selamanya). User yang nyentang semua lewat
+        "Pilih Semua" gampang gak sadar bedanya, padahal region baru
         nanti bisa "hilang" diam-diam dari akses admin yang niatnya
         emang full-access. Peringatan doang — gak ngeblok submit, staf
-        yang emang niatnya restrict SEMUA POP saat ini secara sadar
+        yang emang niatnya restrict SEMUA Region saat ini secara sadar
         (jarang, tapi valid) tetap bisa lanjut.
     --}}
     <div x-show="allSelected()" x-cloak
          class="mx-3 mt-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
-        ⚠ Semua POP yang ada saat ini kecentang — POP <strong>BARU</strong> nanti TIDAK otomatis ikut kesini.
-        Kalau maksudnya akses penuh permanen (termasuk cabang yang belum dibuat), pilih <strong>"Seluruh POP"</strong>
+        ⚠ Semua Region yang ada saat ini kecentang — Region <strong>BARU</strong> nanti TIDAK otomatis ikut kesini.
+        Kalau maksudnya akses penuh permanen (termasuk region yang belum dibuat), pilih <strong>"Seluruh Region"</strong>
         di atas, bukan menyeleksi manual semuanya di sini.
     </div>
 
@@ -77,7 +77,7 @@
             <input
                 type="text"
                 x-model="search"
-                placeholder="Cari POP..."
+                placeholder="Cari Region..."
                 class="w-full rounded-md border border-border bg-surface pl-7 pr-3 py-1.5 text-sm text-text-main placeholder:text-text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary-border"
                 autocomplete="off"
             >
@@ -92,7 +92,7 @@
             x-show="isVisible({{ $root->id }}, {{ json_encode($root->name) }}, {{ json_encode($root->children->pluck('name')->merge($root->children->flatMap(fn($c) => $c->children->pluck('name')))->all()) }})"
             x-data="{ open: true }"
         >
-            {{-- Root POP row --}}
+            {{-- Root Region row --}}
             <div class="flex items-center gap-2 px-3 py-2.5 hover:bg-surface-muted/60 transition-colors group">
 
                 {{-- Toggle expand (hanya jika punya anak) --}}
@@ -135,14 +135,14 @@
                                 · {{ $root->district }}
                             @endif
                             @if($root->children->count())
-                                · <span class="text-primary">{{ $root->children->count() }} sub-POP</span>
+                                · <span class="text-primary">{{ $root->children->count() }} sub-Region</span>
                             @endif
                         </span>
                     </span>
                 </label>
             </div>
 
-            {{-- Child POPs (level 1) --}}
+            {{-- Child Region (level 1) --}}
             @if($root->children->count())
             <div x-show="open" x-collapse class="border-t border-border/40">
                 @foreach($root->children as $child)
@@ -186,14 +186,14 @@
                                         · {{ $child->district }}
                                     @endif
                                     @if($child->children->count())
-                                        · <span class="text-primary">{{ $child->children->count() }} mini-POP</span>
+                                        · <span class="text-primary">{{ $child->children->count() }} POP</span>
                                     @endif
                                 </span>
                             </span>
                         </label>
                     </div>
 
-                    {{-- Grandchild POPs (level 2 / mini POP) --}}
+                    {{-- Grandchild Region (level 2 / POP) --}}
                     @if($child->children->count())
                     <div x-show="childOpen" x-collapse>
                         @foreach($child->children as $mini)
@@ -234,7 +234,7 @@
             <svg class="mx-auto mb-2 h-8 w-8 text-text-disabled" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
             </svg>
-            Belum ada data POP/Cabang.
+            Belum ada data Region.
         </div>
         @endforelse
 
@@ -245,7 +245,7 @@
         x-show="search.length > 0 && visibleCount() === 0"
         class="px-4 py-6 text-center text-sm text-text-muted border-t border-border"
     >
-        Tidak ada POP yang cocok dengan "<span class="font-medium text-text-secondary" x-text="search"></span>".
+        Tidak ada Region yang cocok dengan "<span class="font-medium text-text-secondary" x-text="search"></span>".
     </div>
 
 </div>
@@ -269,12 +269,12 @@ function popTreePicker(initialSelected) {
         },
 
         // Lihat komentar peringatan di markup atas — true kalau SEMUA
-        // checkbox (semua level) kecentang, bukan cuma root/Cabang doang.
+        // checkbox (semua level) kecentang, bukan cuma root/Region doang.
         allSelected() {
             return this.totalCount > 0 && this.selected.length === this.totalCount;
         },
 
-        // Apakah POP node terlihat berdasarkan search
+        // Apakah Region node terlihat berdasarkan search
         isVisible(id, name, childNames) {
             if (!this.search.trim()) return true;
             const q = this.search.toLowerCase();

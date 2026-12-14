@@ -38,7 +38,7 @@ class CustomerVerificationStatusChangedBroadcastTest extends TestCase
             'pop_code' => 'CVS1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Verification Broadcast Test',
+            'name' => 'Region Verification Broadcast Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

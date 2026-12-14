@@ -46,7 +46,7 @@ class MasterNodeInspectorDimuatSaatDiklikTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class,
             PermissionSeeder::class, NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
         $this->owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Lazy']);
+        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Lazy']);
     }
 
     private function switchWithCustomers(Pop $pop, string $code, int $customers): NetworkNode
@@ -110,7 +110,7 @@ class MasterNodeInspectorDimuatSaatDiklikTest extends TestCase
     #[Test]
     public function inspector_node_di_luar_scope_atau_posisi_404(): void
     {
-        $cabangLain = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Lain Lazy']);
+        $cabangLain = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Lain Lazy']);
         $mine = $this->switchWithCustomers($this->cabang, 'ODP-LAZY-MILIK', 1);
         $foreign = $this->switchWithCustomers($cabangLain, 'ODP-LAZY-ASING', 1);
 

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Snapshot beku Laporan Bulanan Admin Collector untuk satu (periode, POP).
+ * Snapshot beku Laporan Bulanan Admin Collector untuk satu (periode, Region).
  * Lihat migration `create_period_closings_table` untuk alasan desainnya.
  */
 class PeriodClosing extends Model

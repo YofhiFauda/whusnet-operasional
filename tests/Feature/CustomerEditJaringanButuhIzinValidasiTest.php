@@ -15,11 +15,11 @@ use Tests\Concerns\BuildsPindahPopScenario;
 use Tests\TestCase;
 
 /**
- * Celah ADHOC-107 T2: modal "Atur Mini POP & Distribusi" mensyaratkan
+ * Celah ADHOC-107 T2: modal "Atur POP & Distribusi" mensyaratkan
  * `customers.detail.installation.validate`, tapi Edit Pelanggan (cukup
- * `customers.update`) bisa memilih Mini POP/Distribusi — dan dengan itu CID —
- * saat pindah Cabang. Gerbangnya sekarang sama (R2): tanpa izin atur jaringan,
- * user tetap boleh pindah Cabang, tapi Mini POP & Distribusi cuma dilepas;
+ * `customers.update`) bisa memilih POP/Distribusi — dan dengan itu CID —
+ * saat pindah Region. Gerbangnya sekarang sama (R2): tanpa izin atur jaringan,
+ * user tetap boleh pindah Region, tapi POP & Distribusi cuma dilepas;
  * yang baru diatur pemegang izin lewat modal.
  */
 class CustomerEditJaringanButuhIzinValidasiTest extends TestCase

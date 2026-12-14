@@ -11,7 +11,7 @@
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Master Rekening Bank</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rekening resmi perusahaan tujuan pembayaran <b>Transfer</b> — dipilih dari dropdown saat mencatat pembayaran, berlaku untuk semua POP. Rekening yang tidak dipakai lagi <b>dinonaktifkan</b>, bukan dihapus: riwayat pembayaran lama tetap menyimpan nama bank &amp; nomor rekening apa adanya.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Rekening resmi perusahaan tujuan pembayaran <b>Transfer</b> — dipilih dari dropdown saat mencatat pembayaran, berlaku untuk semua Region. Rekening yang tidak dipakai lagi <b>dinonaktifkan</b>, bukan dihapus: riwayat pembayaran lama tetap menyimpan nama bank &amp; nomor rekening apa adanya.</p>
         </div>
         <div class="flex flex-wrap items-center gap-4 md:gap-6">
             <div class="text-center">

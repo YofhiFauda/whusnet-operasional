@@ -54,7 +54,7 @@ class TeknisiDitukarTimTetapSinkronDanDapatPushTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 

@@ -29,7 +29,7 @@ use Tests\TestCase;
  * docs/plan/warehouse/rancangan-invoice-surat-jalan-transfer.md — Invoice
  * (berharga, root permission `warehouse_transfer_invoice.view`, Gudang Pusat
  * doang) & Surat Jalan (tanpa harga, reuse `warehouse_transfer.view`, admin
- * cabang ikut boleh) dicetak dari Transfer Pusat→Cabang yang sama.
+ * region ikut boleh) dicetak dari Transfer Pusat→Region yang sama.
  */
 class WarehouseTransferInvoiceSuratJalanTest extends TestCase
 {
@@ -61,7 +61,7 @@ class WarehouseTransferInvoiceSuratJalanTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'INV-PUSAT', 'pop_code' => 'IVP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Gudang Pusat INV', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'INV-CABANG', 'pop_code' => 'IVC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang INV', 'type' => 'cabang', 'status' => 'active', 'pic_name' => 'Budi Santoso']);
+        $this->cabang = Pop::create(['code' => 'INV-CABANG', 'pop_code' => 'IVC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region INV', 'type' => 'cabang', 'status' => 'active', 'pic_name' => 'Budi Santoso']);
 
         $popAdminRole = Role::where('code', 'pop_admin')->firstOrFail();
         $this->popAdminCabang = User::factory()->create(['role_id' => $popAdminRole->id]);
@@ -121,7 +121,7 @@ class WarehouseTransferInvoiceSuratJalanTest extends TestCase
         $this->actingAs($adminPusat)->get(route('warehouse.transfers.invoice', $this->transfer))
             ->assertOk();
 
-        // pop_admin cabang cuma dapat warehouse_transfer.view (Surat Jalan),
+        // pop_admin region cuma dapat warehouse_transfer.view (Surat Jalan),
         // TIDAK dapat warehouse_transfer_invoice.view — lihat RolePermissionSeeder.
         $this->actingAs($this->popAdminCabang)->get(route('warehouse.transfers.invoice', $this->transfer))
             ->assertForbidden();
@@ -401,12 +401,12 @@ class WarehouseTransferInvoiceSuratJalanTest extends TestCase
     #[Test]
     public function penerima_surat_jalan_dan_invoice_memakai_pic_gudang_yang_ditunjuk(): void
     {
-        // Regresi 2026-11-17: cabang sudah punya PIC Gudang (warehouse_pop_pics)
-        // tapi Surat Jalan cuma baca `pops.pic_name` master POP — kolom
+        // Regresi 2026-11-17: region sudah punya PIC Gudang (warehouse_pop_pics)
+        // tapi Surat Jalan cuma baca `pops.pic_name` master Region — kolom
         // Penerima kosong "-" walau PIC sudah ditunjuk.
         $this->cabang->update(['pic_name' => null]);
         $picRole = Role::where('code', 'pic_gudang')->firstOrFail();
-        $pic = User::factory()->create(['role_id' => $picRole->id, 'status' => 'active', 'name' => 'Rina PIC Cabang']);
+        $pic = User::factory()->create(['role_id' => $picRole->id, 'status' => 'active', 'name' => 'Rina PIC Region']);
         $this->cabang->gudangPics()->attach($pic->id);
 
         $transfer = $this->transfer->fresh(['fromPop.gudangPics', 'toPop.gudangPics', 'createdBy']);
@@ -420,8 +420,8 @@ class WarehouseTransferInvoiceSuratJalanTest extends TestCase
             'toPopAddress' => '-',
         ])->render();
 
-        $this->assertStringContainsString('PJ: Rina PIC Cabang', $suratJalan);
-        $this->assertStringContainsString('( Rina PIC Cabang )', $suratJalan);
+        $this->assertStringContainsString('PJ: Rina PIC Region', $suratJalan);
+        $this->assertStringContainsString('( Rina PIC Region )', $suratJalan);
 
         $invoice = view('warehouse.transfers.invoice', [
             'transfer' => $transfer,
@@ -432,7 +432,7 @@ class WarehouseTransferInvoiceSuratJalanTest extends TestCase
             'suratJalanNumber' => 'SJ/WHUS/2026/11/001',
         ])->render();
 
-        $this->assertMatchesRegularExpression('/Penerima<\/span>\s*Rina PIC Cabang/', $invoice);
+        $this->assertMatchesRegularExpression('/Penerima<\/span>\s*Rina PIC Region/', $invoice);
     }
 
     #[Test]

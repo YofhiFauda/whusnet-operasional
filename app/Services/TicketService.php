@@ -79,7 +79,7 @@ class TicketService
                 ? TicketIssueCategory::find($data['issue_category_id'])
                 : null;
 
-            // Tiket BATCH / Wilayah Jaringan (kategori is_batch, mis. "ODP LOS", atau tiket manual POP)
+            // Tiket BATCH / Wilayah Jaringan (kategori is_batch, mis. "ODP LOS", atau tiket manual Region)
             $isBatch = ($issueCategory?->is_batch || ! empty($data['pop_id'])) && empty($data['customer_id']);
             if ($isBatch) {
                 return $this->createBatchTicket($data, $actor, $issueCategory, $attachments);
@@ -98,11 +98,11 @@ class TicketService
                 ->whereKey($data['customer_id'])
                 ->firstOrFail();
 
-            // tickets.pop_id & fop_tasks butuh POP buat scoping — pelanggan tanpa
-            // POP bakal bikin insert gagal dengan error FK yang gak kebaca user.
+            // tickets.pop_id & fop_tasks butuh Region buat scoping — pelanggan tanpa
+            // Region bakal bikin insert gagal dengan error FK yang gak kebaca user.
             if (! $customer->pop_id) {
                 throw ValidationException::withMessages([
-                    'customer_id' => 'Pelanggan ini belum punya POP/Cabang — lengkapi dulu data pelanggannya sebelum buat tiket.',
+                    'customer_id' => 'Pelanggan ini belum punya Region — lengkapi dulu data pelanggannya sebelum buat tiket.',
                 ]);
             }
 
@@ -193,7 +193,7 @@ class TicketService
     /**
      * Tiket BATCH — dipanggil dari create() kalau kategori issue-nya
      * `is_batch` dan form gak nunjuk `customer_id` (Search Customer Data
-     * dipakai sebagai label bebas, mis. "ODP JTS 13 LOS", + POP dipilih
+     * dipakai sebagai label bebas, mis. "ODP JTS 13 LOS", + Region dipilih
      * manual — revisi Worksheet Helpdesk poin 1-2/4). Sengaja method
      * TERPISAH, bukan dicabang di tengah create(): jalur pelanggan tunggal
      * di atas sudah padat (duplicate guard, sync FOP, assign teknisi) dan
@@ -212,7 +212,7 @@ class TicketService
     {
         if (empty($data['pop_id'])) {
             throw ValidationException::withMessages([
-                'pop_id' => 'Tiket kategori batch / non-pelanggan wajib pilih POP/Cabang secara manual.',
+                'pop_id' => 'Tiket kategori batch / non-pelanggan wajib pilih Region secara manual.',
             ]);
         }
 
@@ -817,11 +817,11 @@ class TicketService
             : $ticket->customer_name;
         $fopTask->village_id = $customer?->village_id;
         $fopTask->pop_id = $customer?->pop_id ?? $ticket->pop_id;
-        // O-REQ/INFR di FOP cuma terima POP Cabang (FopTaskController::
-        // store()/update()) — tiket boleh Mini POP, jadi dinaikkan ke Cabang
+        // O-REQ/INFR di FOP cuma terima Region (FopTaskController::
+        // store()/update()) — tiket boleh POP, jadi dinaikkan ke Region
         // induknya di sini; kalau dibiarkan, Edit task di FOP gagal validasi
-        // pop_id. Tiket sendiri tetap menyimpan POP aslinya. Tiket Pusat gak
-        // punya Cabang di atasnya: tetap Pusat, FOP pilih Cabang saat Edit.
+        // pop_id. Tiket sendiri tetap menyimpan Region aslinya. Tiket Pusat gak
+        // punya Region di atasnya: tetap Pusat, FOP pilih Region saat Edit.
         if (FopTaskInfrastructureScopeService::supportsCategory($ticket->type)) {
             $fopTask->pop_id = Pop::resolveCabangId($fopTask->pop_id);
         }
@@ -868,7 +868,7 @@ class TicketService
     {
         // Disk 'local' (privat), bukan 'public' — lampiran bisa memuat data
         // pelanggan, jadi aksesnya harus lewat TicketController::download()
-        // yang ngecek permission + scope POP, bukan URL tebakan.
+        // yang ngecek permission + scope Region, bukan URL tebakan.
         $path = $file->store("tickets/{$ticket->id}", 'local');
 
         $ticket->attachments()->create([
@@ -932,9 +932,9 @@ class TicketService
     }
 
     /**
-     * Semua user berrole $roleCode yang punya akses ke POP $popId (lewat
+     * Semua user berrole $roleCode yang punya akses ke Region $popId (lewat
      * EffectiveAccessService scope: all_pop, atau selected_pop/pop_tree yang
-     * nyakup POP ini) — pola sama persis query "notify FOP users" di
+     * nyakup Region ini) — pola sama persis query "notify FOP users" di
      * TaskService::complete(), disalin bukan diekstrak jadi shared service
      * karena cuma dipakai internal 2 titik di kelas ini (lihat CLAUDE.md:
      * hindari abstraksi sebelum dibutuhkan).

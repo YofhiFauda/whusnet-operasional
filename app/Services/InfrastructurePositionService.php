@@ -27,7 +27,7 @@ use InvalidArgumentException;
  *   supaya hanya ada satu sumber kebenaran.
  * - Nomor unik dalam induknya (unique index DB + pesan ramah di sini).
  *
- * Pemeriksaan POP scope aktor dilakukan pemanggil (controller/laporan) lewat
+ * Pemeriksaan Region scope aktor dilakukan pemanggil (controller/laporan) lewat
  * `InfrastructureLocationResolver` — service ini tidak tahu siapa aktornya.
  */
 class InfrastructurePositionService
@@ -67,7 +67,7 @@ class InfrastructurePositionService
             $kind = InfrastructureSlotKind::forDeviceTypeCode($device->nodeType?->code);
 
             if ($kind === null) {
-                throw new InvalidArgumentException('Slot hanya dapat dibuat pada OLT atau Switch Mini POP.');
+                throw new InvalidArgumentException('Slot hanya dapat dibuat pada OLT atau Switch POP.');
             }
 
             $isLogical = (bool) ($attributes['is_logical'] ?? false);
@@ -204,7 +204,7 @@ class InfrastructurePositionService
             $device = NetworkNode::query()->with('nodeType')->lockForUpdate()->findOrFail($device->id);
             $kind = InfrastructureSlotKind::forDeviceTypeCode($device->nodeType?->code);
             if ($kind === null) {
-                throw new InvalidArgumentException('Generate struktur hanya untuk OLT atau Switch Mini POP.');
+                throw new InvalidArgumentException('Generate struktur hanya untuk OLT atau Switch POP.');
             }
             if ($portsPerSlot < 1 || ($kind === InfrastructureSlotKind::OLT && $slotCount < 1)) {
                 throw new InvalidArgumentException('Jumlah slot dan port harus minimal 1.');
@@ -253,7 +253,7 @@ class InfrastructurePositionService
 
             // `withoutEvents` di atas juga mematikan hook jalur di
             // `NetworkNode::booted()` — tanpa ini Slot/PON baru tidak punya
-            // `root_pop_id` dan tersembunyi dari semua scope POP.
+            // `root_pop_id` dan tersembunyi dari semua scope Region.
             app(NetworkNodePathService::class)->refresh($device);
 
             AuditLog::create([

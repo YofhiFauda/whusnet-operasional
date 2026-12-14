@@ -69,9 +69,9 @@ abstract class TestCase extends BaseTestCase
      * beda dari alur nyata (UserController::store/update, yang mewajibkan
      * scope_type). Tanpa scope, EffectiveAccessService::getAllowedPopIds()
      * balikin array kosong yang di-treat sebagai deny-by-default (bukan akses
-     * penuh) oleh applyUserScope()/hasAllPopAccess() — lihat CLAUDE.md § POP
+     * penuh) oleh applyUserScope()/hasAllPopAccess() — lihat CLAUDE.md § Region
      * Scope. Dipakai fixture test yang butuh actor non-owner tetap punya akses
-     * penuh lintas POP (setara `all_pop`), BUKAN buat test yang justru
+     * penuh lintas Region (setara `all_pop`), BUKAN buat test yang justru
      * memverifikasi pembatasan scope-nya sendiri.
      */
     protected function giveAllPopScope(User $user): void

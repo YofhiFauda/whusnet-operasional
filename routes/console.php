@@ -51,7 +51,7 @@ Schedule::command('tasks:auto-pending-overdue')->dailyAt('00:05');
 // '00:07' — auto-expire barang di tangan teknisi (laporan user 2026-11-05).
 // Setelah `tasks:auto-pending-overdue` (gak saling tergantung, cuma hindari
 // bentrok jam yang sama) — begitu hari berganti, custody qty/SN/Roll kemarin
-// langsung AUTO-DIKREDIT ke stok Gudang Cabang (keputusan user 2026-11-06,
+// langsung AUTO-DIKREDIT ke stok Gudang Region (keputusan user 2026-11-06,
 // presumptif, tanpa konfirmasi fisik), lihat docblock TechnicianCustodyExpiryService.
 Schedule::command('inventory:expire-overdue-custody')->dailyAt('00:07');
 

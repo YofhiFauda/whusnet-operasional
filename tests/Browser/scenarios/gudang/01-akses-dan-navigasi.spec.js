@@ -35,10 +35,10 @@ test.describe('WH-E2E-01 Akses & navigasi gudang', () => {
     await expect(page).toHaveURL(/\/warehouse\/stock/);
   });
 
-  // Butuh nama cabang lain yang ada di DB uji. Tanpa env ini test gagal, bukan lolos.
-  test('pop_admin: baris stok tidak memuat cabang di luar scope', async ({ page }, testInfo) => {
+  // Butuh nama region lain yang ada di DB uji. Tanpa env ini test gagal, bukan lolos.
+  test('pop_admin: baris stok tidak memuat region di luar scope', async ({ page }, testInfo) => {
     const otherPop = process.env.E2E_OTHER_POP_NAME;
-    expect(otherPop, 'Isi E2E_OTHER_POP_NAME = nama cabang yang BUKAN scope pop_admin').toBeTruthy();
+    expect(otherPop, 'Isi E2E_OTHER_POP_NAME = nama region yang BUKAN scope pop_admin').toBeTruthy();
 
     await loginAs(page, 'POP_ADMIN');
     await page.goto(GUDANG_ROUTES.stock);
@@ -49,7 +49,7 @@ test.describe('WH-E2E-01 Akses & navigasi gudang', () => {
     const rowTexts = await stockRows.allInnerTexts();
     const leaked = rowTexts.filter((t) => t.includes(otherPop));
     await attachMetrics(testInfo, 'pop-admin-scope', { totalRows: rowTexts.length, leakedRows: leaked.length });
-    expect(leaked, `Baris cabang lain bocor ke pop_admin`).toHaveLength(0);
+    expect(leaked, `Baris region lain bocor ke pop_admin`).toHaveLength(0);
   });
 
   test('teknisi: tidak boleh membuka form transfer (izin gudang tidak ada)', async ({ page }) => {

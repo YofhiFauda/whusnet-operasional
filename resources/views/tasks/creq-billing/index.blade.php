@@ -157,7 +157,7 @@
                     <tr class="bg-slate-50/75 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 uppercase text-[10px] font-bold tracking-wider select-none">
                         <th class="px-4 py-3 w-12 text-center">No.</th>
                         <th class="px-4 py-3 min-w-[180px]">Task / Pelanggan</th>
-                        <th class="px-4 py-3 min-w-[120px]">POP / Cabang</th>
+                        <th class="px-4 py-3 min-w-[120px]">Region</th>
                         <th class="px-4 py-3 min-w-[140px]">Kategori C-REQ</th>
                         <th class="px-4 py-3 min-w-[200px]">Catatan Biaya Teknisi</th>
                         <th class="px-4 py-3 min-w-[130px]">Waktu Selesai</th>
@@ -215,7 +215,7 @@
                                 </div>
                             </td>
 
-                            {{-- POP / Cabang --}}
+                            {{-- Region --}}
                             <td class="px-4 py-3.5">
                                 <span class="font-medium text-slate-700 dark:text-slate-300 block truncate">{{ $task->pop?->name ?? '—' }}</span>
                                 <span class="text-[10px] text-slate-400 block mt-0.5">{{ $task->pop?->city ?? 'Area Operasional' }}</span>

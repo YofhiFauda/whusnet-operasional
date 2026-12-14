@@ -52,7 +52,7 @@ return [
              *
              * 0755/0644 aman di sini: disk ini TIDAK disajikan web server —
              * satu-satunya jalan masuk tetap controller yang mengecek
-             * permission + POP scope.
+             * permission + Region scope.
              */
             'permissions' => [
                 'file' => ['public' => 0644, 'private' => 0644],

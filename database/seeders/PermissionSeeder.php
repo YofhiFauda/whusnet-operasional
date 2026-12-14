@@ -13,22 +13,22 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         $permissions = [
-            // Modul POP
+            // Modul Region
             [
                 'name' => 'manage_pop',
-                'module' => 'POP/Cabang',
-                'description' => 'Mengelola data POP/Cabang (Tambah, Edit, Nonaktifkan)',
+                'module' => 'Region',
+                'description' => 'Mengelola data Region (Tambah, Edit, Nonaktifkan)',
             ],
             [
                 'name' => 'view_pop',
-                'module' => 'POP/Cabang',
-                'description' => 'Melihat daftar dan detail POP/Cabang',
+                'module' => 'Region',
+                'description' => 'Melihat daftar dan detail Region',
             ],
             // Modul User
             [
                 'name' => 'manage_users',
                 'module' => 'User Management',
-                'description' => 'Mengelola user internal (CRUD user, assign role/POP)',
+                'description' => 'Mengelola user internal (CRUD user, assign role/Region)',
             ],
             [
                 'name' => 'view_users',
@@ -140,12 +140,12 @@ class PermissionSeeder extends Seeder
             [
                 'name' => 'view_reports_all',
                 'module' => 'Laporan',
-                'description' => 'Melihat laporan secara nasional/seluruh POP',
+                'description' => 'Melihat laporan secara nasional/seluruh Region',
             ],
             [
                 'name' => 'view_reports_own_pop',
                 'module' => 'Laporan',
-                'description' => 'Melihat laporan terbatas hanya untuk POP yang ditugaskan',
+                'description' => 'Melihat laporan terbatas hanya untuk Region yang ditugaskan',
             ],
             // Modul Audit
             [

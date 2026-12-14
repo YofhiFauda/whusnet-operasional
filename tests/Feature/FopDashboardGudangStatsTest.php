@@ -62,7 +62,7 @@ class FopDashboardGudangStatsTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko',
+            'name' => 'Region Sooko',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -72,7 +72,7 @@ class FopDashboardGudangStatsTest extends TestCase
             'pop_code' => 'JTS',
             'registration_prefix' => 'E',
             'cid_prefix' => 'F',
-            'name' => 'POP Jetis',
+            'name' => 'Region Jetis',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -180,7 +180,7 @@ class FopDashboardGudangStatsTest extends TestCase
 
         $fopTaskOther = $this->makeFopTask($this->otherPop);
 
-        // Semua kejadian ini di POP LAIN — tidak boleh muncul di angka fopUser.
+        // Semua kejadian ini di Region LAIN — tidak boleh muncul di angka fopUser.
         InventoryTransaction::create([
             'type' => InventoryTransactionType::ISSUE->value,
             'item_id' => $this->item->id,

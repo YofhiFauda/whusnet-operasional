@@ -5,7 +5,7 @@ Aktor: **Sales/Admin** (registrasi, terminasi), **Teknisi** (survey & pemasangan
 ## 1. Sales/Admin — Registrasi Pelanggan Baru
 
 1. Isi form registrasi: identitas, alamat, paket internet, upload foto KTP/rumah/kontrak.
-2. Submit (`POST /customers`) → sistem generate `customer_code` (sequence per-POP), status langsung `waiting_survey`.
+2. Submit (`POST /customers`) → sistem generate `customer_code` (sequence per-Region), status langsung `waiting_survey`.
 3. Pelanggan otomatis masuk antrean survey (`/surveys/queue`) — gak perlu langkah manual tambahan buat "kirim ke survey".
 
 ### 1b. Skip Survey (2026-08-21, khusus role ber-izin `customers.registration.skip_survey` — default Sales)
@@ -82,7 +82,7 @@ Setara Batalkan Survey (§2b), buat tahap Pemasangan:
 Khusus pelanggan hasil **import legacy** yang di sistem lama udah aktif (bayar, terpasang), tapi di sistem baru nyangkut belum `active` karena gak pernah lewat alur Survey/Pemasangan di sini:
 
 1. Buka detail Customer pelanggan itu — tombol **"Aktivasi Manual"** muncul di header (bukan di halaman queue manapun).
-2. Tombol cuma muncul kalau pelanggan itu: hasil import legacy, TERBUKTI udah `ACTIVE` di sistem lama, dan belum pernah kesentuh Task Survey/Pemasangan di sistem baru. Kalau data wajib (paket internet, POP, dll) belum lengkap, tombol tetap kelihatan tapi disabled.
+2. Tombol cuma muncul kalau pelanggan itu: hasil import legacy, TERBUKTI udah `ACTIVE` di sistem lama, dan belum pernah kesentuh Task Survey/Pemasangan di sistem baru. Kalau data wajib (paket internet, Region, dll) belum lengkap, tombol tetap kelihatan tapi disabled.
 3. Klik → konfirmasi → sistem generate CID + aktifkan pelanggan+service langsung (gak lewat Invoice awal manual seperti §5, karena ini bukan verifikasi baru — cuma "menyelesaikan" migrasi data lama).
 4. **Bukan buat pelanggan yang lagi jalan di SRV/PSB** (baik di sistem baru maupun yang di data lama-nya sendiri masih stuck survey/pemasangan) — pelanggan begitu harus tetap lewat alur normal §2-§5.
 
@@ -95,7 +95,7 @@ Khusus pelanggan hasil **import legacy** yang di sistem lama udah aktif (bayar, 
 
 1. Buka `/customers/terminated` — tabel: ID, Nama, Kontrak (Sewa/Beli), Alasan Putus, Tanggal Pemutusan, **Status Alat** (badge "Sudah di Ambil"/"Belum di Ambil"), Action. **Diurut DESC berdasarkan Tanggal Pemutusan** (baru 2026-07-20 — sebelumnya diurut `customer_code`).
 2. **Detail** — selalu ada, buka halaman detail pelanggan.
-3. **Ambil Alat** — cuma muncul kalau status alat masih "Belum Diambil" (hilang saat "Sedang Diproses" dan "Sudah Diambil"). Klik → konfirmasi → sistem **membuat task Ambil Modem (DEAC)** untuk FOP — alat BELUM ditandai diambil; badge berubah jadi **"Sedang Diproses"**. FOP menunjuk teknisi → teknisi mengisi Laporan Ambil Alat (SN dari stiker, foto kondisi, kelengkapan) → `device_retrieved_at` terisi → badge **"Sudah Diambil"** → gudang cabang menerima modemnya di Terima Retur ([alur lengkap](../warehouse/user-flow.md)). Kalau alat tidak ditemukan/pelanggan menolak: task selesai, badge kembali "Belum Diambil" dan tombol muncul lagi. Modem yang diantar pelanggan sendiri (tanpa task) dicatat gudang lewat "Terima modem dari pelanggan". Permission `customers.detail.devices.retrieve` *(dipisah dari `customers.update` 2026-07-20 — biar granular, gak numpang di permission edit-data-pelanggan generik; lihat [docs/rbac/business-logic.md § 3.1](../rbac/business-logic.md#31-langkah-nambah-permission-baru-fitur-existing--contoh-nyata-customersdetaildevicesretrieve))*.
+3. **Ambil Alat** — cuma muncul kalau status alat masih "Belum Diambil" (hilang saat "Sedang Diproses" dan "Sudah Diambil"). Klik → konfirmasi → sistem **membuat task Ambil Modem (DEAC)** untuk FOP — alat BELUM ditandai diambil; badge berubah jadi **"Sedang Diproses"**. FOP menunjuk teknisi → teknisi mengisi Laporan Ambil Alat (SN dari stiker, foto kondisi, kelengkapan) → `device_retrieved_at` terisi → badge **"Sudah Diambil"** → gudang region menerima modemnya di Terima Retur ([alur lengkap](../warehouse/user-flow.md)). Kalau alat tidak ditemukan/pelanggan menolak: task selesai, badge kembali "Belum Diambil" dan tombol muncul lagi. Modem yang diantar pelanggan sendiri (tanpa task) dicatat gudang lewat "Terima modem dari pelanggan". Permission `customers.detail.devices.retrieve` *(dipisah dari `customers.update` 2026-07-20 — biar granular, gak numpang di permission edit-data-pelanggan generik; lihat [docs/rbac/business-logic.md § 3.1](../rbac/business-logic.md#31-langkah-nambah-permission-baru-fitur-existing--contoh-nyata-customersdetaildevicesretrieve))*.
 4. **Langganan Lagi** — selalu muncul (gak peduli status alat). Klik → konfirmasi → pelanggan **langsung aktif lagi** (`status=active`), TANPA lewat survey/verifikasi ulang (asumsi infrastruktur masih terpasang). `device_retrieved_at` dikosongkan (ADHOC-88), tetapi **riwayat pengambilan alat tetap tampil** di tab Perangkat Detail Pelanggan. Permission `customers.detail.installation.validate`.
 
 ## Guard / Permission per Tahap

@@ -110,8 +110,8 @@ class SetoranAgentMasukSaldoKolektorTest extends TestCase
     #[Test]
     public function admin_cabang_lain_tidak_bisa_verifikasi_setoran_yang_isinya_setoran_agent(): void
     {
-        // Setoran kolektor tanpa pembayaran sendiri: guard POP lama menghitung
-        // 0 pembayaran = 0 terlihat dan meloloskan admin cabang mana pun.
+        // Setoran kolektor tanpa pembayaran sendiri: guard Region lama menghitung
+        // 0 pembayaran = 0 terlihat dan meloloskan admin region mana pun.
         $this->agentDeposit(200000, 200000);
         $this->actingAs($this->kolektor)->post(route('collector-worklist.deposit'))->assertSessionHasNoErrors();
         $deposit = CollectorDeposit::where('collector_id', $this->kolektor->id)->firstOrFail();

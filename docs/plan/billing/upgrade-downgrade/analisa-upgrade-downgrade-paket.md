@@ -23,7 +23,7 @@ Hasilnya otomatis menyesuaikan tergantung berapa yang **sudah dibayar duluan** u
 - **Belum bayar sama sekali** → `sisa` = total penuh (ini yang di dokumen sumber disebut "Postpaid").
 - **Sudah bayar lunas** paket lama duluan → `sisa` otomatis jadi lebih kecil, cuma kekurangannya aja (ini yang di dokumen sumber disebut "Prepaid" — rumus "selisih").
 - **Kalau hasil `sisa` malah minus** (dibayar lebih besar dari total baru, kasus umum di downgrade) → jadi **Deposit** untuk bulan depan, bukan ditagih.
-- **Kalau baru dibayar sebagian** (cicilan) → `sisa` dikurangi sebesar yang sudah dicicil, sama seperti dua kasus di atas — satu formula yang sama, tidak perlu cabang tambahan.
+- **Kalau baru dibayar sebagian** (cicilan) → `sisa` dikurangi sebesar yang sudah dicicil, sama seperti dua kasus di atas — satu formula yang sama, tidak perlu region tambahan.
 
 Dikonfirmasi user (2026-09-22): pemahaman ini benar, cuma penjelasan `Postpaid`/`Prepaid` di dokumen sumber sempat disangka butuh 2 rumus/kolom "tipe pelanggan" terpisah — sistem ini memang **tidak** dan **tidak perlu** punya kolom/konsep semacam itu (dicek: nihil di `app/`, `database/migrations/`). Satu formula di atas sudah otomatis mencakup semua kasus.
 
@@ -83,7 +83,7 @@ Dokumen sumber cuma bagi 2 kondisi biner (belum bayar sama sekali / sudah lunas)
 - Invoice **belum lunas** (baik `belum_dibayar` maupun `sebagian`) → total invoice di-**recompute** jadi `prorate_lama + prorate_baru`; sisa tagih = `total_baru - sudah_dibayar`.
 - Kalau hasil `sisa tagih` **negatif** (karena yang sudah dibayar > total baru — bisa terjadi kalau downgrade & pelanggan sudah bayar penuh sebagian besar tagihan lama) → itu otomatis jadi kasus "lunas": sisa tagihan invoice = 0, dan **selisih negatifnya jadi deposit** bulan depan (sama seperti kasus lunas penuh).
 
-Jadi aturan yang benar bukan dua cabang terpisah, tapi **satu formula** (`total_baru = prorate_lama + prorate_baru`, `sisa = total_baru - dibayar`) dengan **clamp di 0** dan surplus jadi deposit. Ini generalisasi yang lebih bersih daripada percabangan "Postpaid vs Prepaid" di dokumen sumber — sekaligus otomatis benar untuk kasus lunas (dibayar = harga lama penuh, sisa pasti ≤ 0 kalau downgrade, atau > 0 kalau upgrade).
+Jadi aturan yang benar bukan dua region terpisah, tapi **satu formula** (`total_baru = prorate_lama + prorate_baru`, `sisa = total_baru - dibayar`) dengan **clamp di 0** dan surplus jadi deposit. Ini generalisasi yang lebih bersih daripada percabangan "Postpaid vs Prepaid" di dokumen sumber — sekaligus otomatis benar untuk kasus lunas (dibayar = harga lama penuh, sisa pasti ≤ 0 kalau downgrade, atau > 0 kalau upgrade).
 
 ### 2.8 Ganti paket berkali-kali dalam satu periode
 
@@ -194,7 +194,7 @@ Tidak perlu langkah approval — ganti paket tetap **langsung efektif** begitu r
 - Ganti paket di hari pertama periode (0 hari paket lama) dan hari terakhir (0 hari paket baru) — edge case tidak boleh division by zero / hari negatif.
 - Ganti paket saat invoice periode berjalan masih tipe `awal` (aktivasi, periode custom bukan 1 bulan penuh) — jendela hari sejak sehari setelah aktivasi, tapi `days_in_period` (pembagi) tetap hari kalender bulan itu (koreksi 2026-11-28, lihat §2.6).
 - Guard: ganti paket ke paket yang sama tetap ditolak (perilaku existing, `InvalidArgumentException` — jangan regresi).
-- POP scope: `CustomerPackageController` tetap tunduk scope existing (regresi check, bukan test baru).
+- Region scope: `CustomerPackageController` tetap tunduk scope existing (regresi check, bukan test baru).
 - **Upgrade diblok kalau ada tunggakan periode sebelumnya** (§2.9) — invoice `belum_dibayar` dan invoice `sebagian` di periode lalu, dua-duanya harus nolak.
 - **Upgrade tetap jalan** kalau yang belum lunas cuma invoice periode **berjalan** (bukan tunggakan, itu justru target prorate-nya sendiri).
 - **Downgrade tetap jalan** meski ada tunggakan periode sebelumnya (regresi check — jangan ikut kena blok upgrade).

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Hash;
  * User demo role Sales — dipakai buat coba alur Registrasi Pelanggan +
  * Skip Survey (`customers.registration.skip_survey`, izin default role ini
  * lewat RolePermissionSeeder). Scope `all_pop` sengaja dipakai di sini biar
- * gampang dites lintas POP tanpa perlu tahu POP mana yang sudah di-seed —
+ * gampang dites lintas Region tanpa perlu tahu Region mana yang sudah di-seed —
  * BUKAN rekomendasi buat data produksi (lihat CLAUDE.md § RBAC: sales
  * seharusnya `own_created`/`selected_pop`, atur manual lewat Role Matrix
  * kalau mau replikasi ke user Sales sungguhan).

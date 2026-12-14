@@ -33,7 +33,7 @@ class InstallationStarted implements ShouldBroadcastNow
     }
 
     /**
-     * Broadcast ke channel FOP yang bertanggung jawab atas POP customer ini.
+     * Broadcast ke channel FOP yang bertanggung jawab atas Region customer ini.
      *
      * @return array<int, PrivateChannel>
      */

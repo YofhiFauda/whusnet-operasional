@@ -27,11 +27,11 @@ use InvalidArgumentException;
  * kabel, tampilin riwayat lengkap dari ledger (RECEIVE→TRANSFER→ISSUE→
  * INSTALL/pemakaian...).
  *
- * Scoping (§1.3 matrix, pop_admin "cabangnya saja"): pop_admin cuma boleh
+ * Scoping (§1.3 matrix, pop_admin "regionnya saja"): pop_admin cuma boleh
  * nemu SN/roll yang PERNAH nyentuh gudang/pelanggan dalam scope-nya —
  * current_pop, issued_from_pop, ATAU pop pelanggan tempat dia terpasang.
  * Kalau gak masuk scope, dianggap "tidak ditemukan" (bukan pesan 403
- * eksplisit) — biar keberadaan SN/roll di cabang lain gak ikut bocor lewat
+ * eksplisit) — biar keberadaan SN/roll di region lain gak ikut bocor lewat
  * pesan error yang beda.
  */
 class WarehouseTraceabilityController extends Controller
@@ -53,8 +53,8 @@ class WarehouseTraceabilityController extends Controller
 
         $user = auth()->user();
 
-        // Filter POP (analisa-ui-ux §M1) — Traceability sebelumnya satu-satunya
-        // halaman gudang TANPA filter cabang. Dropdown dibatasi ke POP dalam
+        // Filter Region (analisa-ui-ux §M1) — Traceability sebelumnya satu-satunya
+        // halaman gudang TANPA filter region. Dropdown dibatasi ke Region dalam
         // scope aktor; filter ini menyempitkan pencarian daftar `q`, bukan
         // lookup langsung sn/roll (lookup langsung tetap dicek scope per item).
         $pops = Pop::query()
@@ -62,13 +62,13 @@ class WarehouseTraceabilityController extends Controller
             ->when(! $access->hasAllPopAccess($user), fn ($qq) => $qq->whereIn('id', $access->getAllowedPopIds($user)))
             ->orderBy('type')->orderBy('name')
             ->get();
-        // Konteks cabang global (analisa-ui-ux-warehouse.md §S1).
+        // Konteks region global (analisa-ui-ux-warehouse.md §S1).
         $popFilter = $this->resolveSelectedPopId($request, $access, $user);
 
         // Pencarian daftar (analisa-ui-ux §M2) — trace tidak lagi cuma lewat
         // SN/roll yang diketik persis: cari juga by nama pelanggan, nama
         // teknisi pemegang, nomor transfer/dokumen, nama/kode barang. Hasil
-        // berupa kandidat yang di-scope POP, user klik buat buka detail.
+        // berupa kandidat yang di-scope Region, user klik buat buka detail.
         $query = LikeSearch::sanitize((string) $request->query('q', ''));
         $results = collect();
 
@@ -97,8 +97,8 @@ class WarehouseTraceabilityController extends Controller
                     ->orderBy('id')
                     ->get();
 
-                // Asal "Dibeli": penerimaan jual beli antar Cabang TERAKHIR, dan hanya
-                // selama SN masih di Cabang pembeli itu. Begitu SN pindah lagi, asal
+                // Asal "Dibeli": penerimaan jual beli antar Region TERAKHIR, dan hanya
+                // selama SN masih di Region pembeli itu. Begitu SN pindah lagi, asal
                 // pembelian tetap ada di timeline tapi bukan lagi label lokasi terkini.
                 $purchase = $ledger->last(fn (InventoryTransaction $event) => $event->type->value === 'transfer'
                     && $event->to_pop_id !== null
@@ -158,7 +158,7 @@ class WarehouseTraceabilityController extends Controller
     /**
      * Cari kandidat SN & roll (analisa-ui-ux §M2). Match: SN/roll code, nama
      * pelanggan, nama teknisi pemegang, nama/kode barang, dan nomor dokumen
-     * transaksi (TRF/ISS/surat jalan via ledger). Scope POP diterapkan DI
+     * transaksi (TRF/ISS/surat jalan via ledger). Scope Region diterapkan DI
      * QUERY (`scopeSerialQuery`/`scopeRollQuery` dari `ChecksAssetScope`,
      * 2026-10-08 — sebelumnya ambil 100 baris mentah lalu difilter scope di
      * PHP baru dipotong N; sekarang `limit(50)` beneran ambil 50 baris yang
@@ -220,9 +220,9 @@ class WarehouseTraceabilityController extends Controller
     /**
      * Aksi "Sudah Dicek" (analisa-gap-kondisi-barang.md rancangan poin 5) —
      * inline toggle di halaman Detail SN (pola-3 CLAUDE.md), redirect balik
-     * ke halaman ini dengan `?sn=` yang sama (PRG). Scope POP dicek sama
+     * ke halaman ini dengan `?sn=` yang sama (PRG). Scope Region dicek sama
      * persis `isSerialInScope()` biar staf gak bisa "Sudah Dicek" SN di luar
-     * cabangnya cuma dengan nebak ID di URL.
+     * regionnya cuma dengan nebak ID di URL.
      */
     public function checkCondition(Request $request, InventorySerial $serial, InventoryReassignService $service, EffectiveAccessService $access): RedirectResponse
     {

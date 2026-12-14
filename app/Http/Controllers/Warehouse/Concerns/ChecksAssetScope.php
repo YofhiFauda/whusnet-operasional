@@ -9,7 +9,7 @@ use App\Services\EffectiveAccessService;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Cek scope POP buat SN/roll individual — diekstrak dari
+ * Cek scope Region buat SN/roll individual — diekstrak dari
  * `WarehouseTraceabilityController` (2026-10-07) supaya `WarehouseSearchController`
  * (pencarian universal, analisa-ui-ux-warehouse.md §S2) pakai ATURAN YANG SAMA
  * PERSIS, bukan salinan kedua yang bisa drift kalau salah satu diubah belakangan.
@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
  * SN/roll dianggap dalam scope kalau PERNAH nyentuh gudang/pelanggan dalam
  * scope aktor — current_pop, issued_from_pop, ATAU (khusus SN) pop pelanggan
  * tempat dia terpasang. Dipakai buat "tidak ditemukan" (bukan 403 eksplisit)
- * supaya keberadaan SN/roll di cabang lain tidak ikut bocor lewat pesan error
+ * supaya keberadaan SN/roll di region lain tidak ikut bocor lewat pesan error
  * yang beda.
  */
 trait ChecksAssetScope

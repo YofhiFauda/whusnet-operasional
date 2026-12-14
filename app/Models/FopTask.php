@@ -125,7 +125,7 @@ class FopTask extends Model
     }
 
     /**
-     * Get the POP / Cabang associated with the FOP task.
+     * Get the Region associated with the FOP task.
      */
     public function pop(): BelongsTo
     {

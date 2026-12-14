@@ -94,9 +94,9 @@ class InfrastructureCable extends Model
     }
 
     /**
-     * Filter POP scope: kabel milik Cabang yang boleh dilihat aktor. Pemanggil
+     * Filter Region scope: kabel milik Region yang boleh dilihat aktor. Pemanggil
      * WAJIB memutuskan akses penuh lewat `EffectiveAccessService::hasAllPopAccess()`
-     * dulu — array kosong di sini berarti "tidak ada Cabang", bukan "semua".
+     * dulu — array kosong di sini berarti "tidak ada Region", bukan "semua".
      *
      * @param  list<int>  $popIds
      */

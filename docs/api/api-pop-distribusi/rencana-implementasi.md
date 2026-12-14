@@ -24,12 +24,12 @@ token tetap per-arah (baca/tulis), tidak ada konsep "pelanggan yang login".
 
 | # | Pertanyaan | Keputusan |
 |---|---|---|
-| 1 | Validasi gagal → langsung ditolak, atau butuh approval staf? | **Langsung ditolak (422), tanpa approval manual.** Validasi Mini POP/Distribusi cocok Cabang POP pelanggan adalah pemeriksaan otomatis yang setara dengan yang staf lakukan manual — gak ada nilai tambah nunggu approval buat pemeriksaan yang sudah pasti benar/salah. |
-| 2 | Endpoint #2 dipanggil otomatis segera, atau proses terpisah/manual? | **Terpisah/manual.** Assignment Mini POP/Distribusi **selalu** dikonfirmasi manual oleh petugas Website B setelah mereka terima `installation.activated` — bukan otomatis oleh sistem mereka. Konsekuensi: `customers.mini_pop_id` kosong berjam-jam/berhari **normal**, bukan anomali — **tidak ada SLA/timeout alert** di sisi Whusnet untuk ini. |
+| 1 | Validasi gagal → langsung ditolak, atau butuh approval staf? | **Langsung ditolak (422), tanpa approval manual.** Validasi POP/Distribusi cocok Region pelanggan adalah pemeriksaan otomatis yang setara dengan yang staf lakukan manual — gak ada nilai tambah nunggu approval buat pemeriksaan yang sudah pasti benar/salah. |
+| 2 | Endpoint #2 dipanggil otomatis segera, atau proses terpisah/manual? | **Terpisah/manual.** Assignment POP/Distribusi **selalu** dikonfirmasi manual oleh petugas Website B setelah mereka terima `installation.activated` — bukan otomatis oleh sistem mereka. Konsekuensi: `customers.mini_pop_id` kosong berjam-jam/berhari **normal**, bukan anomali — **tidak ada SLA/timeout alert** di sisi Whusnet untuk ini. |
 | 3 | 422 berulang perlu alert ke staf Whusnet? | **Ya** — ≥5 gagal 422 beruntun dalam 10 menit → alert via `TelegramBotService` (reuse channel notif teknisi yang sudah ada). |
 | 4 | Rate limit endpoint #1 & #2? | Endpoint #1 (baca): limiter longgar, **120/menit per token**. Endpoint #2 (tulis): **20/menit per token+IP** — lebih ketat karena tiap request berpotensi menulis identitas pelanggan. |
 | 5 | `pppoe_password` dienkripsi sekarang? | **Tidak — tetap plaintext**, konsisten dengan jalur staf (`storePemasangan()`). Keputusan enkripsi kolom ini di luar cakupan pekerjaan endpoint baru (lihat `keputusan.md` §9), ditunda ke pekerjaan terpisah kalau nanti diputuskan. |
-| 6 | Kredensial PPPoE/IP selalu bareng assignment, atau kadang menyusul? | **Independen timing-nya** dari assignment. Assignment Mini POP/Distribusi selalu manual (lihat #2); kredensial jaringan boleh ikut di request yang sama atau menyusul lewat request terpisah — **manual atau otomatis, tergantung integrasi Website B sendiri**, Whusnet tidak menentukan caranya. Endpoint #2 tetap **satu** (bukan dipecah jadi endpoint ketiga) — body minimal salah satu dari pasangan `mini_pop_code`+`distribution_code` atau `perangkat` harus ada; `perangkat`-saja valid kalau assignment sudah tersimpan sebelumnya. Lihat `business-logic.md` §"Alur nyata". |
+| 6 | Kredensial PPPoE/IP selalu bareng assignment, atau kadang menyusul? | **Independen timing-nya** dari assignment. Assignment POP/Distribusi selalu manual (lihat #2); kredensial jaringan boleh ikut di request yang sama atau menyusul lewat request terpisah — **manual atau otomatis, tergantung integrasi Website B sendiri**, Whusnet tidak menentukan caranya. Endpoint #2 tetap **satu** (bukan dipecah jadi endpoint ketiga) — body minimal salah satu dari pasangan `mini_pop_code`+`distribution_code` atau `perangkat` harus ada; `perangkat`-saja valid kalau assignment sudah tersimpan sebelumnya. Lihat `business-logic.md` §"Alur nyata". |
 | 7 | Retensi `webhook_outbox`? | **Minimal 90 hari** sebelum baris sumber `idempotency_key` boleh di-purge/diarsip — perlu menutup rentang assignment manual yang bisa berhari-hari (lihat #2). Kalau job retensi sekarang lebih pendek, penyesuaian ini bagian dari pekerjaan sebelum endpoint #2 live. |
 
 ## Urutan kerja
@@ -57,7 +57,7 @@ di bawah adalah nama method aktual di repo, bukan lagi nama class rencana awal.
 
 | Test | Menguji |
 |---|---|
-| (baca daftar Mini POP + Distribusi) | Balikin seluruh hierarki, bukan cuma yang relevan ke satu pelanggan; tanpa/salah token → 401 |
+| (baca daftar POP + Distribusi) | Balikin seluruh hierarki, bukan cuma yang relevan ke satu pelanggan; tanpa/salah token → 401 |
 
 ### `tests/Feature/Api/NetworkAssignmentTest.php` — endpoint #2
 
@@ -67,8 +67,8 @@ di bawah adalah nama method aktual di repo, bukan lagi nama class rencana awal.
 | `test_idempotency_key_tidak_dikenal_404` | Key gak nunjuk baris `webhook_outbox` manapun → 404 |
 | `test_field_wajib_tidak_dikirim_ditolak_422` | Body tanpa `mini_pop_code`/`distribution_code` → 422 (keduanya sekarang `required`, beda dari rencana awal yang opsional-bareng) |
 | `test_mini_pop_code_tanpa_distribution_code_ditolak_422` | Kirim salah satu doang → 422 |
-| `test_mini_pop_bukan_anak_cabang_pop_pelanggan_422` | Mini POP bukan anak Cabang POP pelanggan → 422, tidak ada yang tersimpan |
-| `test_distribution_bukan_anak_mini_pop_yang_dipilih_422` | Distribusi bukan anak Mini POP yang dipilih → 422 |
+| `test_mini_pop_bukan_anak_cabang_pop_pelanggan_422` | POP bukan anak Region pelanggan → 422, tidak ada yang tersimpan |
+| `test_distribution_bukan_anak_mini_pop_yang_dipilih_422` | Distribusi bukan anak POP yang dipilih → 422 |
 | `test_status_blocked_ditolak_422` | Pelanggan masih di `BLOCKED_STATUSES` → ditolak |
 | `test_assignment_sukses_menyimpan_mini_pop_dan_distribusi` | `customers.mini_pop_id`/`distribution_id` tersimpan |
 | `test_response_menyertakan_mini_pop_code_dan_distribution_code` | Respons balikin kode, bukan cuma ID internal |

@@ -16,10 +16,10 @@ use Illuminate\Queue\SerializesModels;
  * alasan gantung ke availability worker Horizon buat sinyal sekecil ini
  * (docs/plan/analisa-broadcast-vs-lonceng-notif.md §2).
  *
- * Sinyal "sesuatu di antrean Ticketing POP ini berubah" — dibuat/diselesaikan/
+ * Sinyal "sesuatu di antrean Ticketing Region ini berubah" — dibuat/diselesaikan/
  * dieskalasi. SENGAJA gak bawa payload tiket lengkap (beda dari TaskStarted dkk)
  * — listener (worksheet panel & index bucket) refetch data sendiri lewat
- * endpoint JSON/HTML yang udah lolos scope POP & permission user, bukan percaya
+ * endpoint JSON/HTML yang udah lolos scope Region & permission user, bukan percaya
  * payload broadcast mentah. Nutup Gap #3 (docs/plan/analisa-efektivitas-worksheet-ticketing.md)
  * — sebelumnya panel worksheet gak ada auto-refresh sama sekali.
  */

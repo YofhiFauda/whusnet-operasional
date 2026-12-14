@@ -36,7 +36,7 @@ class VerificationReportLinkPermissionTest extends TestCase
             'pop_code' => 'VLK',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Link Test',
+            'name' => 'Region Link Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

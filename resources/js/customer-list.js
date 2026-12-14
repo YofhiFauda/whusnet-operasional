@@ -13,13 +13,13 @@
  * Konsekuensi "sekali per dokumen" (wajib dipahami sebelum mengubah file ini):
  * hx-boost menukar <body> tanpa reload, dan modul yang sudah pernah jalan
  * TIDAK dieksekusi ulang. Jadi semua yang terikat ke DOM halaman (keyboard,
- * listener Echo per POP, konfigurasi dari server) dipasang di `init()`, yang
+ * listener Echo per Region, konfigurasi dari server) dipasang di `init()`, yang
  * dipanggil loader inline di _list_scripts tiap kali halaman ini tampil.
  * Fungsi yang dipanggil dari atribut `onclick`/`@click` di markup
  * diekspos ke `window` di bagian bawah — dulu otomatis global karena script
  * klasik, sekarang tidak.
  *
- * Nilai dari server (filter status aktif, URL, POP di halaman) dibaca dari
+ * Nilai dari server (filter status aktif, URL, Region di halaman) dibaca dari
  * atribut data-* #customer-list-config — URL tetap dirender lewat route(),
  * tidak dirakit di sini (ADHOC-20).
  */
@@ -543,7 +543,7 @@ function copyTechInfo() {
 
     const textToCopy = `[DATA TEKNIS PELANGGAN]
 Nama: ${selectedCustomerData.name} (${selectedCustomerData.code})
-POP: ${selectedCustomerData.pop}
+Region: ${selectedCustomerData.pop}
 PPPoE: ${pppoe}
 VLAN: ${vlan}
 Bandwidth: ${bw}
@@ -678,7 +678,7 @@ function submitHubToggleConnection(isCurrentActive) {
    docs/plan/rancangan-list-isolir.md §3.3. Dua pemicu:
    1. Aksi SENDIRI (toggle isolir di atas) — delta diketahui pasti, jadi
       badge dihitung LANGSUNG tanpa fetch (lihat bumpCustomerStatusBadges).
-   2. Aksi user LAIN di POP yang sama, lewat Reverb
+   2. Aksi user LAIN di Region yang sama, lewat Reverb
       (App\Events\CustomerVerificationStatusChanged, channel
       `customers-list.{popId}`) — delta TIDAK diketahui (payload cuma
       customer_id + status baru), jadi badge diambil ulang dari server
@@ -752,9 +752,9 @@ function bindRealtime() {
         return;
     }
 
-    // POP yang kelihatan di HALAMAN INI (bukan seluruh scope user) — sama
+    // Region yang kelihatan di HALAMAN INI (bukan seluruh scope user) — sama
     // persis keterbatasannya dengan invoices/index.blade.php: pelanggan
-    // yang berubah di POP yang TIDAK tampil di halaman saat ini tidak
+    // yang berubah di Region yang TIDAK tampil di halaman saat ini tidak
     // memicu refresh baris (badge tetap kena, itu scope-aware sendiri di
     // server). Baris baru "muncul masuk" ke tab lewat aksi user lain juga
     // di luar cakupan — sama seperti baris cicilan baru di invoices,

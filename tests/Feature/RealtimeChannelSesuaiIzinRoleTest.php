@@ -61,7 +61,7 @@ class RealtimeChannelSesuaiIzinRoleTest extends TestCase
         }
 
         $this->pop = Pop::firstOrCreate(['pop_code' => 'RT'], [
-            'code' => 'RT', 'name' => 'POP Realtime', 'type' => 'cabang', 'status' => 'active',
+            'code' => 'RT', 'name' => 'Region Realtime', 'type' => 'cabang', 'status' => 'active',
             'registration_prefix' => 'RRT', 'cid_prefix' => 'RT',
         ]);
     }
@@ -136,7 +136,7 @@ class RealtimeChannelSesuaiIzinRoleTest extends TestCase
         $this->assertSame(200, $this->channelAuthStatus($fop, 'fop.'.$this->pop->id), 'FOP ditolak di channel dashboard-nya sendiri.');
 
         $teknisi = $this->userWithRole('teknisi');
-        $this->assertSame(403, $this->channelAuthStatus($teknisi, 'fop.'.$this->pop->id), 'Payload fop.{pop} memuat task se-POP — bukan untuk task.view.own.');
+        $this->assertSame(403, $this->channelAuthStatus($teknisi, 'fop.'.$this->pop->id), 'Payload fop.{pop} memuat task se-Region — bukan untuk task.view.own.');
     }
 
     public function test_detail_task_teknisi_mendengar_channel_pribadinya_bukan_channel_fop(): void

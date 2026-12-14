@@ -28,7 +28,7 @@ return new class extends Migration
             // backfill manual (BackfillCustomerBalanceFromOverpay) yang tak
             // berasal dari satu payment spesifik.
             $table->foreignId('payment_id')->nullable()->constrained('payments')->nullOnDelete();
-            // POP scope wajib — konsisten dengan seluruh tabel uang lain di
+            // Region scope wajib — konsisten dengan seluruh tabel uang lain di
             // repo ini (collector_deposits, cash_deposits).
             $table->foreignId('pop_id')->constrained('pops')->cascadeOnDelete();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();

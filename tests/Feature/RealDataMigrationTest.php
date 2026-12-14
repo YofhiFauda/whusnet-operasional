@@ -65,7 +65,7 @@ class RealDataMigrationTest extends TestCase
             $this->assertSame('Lisvi Fitria Nur Lita', $legacySurveyRow['activated_by_name']);
         }
 
-        // Create Pop corresponding to legacy branch/POP
+        // Create Pop corresponding to legacy branch/Region
         $pop = Pop::firstOrCreate([
             'code' => 'SMN',
             'pop_code' => 'SMN',
@@ -470,7 +470,7 @@ class RealDataMigrationTest extends TestCase
         $invoicesSheet = $sheets['invoices'];
         $paymentsSheet = $sheets['payments'];
 
-        // Create Pop corresponding to legacy branch/POP
+        // Create Pop corresponding to legacy branch/Region
         Pop::firstOrCreate([
             'code' => 'SMN',
             'pop_code' => 'SMN',
@@ -526,13 +526,13 @@ class RealDataMigrationTest extends TestCase
         $this->assertEquals($initialPmtCount, Payment::count('*'), 'Payments count should remain idempotent.');
 
         // 3. Edge Cases: empty fields & broken relationships
-        // Inject an invalid customer row (missing name and broken POP)
+        // Inject an invalid customer row (missing name and broken Region)
         $invalidCustomers = $customersSheet;
         $invalidCustomers[] = [
             'old_customer_id' => 'PE-EDGE-1',
             'full_name' => '', // Empty field edge case
             'phone' => '0877112233',
-            'pop_code' => 'NON_EXISTENT_POP_CODE', // Broken POP relation
+            'pop_code' => 'NON_EXISTENT_POP_CODE', // Broken Region relation
             'village' => 'Fiktif Village',
             'district' => 'Fiktif District',
             'city' => 'Fiktif City',

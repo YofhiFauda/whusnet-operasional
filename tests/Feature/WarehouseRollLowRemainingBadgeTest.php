@@ -49,7 +49,7 @@ class WarehouseRollLowRemainingBadgeTest extends TestCase
         $ownerRole = Role::where('code', 'owner')->firstOrFail();
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
-        $cabang = Pop::create(['code' => 'RLB-CABANG', 'pop_code' => 'RLBC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Roll Badge Test', 'type' => 'cabang', 'status' => 'active']);
+        $cabang = Pop::create(['code' => 'RLB-CABANG', 'pop_code' => 'RLBC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Roll Badge Test', 'type' => 'cabang', 'status' => 'active']);
         $teknisi = User::factory()->create();
 
         $catKabel = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();

@@ -7,7 +7,7 @@
 --}}
 @php
     [$title, $hint] = match ($emptyState) {
-        'no_access' => ['Anda belum punya gudang yang boleh diakses', 'Hubungi admin untuk mengatur cakupan gudang (POP) pada role Anda.'],
+        'no_access' => ['Anda belum punya gudang yang boleh diakses', 'Hubungi admin untuk mengatur cakupan gudang (Region) pada role Anda.'],
         'no_match' => ['Tidak ada barang yang cocok dengan pencarian atau filter', 'Coba kata kunci lain, atau hapus sebagian filter.'],
         default => ['Belum ada stok tersedia di gudang dalam cakupan Anda', 'Stok muncul di sini setelah barang diterima atau ditransfer ke gudang.'],
     };

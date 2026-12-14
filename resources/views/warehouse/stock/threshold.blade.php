@@ -43,7 +43,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-                <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Gudang POP <span class="text-rose-500">*</span></label>
+                <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Gudang Region <span class="text-rose-500">*</span></label>
                 <select name="pop_id" required class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all">
                     <option value="">— Pilih Gudang —</option>
                     @foreach($pops as $pop)

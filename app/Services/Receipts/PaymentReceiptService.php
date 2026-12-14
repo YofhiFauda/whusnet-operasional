@@ -52,7 +52,7 @@ class PaymentReceiptService
 
         // Disk `local` (privat), BUKAN `public`. Kwitansi memuat nama & nominal
         // pelanggan; aturan repo untuk lampiran berisi data pelanggan adalah
-        // akses hanya lewat controller yang mengecek permission + POP scope.
+        // akses hanya lewat controller yang mengecek permission + Region scope.
         $path = $file->store('receipts/'.now()->format('Y/m'), 'local');
 
         $receipt = PaymentReceipt::create([
@@ -144,7 +144,7 @@ class PaymentReceiptService
      * digunting), jadi bentuk hasilnya: satu baris `payment_receipts` per
      * nomor. Baris asli dipakai untuk nomor pertama, sisanya disalin dari situ.
      * Model "satu baris = satu pembayaran" tetap utuh, sehingga seluruh UI,
-     * gerbang POP scope, pencocokan manual, dan `detach` bekerja tanpa
+     * gerbang Region scope, pencocokan manual, dan `detach` bekerja tanpa
      * perubahan.
      *
      * Seluruh baris menunjuk berkas yang SAMA — lembar yang diunggah. Berkas
@@ -312,10 +312,10 @@ class PaymentReceiptService
         $receipt->update([
             'payment_id' => null,
             // `pop_id` SENGAJA DIPERTAHANKAN. Melepas kaitan tidak membuat
-            // dokumen ini kembali "tak diketahui miliknya" — POP-nya sudah
+            // dokumen ini kembali "tak diketahui miliknya" — Region-nya sudah
             // pernah diketahui. Menolnya justru melebarkan akses: gerbang
             // download/cocokkan melewatkan berkas ber-`pop_id` null, jadi
-            // admin cabang lain mendadak bisa membuka dokumen pelanggan yang
+            // admin region lain mendadak bisa membuka dokumen pelanggan yang
             // bukan wilayahnya.
             'status' => ReceiptStatus::MISMATCH->value,
             'match_method' => null,
@@ -337,7 +337,7 @@ class PaymentReceiptService
     ): PaymentReceipt {
         $receipt->update([
             'payment_id' => $payment->id,
-            // POP disalin dari payment — inilah yang membuat berkas ikut POP
+            // Region disalin dari payment — inilah yang membuat berkas ikut Region
             // scope begitu ia punya pemilik.
             'pop_id' => $payment->pop_id,
             'status' => ReceiptStatus::MATCHED->value,

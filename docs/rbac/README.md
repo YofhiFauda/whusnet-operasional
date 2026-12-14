@@ -1,14 +1,14 @@
 # Modul RBAC (Role-Based Access Control)
 
-Sistem akses 3 dimensi: **Role** (siapa Anda), **Permission** (`{feature}.{action}`, apa yang boleh dilakukan), **Scope** (data POP mana yang boleh dilihat). Ketiganya independen — jangan bikin Role per-cabang, cukup kombinasikan Role + Scope.
+Sistem akses 3 dimensi: **Role** (siapa Anda), **Permission** (`{feature}.{action}`, apa yang boleh dilakukan), **Scope** (data Region mana yang boleh dilihat). Ketiganya independen — jangan bikin Role per-region, cukup kombinasikan Role + Scope.
 
 ## Dokumen
 
 | Dokumen | Isi |
 |---------|-----|
-| [business-logic.md](business-logic.md) | Aturan bisnis: hierarki role, siapa boleh kelola siapa, precedence permission, aturan scope POP, §8 customer permission hierarchy (2026-07-28) |
+| [business-logic.md](business-logic.md) | Aturan bisnis: hierarki role, siapa boleh kelola siapa, precedence permission, aturan scope Region, §8 customer permission hierarchy (2026-07-28) |
 | [customer-permission-hierarchy.md](customer-permission-hierarchy.md) | **[2026-07-28, diperluas 2026-08-12]** Detail segregasi permission customer: 6 halaman independen (List/Putus/Gagal/Survey/Verifikasi/Detail) + fieldwork page teknisi, role mapping, migration path, testing |
-| [flowchart.md](flowchart.md) | Alur cek permission, generate permission, resolve scope POP, sync role-permission |
+| [flowchart.md](flowchart.md) | Alur cek permission, generate permission, resolve scope Region, sync role-permission |
 | [user-flow.md](user-flow.md) | Langkah Owner/Admin kelola role, permission matrix, assign scope user, §5 customer list pages per role (2026-07-28) |
 | [database-schema.md](database-schema.md) | Tabel `roles`, `permissions`, `features`, `actions`, `user_role_scopes`, dll |
 | [field-lock-verifikasi.md](field-lock-verifikasi.md) | Analisa RBAC Registrasi/Survey/Pemasangan/Verifikasi Admin + field-lock pasca-verifikasi |
@@ -23,11 +23,11 @@ User ──belongsTo──▶ Role ──belongsToMany──▶ Permission ─�
                   (scope_type: all_pop / selected_pop / pop_tree)
 ```
 
-- **Role** — profil kerja (Owner, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, POP Admin, Atasan). 9 role sistem, semua `is_system=true` kecuali role custom yang Owner buat sendiri.
+- **Role** — profil kerja (Owner, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, Region Admin, Atasan). 9 role sistem, semua `is_system=true` kecuali role custom yang Owner buat sendiri.
 - **Permission** — kode `{feature_code}.{action_code}`, e.g. `fop_tasks.update_sensitive`, `invoices.create`. Digenerate otomatis dari `config/rbac.php` (`allowed_actions` map), bukan diketik manual satu-satu.
 - **Feature** — pohon fitur (root → sub_feature → mini_feature), e.g. `customers` → `customers.detail` → `customers.detail.survey`.
 - **Action** — 18 kode aksi generik (`view`, `create`, `update`, `delete`, `approve`, `validate`, `update_sensitive`, dst) — dipakai lintas fitur.
-- **Scope** — pembatasan data per-POP, independen dari Role/Permission. 3 tipe: `all_pop` (semua data), `selected_pop` (POP terpilih + sub-POP di bawahnya), `pop_tree` (legacy, perilaku sama dengan `selected_pop`).
+- **Scope** — pembatasan data per-Region, independen dari Role/Permission. 3 tipe: `all_pop` (semua data), `selected_pop` (Region terpilih + sub-Region di bawahnya), `pop_tree` (legacy, perilaku sama dengan `selected_pop`).
 
 ## File Kode Terkait
 
@@ -39,7 +39,7 @@ User ──belongsTo──▶ Role ──belongsToMany──▶ Permission ─�
 | Sync permission ke role + audit | `app/Services/RoleManagementService.php` |
 | Assign scope ke user | `app/Services/UserScopeManagementService.php` |
 | Middleware route-level | `app/Http/Middleware/CheckPermission.php` |
-| Query scope POP | `app/Traits/HasPopScope.php` (dipakai `Invoice`, `Payment`, `Customer`, dll) |
+| Query scope Region | `app/Traits/HasPopScope.php` (dipakai `Invoice`, `Payment`, `Customer`, dll) |
 | Controller kelola Role & Matrix | `app/Http/Controllers/RolePermissionController.php` |
 | Controller kelola User & Scope | `app/Http/Controllers/UserController.php` |
 | Config sumber permission | `config/rbac.php` |
@@ -63,6 +63,6 @@ User ──belongsTo──▶ Role ──belongsToMany──▶ Permission ─�
 
 ---
 
-**Last updated:** 2026-08-07 — removed `/users/{user}/pops` (`editPops`/`updatePops`, halaman "Atur Cabang"): cuma nulis ke pivot `user_pops` legacy, gak pernah ke `user_role_scopes` yang beneran dibaca `EffectiveAccessService` — no-op yang menyesatkan. Assign scope POP user sekarang cuma lewat `/users/{user}/edit` (field "Scope Wilayah Data", jalur `UserScopeManagementService`). Lihat `docs/plan/analisa-celah-scope-pop.md` temuan #6.
+**Last updated:** 2026-08-07 — removed `/users/{user}/pops` (`editPops`/`updatePops`, halaman "Atur Region"): cuma nulis ke pivot `user_pops` legacy, gak pernah ke `user_role_scopes` yang beneran dibaca `EffectiveAccessService` — no-op yang menyesatkan. Assign scope Region user sekarang cuma lewat `/users/{user}/edit` (field "Scope Wilayah Data", jalur `UserScopeManagementService`). Lihat `docs/plan/analisa-celah-scope-pop.md` temuan #6.
 
 Sebelumnya, 2026-07-28 — added customer permission hierarchy segregation (4 independent routes/permissions + fieldwork page)

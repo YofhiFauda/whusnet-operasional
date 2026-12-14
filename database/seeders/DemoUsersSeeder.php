@@ -33,11 +33,11 @@ class DemoUsersSeeder extends Seeder
          * Definisi pengguna demo per role.
          *
          * scope_type:
-         *   - all_pop       → akses semua POP (Owner, Atasan, Admin, NOC, Helpdesk, CS, BD)
-         *   - selected_pop  → terbatas pada POP tertentu (FOP, Teknisi, Sales, POP Admin, Kolektor)
+         *   - all_pop       → akses semua Region (Owner, Atasan, Admin, NOC, Helpdesk, CS, BD)
+         *   - selected_pop  → terbatas pada Region tertentu (FOP, Teknisi, Sales, Region Admin, Kolektor)
          *
          * Catatan: Sales & Teknisi idealnya `own_created`/`selected_pop` di produksi —
-         * di sini `all_pop` supaya mudah di-demo lintas POP.
+         * di sini `all_pop` supaya mudah di-demo lintas Region.
          */
         $roleDefinitions = [
             // ── 1. Owner ────────────────────────────────────────────────────
@@ -224,20 +224,20 @@ class DemoUsersSeeder extends Seeder
                 ],
             ],
 
-            // ── 11. POP Admin ────────────────────────────────────────────────
+            // ── 11. Region Admin ────────────────────────────────────────────────
             [
                 'role_code' => 'pop_admin',
                 'scope_type' => $hasPops ? 'selected_pop' : 'all_pop',
                 'users' => [
                     [
                         'email' => 'popadmin1@whusnet.com',
-                        'name' => 'POP Admin Satu',
+                        'name' => 'Region Admin Satu',
                         'phone' => '082100000001',
                         'pop_index' => 0,
                     ],
                     [
                         'email' => 'popadmin2@whusnet.com',
-                        'name' => 'POP Admin Dua',
+                        'name' => 'Region Admin Dua',
                         'phone' => '082100000002',
                         'pop_index' => 1,
                     ],

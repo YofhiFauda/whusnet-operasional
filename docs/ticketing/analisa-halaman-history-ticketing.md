@@ -29,7 +29,7 @@ sengaja dipersempit:
 | `/tickets/dibatalkan` | hanya bucket `dibatalkan` |
 
 Tidak ada satu pun halaman yang bisa menjawab pertanyaan gaya spreadsheet:
-"semua tiket bulan Juli, POP mana saja, siapa yang menyelesaikan, berapa rata-rata
+"semua tiket bulan Juli, Region mana saja, siapa yang menyelesaikan, berapa rata-rata
 lama penanganannya". Halaman History mengisi lubang itu.
 
 ## 2. Keputusan yang Sudah Diambil
@@ -146,8 +146,8 @@ tersedia, dan itu sudah dicatat di sini supaya tidak dikira data asli.
   sengaja tidak diberi default — bisa dinyalakan sendiri lewat Role Matrix.
 - Halaman ini **tidak boleh** menumpang `tickets.view` generik (aturan #8 bagian
   Sinkronisasi Ticket di CLAUDE.md).
-- Query wajib lewat `applyUserScope()` — halaman lintas-POP tanpa scope = kebocoran
-  data antar cabang.
+- Query wajib lewat `applyUserScope()` — halaman lintas-Region tanpa scope = kebocoran
+  data antar region.
 
 ## 7. File yang Disentuh
 
@@ -169,7 +169,7 @@ tersedia, dan itu sudah dicatat di sini supaya tidak dikira data asli.
 
 Tabel gaya spreadsheet dengan kolom §5, ditambah:
 
-- Filter: rentang tanggal, POP, kategori issue, status (3 nilai di atas),
+- Filter: rentang tanggal, Region, kategori issue, status (3 nilai di atas),
   handler, pembuat, pencarian bebas (nomor tiket / nama / CID / desa / keluhan).
 - Header ringkasan: total + **Selesai Helpdesk/NOC** + **Assign FOP** +
   **Dibatalkan** + **rata-rata durasi di Ticketing** (meniru `RATA² SOLVING TIME`
@@ -192,7 +192,7 @@ supersetnya, bukan penggantinya.
    (Terjadwal/In Progress/Selesai/Dibatalkan) — label progres tidak bocor ke sini.
 4. Orphan juga berlabel "Assign FOP", bukan "Terputus".
 5. Filter status 3 nilai memisahkan ketiganya dengan benar.
-6. POP scope: user `selected_pop` tidak melihat tiket POP lain.
+6. Region scope: user `selected_pop` tidak melihat tiket Region lain.
 7. RBAC: teknisi 403; helpdesk & noc 200; permission terpisah dari `tickets.view`.
 8. `resolved_at`: terisi saat close internal; = **waktu penyerahan** untuk jalur
    FOP; **tidak berubah** saat FopTask selesai/dibatalkan; NULL untuk tiket
@@ -200,7 +200,7 @@ supersetnya, bukan penggantinya.
 9. `customer_village` ter-snapshot dan tidak ikut berubah saat pelanggan pindah desa.
 10. Durasi dihitung benar; NULL (bukan 0) selama belum ada titik lepas.
 11. Ringkasan menghitung per hasil akhir; tiket yang masih dikerjakan tidak ikut.
-12. Filter rentang tanggal & ekspor menghormati POP scope.
+12. Filter rentang tanggal & ekspor menghormati Region scope.
 
 Hasil: **20 test lulus** (`TicketHistoryTest`), seluruh suite 759 lulus
 (1 gagal pre-existing di `CustomerDocumentTest`, tidak terkait).
@@ -229,9 +229,9 @@ lahir ketika FOP menugaskan teknisi. Jadi FopTask bisa saja ditutup manual dari
 `/fop-tasks` tanpa pernah punya `task_id`. Kasus itu jatuh ke `now()`; jalur
 normal (ada Task) tetap memakai `tasks.completed_at` sesuai keputusan #2.
 
-Catatan tambahan: `POP` ikut dijadikan kolom tampilan & ekspor (tidak ada di
-sheet lama) karena halaman ini lintas-cabang — tanpa kolom itu, rekap gabungan
-beberapa POP tidak bisa dibaca.
+Catatan tambahan: `Region` ikut dijadikan kolom tampilan & ekspor (tidak ada di
+sheet lama) karena halaman ini lintas-region — tanpa kolom itu, rekap gabungan
+beberapa Region tidak bisa dibaca.
 
 **4. Revisi cakupan & sumber waktu (2026-07-30).** Rancangan awal memasukkan
 SEMUA tiket termasuk yang masih dikerjakan, dan mengambil waktu selesai jalur FOP

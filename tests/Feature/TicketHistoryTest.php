@@ -76,7 +76,7 @@ class TicketHistoryTest extends TestCase
         $this->village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'branch',
             'address' => 'Polorejo',
@@ -364,7 +364,7 @@ class TicketHistoryTest extends TestCase
             ->assertDontSee($cancelled->ticket_number);
     }
 
-    // ── POP scope ────────────────────────────────────────────────
+    // ── Region scope ────────────────────────────────────────────────
 
     public function test_history_respects_pop_scope(): void
     {
@@ -372,7 +372,7 @@ class TicketHistoryTest extends TestCase
         $this->actingAs($this->helpdeskUser)->postJson(route('tickets.close', $mine))->assertOk();
 
         $otherPop = Pop::create([
-            'name' => 'POP Siman',
+            'name' => 'Region Siman',
             'code' => 'POP-SMN',
             'type' => 'branch',
             'address' => 'Siman',
@@ -383,7 +383,7 @@ class TicketHistoryTest extends TestCase
         $otherCustomer = Customer::factory()->create([
             'pop_id' => $otherPop->id,
             'village_id' => $this->village->id,
-            'full_name' => 'Pelanggan Cabang Lain',
+            'full_name' => 'Pelanggan Region Lain',
         ]);
 
         $foreign = $this->submitTicket($otherCustomer);
@@ -406,13 +406,13 @@ class TicketHistoryTest extends TestCase
 
     /**
      * `allowedPopIds` dipakai view buat subscribe channel `tickets.{popId}`
-     * per POP (auto-refresh, docs/plan/notifications/urutan-pengerjaan-notifikasi.md
-     * Tahap 2 #4) — scope-nya wajib sama dengan Pop::forUser(), bukan semua POP.
+     * per Region (auto-refresh, docs/plan/notifications/urutan-pengerjaan-notifikasi.md
+     * Tahap 2 #4) — scope-nya wajib sama dengan Pop::forUser(), bukan semua Region.
      */
     public function test_allowed_pop_ids_for_realtime_match_user_scope(): void
     {
         $otherPop = Pop::create([
-            'name' => 'POP Siman',
+            'name' => 'Region Siman',
             'code' => 'POP-SMN',
             'type' => 'branch',
             'address' => 'Siman',

@@ -52,7 +52,7 @@ class WarehouseStockSearchTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'WSS-PUSAT', 'pop_code' => 'WSSP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Search WS', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'WSS-A', 'pop_code' => 'WSSA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Search WS', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'WSS-A', 'pop_code' => 'WSSA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Search WS', 'type' => 'cabang', 'status' => 'active']);
     }
 
     #[Test]

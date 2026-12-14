@@ -53,7 +53,7 @@ class QrStaffPageSmokeTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'SMK-A', 'pop_code' => 'SMA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Smoke', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Smoke', 'type' => 'cabang', 'status' => 'active',
         ]);
         $this->customer = Customer::factory()->create(['pop_id' => $this->pop->id, 'customer_code' => 'RQ777001']);
 

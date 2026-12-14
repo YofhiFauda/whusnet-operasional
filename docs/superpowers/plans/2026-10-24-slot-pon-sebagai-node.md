@@ -8,7 +8,7 @@
 
 **Tech Stack:** Laravel 13, PHP 8.3, PHPUnit 12, sqlite `:memory:` (tes) / MySQL 8 (produksi), Blade + Alpine.
 
-**Spec:** `docs/superpowers/specs/2026-10-24-slot-pon-sebagai-node-design.md`. Dokumen yang wajib dibaca sebelum menyentuh area ini: `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md` (§2, §3, §12, §16, §17), `docs/plan/infrastruktur/audit-transisi-hierarki-infrastruktur.md`, `docs/master/` (node/POP), `docs/rbac/`.
+**Spec:** `docs/superpowers/specs/2026-10-24-slot-pon-sebagai-node-design.md`. Dokumen yang wajib dibaca sebelum menyentuh area ini: `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md` (§2, §3, §12, §16, §17), `docs/plan/infrastruktur/audit-transisi-hierarki-infrastruktur.md`, `docs/master/` (node/Region), `docs/rbac/`.
 
 ## Global Constraints
 
@@ -17,7 +17,7 @@
 - Tes: **jangan jalankan full suite**. Hanya file/filter terdampak: `php artisan test --compact tests/Feature/...`.
 - Tes memakai PHPUnit 12, atribut `#[Test]`/`#[DataProvider]`, `RefreshDatabase`, `loginAsAdmin()` dari `Tests\TestCase`. Nama tes regresi sesuai gejala.
 - Tidak ada tes yang dihapus tanpa persetujuan user. Tes lama diubah, bukan dihapus.
-- Setiap query node/pelanggan wajib lewat POP scope (`EffectiveAccessService`, bukan `$user->pops()`).
+- Setiap query node/pelanggan wajib lewat Region scope (`EffectiveAccessService`, bukan `$user->pops()`).
 - Target aksi POST/PUT/DELETE dirender server-side lewat `route()`.
 - Handler POST/PUT/DELETE selalu redirect (PRG). Mutasi data = halaman create, bukan modal.
 - Kolom FK lokasi **tidak di-rename** (spec §4); beri komentar bahwa nama `*_slot_id`/`*_port_id` kini menunjuk node.
@@ -34,18 +34,18 @@ Plan ini memakai nilai default di bawah. Tiap butir perlu persetujuan user sebel
 | # | Temuan | Default di plan | Task |
 |---|---|---|---|
 | D1 | `network_nodes.status` sudah berarti `active`/`inactive` (siklus hidup node). Spec §2.2 menyuruh memakai nilai `InfrastructureRecordStatus` (`belum_didata`/`terverifikasi`/`rusak_nonaktif`) di kolom yang sama: dua makna dalam satu kolom. | Kolom baru `record_status` (nullable string 30). `status` tetap `active`/`inactive`. | 1 |
-| D2 | `InfrastructureDummyResetService` mencatat database saat ini **bukan dummy murni** (ODP-JETIS-01 memegang pelanggan). Spec §2.4 menyuruh membuang ODP lama. Menghapus ODP berpelanggan melanggar aturan `restrictOnDelete`. | Migrasi **tidak menghapus node ODP**. Yang dibersihkan hanya baris slot/port/koneksi/mapping. ODP lama (anchor POP) dibiarkan dan baru wajib berinduk PON saat dibuat atau dipindah. Operator memasangnya ke PON lewat `move()`. | 5, 10 |
+| D2 | `InfrastructureDummyResetService` mencatat database saat ini **bukan dummy murni** (ODP-JETIS-01 memegang pelanggan). Spec §2.4 menyuruh membuang ODP lama. Menghapus ODP berpelanggan melanggar aturan `restrictOnDelete`. | Migrasi **tidak menghapus node ODP**. Yang dibersihkan hanya baris slot/port/koneksi/mapping. ODP lama (anchor Region) dibiarkan dan baru wajib berinduk PON saat dibuat atau dipindah. Operator memasangnya ke PON lewat `move()`. | 5, 10 |
 | D3 | `code` `string(50)` tidak muat kode turunan (`{kode OLT}-S3-P5`). | Lebarkan `network_nodes.code` jadi `string(120)`. | 1 |
 | D4 | Spec diam soal `olt_slots`, `OltSlot`, `OltSlotController` (`attachCard`, kartu sudah tidak ada), dan alat legacy (`InfrastructureLegacyBackfillService`, `InfrastructureLegacyDecisionService`, `InfrastructureLegacyMappingsCommand`, `InfrastructureReconciliationService`, `InfrastructureDummyResetService`, `infrastructure_legacy_mappings`). Semuanya bergantung pada tabel yang dibuang. | Task 14 memensiunkan semuanya. **Butuh persetujuan eksplisit** karena menghapus kode dan mengubah tes. | 14 |
-| D5 | Slot/PON/Port yang dipindah antar-induk merusak identitas (nomor, kode). | `NetworkNodeService::move()` menolak tipe berposisi (`olt_slot`, `olt_pon`, `switch_slot`, `switch_port`). ODP boleh dipindah antar-PON dalam Cabang yang sama. | 10 |
+| D5 | Slot/PON/Port yang dipindah antar-induk merusak identitas (nomor, kode). | `NetworkNodeService::move()` menolak tipe berposisi (`olt_slot`, `olt_pon`, `switch_slot`, `switch_port`). ODP boleh dipindah antar-PON dalam Region yang sama. | 10 |
 
 ## Review Focus
 
 1. **Kode turunan melebihi panjang kolom:** OLT berkode panjang → kode PON ditolak/terpotong. Harapan: aman sampai 120 karakter, error ramah di atasnya (Task 3).
 2. **Generate massal diulang atau sebagian:** OLT sudah punya Slot 1–4, generate 16 slot. Harapan: hanya Slot 5–16 dibuat, Slot 1–4 dan PON-nya tidak ditimpa (Task 4).
 3. **Hapus/pindahkan Slot atau PON yang berisi aset atau ODP:** harapan: ditolak dengan pesan, bukan FK error 500 (Task 10).
-4. **User cabang A membuka PON cabang B lewat URL atau endpoint lazy-load:** harapan: 403/404 (Task 12).
-5. **ODP lama (anchor POP) dan pelanggannya setelah migrasi:** harapan: tetap terbaca dan tetap bisa menampung pelanggan; tidak hilang dari pohon (Task 5, 11).
+4. **User region A membuka PON region B lewat URL atau endpoint lazy-load:** harapan: 403/404 (Task 12).
+5. **ODP lama (anchor Region) dan pelanggannya setelah migrasi:** harapan: tetap terbaca dan tetap bisa menampung pelanggan; tidak hilang dari pohon (Task 5, 11).
 
 ---
 
@@ -141,7 +141,7 @@ Plan ini memakai nilai default di bawah. Tiap butir perlu persetujuan user sebel
 - [ ] **Step 1: Tes gagal**: `olt_16_slot_8_pon_membuat_16_slot_dan_128_pon`, `generate_ulang_hanya_menambah_nomor_yang_belum_ada` (Slot 1–4 sudah ada → hanya 12 slot baru; PON Slot 1–4 tidak berubah, kapasitasnya tidak tertimpa), `satu_entri_audit_per_aksi` (satu baris `AuditLog` module `Struktur Infrastruktur`), `switch_membuat_satu_slot_logis_dan_n_port`, `gagal_di_tengah_membatalkan_semua` (paksa error → tak ada node tersisa), `user_cabang_lain_ditolak_403`, `jumlah_di_atas_batas_ditolak` (batas 64 slot dan 128 port per slot; `ValidationException`).
 - [ ] **Step 2: Jalankan** → FAIL.
 - [ ] **Step 3: Implementasi service**: satu `DB::transaction`; kunci perangkat; hitung nomor yang belum ada; buat lewat `createSlot`/`createPort` dengan audit per-node dimatikan (`saveQuietly`/`withoutEvents`) dan satu `AuditLog::create` di akhir berisi ringkasan; set `device.capacity` bila lebih kecil dari `slotCount`.
-- [ ] **Step 4: Controller + view + rute.** `FormRequest`-style `validate()` di controller (`slot_count` 1–64, `ports_per_slot` 1–128, `pon_capacity` nullable ≥1). Cek POP scope lewat `InfrastructureLocationResolver` seperti aksi posisi lain.
+- [ ] **Step 4: Controller + view + rute.** `FormRequest`-style `validate()` di controller (`slot_count` 1–64, `ports_per_slot` 1–128, `pon_capacity` nullable ≥1). Cek Region scope lewat `InfrastructureLocationResolver` seperti aksi posisi lain.
 - [ ] **Step 5: Jalankan** → PASS.
 - [ ] **Step 6: Commit** `feat(network): generate massal Slot dan PON/Port`.
 
@@ -185,7 +185,7 @@ Plan ini memakai nilai default di bawah. Tiap butir perlu persetujuan user sebel
 - Test: `tests/Feature/TaskInfrastructureHierarchicalLocationTest.php`, `tests/Feature/Network/InfrastructureEndpointScopeTest.php` (diubah)
 
 **Interfaces:**
-- Produces: `resolve(string $kind, int $id): InfrastructureLocation` tetap; `InfrastructureLocation::SLOT/PORT` dipertahankan sebagai penanda `kind`. `forSlot(NetworkNode)`, `forPort(NetworkNode)` jadi alias `forNode` yang memverifikasi tipe (melempar `InvalidArgumentException("Node {code} bukan Slot")`). `forNode` hanya naik lewat `parent_id`; cabang uplink-via-koneksi dihapus. Kind `type` pada rantai = kode tipe node; `kind` Slot/Port bila `isSlot()`/`isPort()`.
+- Produces: `resolve(string $kind, int $id): InfrastructureLocation` tetap; `InfrastructureLocation::SLOT/PORT` dipertahankan sebagai penanda `kind`. `forSlot(NetworkNode)`, `forPort(NetworkNode)` jadi alias `forNode` yang memverifikasi tipe (melempar `InvalidArgumentException("Node {code} bukan Slot")`). `forNode` hanya naik lewat `parent_id`; region uplink-via-koneksi dihapus. Kind `type` pada rantai = kode tipe node; `kind` Slot/Port bila `isSlot()`/`isPort()`.
 
 - [ ] **Step 1: Ubah/tambah tes**: `ancestors_odp_adalah_pon_slot_olt_lalu_pop` (rantai berurut), `resolve_slot_dengan_id_node_non_slot_ditolak`, `scope_cabang_dihitung_dari_rantai_parent`.
 - [ ] **Step 2: Jalankan** → FAIL.
@@ -204,7 +204,7 @@ Plan ini memakai nilai default di bawah. Tiap butir perlu persetujuan user sebel
 
 - [ ] **Step 1: Ubah tes**: `pon_tidak_bisa_jadi_sumber_sambungan` (pesan: "ODP tersambung ke PON lewat induknya, bukan sambungan"), `port_switch_satu_sambungan_aktif`, `tujuan_odp_ditolak`, `lintas_cabang_ditolak`, `release_menyimpan_histori`, `occupancy_*`.
 - [ ] **Step 2: Jalankan** → FAIL.
-- [ ] **Step 3: Implementasi**: buang cabang PON; `cabangOfPort` memakai `resolvePop()` node; tampilkan `displayName()` pada pesan.
+- [ ] **Step 3: Implementasi**: buang region PON; `cabangOfPort` memakai `resolvePop()` node; tampilkan `displayName()` pada pesan.
 - [ ] **Step 4: Jalankan** → PASS.
 - [ ] **Step 5: Commit**.
 
@@ -230,9 +230,9 @@ Plan ini memakai nilai default di bawah. Tiap butir perlu persetujuan user sebel
 - Test: `tests/Feature/Network/NetworkNodeMoveTest.php`, `tests/Feature/Network/NetworkNodePlacementRuleTest.php` (diubah)
 
 **Interfaces:**
-- Produces: `move()` menolak node `isPosition()` (D5) dengan pesan "Slot/PON/Port tidak dapat dipindah — identitasnya mengikuti induk"; `assertCrossBranchSubtreeIsEmpty` hanya memakai `subtree` node (aset/saldo/koneksi/assignment) tanpa tabel slot/port; ODP boleh dipindah dari anchor POP ke PON, dan antar-PON dalam Cabang yang sama.
+- Produces: `move()` menolak node `isPosition()` (D5) dengan pesan "Slot/PON/Port tidak dapat dipindah — identitasnya mengikuti induk"; `assertCrossBranchSubtreeIsEmpty` hanya memakai `subtree` node (aset/saldo/koneksi/assignment) tanpa tabel slot/port; ODP boleh dipindah dari anchor Region ke PON, dan antar-PON dalam Region yang sama.
 
-- [ ] **Step 1: Ubah/tambah tes**: `slot_pon_port_tidak_bisa_dipindah`, `pindah_olt_ikut_memindahkan_seluruh_subtree` (cek `resolvePop` PON setelah pindah Mini POP dalam Cabang sama), `pindah_lintas_cabang_ditolak_bila_ada_aset_di_slot`, `odp_lama_anchor_pop_bisa_dipasang_ke_pon` (D2), `odp_baru_tanpa_pon_ditolak` (rule `odp→olt_pon`), `odp_antar_pon_lintas_cabang_ditolak`.
+- [ ] **Step 1: Ubah/tambah tes**: `slot_pon_port_tidak_bisa_dipindah`, `pindah_olt_ikut_memindahkan_seluruh_subtree` (cek `resolvePop` PON setelah pindah POP dalam Region sama), `pindah_lintas_cabang_ditolak_bila_ada_aset_di_slot`, `odp_lama_anchor_pop_bisa_dipasang_ke_pon` (D2), `odp_baru_tanpa_pon_ditolak` (rule `odp→olt_pon`), `odp_antar_pon_lintas_cabang_ditolak`.
 - [ ] **Step 2: Jalankan** → FAIL.
 - [ ] **Step 3: Implementasi**; komentar menjelaskan kenapa tipe berposisi tidak boleh dipindah.
 - [ ] **Step 4: Jalankan** → PASS.
@@ -245,7 +245,7 @@ Plan ini memakai nilai default di bawah. Tiap butir perlu persetujuan user sebel
 - Test: `tests/Feature/Network/InfrastructureHierarchyTest.php`, `InfrastructureMapTest.php` (diubah), `tests/Feature/Network/NodeChildrenLazyLoadTest.php` (baru)
 
 **Interfaces:**
-- Produces: `InfrastructureHierarchyService::build(?User $user, ?int $cabangId = null): array` — hanya item `pop:` dan `node:`; Slot/PON/Port bertipe `node:` dengan `type` = kode tipe, `parent` = `node:{parent_id}`; node di bawah tingkat OLT/Switch **tidak** dimuat (ditandai `has_children=true`). Rute `GET network.nodes.children` (`/network/nodes/{node}/children`) → JSON `{children: [{id, key, type, label, has_children, capacity, used, record_status, url}]}`, scope POP dicek (`EffectiveAccessService`), 404/403 bila node di luar scope.
+- Produces: `InfrastructureHierarchyService::build(?User $user, ?int $cabangId = null): array` — hanya item `pop:` dan `node:`; Slot/PON/Port bertipe `node:` dengan `type` = kode tipe, `parent` = `node:{parent_id}`; node di bawah tingkat OLT/Switch **tidak** dimuat (ditandai `has_children=true`). Rute `GET network.nodes.children` (`/network/nodes/{node}/children`) → JSON `{children: [{id, key, type, label, has_children, capacity, used, record_status, url}]}`, scope Region dicek (`EffectiveAccessService`), 404/403 bila node di luar scope.
 
 - [ ] **Step 1: Tes gagal**: `pohon_tidak_memuat_slot_ke_bawah_sampai_dibuka`, `children_olt_mengembalikan_slot_urut_nomor`, `children_pon_mengembalikan_odp_dengan_pemakaian`, `children_di_luar_scope_403`, `odp_lama_anchor_pop_tetap_muncul_di_bawah_pop` (Review Focus 5), `item_tidak_lagi_berkunci_slot_atau_port`.
 - [ ] **Step 2: Jalankan** → FAIL.
@@ -278,7 +278,7 @@ Plan ini memakai nilai default di bawah. Tiap butir perlu persetujuan user sebel
 **Interfaces:**
 - Produces: `InfrastructureLocationOptionsService` mengembalikan opsi Slot/PON dari anak node (`ports()`/`slots()`), bukan tabel lama; `InventoryService::deploySerial()` menyimpan `current_infrastructure_slot_id` = id node Slot dan `current_infrastructure_port_id` = id node PON/Port, dengan validasi tipe.
 
-- [ ] **Step 1: Ubah tes**: deploy serial ke Slot node; deploy ke PON node; serial tak kompatibel ditolak; opsi lokasi memuat PON dari Slot yang benar; scope FOP menolak Slot di cabang lain; laporan membawa lokasi tepat.
+- [ ] **Step 1: Ubah tes**: deploy serial ke Slot node; deploy ke PON node; serial tak kompatibel ditolak; opsi lokasi memuat PON dari Slot yang benar; scope FOP menolak Slot di region lain; laporan membawa lokasi tepat.
 - [ ] **Step 2: Jalankan** → FAIL.
 - [ ] **Step 3: Implementasi** (ganti kueri `InfrastructureSlot::`/`InfrastructurePort::` menjadi kueri `NetworkNode` dengan filter tipe; jangan ubah alur Gudang).
 - [ ] **Step 4: Jalankan** → PASS.
@@ -301,7 +301,7 @@ Plan ini memakai nilai default di bawah. Tiap butir perlu persetujuan user sebel
 ### Task 15: Dokumentasi dan penutup
 
 **Files:**
-- Modify: `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md` (§2, §3, §17 + catatan pembalikan), `docs/database-schema.md`, `docs/TASKS.md` (ADHOC-213: apa yang dikerjakan, risiko, sisa), `docs/superpowers/specs/2026-10-24-slot-pon-sebagai-node-design.md` (koreksi D1–D5), `docs/plan/infrastruktur/manual-book-penataan-infrastruktur.md`
+- Modify: `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md` (§2, §3, §17 + catatan pembalikan), `docs/database-schema.md`, `docs/TASKS.md` (ADHOC-213: apa yang dikerjakan, risiko, sisa), `docs/superpowers/specs/2026-10-24-slot-pon-sebagai-node-design.md` (koreksi D1–D5), `docs/plan/infrastruktur/manual-book-penataan-infrastruktur.md`
 
 - [ ] **Step 1: Perbarui dokumen** sesuai hasil implementasi (bukan rencana).
 - [ ] **Step 2: Jalankan semua tes file yang disentuh plan** (daftar per Task, bukan full suite) → PASS.

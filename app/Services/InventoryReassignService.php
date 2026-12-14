@@ -29,7 +29,7 @@ use InvalidArgumentException;
  * Reassign custody teknisi resign/cuti/rotasi sebelum barang balik (§3.6
  * rancangan-ui.md). `$reason` WAJIB diisi (kontrol-anti-manipulasi.md §1-2 —
  * "notes wajib diisi") — dua tujuan:
- *   - RETURN     : custody → Gudang Cabang.
+ *   - RETURN     : custody → Gudang Region.
  *   - TRANSFER_CUSTODY : custody → teknisi lain, LANGSUNG (tanpa approval
  *     gate — konsisten keputusan Fase 1 lain), tapi tercatat penuh di ledger.
  *
@@ -53,7 +53,7 @@ class InventoryReassignService
     private const LEGACY_SERIAL_NOTE = 'SN pelanggan lama — didaftarkan otomatis dari pengambilan alat (belum pernah tercatat di Gudang).';
 
     /**
-     * Custody QUANTITY/BATCH kembali ke gudang cabang — SELURUH sisa
+     * Custody QUANTITY/BATCH kembali ke gudang region — SELURUH sisa
      * `qty_remaining`, bukan sebagian.
      */
     public function returnToWarehouse(TechnicianCustody $custody, Pop $cabang, string $reason, ?User $actor, ?string $notes = null): InventoryTransaction
@@ -63,7 +63,7 @@ class InventoryReassignService
         // Sama kayak InventoryAdjustmentService::adjustPopBalance() — cegah
         // return custody nyasar nulis balance ke mini_pop.
         if (! $cabang->isWarehouse()) {
-            throw new InvalidArgumentException("Return custody cuma boleh ke Gudang Pusat/Cabang — {$cabang->name} bertipe '{$cabang->type}'.");
+            throw new InvalidArgumentException("Return custody cuma boleh ke Gudang Pusat/Region — {$cabang->name} bertipe '{$cabang->type}'.");
         }
 
         return DB::transaction(function () use ($custody, $cabang, $reason, $actor, $notes) {
@@ -74,7 +74,7 @@ class InventoryReassignService
             }
 
             if (! $custody->issued_from_pop_id || (int) $custody->issued_from_pop_id !== $cabang->id) {
-                throw new InvalidArgumentException('Custody hanya boleh kembali ke cabang asal Issue.');
+                throw new InvalidArgumentException('Custody hanya boleh kembali ke region asal Issue.');
             }
 
             $qty = (float) $custody->qty_remaining;
@@ -106,7 +106,7 @@ class InventoryReassignService
     }
 
     /**
-     * Unit SERIALIZED kembali ke gudang cabang.
+     * Unit SERIALIZED kembali ke gudang region.
      */
     public function returnSerialToWarehouse(InventorySerial $serial, Pop $cabang, string $reason, ?User $actor, ?string $notes = null): InventoryTransaction
     {
@@ -123,7 +123,7 @@ class InventoryReassignService
 
             if (! ($serial->issued_from_pop_id ?? $serial->current_pop_id)
                 || (int) ($serial->issued_from_pop_id ?? $serial->current_pop_id) !== $cabang->id) {
-                throw new InvalidArgumentException('SN hanya boleh kembali ke cabang asal Issue.');
+                throw new InvalidArgumentException('SN hanya boleh kembali ke region asal Issue.');
             }
 
             $fromTechnicianId = $serial->current_technician_id;
@@ -150,7 +150,7 @@ class InventoryReassignService
     }
 
     /**
-     * Unit SERIALIZED balik ke gudang cabang dari status `INSTALLED` — bukan
+     * Unit SERIALIZED balik ke gudang region dari status `INSTALLED` — bukan
      * dari custody teknisi (`returnSerialToWarehouse()` di atas, yang cuma
      * terima asal `ISSUED`). Titik masuk siklus Install → Terminate →
      * Retrieve yang SEBELUMNYA GAK ADA SAMA SEKALI: begitu SN `INSTALLED`,
@@ -159,8 +159,8 @@ class InventoryReassignService
      * `customer_devices.device_retrieved_at` (tabel legacy), `InventorySerial`
      * permanen macet di INSTALLED walau device fisik udah kembali ke gudang.
      *
-     * Cabang tujuan diambil dari `issued_from_pop_id` SN itu sendiri (gudang
-     * cabang asal ISSUE terakhir sebelum diinstall) — BUKAN dari POP task
+     * Region tujuan diambil dari `issued_from_pop_id` SN itu sendiri (gudang
+     * region asal ISSUE terakhir sebelum diinstall) — BUKAN dari Region task
      * retrieval, yang bisa jadi mini_pop/kecamatan (bukan gudang). Kolom ini
      * dijamin terisi karena `installSerial()` cuma nerima SN berstatus
      * ISSUED, dan ISSUED selalu nulis `issued_from_pop_id`.
@@ -186,7 +186,7 @@ class InventoryReassignService
             }
 
             if (! $serial->issued_from_pop_id) {
-                throw new InvalidArgumentException("SN {$serial->serial_number} tidak punya gudang cabang asal (issued_from_pop_id) — data lama/tidak konsisten, gak bisa ditentukan tujuan pengembaliannya.");
+                throw new InvalidArgumentException("SN {$serial->serial_number} tidak punya gudang region asal (issued_from_pop_id) — data lama/tidak konsisten, gak bisa ditentukan tujuan pengembaliannya.");
             }
 
             $cabang = Pop::findOrFail($serial->issued_from_pop_id);
@@ -228,7 +228,7 @@ class InventoryReassignService
     /**
      * ADHOC-86 — modem dicabut dari pelanggan (task DEAC), SN dilaporkan
      * teknisi dari form laporan DEAC. Modem BELUM masuk gudang: statusnya
-     * `RETURNED` (transit, dipegang teknisi) sampai staf gudang cabang
+     * `RETURNED` (transit, dipegang teknisi) sampai staf gudang region
      * mengonfirmasi lewat `confirmReturnedSerial()`. Polanya sama dengan
      * TRANSFERRED → AVAILABLE di `InventoryTransferService`.
      *
@@ -296,7 +296,7 @@ class InventoryReassignService
             // atas — modem tanpa gudang tujuan tidak akan pernah muncul di
             // halaman Terima Retur mana pun.
             if (! $serial->issued_from_pop_id) {
-                throw new InvalidArgumentException("Gudang cabang tujuan untuk SN {$serialNumber} tidak bisa ditentukan dari POP task ini. Hubungi admin untuk melengkapi data POP/gudang cabang.");
+                throw new InvalidArgumentException("Gudang region tujuan untuk SN {$serialNumber} tidak bisa ditentukan dari Region task ini. Hubungi admin untuk melengkapi data Region/gudang region.");
             }
 
             InventoryTransaction::create([
@@ -335,10 +335,10 @@ class InventoryReassignService
 
     /**
      * ADHOC-88 — pelanggan mengantar modem sendiri ke gudang, TANPA task DEAC.
-     * Staf gudang Cabang sudah memegang fisiknya saat itu juga, jadi
+     * Staf gudang Region sudah memegang fisiknya saat itu juga, jadi
      * langsung mendarat di STATE YANG SAMA dengan hasil Tahap 1
      * `confirmReturnedSerial()` (ADHOC-108) — TETAP `RETURNED` (bukan
-     * `AVAILABLE`), `current_pop_id` = Cabang penerima (penanda lokasi,
+     * `AVAILABLE`), `current_pop_id` = Region penerima (penanda lokasi,
      * BUKAN klaim stok), `condition_checked_at` TETAP NULL. Modem ini ikut
      * masuk antrean "Kirim ke Pusat" (Tahap 2) yang SAMA dengan hasil DEAC —
      * SEMUA retur (apa pun asalnya) wajib verifikasi Pusat sebelum jadi
@@ -373,7 +373,7 @@ class InventoryReassignService
         }
 
         if (! $cabang->isWarehouse()) {
-            throw new InvalidArgumentException("Modem hanya bisa diterima di Gudang Pusat/Cabang — {$cabang->name} bertipe '{$cabang->type}'.");
+            throw new InvalidArgumentException("Modem hanya bisa diterima di Gudang Pusat/Region — {$cabang->name} bertipe '{$cabang->type}'.");
         }
 
         if ($condition === ItemCondition::NEW) {
@@ -399,7 +399,7 @@ class InventoryReassignService
             $ledgerNotes = collect([$isLegacy ? self::LEGACY_SERIAL_NOTE : null, $notes])->filter()->join(' | ') ?: null;
 
             // TANPA `to_pop_id` (ADHOC-108) — transit, belum keitung stok
-            // Cabang. Sama seperti hasil Tahap 1 DEAC, menunggu Tahap 2/3
+            // Region. Sama seperti hasil Tahap 1 DEAC, menunggu Tahap 2/3
             // (kirim ke Pusat, Pusat konfirmasi) sebelum jadi `AVAILABLE`.
             InventoryTransaction::create([
                 'type' => InventoryTransactionType::RETURN,
@@ -502,16 +502,16 @@ class InventoryReassignService
 
     /**
      * TAHAP 1 dari 3 (ADHOC-108, menggantikan makna ADHOC-86) — staf gudang
-     * Cabang menerima custody FISIK dari teknisi. **BUKAN LAGI titik final**:
+     * Region menerima custody FISIK dari teknisi. **BUKAN LAGI titik final**:
      * SN TETAP `RETURNED` (transit), gak jadi `AVAILABLE`, `to_pop_id` ledger
-     * SENGAJA tidak diisi (gak keitung stok Cabang) — Cabang bukan lagi
+     * SENGAJA tidak diisi (gak keitung stok Region) — Region bukan lagi
      * pemilik stok hasil retur (keputusan user 2026-10-08). `condition_checked_at`
      * TETAP NULL — kondisi final cuma ditentukan Pusat (Tahap 3,
      * `InventoryReturnTransferService::confirmAtPusat()`), gate
      * `isClearedForIssue()` sengaja tetap tertutup di sini.
      *
-     * `current_pop_id` diisi Cabang murni buat PENANDA LOKASI FISIK (dibaca
-     * UI "ada di Cabang mana sekarang"), BUKAN klaim kepemilikan stok —
+     * `current_pop_id` diisi Region murni buat PENANDA LOKASI FISIK (dibaca
+     * UI "ada di Region mana sekarang"), BUKAN klaim kepemilikan stok —
      * `WarehouseStockAsOfService` baca ledger (`to_pop_id`), bukan kolom ini.
      *
      * SN hasil Tahap 1 ini masuk antrean "Kirim ke Pusat" (Tahap 2,
@@ -520,7 +520,7 @@ class InventoryReassignService
      * guard di bawah (cek `current_technician_id`, bukan cuma `status`)
      * menegakkan itu, supaya tombol ini gak bisa diklik dua kali.
      *
-     * `$condition`/`$correctedItem` di sini CUMA observasi awal staf Cabang
+     * `$condition`/`$correctedItem` di sini CUMA observasi awal staf Region
      * (non-final, boleh ditimpa lagi Pusat) — bukan gate.
      */
     public function confirmReturnedSerial(InventorySerial $serial, ItemCondition $condition, ?Item $correctedItem, User $actor, ?string $notes = null, ?float $estimatedValue = null): InventoryTransaction
@@ -568,13 +568,13 @@ class InventoryReassignService
                 'from_technician_id' => $fromTechnicianId,
                 'to_technician_id' => null,
                 'fop_task_id' => $fopTaskId,
-                'reason' => 'Diterima gudang Cabang dari teknisi — menunggu dikirim ke Gudang Pusat untuk verifikasi.',
+                'reason' => 'Diterima gudang Region dari teknisi — menunggu dikirim ke Gudang Pusat untuk verifikasi.',
                 'notes' => $notes,
                 'created_by' => $actor->id,
             ]);
 
-            // Lengkapi jejak per SN: siapa yang menerima di Cabang, kapan,
-            // kondisi AWAL (observasi Cabang, bisa ditimpa Pusat di Tahap 3).
+            // Lengkapi jejak per SN: siapa yang menerima di Region, kapan,
+            // kondisi AWAL (observasi Region, bisa ditimpa Pusat di Tahap 3).
             // Log yang dicari = yang masih menunggu diterima; kosong berarti
             // SN ini RETURNED sebelum ADHOC-88 dan tidak punya jejak — dilewati.
             $retrievalLog = DeviceRetrievalLog::query()
@@ -597,9 +597,9 @@ class InventoryReassignService
     }
 
     /**
-     * Gudang cabang untuk sebuah POP task: POP itu sendiri kalau sudah
+     * Gudang region untuk sebuah Region task: Region itu sendiri kalau sudah
      * gudang, kalau tidak naik lewat `parent_id` (task DEAC biasanya
-     * ber-POP mini_pop/kecamatan). Batas 5 tingkat = pagar dari siklus data.
+     * ber-Region mini_pop/kecamatan). Batas 5 tingkat = pagar dari siklus data.
      */
     private function resolveWarehouseFor(?Pop $pop): ?Pop
     {
@@ -644,10 +644,10 @@ class InventoryReassignService
     }
 
     /**
-     * Roll kabel balik ke gudang cabang dengan SISA METERNYA — BEDA dari
+     * Roll kabel balik ke gudang region dengan SISA METERNYA — BEDA dari
      * `returnSerialToWarehouse()` (SN selalu balik "utuh", qty=1): roll bisa
      * balik PARTIAL (`length_remaining` < `length_total`), status jadi
-     * AVAILABLE lagi di cabang tujuan (siap diissue ulang ke teknisi lain
+     * AVAILABLE lagi di region tujuan (siap diissue ulang ke teknisi lain
      * dengan sisa meter yang sama). Roll yang sudah DEPLETED (sisa 0) gak
      * ada gunanya dikembalikan — ditolak eksplisit, bukan silently no-op.
      */
@@ -656,7 +656,7 @@ class InventoryReassignService
         $this->assertReason($reason);
 
         if (! $cabang->isWarehouse()) {
-            throw new InvalidArgumentException("Return roll cuma boleh ke Gudang Pusat/Cabang — {$cabang->name} bertipe '{$cabang->type}'.");
+            throw new InvalidArgumentException("Return roll cuma boleh ke Gudang Pusat/Region — {$cabang->name} bertipe '{$cabang->type}'.");
         }
 
         return DB::transaction(function () use ($roll, $cabang, $reason, $actor, $notes) {
@@ -671,7 +671,7 @@ class InventoryReassignService
             }
 
             if (! $roll->issued_from_pop_id || (int) $roll->issued_from_pop_id !== $cabang->id) {
-                throw new InvalidArgumentException('Roll hanya boleh kembali ke cabang asal Issue.');
+                throw new InvalidArgumentException('Roll hanya boleh kembali ke region asal Issue.');
             }
 
             $fromTechnicianId = $roll->current_technician_id;
@@ -829,7 +829,7 @@ class InventoryReassignService
     }
 
     /**
-     * Pembagian tugas PIC Gudang vs POP Admin — pola sama
+     * Pembagian tugas PIC Gudang vs Region Admin — pola sama
      * `InventoryIssueService::assertIssueAllowed()` (ADHOC-120,
      * docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §7.3, §8
      * Kelompok H4):
@@ -838,9 +838,9 @@ class InventoryReassignService
      *      mengambil dari stok gudang yang memang dia kelola, sedangkan
      *      reassign mengambil barang yang sedang dipegang teknisi LAIN.
      *   2. `pic_gudang` cuma boleh reassign custody yang asal gudangnya
-     *      (`issued_from_pop_id`) salah satu cabang penunjukannya — penting
+     *      (`issued_from_pop_id`) salah satu region penunjukannya — penting
      *      buat PIC scope `all_pop` yang hak gudangnya tetap dibatasi ke
-     *      cabang yang dia PIC-i (§5.3.6).
+     *      region yang dia PIC-i (§5.3.6).
      */
     private function assertReassignAllowed(?int $issuedFromPopId, User $newTechnician, User $actor): void
     {

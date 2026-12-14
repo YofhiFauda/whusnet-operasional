@@ -45,11 +45,11 @@ class RolePermissionSeeder extends Seeder
         //   gudang Pusat: satu-satunya role selain Owner yang pegang
         //   `warehouse_transfer.create` (kirim antar gudang) &
         //   `warehouse_stock_request.approve/.reject` (persetujuan Pusat atas
-        //   permintaan cabang) serta `warehouse_transfer_invoice.view` (harga
+        //   permintaan region) serta `warehouse_transfer_invoice.view` (harga
         //   satuan). Lihat RoleSeeder untuk definisi role-nya.
         //
-        // Role per cabang (mis. "PIC Gudang Jetis") sengaja TIDAK diseed:
-        // role global, cabang dibatasi lewat POP scope (CLAUDE.md RBAC).
+        // Role per region (mis. "PIC Gudang Jetis") sengaja TIDAK diseed:
+        // role global, region dibatasi lewat Region scope (CLAUDE.md RBAC).
         $permissionsByRole = [
             'owner' => [
                 '*',
@@ -594,7 +594,7 @@ class RolePermissionSeeder extends Seeder
                 'customers.detail.survey.update',
                 'customers.detail.survey.view',
                 // Catat pembayaran & setor saldo di lapangan (rancangan-pembayaran-teknisi, ADHOC-122).
-                // Pelanggan dibatasi POP scope; permission kolektor.view TIDAK diberikan (worklist kolektor tetap milik kolektor).
+                // Pelanggan dibatasi Region scope; permission kolektor.view TIDAK diberikan (worklist kolektor tetap milik kolektor).
                 'kolektor.deposit',
                 'kolektor.pay',
                 'kolektor.qr.pay', // ADHOC-122 — bayar via scan QR → Portal
@@ -606,10 +606,10 @@ class RolePermissionSeeder extends Seeder
                 'tickets.qr.create',
             ],
 
-            // Teknisi yang merangkap PIC gudang cabang (ADHOC-120,
+            // Teknisi yang merangkap PIC gudang region (ADHOC-120,
             // docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md).
             // Bagian "tugas teknisi" WAJIB SAMA PERSIS dengan role 'teknisi'
-            // di atas (dijaga test sinkron) — ditambah hak gudang cabang.
+            // di atas (dijaga test sinkron) — ditambah hak gudang region.
             'pic_gudang' => [
                 // — Tugas teknisi —
                 'customers.create',
@@ -627,7 +627,7 @@ class RolePermissionSeeder extends Seeder
                 'tasks.qr_attendance.create',
                 'tickets.qr.create',
 
-                // — PIC gudang cabang (pelaksana; POP Admin pemeriksa, §7
+                // — PIC gudang region (pelaksana; Region Admin pemeriksa, §7
                 // dokumen rancangan). TANPA warehouse_transfer.create (kirim
                 // antar gudang = keputusan Pusat), TANPA
                 // warehouse_stock_request.approve/.reject (persetujuan tetap
@@ -635,8 +635,8 @@ class RolePermissionSeeder extends Seeder
                 // cuma sisi Pusat). Issue/reassign ke DIRI SENDIRI ditolak di
                 // service (InventoryIssueService/InventoryReassignService),
                 // bukan lewat pencabutan permission — barang untuk PIC
-                // dikeluarkan POP Admin. TANPA warehouse_branch_sale.* — jual
-                // beli SN antar Cabang dijalankan petugas Gudang Pusat
+                // dikeluarkan Region Admin. TANPA warehouse_branch_sale.* — jual
+                // beli SN antar Region dijalankan petugas Gudang Pusat
                 // (owner + admin_gudang), keputusan user 2026-10-31.
                 'warehouse.view',
                 'warehouse_transfer.view',
@@ -662,7 +662,7 @@ class RolePermissionSeeder extends Seeder
             // dari pic_gudang: satu-satunya role selain Owner yang pegang
             // warehouse_transfer.create (kirim antar gudang) &
             // warehouse_stock_request.approve/.reject (persetujuan Pusat atas
-            // pengajuan cabang) + warehouse_transfer_invoice.view (harga
+            // pengajuan region) + warehouse_transfer_invoice.view (harga
             // satuan). Lihat RoleSeeder untuk definisi role-nya.
             'admin_gudang' => [
                 'warehouse.view',
@@ -699,10 +699,10 @@ class RolePermissionSeeder extends Seeder
                 'warehouse_branch_sale.create',
                 'warehouse_branch_sale.receive',
                 'warehouse_branch_sale_price.view',
-                // Kelola PIC Gudang per Cabang (ADHOC-313) — keputusan user
+                // Kelola PIC Gudang per Region (ADHOC-313) — keputusan user
                 // 2026-11-23: default cuma owner (lewat '*') + admin_gudang.
                 // Role lain (pop_admin dll) lewat Role Matrix bila perlu;
-                // pembatasan cabang tetap dicek scope POP di controller.
+                // pembatasan region tetap dicek scope Region di controller.
                 'warehouse_pic_gudang.view',
                 'warehouse_pic_gudang.create',
                 'warehouse_pic_gudang.delete',
@@ -738,8 +738,6 @@ class RolePermissionSeeder extends Seeder
                 // Review Penarikan Alat: BD cuma pantau + komentar (keputusan user K4).
                 'device_retrieval_review.view',
                 'device_retrieval_review.comment',
-                'agents.create',
-                'agents.update',
                 'agents.view',
                 'business_customers.view',
                 'business_development_verification.view',
@@ -787,25 +785,25 @@ class RolePermissionSeeder extends Seeder
             'pop_admin' => [
                 'billing_waivers.create',
                 'billing_waivers.delete',
-                'business_report.export', // Laporan Bisnis DALAM scope POP-nya — sejajar collector_report.* (2026-12-07)
+                'business_report.export', // Laporan Bisnis DALAM scope Region-nya — sejajar collector_report.* (2026-12-07)
                 'business_report.view',
                 'cash_deposit.create',
                 'collector_payment_report.export',
                 'collector_payment_report.view',
                 'collector_report.export',
                 'collector_report.view',
-                'agent_worksheet.assign', // Cadangan assign pelanggan ke agent DALAM scope POP-nya; TANPA approve (hapus buku = admin + Owner)
+                'agent_worksheet.assign', // Cadangan assign pelanggan ke agent DALAM scope Region-nya; TANPA approve (hapus buku = admin + Owner)
                 'agent_worksheet.view',
                 'collector_worksheet.assign',
                 'collector_worksheet.deposit', // Setor atas nama kolektor yang tak bisa akses aplikasinya
                 'collector_worksheet.print',
                 'collector_worksheet.upload',
                 'collector_worksheet.validate',
-                'collector_worksheet.view', // Cross check kolektor DALAM scope POP-nya
-                'customer_balance.view', // Saldo Pelanggan (ADHOC-92) DALAM scope POP-nya
-                'customer_cable_crossings.view', // Kabel Melintang Jalan (ADHOC-205) DALAM scope POP-nya
+                'collector_worksheet.view', // Cross check kolektor DALAM scope Region-nya
+                'customer_balance.view', // Saldo Pelanggan (ADHOC-92) DALAM scope Region-nya
+                'customer_cable_crossings.view', // Kabel Melintang Jalan (ADHOC-205) DALAM scope Region-nya
                 'customers.create',
-                'customers.deactivate', // Terminasi langganan dalam scope POP-nya
+                'customers.deactivate', // Terminasi langganan dalam scope Region-nya
                 'customers.detail.address.update',
                 'customers.detail.address.view',
                 'customers.detail.devices.retrieve',
@@ -834,7 +832,7 @@ class RolePermissionSeeder extends Seeder
                 'customers.import.import',
                 'customers.import.view',
                 'customers.isolir',
-                'customers.qr.print', // Cetak stiker QR — pop_admin cetak buat cabangnya sendiri
+                'customers.qr.print', // Cetak stiker QR — pop_admin cetak buat regionnya sendiri
                 'customers.qr.view', // Lihat status token QR pelanggan (docs/plan/qr-code/)
                 'customers.terminated.view', // List Pelanggan Putus — permission sendiri, bukan wildcard customers.detail.*
                 'customers.update',
@@ -867,13 +865,13 @@ class RolePermissionSeeder extends Seeder
                 'tickets.update',
                 'tickets.view',
                 'warehouse.view',
-                'warehouse_adjustment.create', // lapor rusak/hilang/opname cabangnya sendiri
+                'warehouse_adjustment.create', // lapor rusak/hilang/opname regionnya sendiri
                 'warehouse_custody.view',
                 'warehouse_issue.create',
                 'warehouse_issue.view',
-                'warehouse_reassign.create', // reassign custody teknisi resign/cuti cabangnya sendiri
-                'warehouse_report.sold_to_customer.view', // laporan barang terjual ke pelanggan, discope cabangnya sendiri
-                'warehouse_report.view', // laporan agregat, discope EffectiveAccessService ke cabangnya sendiri
+                'warehouse_reassign.create', // reassign custody teknisi resign/cuti regionnya sendiri
+                'warehouse_report.sold_to_customer.view', // laporan barang terjual ke pelanggan, discope regionnya sendiri
+                'warehouse_report.view', // laporan agregat, discope EffectiveAccessService ke regionnya sendiri
                 'warehouse_stock_request.cancel',
                 'warehouse_stock_request.create',
                 'warehouse_stock_request.view',

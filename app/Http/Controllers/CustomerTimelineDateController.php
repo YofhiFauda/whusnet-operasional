@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 /**
  * Koreksi Tanggal Tahapan (ADHOC-342) — form inline di tab Ringkasan Detail
  * Pelanggan. Logic ada di CustomerTimelineDateService; di sini cuma
- * validasi bentuk input + POP scope.
+ * validasi bentuk input + Region scope.
  */
 class CustomerTimelineDateController extends Controller
 {
@@ -53,7 +53,7 @@ class CustomerTimelineDateController extends Controller
         abort_unless(
             in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke pelanggan di POP ini.'
+            'Anda tidak memiliki akses ke pelanggan di Region ini.'
         );
     }
 }

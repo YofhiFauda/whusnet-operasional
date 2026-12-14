@@ -2,7 +2,7 @@
 
 Fitur Data Pelanggan adalah modul utama untuk mengelola calon pelanggan dan pelanggan ISP. Modul ini mencakup pendaftaran pelanggan, antrean survey, verifikasi lapangan, pemasangan, hingga aktivasi dan import batch.
 
-> **Usulan terbuka:** [analisa-identitas-pelanggan-person-uuid.md](analisa-identitas-pelanggan-person-uuid.md) — REQ ID bukan identitas orang (39 `customer_code` kembar lintas POP, 25 orang punya >1 RQ). Usulan layer `persons` + UUIDv7. Belum diimplementasi.
+> **Usulan terbuka:** [analisa-identitas-pelanggan-person-uuid.md](analisa-identitas-pelanggan-person-uuid.md) — REQ ID bukan identitas orang (39 `customer_code` kembar lintas Region, 25 orang punya >1 RQ). Usulan layer `persons` + UUIDv7. Belum diimplementasi.
 
 ## File Terkait
 
@@ -54,7 +54,7 @@ Urutan status pelanggan dalam alur Onboarding:
 ## Tab Detail Pelanggan
 
 Halaman detail (`resources/views/customers/show.blade.php`) sekarang 15 tab:
-Ringkasan, Identitas, Alamat, POP/Cabang, Survey, Pemasangan, Perangkat,
+Ringkasan, Identitas, Alamat, Region, Survey, Pemasangan, Perangkat,
 Paket & Layanan, Billing, Tagihan, Pembayaran, **Dokumen & Berkas**, Riwayat
 Ticketing, Riwayat Perubahan, Detail Teknis Lama. Tiap tab punya
 `tab-btn-<id>`/`tab-content-<id>` sendiri; pindah tab murni client-side
@@ -121,7 +121,7 @@ Query/filter/pagination pindah dari `CustomerController` ke trait
 pelanggan yang bukan urusannya. Rincian signature: `docs/rbac/customer-permission-hierarchy.md`.
 
 **Aturan:** jangan gabungkan lagi ketiga view. Grup `failed`/`terminated` dikunci dari controller
-(argumen `$forcedStatusGroup`), jadi `$statusGroup` tidak boleh jadi cabang tampilan di Blade —
+(argumen `$forcedStatusGroup`), jadi `$statusGroup` tidak boleh jadi region tampilan di Blade —
 itu bikin dua sumber kebenaran. Penjaga: `CustomerListSeparateViewsTest`.
 
 Ikut diperbaiki: form pemilih jumlah baris di footer pagination dulu `action="/customers"` hardcode,
@@ -134,9 +134,9 @@ Halaman `/customers/{id}/edit` dirombak total dari wizard 5-step lama (skin
 lawas, field campur aduk) jadi 7-step, mengikuti skin desain terbaru
 (`x-ui.icon`, `max-w-6xl` naked header, mobile+desktop stepper) yang sudah
 lebih dulu dipakai Registrasi (`customers/create.blade.php`), Laporan Survey,
-dan Laporan Pemasangan. Step: **1 Identitas → 2 Alamat & Lokasi → 3 POP &
+dan Laporan Pemasangan. Step: **1 Identitas → 2 Alamat & Lokasi → 3 Region &
 Distribusi → 4 Dokumen → 5 Layanan & Paket → 6 Referral → 7 Parameter Teknis**
-(dulu 1 step "Data Diri & Wilayah" isinya identitas+alamat+POP dicampur).
+(dulu 1 step "Data Diri & Wilayah" isinya identitas+alamat+Region dicampur).
 
 **Field yang harus diketahui sebelum menyentuh halaman ini lagi:**
 
@@ -168,25 +168,25 @@ Distribusi → 4 Dokumen → 5 Layanan & Paket → 6 Referral → 7 Parameter Te
    (survey/pemasangan/verifikasi/dll, lihat §1-§8 di
    `../customer-lifecycle/business-logic.md`).
 
-5. **Step 3 "POP & Distribusi" — dropdown berantai POP → Mini POP →
-   Distribusi (ADHOC-104/109/107).** Mini POP & Distribusi di-scope ke Cabang
-   dalam scope user, difilter di klien lewat `data-pop-id`/`data-mini-pop-id`
+5. **Step 3 "Region & Distribusi" — dropdown berantai Region → POP →
+   Distribusi (ADHOC-104/109/107).** POP & Distribusi di-scope ke Region
+   dalam scope user, difilter di klien lewat `data-pop-id`/`data-POP-id`
    (script inline di Blade, bukan Alpine), dan divalidasi ulang di `update()`
    dengan aturan satu sumber `NetworkAssignmentService` (sama dengan modal).
    Aturan final:
-   - Mini POP & Distribusi **cuma ditulis kalau Cabang ikut dipindah** (rule
+   - POP & Distribusi **cuma ditulis kalau Region ikut dipindah** (rule
      `exclude`); Edit data lain tidak menyentuhnya — distribusi legacy yang
-     menempel ke Cabang (hasil migrasi) tetap utuh.
+     menempel ke Region (hasil migrasi) tetap utuh.
    - Terkunci (`disabled` + ditolak server) kalau pelanggan pra-pemasangan
      **atau** user tidak punya `customers.detail.installation.validate`
      (`CustomerController::networkLockReason()`). User tanpa izin tetap boleh
-     pindah Cabang; jaringan cabang lama dilepas.
-   - Pindah Cabang ditolak selama ada piutang / tagihan yang sudah dicicil
+     pindah Region; jaringan region lama dilepas.
+   - Pindah Region ditolak selama ada piutang / tagihan yang sudah dicicil
      (`CustomerRelocationService`); form menampilkan jumlahnya, atau tagihan
-     bulan berjalan yang akan ikut pindah. Pindah POP: lihat
+     bulan berjalan yang akan ikut pindah. Pindah Region: lihat
      [`../master/pop/business-logic.md` §7a](../master/pop/business-logic.md#7a-pindah-pop-adhoc-104--adhoc-107-final-2026-09-29).
 6. **CID tidak lagi dihitung controller** — `CustomerObserver::updating()`
-   membuatnya ulang lewat `CustomerCidService` kalau POP/Mini POP/Distribusi
+   membuatnya ulang lewat `CustomerCidService` kalau Region/POP/Distribusi
    berubah atau CID kosong, dan perubahannya masuk audit log. Edit data lain
    tidak mengubah CID (dulu 43 pelanggan dev berganti CID tiap disimpan).
    PPPoE tidak diubah otomatis; Detail & Quick Hub memberi peringatan kalau
@@ -234,7 +234,7 @@ Distribusi → 4 Dokumen → 5 Layanan & Paket → 6 Referral → 7 Parameter Te
      `customer_technical_details.router_or_ont_serial` ikut ditulis dalam
      transaksi yang sama (dikosongkan → ketiganya dikosongkan). Baris detail
      teknis tidak dibuat baru. Field tidak dikirim = tidak disentuh.
-   - **Pengecualian sadar dari POP scope:** pencarian pemegang SN lintas cabang
+   - **Pengecualian sadar dari Region scope:** pencarian pemegang SN lintas region
      (untuk mendeteksi tabrakan global); yang muncul di pesan hanya ID + nama.
    - Arah sebaliknya: modal "Tambah Perangkat Tambahan" di Detail memakai
      `checkAdditional()` — menolak SN yang sudah jadi perangkat utama siapa pun,

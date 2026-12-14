@@ -15,8 +15,8 @@ use Spatie\SimpleExcel\SimpleExcelReader;
 class CustomerSerialReconcileFromExcelCommand extends Command
 {
     /**
-     * Generalisasi dari koreksi manual Serial Number cabang Sambit
-     * (2026-11-04, file "SN-SAMBIT-26 - rekap kegiatan.xlsx") — dipakai cabang
+     * Generalisasi dari koreksi manual Serial Number region Sambit
+     * (2026-11-04, file "SN-SAMBIT-26 - rekap kegiatan.xlsx") — dipakai region
      * mana pun yang punya rekap Excel kolom {no, Kegiatan, Nama/ODP, Alamat,
      * Tgl, SN BARU, Jenis Modem, SN LAMA, Jenis Modem, CID, ...}. Kolom CID
      * dipakai sebagai kunci cocok (bukan Nama/ODP — pada baris "ganti modem"
@@ -51,7 +51,7 @@ class CustomerSerialReconcileFromExcelCommand extends Command
                         {file : Path Excel rekap kegiatan SN (relatif ke base_path, atau absolut)}
                         {--pop-id= : ID Pop tujuan. Wajib kalau --pop-name tidak diisi}
                         {--pop-name= : Nama Pop tujuan, alternatif --pop-id}
-                        {--config= : Path JSON {skip_cids: [...], manual_overrides: {cid: serial}} khusus cabang ini (opsional)}
+                        {--config= : Path JSON {skip_cids: [...], manual_overrides: {cid: serial}} khusus region ini (opsional)}
                         {--apply : Tulis perubahan ke database. Tanpa flag ini cuma dry-run (tampilkan diff)}';
 
     // php artisan app:customer-serial-reconcile-excel "docs/database/excel/serial-number/SN-SAMBIT-26 - rekap kegiatan.xlsx" --pop-name=Sambit --apply

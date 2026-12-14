@@ -51,7 +51,7 @@ class TaskMaintenanceBillingDetailReportTest extends TestCase
         $this->seed(WorkflowTransitionPermissionSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'MTN-TEST', 'pop_code' => 'MTX', 'registration_prefix' => 'M', 'cid_prefix' => 'E', 'name' => 'Cabang MTN Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'MTN-TEST', 'pop_code' => 'MTX', 'registration_prefix' => 'M', 'cid_prefix' => 'E', 'name' => 'Region MTN Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-MTN-001',

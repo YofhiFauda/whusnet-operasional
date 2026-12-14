@@ -10,7 +10,7 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * Sinyal "isi antrean Monitoring Isolir di POP ini berubah" lewat jalur yang
+ * Sinyal "isi antrean Monitoring Isolir di Region ini berubah" lewat jalur yang
  * TIDAK mengubah status layanan pelanggan (docs/plan/Rancangan_Monitoring_
  * Isolir_Pelanggan.md §21) — tandai manual & batalkan kasus. Jalur yang
  * MEMANG mengubah status layanan (isolir/aktifkan lewat `toggleSuspend()`,
@@ -20,7 +20,7 @@ use Illuminate\Foundation\Events\Dispatchable;
  *
  * Payload SENGAJA cuma pop_id, sama alasannya dengan
  * `RegistrationVerificationQueueChanged`: listener ambil ulang angkanya
- * sendiri lewat endpoint yang sudah lolos permission + POP scope user.
+ * sendiri lewat endpoint yang sudah lolos permission + Region scope user.
  */
 class IsolationCaseQueueChanged implements ShouldBroadcast, ShouldDispatchAfterCommit
 {

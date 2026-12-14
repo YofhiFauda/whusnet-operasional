@@ -25,7 +25,7 @@ class DashboardOmsetStatsTest extends TestCase
 
     public function test_dashboard_displays_omset_sales_teknisi_and_bisnis_cards(): void
     {
-        $pop = Pop::first() ?? Pop::factory()->create(['name' => 'POP Omset Test']);
+        $pop = Pop::first() ?? Pop::factory()->create(['name' => 'Region Omset Test']);
 
         $salesRole = Role::where('code', 'sales')->firstOrFail();
         $teknisiRole = Role::where('code', 'teknisi')->firstOrFail();

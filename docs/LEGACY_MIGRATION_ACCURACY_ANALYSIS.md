@@ -127,7 +127,7 @@ Field yang paling mendekati 1:1:
 - `amount`
 - `payment_date`
 - `service_status`
-- `customer_code` / relasi POP yang memang sudah jelas di sumber
+- `customer_code` / relasi Region yang memang sudah jelas di sumber
 
 ### Field Yang Butuh Normalisasi
 

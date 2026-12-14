@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * ISSUE — Gudang Cabang → custody Teknisi. Stok Cabang berkurang DI SINI,
+ * ISSUE — Gudang Region → custody Teknisi. Stok Region berkurang DI SINI,
  * bukan pas teknisi submit laporan pemakaian (§29.4 poin 2 doc analisa
  * pertama, §3.7 rancangan-ui.md — dua neraca beda: stok gudang vs custody
  * teknisi).
@@ -38,7 +38,7 @@ class InventoryIssueService
     public function issue(Pop $cabang, User $technician, array $lines, User $actor): array
     {
         if (! $cabang->isCabang()) {
-            throw new InvalidArgumentException("Issue cuma boleh dari Gudang Cabang — {$cabang->name} bertipe '{$cabang->type}'.");
+            throw new InvalidArgumentException("Issue cuma boleh dari Gudang Region — {$cabang->name} bertipe '{$cabang->type}'.");
         }
 
         if ($lines === []) {
@@ -139,7 +139,7 @@ class InventoryIssueService
 
     /**
      * Issue roll kabel (App\Enums\TrackingType::ROLL) — pick roll UTUH yang
-     * masih AVAILABLE di cabang, lock (sama alasan `issueSerialized()`: cegah
+     * masih AVAILABLE di region, lock (sama alasan `issueSerialized()`: cegah
      * 2 issue bersamaan ngerebut roll fisik yang sama), transisi ke ISSUED.
      * Qty ledger = `length_remaining` roll SAAT diissue (biasanya =
      * `length_total`, roll baru belum pernah dipotong).
@@ -281,41 +281,41 @@ class InventoryIssueService
     }
 
     /**
-     * Pembagian tugas PIC Gudang vs POP Admin (ADHOC-120,
+     * Pembagian tugas PIC Gudang vs Region Admin (ADHOC-120,
      * docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §7, §8
      * Kelompok H2). Berlaku dari SEMUA jalur masuk — jangan diduplikasi di
      * controller.
      *
      * 1. Issue ke diri sendiri DITOLAK, KECUALI pelakunya `pic_gudang` yang
-     *    mengeluarkan dari gudang cabang penunjukannya sendiri (§7.3, direvisi
+     *    mengeluarkan dari gudang region penunjukannya sendiri (§7.3, direvisi
      *    keputusan user 2026-11-14 "Opsi B"). Alasannya lapangan: PIC juga
-     *    teknisi yang dapat task FOP, dan menunggu POP Admin bikin barang
+     *    teknisi yang dapat task FOP, dan menunggu Region Admin bikin barang
      *    telat. Kontrolnya pindah dari PENCEGAHAN ke PEMANTAUAN — transaksi
      *    self-issue (`created_by` = `to_technician_id`) muncul di Laporan
      *    Gudang bagian "Dikeluarkan untuk Diri Sendiri"
      *    (WarehouseReportController::buildSelfIssueRows()). Role lain tetap
      *    ditolak: buat mereka pengeluar = penerima tidak pernah masuk akal.
-     * 2. `pop_admin` di cabang yang SUDAH punya PIC aktif cuma boleh issue ke
-     *    salah satu PIC cabang itu (§7.1).
-     * 3. `pic_gudang` cuma boleh issue dari gudang cabang yang jadi
+     * 2. `pop_admin` di region yang SUDAH punya PIC aktif cuma boleh issue ke
+     *    salah satu PIC region itu (§7.1).
+     * 3. `pic_gudang` cuma boleh issue dari gudang region yang jadi
      *    penunjukannya (`warehouse_pop_pics`) — PENTING buat PIC yang
      *    scope-nya `all_pop` (teknisi keliling): scope mengizinkan dia
-     *    MELIHAT semua cabang, tapi hak TULIS gudang tetap dibatasi ke
-     *    cabang penunjukannya saja (§5.3.6).
+     *    MELIHAT semua region, tapi hak TULIS gudang tetap dibatasi ke
+     *    region penunjukannya saja (§5.3.6).
      */
     private function assertIssueAllowed(Pop $cabang, User $technician, User $actor): void
     {
         $actorRoleCode = $actor->role?->code;
 
         // Cek penunjukan PIC DULU, sebelum aturan "diri sendiri". Kalau urutannya
-        // terbalik, PIC yang belum ditunjuk ke cabang mana pun (role sudah
+        // terbalik, PIC yang belum ditunjuk ke region mana pun (role sudah
         // `pic_gudang`, baris `warehouse_pop_pics` belum ada) dapat pesan
         // "tidak bisa untuk diri sendiri" — menyesatkan, padahal masalahnya
         // penunjukan (kejadian 2026-11-14).
         if ($actorRoleCode === 'pic_gudang' && ! $actor->isPicGudangOf($cabang)) {
             throw new InvalidArgumentException($actor->picGudangPops()->exists()
-                ? "Cabang {$cabang->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
-                : 'Anda belum ditunjuk sebagai PIC Gudang cabang mana pun. Minta admin menunjuk Anda lewat menu Gudang › PIC Gudang.');
+                ? "Region {$cabang->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
+                : 'Anda belum ditunjuk sebagai PIC Gudang region mana pun. Minta admin menunjuk Anda lewat menu Gudang › PIC Gudang.');
         }
 
         if ($actor->is($technician) && $actorRoleCode !== 'pic_gudang') {
@@ -326,7 +326,7 @@ class InventoryIssueService
             $picIds = $cabang->gudangPics()->pluck('users.id');
             if (! $picIds->contains($technician->id)) {
                 throw new InvalidArgumentException(
-                    "Gudang {$cabang->name} sudah punya PIC Gudang — POP Admin cuma boleh keluarkan barang untuk PIC Gudang cabang ini."
+                    "Gudang {$cabang->name} sudah punya PIC Gudang — Region Admin cuma boleh keluarkan barang untuk PIC Gudang region ini."
                 );
             }
         }

@@ -83,7 +83,7 @@
             <tr><th style="width: 18%;"></th><th style="width: 41%;">Rencana FOP</th><th>Realisasi laporan</th></tr>
             <tr>
                 <td class="muted">Lokasi</td>
-                <td>{{ $trail['plan']['cable'] ?? $trail['plan']['area'] ?? 'Seluruh Cabang' }}</td>
+                <td>{{ $trail['plan']['cable'] ?? $trail['plan']['area'] ?? 'Seluruh Region' }}</td>
                 <td>{{ $trail['realization'] !== null ? (implode('; ', $trail['realization']['locations']) ?: '—') : 'Belum ada laporan' }}</td>
             </tr>
             <tr>

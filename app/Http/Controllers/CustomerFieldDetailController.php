@@ -17,7 +17,7 @@ class CustomerFieldDetailController extends Controller
 {
     public function show(Customer $customer): View
     {
-        // Tetap dibatasi POP scope — pelanggan di luar cabang user tidak boleh terbuka.
+        // Tetap dibatasi Region scope — pelanggan di luar region user tidak boleh terbuka.
         $customer = Customer::query()
             ->applyUserScope()
             ->whereKey($customer->getKey())

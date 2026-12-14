@@ -53,7 +53,7 @@ class WarehouseCustodySortTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'CST-PUSAT', 'pop_code' => 'CSTP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Sort Custody', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'CST-A', 'pop_code' => 'CSTA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Sort Custody', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'CST-A', 'pop_code' => 'CSTA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sort Custody', 'type' => 'cabang', 'status' => 'active']);
     }
 
     #[Test]

@@ -9,10 +9,10 @@ Admin isi form (pop_id, code, name, description)
 normalizeInput() — uppercase + trim code, trim name
         │
         ▼
-Validasi: pop_id exists, code unik GLOBAL (bukan per-POP)
+Validasi: pop_id exists, code unik GLOBAL (bukan per-Region)
         │
         ▼
-   code sudah dipakai Distribusi lain (POP manapun)? ──ya──▶ TOLAK
+   code sudah dipakai Distribusi lain (Region manapun)? ──ya──▶ TOLAK
         │ tidak
         ▼
 Distribution::create()/update()

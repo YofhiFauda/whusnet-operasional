@@ -42,7 +42,7 @@ class CustomerEditSerialNumberTest extends TestCase
             'pop_code' => 'SNT1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP SN Test',
+            'name' => 'Region SN Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

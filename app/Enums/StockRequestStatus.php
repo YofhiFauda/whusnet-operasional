@@ -3,9 +3,9 @@
 namespace App\Enums;
 
 /**
- * Status `stock_requests` — Permintaan Stok Cabang→Pusat (2026-09-03).
+ * Status `stock_requests` — Permintaan Stok Region→Pusat (2026-09-03).
  * Jawaban atas gap "Jetis habis stok, Pusat gak sadar": ini SINYAL/tiket
- * inisiatif dari CABANG, bukan Pusat nunggu notice sendiri lewat badge
+ * inisiatif dari REGION, bukan Pusat nunggu notice sendiri lewat badge
  * Stok Rendah pasif.
  *
  * SENGAJA BUKAN sumber pergerakan stok — request yang Fulfilled TETAP gak

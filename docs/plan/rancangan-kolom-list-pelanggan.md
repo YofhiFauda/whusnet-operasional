@@ -30,7 +30,7 @@ Klarifikasi user:
 
 ## 2. Kondisi Saat Ini
 
-- Kolom tabel **hardcode** di `_list_table.blade.php` (10 kolom: CID, Nama, POP & Desa, Paket, No. Telepon, Jatuh Tempo, Tagihan, Berkas, Status, Aksi). Sebagian `hidden 2xl:table-cell`.
+- Kolom tabel **hardcode** di `_list_table.blade.php` (10 kolom: CID, Nama, Region & Desa, Paket, No. Telepon, Jatuh Tempo, Tagihan, Berkas, Status, Aksi). Sebagian `hidden 2xl:table-cell`.
 - Urutan baris **hardcode** `orderBy('customer_code')` (grup biasa); `failed`/`terminated` punya urutan sendiri. Satu-satunya sort lewat query string adalah `sort=alasan` (List Putus).
 - `_list_table` dipakai List Pelanggan, Survey Pelanggan, Verifikasi Pelanggan. **List Putus & Gagal tidak pakai** (kolom berbeda) → di luar cakupan.
 - Query memakai `select([...])` terbatas (Fase 5.6, anti row-bloat) — kolom baru harus masuk daftar select + eager load seperlunya.
@@ -45,7 +45,7 @@ Klarifikasi user:
 4. Preferensi persisten per user di DB; ada tombol Reset ke default.
 
 **Non-tujuan (YAGNI)**
-- Tidak mengubah filter penyaring baris yang sudah ada (POP, wilayah, paket, kelengkapan, kolektor).
+- Tidak mengubah filter penyaring baris yang sudah ada (Region, wilayah, paket, kelengkapan, kolektor).
 - Tidak menyentuh List Putus & List Gagal.
 - Tidak mengubah Survey Pelanggan & Verifikasi Pelanggan (K3): keduanya tetap kolom tetap & urutan default seperti sekarang. Fitur ini **hanya aktif di List Pelanggan utama** (`statusGroup` kosong).
 - Tidak mengubah kartu mobile.
@@ -72,7 +72,7 @@ Kolom awal (sama dengan tampilan sekarang, jadi **default tidak berubah**):
 |---|---|---|---|---|
 | `cid` | CID (ID Pelanggan) | ✅ | ✅ | `customers.customer_code` |
 | `nama` | Nama Lengkap | ✅ | ✅ | `customers.full_name` |
-| `pop_desa` | POP & Desa | ✅ | ✅ | join `pops.name` lalu `villages.name` |
+| `pop_desa` | Region & Desa | ✅ | ✅ | join `pops.name` lalu `villages.name` |
 | `paket` | Paket Internet | ✅ | ✅ | join `internet_packages.name` |
 | `telepon` | No. Telepon | ✅ | ✅ | `customers.primary_phone` |
 | `jatuh_tempo` | Jatuh Tempo | ✅ | ✅ | subquery `customer_services` |
@@ -86,7 +86,7 @@ Kolom tambahan (default **tidak tampil**, bisa dicentang user):
 
 Kolom `aksi` bukan bagian katalog yang bisa diatur (D4), selalu dirender terakhir.
 
-> Katalog final dikonfirmasi user (K1): 9 kolom awal + email, NIK, gender, alamat, kecamatan, kota, Mini POP, kolektor, tanggal daftar, sales. Tidak ada tambahan lain.
+> Katalog final dikonfirmasi user (K1): 9 kolom awal + email, NIK, gender, alamat, kecamatan, kota, POP, kolektor, tanggal daftar, sales. Tidak ada tambahan lain.
 
 ## 6. Skema Database
 
@@ -142,7 +142,7 @@ Respons JSON; tidak ada redirect karena dipanggil via fetch dari halaman yang sa
 
 ## 9. Keamanan & Scope
 
-- Semua query tetap lewat `Customer::applyUserScope()` (POP scope tidak disentuh). Kolom tambahan (email, NIK, alamat) hanya menampilkan data yang **sudah** boleh dilihat user di List Pelanggan lewat scope yang sama.
+- Semua query tetap lewat `Customer::applyUserScope()` (Region scope tidak disentuh). Kolom tambahan (email, NIK, alamat) hanya menampilkan data yang **sudah** boleh dilihat user di List Pelanggan lewat scope yang sama.
 - **Keputusan K2:** `nik` dan `email` boleh tampil untuk semua pemegang `customers.view` (tanpa permission sensitif tambahan). Kolom `identity_number` & `email` sudah ada di `select` list dan sudah bisa dicari lewat kolom Cari, jadi tidak membuka data baru.
 - Endpoint simpan memvalidasi key terhadap katalog (tidak ada injeksi nama kolom ke SQL); `sort` juga whitelist, tidak pernah dirangkai mentah ke `orderBy`.
 - Preferensi hanya milik `auth()->id()`; tidak ada parameter `user_id` dari klien.
@@ -171,7 +171,7 @@ Fitur baru wajib test (PHPUnit; hanya jalankan file terdampak):
 - `sort` tidak valid → fallback urutan default, tanpa error SQL
 - sort + paginasi + filter tetap konsisten (`withQueryString`)
 - `sort=alasan` di List Putus tidak berubah
-- POP scope tetap berlaku saat sort/join aktif (user scope terbatas tak melihat pelanggan cabang lain)
+- Region scope tetap berlaku saat sort/join aktif (user scope terbatas tak melihat pelanggan region lain)
 
 Regresi: `CustomerListFilterKeepsStatusGroupTest` dan test List Pelanggan yang ada harus tetap lulus.
 
@@ -200,7 +200,7 @@ Regresi: `CustomerListFilterKeepsStatusGroupTest` dan test List Pelanggan yang a
 
 | # | Pertanyaan | Jawaban |
 |---|---|---|
-| K1 | Daftar kolom | Final: CID, Nama Lengkap, POP & Desa, Paket Internet, No. Telepon, Jatuh Tempo, Tagihan, Berkas, Status, Email, NIK, Gender, Alamat, Kecamatan, Kota, Mini POP, Kolektor, Tanggal Daftar, Sales. |
+| K1 | Daftar kolom | Final: CID, Nama Lengkap, Region & Desa, Paket Internet, No. Telepon, Jatuh Tempo, Tagihan, Berkas, Status, Email, NIK, Gender, Alamat, Kecamatan, Kota, POP, Kolektor, Tanggal Daftar, Sales. |
 | K2 | NIK & email dibatasi permission? | Tidak. Boleh tampil untuk semua pemegang `customers.view`. |
 | K3 | Survey & Verifikasi Pelanggan ikut preferensi? | Tidak. Dibiarkan seperti sekarang; fitur hanya di List Pelanggan utama. |
 

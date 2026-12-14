@@ -136,12 +136,12 @@ Karena migrasi cuma additive (langkah 2-3) sebelum cleanup (langkah 6), rollback
 
 Setelah S1-S6 selesai dikerjakan, dicek ulang pakai screenshot nyata halaman matrix (role Admin) dibanding sidebar. Ketemu 3 gap yang belum masuk cakupan S1-S7 sebelumnya. Detail akar masalah & kronologi ada di [analisa-tampilan-rbac.md bagian 5](analisa-tampilan-rbac.md#5-verifikasi-pasca-implementasi-2026-07-09--temuan-sisa-dari-screenshot-matrix-terbaru). Bagian ini fokus ke rencana perbaikannya.
 
-### S8 — Alias label "Manajemen User & POP"
+### S8 — Alias label "Manajemen User & Region"
 
 Temuan 1.A asli (`pops`/`users` dipecah 2 modul padahal sidebar gabung 1 menu) kelewat, gak pernah masuk S1-S7. Ini **bukan permission baru, bukan merge** — cuma soal presentasi:
 
-- **Opsi A (minim effort):** tambah 1 baris keterangan di header matrix, mirip pola S4 — modul "POP/Cabang" & "User Management" dikasih catatan kecil "Keduanya mengontrol menu gabungan 'Manajemen User & POP' di sidebar." Gak ubah struktur data.
-- **Opsi B (lebih rapi tapi effort lebih):** render 2 modul itu sebagai 1 grup visual (union), tapi tetep 2 set checkbox terpisah di baliknya (POP tetap `pops.*`, User tetap `users.*` — jangan digabung jadi 1 permission, karena secara bisnis emang beda scope akses).
+- **Opsi A (minim effort):** tambah 1 baris keterangan di header matrix, mirip pola S4 — modul "Region" & "User Management" dikasih catatan kecil "Keduanya mengontrol menu gabungan 'Manajemen User & Region' di sidebar." Gak ubah struktur data.
+- **Opsi B (lebih rapi tapi effort lebih):** render 2 modul itu sebagai 1 grup visual (union), tapi tetep 2 set checkbox terpisah di baliknya (Region tetap `pops.*`, User tetap `users.*` — jangan digabung jadi 1 permission, karena secara bisnis emang beda scope akses).
 
 Rekomendasi: **Opsi A** dulu — resiko sangat rendah, konsisten sama pendekatan S4 yang udah dipakai buat kasus Tiket FOP/Eksekusi Task.
 
@@ -151,7 +151,7 @@ Rekomendasi: **Opsi A** dulu — resiko sangat rendah, konsisten sama pendekatan
 
 `pops` (sort_order lama, dekat urutan atas) dan `packages` juga secara konsep bagian dari "Master Data" tapi posisinya jauh dari `master_wilayah`/`master_distribusi`/`master_status_pelanggan`/`sla_timeline` (sort_order 12-14, ditambah belakangan pas S3).
 
-**Perbaikan:** samakan `sort_order` semua Feature yang masuk grup Master Data (`pops`, `packages`, `master_wilayah`, `master_distribusi`, `master_status_pelanggan`, `sla_timeline`) jadi satu blok angka berurutan di `FeatureSeeder.php`, sesuai urutan tampil di sidebar (`sidebar2.png`): Wilayah → POP/Cabang → Distribusi → Paket Internet → Status Pelanggan → Timeline SLA.
+**Perbaikan:** samakan `sort_order` semua Feature yang masuk grup Master Data (`pops`, `packages`, `master_wilayah`, `master_distribusi`, `master_status_pelanggan`, `sla_timeline`) jadi satu blok angka berurutan di `FeatureSeeder.php`, sesuai urutan tampil di sidebar (`sidebar2.png`): Wilayah → Region → Distribusi → Paket Internet → Status Pelanggan → Timeline SLA.
 
 **Jenis perubahan:** update kolom `sort_order` doang (angka), lewat seeder `updateOrCreate` — idempotent, tidak menyentuh `code`/pivot `role_permissions`. Resiko sangat rendah.
 
@@ -186,7 +186,7 @@ Dikonfirmasi ketiga baris sekarang punya `name` yang benar.
 
 | # | Solusi | Jenis perubahan | Resiko | Prioritas | Status |
 |---|---|---|---|---|---|
-| S8 | Alias label "Manajemen User & POP" (catatan keterangan, bukan merge) | Update `name`/copy di view | Sangat rendah | 2 | ✅ Selesai |
+| S8 | Alias label "Manajemen User & Region" (catatan keterangan, bukan merge) | Update `name`/copy di view | Sangat rendah | 2 | ✅ Selesai |
 | S9 | Reorder `sort_order` grup Master Data biar nyambung sidebar | Update kolom `sort_order` via seeder | Sangat rendah | 2 | ✅ Selesai |
 | S10 | Perbaiki styling sensitif hilang di level root/child | Template Blade doang | Sangat rendah | 1 (bug visual, segera) | ✅ Selesai |
 | Poin D | Rename label belum ke-apply di data real | Manual `Permission::update()` via tinker | Sangat rendah | 1 (data fix, segera) | ✅ Selesai |

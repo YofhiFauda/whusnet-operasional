@@ -68,9 +68,9 @@
     </div>
 
     <div class="flex flex-col gap-1 w-[calc(50%-5px)] sm:w-44">
-        <label for="pop_id" class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Cabang</label>
+        <label for="pop_id" class="text-[11px] font-semibold uppercase tracking-wide text-text-muted">Region</label>
         <select name="pop_id" id="pop_id" class="{{ $inputClass }} pr-8">
-            <option value="">Semua Cabang</option>
+            <option value="">Semua Region</option>
             @foreach($pops as $pop)
                 <option value="{{ $pop->id }}" @selected((string) $filters['pop_id'] === (string) $pop->id)>{{ $pop->name }}</option>
             @endforeach
@@ -116,7 +116,7 @@
                     <th class="px-4 py-3">SN</th>
                     <th class="px-4 py-3">Barang</th>
                     <th class="px-4 py-3">Pelanggan</th>
-                    <th class="px-4 py-3">Cabang</th>
+                    <th class="px-4 py-3">Region</th>
                     <th class="px-4 py-3 text-right">Harga Jual</th>
                     <th class="px-4 py-3">Tanggal Jual</th>
                     <th class="px-4 py-3">Status</th>

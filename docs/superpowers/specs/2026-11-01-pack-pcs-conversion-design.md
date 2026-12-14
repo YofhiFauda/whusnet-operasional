@@ -23,9 +23,9 @@ Konversi Pack↔pcs berlaku HANYA di 3 titik yang menambah/memindah stok dalam
 satuan kemasan:
 
 1. **Receive** (`InventoryReceiveService` / barang masuk Pusat)
-2. **Transfer** — dispatch (Pusat→Cabang) DAN confirm/receiveTransfer
+2. **Transfer** — dispatch (Pusat→Region) DAN confirm/receiveTransfer
    (termasuk partial receive), `InventoryTransferService`
-3. **Issue** (Cabang → custody Teknisi), `InventoryIssueService`
+3. **Issue** (Region → custody Teknisi), `InventoryIssueService`
 
 Tidak berlaku untuk: `RETURN`, `TRANSFER_CUSTODY`, `ADJUSTMENT`,
 `STOCK_OPNAME`, dan pemakaian teknisi (`consumeFromCustody`) — semua itu

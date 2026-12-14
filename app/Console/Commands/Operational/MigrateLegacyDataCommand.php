@@ -23,7 +23,7 @@ class MigrateLegacyDataCommand extends Command
 
     /**
      * Pop type=pusat tujuan (dari --pusat-code), di-resolve sekali di awal
-     * handle() lalu dipakai sebagai parent_id tiap Cabang dibuat — termasuk
+     * handle() lalu dipakai sebagai parent_id tiap Region dibuat — termasuk
      * jalur fallback UNASSIGNED yang gak lewat createLegacyPopMap().
      */
     private ?Pop $pusatPop = null;
@@ -97,30 +97,30 @@ class MigrateLegacyDataCommand extends Command
      * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman
      *
      *
-     * JIKA POP DAN MINI POP SUDAH DISI MAKA LAKUKAN COMMAND INI AGAR POP DAN MINI POP TIDAK TEMBAK DEFAULT
+     * JIKA Region DAN POP SUDAH DISI MAKA LAKUKAN COMMAND INI AGAR Region DAN POP TIDAK TEMBAK DEFAULT
      * docker compose exec app php artisan app:import-legacy-sql sand_db_sandya.sql --no-interaction
      * php artisan app:import-legacy-sql sand_db_sandya.sql --no-interaction
      *
-     * JIKA NOMOR kategori_perangkat_jaringan LEGACY BEDA DENGAN NOMOR MINI POP
-     * SUNGGUHAN DI CABANG TUJUAN (mis. dump ini semuanya kategori=1 tapi
-     * secara fisik harus jadi Mini POP D6, bukan D1 — karena D1..D5 sudah
-     * dipakai OLT lain di Cabang D yang sama):
-     * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --mini-pop-map=1:6
+     * JIKA NOMOR kategori_perangkat_jaringan LEGACY BEDA DENGAN NOMOR POP
+     * SUNGGUHAN DI REGION TUJUAN (mis. dump ini semuanya kategori=1 tapi
+     * secara fisik harus jadi POP D6, bukan D1 — karena D1..D5 sudah
+     * dipakai OLT lain di Region D yang sama):
+     * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --POP-map=1:6
      *
      * WAJIB SELALU SERTAKAN --pusat-code (pop_code dari Pop type=pusat yang
-     * SUDAH ADA, dibuat manual lewat Master POP). Cabang baru dari command
+     * SUDAH ADA, dibuat manual lewat Master Region). Region baru dari command
      * ini nempel jadi anak Pusat itu (parent_id). Tanpa ini command akan
-     * berhenti dengan error — daripada diam-diam bikin Cabang orphan tanpa
-     * parent, yang bikin hierarki Pusat > Cabang > Mini POP pecah:
+     * berhenti dengan error — daripada diam-diam bikin Region orphan tanpa
+     * parent, yang bikin hierarki Pusat > Region > POP pecah:
      * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET
      *  */
     protected $signature = 'app:import-legacy-sql
                         {file? : The path to the legacy sql dump. Default: sand_db_sandya.sql}
-                        {--branch-code= : Tentukan Kode Cabang POP target (contoh: C, D)}
-                        {--branch-name= : Tentukan Nama Cabang POP target (contoh: Jetis, Siman)}
-                        {--pusat-code= : WAJIB. pop_code dari Pop type=pusat yang sudah ada (dibuat manual di Master POP) — Cabang baru dari command ini jadi anak Pusat tsb}
+                        {--branch-code= : Tentukan Kode Region target (contoh: C, D)}
+                        {--branch-name= : Tentukan Nama Region target (contoh: Jetis, Siman)}
+                        {--pusat-code= : WAJIB. pop_code dari Pop type=pusat yang sudah ada (dibuat manual di Master Region) — Region baru dari command ini jadi anak Pusat tsb}
                         {--without-billing : Impor pelanggan/layanan/data teknis saja, tanpa tagihan & pembayaran legacy}
-                        {--mini-pop-map= : Peta ulang nomor kategori_perangkat_jaringan LEGACY (khusus per-dump) ke segmen Mini POP SUNGGUHAN di Master POP, format "1:6,2:7". Wajib dipakai kalau dump berasal dari instalasi/cabang lama yang penomoran OLT-nya sendiri (mis. selalu mulai dari 1) tidak sama dengan penomoran Mini POP nyata di bawah Cabang tujuan (mis. dump ini semuanya harus jadi Mini POP D6, bukan D1). Kategori yang tidak disebut di peta ini tetap dipakai apa adanya.}';
+                        {--POP-map= : Peta ulang nomor kategori_perangkat_jaringan LEGACY (khusus per-dump) ke segmen POP SUNGGUHAN di Master Region, format "1:6,2:7". Wajib dipakai kalau dump berasal dari instalasi/region lama yang penomoran OLT-nya sendiri (mis. selalu mulai dari 1) tidak sama dengan penomoran POP nyata di bawah Region tujuan (mis. dump ini semuanya harus jadi POP D6, bukan D1). Kategori yang tidak disebut di peta ini tetap dipakai apa adanya.}';
 
     /**
      * The console command description.
@@ -243,7 +243,7 @@ class MigrateLegacyDataCommand extends Command
         }
 
         $this->info('Parsed counts:');
-        $this->line('- cabang: '.count($cabangRows));
+        $this->line('- region: '.count($cabangRows));
         $this->line('- paket: '.count($paketRows));
         $this->line('- pengguna: '.count($penggunaRows));
         $this->line('- prosedure_permintaan_wifi: '.count($layananRows));
@@ -364,34 +364,34 @@ class MigrateLegacyDataCommand extends Command
         $overrideName = $this->option('branch-name');
         $miniPopSegmentMap = $this->parseMiniPopSegmentMap($this->option('mini-pop-map'));
 
-        // Cabang baru wajib nempel ke Pusat yang sudah ada (dibuat manual di
-        // Master POP) — kalau tidak diwajibkan, firstOrCreate('cabang') di
-        // bawah bikin Cabang dengan parent_id null (orphan, jadi "root"
-        // sendiri), bukan anak dari Pusat, dan hierarki Pusat > Cabang >
-        // Mini POP jadi pecah tanpa ada yang sadar.
+        // Region baru wajib nempel ke Pusat yang sudah ada (dibuat manual di
+        // Master Region) — kalau tidak diwajibkan, firstOrCreate('cabang') di
+        // bawah bikin Region dengan parent_id null (orphan, jadi "root"
+        // sendiri), bukan anak dari Pusat, dan hierarki Pusat > Region >
+        // POP jadi pecah tanpa ada yang sadar.
         $pusatCode = $this->option('pusat-code');
         if (! $pusatCode) {
-            $this->error('Wajib isi --pusat-code (pop_code dari Pop type=pusat yang sudah ada di Master POP). Tanpa ini Cabang baru akan jadi orphan, gak nempel ke Pusat manapun.');
+            $this->error('Wajib isi --pusat-code (pop_code dari Pop type=pusat yang sudah ada di Master Region). Tanpa ini Region baru akan jadi orphan, gak nempel ke Pusat manapun.');
 
             return \Symfony\Component\Console\Command\Command::FAILURE;
         }
 
         $pusatPop = Pop::where('type', 'pusat')->where('pop_code', strtoupper(trim($pusatCode)))->first();
         if (! $pusatPop) {
-            $this->error("Pop type=pusat dengan pop_code '{$pusatCode}' tidak ditemukan. Buat dulu lewat Master POP sebelum import.");
+            $this->error("Pop type=pusat dengan pop_code '{$pusatCode}' tidak ditemukan. Buat dulu lewat Master Region sebelum import.");
 
             return \Symfony\Component\Console\Command\Command::FAILURE;
         }
 
         $this->pusatPop = $pusatPop;
 
-        // Create POPs from the legacy cabang table so this command can migrate
+        // Create Region from the legacy region table so this command can migrate
         // multiple branches from any dump with the same schema.
-        // Kirimkan override ke pembuatan Map POP
+        // Kirimkan override ke pembuatan Map Region
         $legacyPopMap = $this->createLegacyPopMap($cabangRows, $overrideCode, $overrideName, $pusatPop);
 
         if ($legacyPopMap === []) {
-            // Fallback jika tabel cabang kosong
+            // Fallback jika tabel region kosong
             $defaultCode = $overrideCode ?: 'C';
             $defaultName = $overrideName ?: 'Jetis';
 
@@ -453,11 +453,11 @@ class MigrateLegacyDataCommand extends Command
             $miniSegment = $this->normalizeLegacyMiniPopSegment($row['kategori_perangkat_jaringan'] ?? null);
             // Nomor kategori_perangkat_jaringan legacy itu penomoran lokal
             // punya instalasi lama sendiri (biasanya mulai dari "1"), BUKAN
-            // nomor Mini POP sungguhan di Master POP tujuan — dua cabang lama
+            // nomor POP sungguhan di Master Region tujuan — dua region lama
             // yang sama-sama nyimpen "1" bisa berarti dua OLT fisik yang beda
             // sama sekali. --mini-pop-map memetakan nomor legacy itu ke
-            // segmen Mini POP asli SEBELUM dipakai bikin/cari Pop, supaya
-            // dump yang di-assign "1" tapi secara fisik itu Mini POP D6 gak
+            // segmen POP asli SEBELUM dipakai bikin/cari Pop, supaya
+            // dump yang di-assign "1" tapi secara fisik itu POP D6 gak
             // malah bikin (atau nempel ke) "D1" yang salah.
             if ($miniSegment !== null && isset($miniPopSegmentMap[$miniSegment])) {
                 $miniSegment = $miniPopSegmentMap[$miniSegment];
@@ -483,8 +483,8 @@ class MigrateLegacyDataCommand extends Command
                 );
             } else {
                 // kategori_perangkat_jaringan = 0/kosong → belum di-assign
-                // Mini POP manapun. JANGAN bikin Mini POP rekaan — customer
-                // (dan Distribution di bawah) nempel langsung ke POP cabang,
+                // POP manapun. JANGAN bikin POP rekaan — customer
+                // (dan Distribution di bawah) nempel langsung ke Region region,
                 // konsisten dengan Pop::resolveMiniPopSegment() yang memang
                 // mendefinisikan default "0" sebagai "belum di-assign".
                 $miniPopCode = $legacyPop['pop_code'];
@@ -527,7 +527,7 @@ class MigrateLegacyDataCommand extends Command
         }
 
         // Seed any remaining distributions from legacy table that don't have customers yet
-        // We put them under the default Mini POP of the resolved POP
+        // We put them under the default POP of the resolved Region
         $firstPop = collect($legacyPopMap)->first();
         if ($firstPop) {
             $branchPop = $firstPop['pop_model'];
@@ -733,16 +733,16 @@ class MigrateLegacyDataCommand extends Command
             $legacyPop = $this->resolveLegacyPopForBranch($legacyBranchId, $legacyPopMap);
             // Fallback SAMA seperti bug di atas: kalau customer ini gak
             // kebagian baris di $legacyMiniPopByCustomer (mis. tidak ada
-            // baris layanan sama sekali), jangan asumsikan Mini POP "1" —
-            // pakai POP cabang apa adanya (berarti "belum di-assign").
+            // baris layanan sama sekali), jangan asumsikan POP "1" —
+            // pakai Region region apa adanya (berarti "belum di-assign").
             $miniPopCode = $legacyMiniPopByCustomer[$row['IDPENGGUNA']] ?? $legacyPop['pop_code'];
 
             // customer_code is only required to be unique WITHIN a branch (cid_prefix
-            // differs per cabang, so the full CID stays unique even if two different
+            // differs per region, so the full CID stays unique even if two different
             // branches preserve the exact same legacy RQ number as customer_code).
-            // Scope the "already used" check to this row's cabang — a mini-pop
-            // sibling under the same cabang shares the same cid_prefix too, so the
-            // check must cover the whole cabang subtree, not just the exact pop_id.
+            // Scope the "already used" check to this row's region — a POP
+            // sibling under the same region shares the same cid_prefix too, so the
+            // check must cover the whole region subtree, not just the exact pop_id.
             $branchCabangPop = $legacyPop['pop_model'];
             $candidateCode = $legacyRequestByCustomer[$row['IDPENGGUNA']] ?? '';
             if ($candidateCode !== '') {
@@ -1295,7 +1295,7 @@ class MigrateLegacyDataCommand extends Command
             // (mis. Siman IN000002 Rp 12.000) dan BENAR dibayar. Dulu baris ini
             // ikut dibuang → invoice-nya tidak ada → pembayarannya ditolak
             // importer "Gagal memetakan Invoice ID" (Rp 1,67 jt hilang di 5
-            // cabang, 2026-11-11). Yang dibuang hanya log yang tidak pernah
+            // region, 2026-11-11). Yang dibuang hanya log yang tidak pernah
             // menarik uang.
             if ($installationFee <= 0 && $monthlyFee <= 0 && empty($paidByCostPeriod[$costId])) {
                 $skippedActivationLogRows++;
@@ -1527,7 +1527,7 @@ class MigrateLegacyDataCommand extends Command
             ];
         }
 
-        // Tag every row with the branch POP code for this import run so the
+        // Tag every row with the branch Region code for this import run so the
         // controller can scope its "already imported" duplicate checks per
         // branch instead of globally — legacy dumps from different branches
         // reuse the same sequential ID scheme (PE000001, RQ000001, ...) starting
@@ -1736,7 +1736,7 @@ class MigrateLegacyDataCommand extends Command
      * import_errors — dari terminal tidak kelihatan apa pun, jadi pembayaran
      * yang gagal dipetakan dulu hilang diam-diam. Semua penolakan batch ini
      * dicetak di sini supaya tidak ada data legacy yang lenyap tanpa jejak.
-     * "Sudah terdaftar" wajar muncul saat import ULANG cabang yang sama.
+     * "Sudah terdaftar" wajar muncul saat import ULANG region yang sama.
      */
     private function reportRejectedRows(int $afterBatchId): void
     {
@@ -1941,7 +1941,7 @@ class MigrateLegacyDataCommand extends Command
     }
 
     /**
-     * Build POP records from the legacy cabang table.
+     * Build Region records from the legacy region table.
      *
      * @return array<string, array{pop_code: string, pop_name: string, pop_model: Pop}>
      */
@@ -1953,21 +1953,21 @@ class MigrateLegacyDataCommand extends Command
             $legacyBranchId = trim((string) ($row['ID'] ?? ''));
             $legacyBranchName = trim((string) ($row['CABANG'] ?? ''));
 
-            // 1. Tentukan Kode Cabang POP
+            // 1. Tentukan Kode Region
             if ($overrideCode) {
                 $popCode = strtoupper(trim($overrideCode));
             } else {
                 // Tanya secara interaktif jika dijalankan tanpa parameter
                 $detectedDefault = $this->resolveLegacyBranchPopCode($legacyBranchName, $legacyBranchId);
-                $popCode = $this->ask("Cabang legacy '{$legacyBranchName}' terdeteksi. Masukkan Kode POP baru (contoh: C, D)", $detectedDefault);
+                $popCode = $this->ask("Region legacy '{$legacyBranchName}' terdeteksi. Masukkan Kode Region baru (contoh: C, D)", $detectedDefault);
                 $popCode = strtoupper(trim($popCode));
             }
 
-            // 2. Tentukan Nama Cabang POP
+            // 2. Tentukan Nama Region
             if ($overrideName) {
                 $popName = $overrideName;
             } else {
-                $popName = $this->ask('Masukkan Nama POP baru untuk cabang ini', $legacyBranchName ?: $popCode);
+                $popName = $this->ask('Masukkan Nama Region baru untuk region ini', $legacyBranchName ?: $popCode);
             }
 
             $pop = Pop::firstOrCreate(
@@ -1979,7 +1979,7 @@ class MigrateLegacyDataCommand extends Command
                     'parent_id' => $pusatPop?->id,
                     'status' => 'active',
                     'registration_prefix' => 'RQ',
-                    'cid_prefix' => $popCode, // Otomatis diset sesuai kode cabang yang dipilih (C atau D)
+                    'cid_prefix' => $popCode, // Otomatis diset sesuai kode region yang dipilih (C atau D)
                     'latitude' => is_numeric($row['LAT_PERUSAHAAN'] ?? null) ? (float) $row['LAT_PERUSAHAAN'] : null,
                     'longitude' => is_numeric($row['LONG_PERUSAHAAN'] ?? null) ? (float) $row['LONG_PERUSAHAAN'] : null,
                 ]
@@ -2012,7 +2012,7 @@ class MigrateLegacyDataCommand extends Command
     }
 
     /**
-     * Resolve the POP context for a legacy branch id.
+     * Resolve the Region context for a legacy branch id.
      *
      * @param  array<string, array{pop_code: string, pop_name: string, pop_model: Pop}>  $legacyPopMap
      * @return array{pop_code: string, pop_name: string, pop_model: Pop}
@@ -2054,12 +2054,12 @@ class MigrateLegacyDataCommand extends Command
 
     /**
      * `kategori_perangkat_jaringan` legacy: "0" = default/BELUM di-assign
-     * Mini POP manapun, "1"/"2"/dst = Mini POP asli nomor sekian (aturan
+     * POP manapun, "1"/"2"/dst = POP asli nomor sekian (aturan
      * bisnis dari pemilik produk, 2026-08-26). Kembalikan `null` untuk kasus
      * "0"/kosong — JANGAN diubah jadi "1", itu bikin pelanggan yang belum
-     * di-assign malah nempel ke Mini POP 1 SUNGGUHAN (bug lama: CID
+     * di-assign malah nempel ke POP 1 SUNGGUHAN (bug lama: CID
      * `C0X4ARQ...` yang seharusnya "belum di-assign" berubah jadi
-     * ber-Mini-POP). Pemanggil yang memutuskan fallback ke POP cabang
+     * ber-POP). Pemanggil yang memutuskan fallback ke Region region
      * langsung saat hasilnya null — lihat pemakaian di bawah.
      */
     private function normalizeLegacyMiniPopSegment(mixed $value): ?string
@@ -2084,7 +2084,7 @@ class MigrateLegacyDataCommand extends Command
     }
 
     /**
-     * Parse `--mini-pop-map="1:6,2:7"` jadi `['1' => '6', '2' => '7']`.
+     * Parse `--POP-map="1:6,2:7"` jadi `['1' => '6', '2' => '7']`.
      * Kedua sisi dinormalisasi lewat aturan yang sama dengan
      * `normalizeLegacyMiniPopSegment()` (uppercase, non-alnum dibuang) supaya
      * key-nya konsisten dicocokkan ke hasil normalisasi kategori legacy.

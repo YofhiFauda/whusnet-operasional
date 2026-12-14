@@ -37,7 +37,7 @@ class CustomerListActorFilterTest extends TestCase
             'pop_code' => 'CLA1',
             'registration_prefix' => 'CA',
             'cid_prefix' => 'DA',
-            'name' => 'POP Actor Filter',
+            'name' => 'Region Actor Filter',
             'type' => 'cabang',
             'status' => 'active',
         ]);

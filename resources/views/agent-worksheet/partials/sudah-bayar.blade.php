@@ -1,6 +1,6 @@
 {{-- Pembayaran agent yang masih bisa dikoreksi kolektor (rancangan-agent-penagih.md §7.1):
      belum disetor, atau setorannya belum dihitung. Tombol tolak hanya untuk kolektor induk —
-     admin menolak lewat halaman Pembayaran yang punya gerbang POP-nya sendiri. --}}
+     admin menolak lewat halaman Pembayaran yang punya gerbang Region-nya sendiri. --}}
 @php $canReject = auth()->user()->hasRole('kolektor'); @endphp
 <div class="space-y-3">
     <x-ui.alert variant="neutral" class="rounded-lg">

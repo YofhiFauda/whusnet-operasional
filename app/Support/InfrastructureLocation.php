@@ -9,7 +9,7 @@ namespace App\Support;
  * perangkat, port → slot, ODP → uplink PON aktif). Label/kode cuma untuk
  * tampilan — jangan pernah dipakai untuk membandingkan lokasi.
  *
- * `ancestors` terurut dari akar (POP teratas) sampai lokasi ini sendiri.
+ * `ancestors` terurut dari akar (Region teratas) sampai lokasi ini sendiri.
  */
 final class InfrastructureLocation
 {
@@ -71,8 +71,8 @@ final class InfrastructureLocation
     {
         $labels = array_column($this->ancestors, 'label');
 
-        // POP Pusat tidak ikut ditampilkan saat lokasi berada di bawah
-        // Cabang — breadcrumb operasional dimulai dari Cabang (§12).
+        // Pusat tidak ikut ditampilkan saat lokasi berada di bawah
+        // Region — breadcrumb operasional dimulai dari Region (§12).
         if (count($this->ancestors) > 1 && ($this->ancestors[0]['type'] ?? null) === 'pusat') {
             array_shift($labels);
         }
@@ -81,8 +81,8 @@ final class InfrastructureLocation
     }
 
     /**
-     * ID POP terdalam pada rantai (Mini POP bila ada, kalau tidak Cabang/POP)
-     * — dipakai cek POP scope aktor.
+     * ID Region terdalam pada rantai (POP bila ada, kalau tidak Region)
+     * — dipakai cek Region scope aktor.
      */
     public function deepestPopId(): ?int
     {
@@ -97,7 +97,7 @@ final class InfrastructureLocation
     }
 
     /**
-     * ID ancestor dengan jenis tertentu (yang terdalam), mis. Mini POP induk
+     * ID ancestor dengan jenis tertentu (yang terdalam), mis. POP induk
      * atau perangkat induk slot.
      */
     public function ancestorId(string $kind): ?int

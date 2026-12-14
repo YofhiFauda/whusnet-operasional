@@ -140,7 +140,7 @@
 
                                 <div class="text-xs text-text-muted flex items-center gap-3 flex-wrap">
                                     <span class="flex items-center gap-1.5">
-                                        <span class="text-text-disabled">POP:</span>
+                                        <span class="text-text-disabled">Region:</span>
                                         <strong class="text-text-main font-semibold">{{ $node->anchorPop?->name ?? ($inspectorPopLabels[$node->id] ?? '—') }}</strong>
                                     </span>
                                     @if($typeCode === 'rak' && $node->notes)
@@ -339,7 +339,7 @@
                                     @forelse($node->ports->sortBy('number') as $port)
                                         @php($assignment = $port->activeAssignment->first())
                                         {{-- Target form modal port (Lepas, Sambung Pelanggan, Hubungkan
-                                             Node, Tandai Manual) dirender server di data-* kartu ini lalu
+                                             Node) dirender server di data-* kartu ini lalu
                                              diteruskan ke modal lewat `$el.dataset` — dulu modal merakit
                                              `'/network/node-ports/' + portId` di klien (konvensi CLAUDE.md). --}}
                                         @can('network_nodes.update')
@@ -474,7 +474,7 @@
                                     <p class="text-xs text-text-muted mt-0.5">Rincian alamat tiang, cakupan wilayah, dan titik peta GPS.</p>
                                 </div>
                                 <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold {{ $location['source_node_id'] === $node->id ? 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' : 'text-sky-700 bg-sky-50 dark:bg-sky-950/60 dark:text-sky-300 border border-sky-200 dark:border-sky-800' }} px-3 py-1 rounded-full">
-                                    {{ $location['source_node_id'] === $node->id ? 'Titik Koordinat Mandiri' : 'Mewarisi lokasi Induk / POP' }}
+                                    {{ $location['source_node_id'] === $node->id ? 'Titik Koordinat Mandiri' : 'Mewarisi lokasi Induk / Region' }}
                                 </span>
                             </div>
 
@@ -597,7 +597,7 @@
                                     <span>Relokasi Posisi Induk Node (Uplink)</span>
                                 </h3>
                                 <p class="text-xs text-text-muted mt-0.5">
-                                    Pindahkan node ini beserta seluruh jalur anak di bawahnya ke POP, OLT, atau Feeder lain.
+                                    Pindahkan node ini beserta seluruh jalur anak di bawahnya ke Region, OLT, atau Feeder lain.
                                 </p>
                             </div>
 
@@ -606,7 +606,7 @@
                                 {{-- ODP wajib berinduk PON (server menolak selain PON —
                                      NetworkNodeService::move). PON tujuan dipilih lewat SATU field
                                      bercari yang sama dengan Tambah ODP (`network.nodes.pon-search`,
-                                     ≤20 hasil, ter-scope POP, URL dari server) — dulu select OLT dari
+                                     ≤20 hasil, ter-scope Region, URL dari server) — dulu select OLT dari
                                      semua OLT scope di tiap blok ODP lalu PON per OLT. Yang dikirim
                                      hanya `parent_id` tersembunyi = PON terpilih. --}}
                                 <form method="POST" action="{{ route('network.nodes.move', $node) }}"
@@ -657,16 +657,16 @@
                                         <div>
                                             <label class="block text-xs font-bold text-text-secondary mb-1">Pindah Penempatan Ke</label>
                                             <select x-model="placement" name="placement" class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer">
-                                                <option value="pop">Cabang / POP</option>
+                                                <option value="pop">Region</option>
                                                 <option value="node">Node Induk Lain</option>
                                             </select>
                                         </div>
 
                                         <div x-show="placement === 'pop'">
-                                            <label class="block text-xs font-bold text-text-secondary mb-1">POP Tujuan</label>
+                                            <label class="block text-xs font-bold text-text-secondary mb-1">Region Tujuan</label>
                                             <select name="anchor_pop_id" x-bind:disabled="placement !== 'pop'" x-bind:required="placement === 'pop'"
                                                     class="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-text-main text-xs focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none cursor-pointer">
-                                                <option value="">Pilih POP</option>
+                                                <option value="">Pilih Region</option>
                                                 @foreach($pops as $pop)
                                                 <option value="{{ $pop->id }}" @selected($node->anchor_pop_id == $pop->id)>{{ $pop->name }}</option>
                                                 @endforeach
@@ -706,7 +706,7 @@
                  node" hanya kalau memang tidak ada perangkat sama sekali. --}}
             @if(($nodes ?? null)?->isEmpty())
             <div class="rounded-lg border border-border bg-surface p-12 text-center text-xs text-text-muted space-y-2">
-                <p class="font-bold text-text-main text-sm">Belum ada node jaringan pada POP yang dapat Anda akses.</p>
+                <p class="font-bold text-text-main text-sm">Belum ada node jaringan pada Region yang dapat Anda akses.</p>
                 <p>Klik tombol "+ Tambah Titik Node Baru" di atas untuk menambahkan titik jaringan pertama Anda.</p>
             </div>
             @endif

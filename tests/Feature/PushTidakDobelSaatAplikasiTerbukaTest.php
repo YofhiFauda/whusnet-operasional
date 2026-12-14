@@ -29,7 +29,7 @@ class PushTidakDobelSaatAplikasiTerbukaTest extends TestCase
         $this->assertStringContainsString("clients.matchAll({ type: 'window', includeUncontrolled: true })", $source);
         $this->assertStringContainsString("client.visibilityState === 'visible'", $source);
 
-        // showNotification hanya dipanggil di cabang "tidak ada tab terlihat",
+        // showNotification hanya dipanggil di region "tidak ada tab terlihat",
         // bukan langsung di awal handler seperti dulu.
         $this->assertStringNotContainsString('const tasks = [self.registration.showNotification(', $source);
     }

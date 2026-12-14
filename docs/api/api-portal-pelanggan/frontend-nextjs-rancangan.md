@@ -447,7 +447,7 @@ keputusan produk):
 
 ### `/klaim` (BARU, 2026-08-27) — tujuan scan QR pelanggan
 - **Kenapa ada, beda dari `/aktivasi`**: sejak gerbang tagihan internal
-  (`QrBillingController`) dicabut, `QrScanController` cabang tamu redirect
+  (`QrBillingController`) dicabut, `QrScanController` region tamu redirect
   KE SINI: `{PORTAL_BASE_URL}/klaim?code={token.sig}`. Halaman ini nge-
   RESOLVE `code` itu dulu (`GET /qr/resolve`, panggil langsung dari Server
   Component, lihat "Peta Route Handler") buat dapetin `login_id` + status
@@ -456,7 +456,7 @@ keputusan produk):
   manual, buat pelanggan yang gak scan/gak punya kartu di tangan).
 - **Data & sumber**: `GET /qr/resolve?code=` (server-side, dulu) →
   `POST /auth/claim` (submit form, sama kayak `/aktivasi`).
-- **Alur tampilan** (tiga cabang dari hasil resolve):
+- **Alur tampilan** (tiga region dari hasil resolve):
   1. `account_status: "pending_claim"` → tampilkan form klaim (sama field-nya
      kayak `/aktivasi`: `login_id` READ-ONLY/prefilled, `pin`, `new_password`
      + `confirm_password`).

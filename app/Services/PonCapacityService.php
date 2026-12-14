@@ -64,7 +64,7 @@ class PonCapacityService
         // ODP bertingkat (ODP di bawah ODP, ADHOC-325): pelanggannya milik
         // PON pemasok di ujung rantai, bukan induk langsungnya. Tetap SATU
         // query per 500 PON: baris = per ODP (anak langsung PON di chunk ini,
-        // ATAU ODP berinduk ODP di root POP yang sama), lalu PON pemasok
+        // ATAU ODP berinduk ODP di root Region yang sama), lalu PON pemasok
         // dicari di PHP — `parent_id` dulu, kalau bukan PON ini baru id di
         // `path`. Penjumlahan per ODP = COUNT DISTINCT per PON karena satu
         // pelanggan hanya boleh menempati satu port aktif.

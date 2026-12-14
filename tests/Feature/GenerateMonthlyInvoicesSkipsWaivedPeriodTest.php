@@ -35,7 +35,7 @@ class GenerateMonthlyInvoicesSkipsWaivedPeriodTest extends TestCase
             'pop_code' => 'GEN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Generator Test',
+            'name' => 'Region Generator Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -157,7 +157,7 @@ class GenerateMonthlyInvoicesSkipsWaivedPeriodTest extends TestCase
             'pop_code' => 'GEN2',
             'registration_prefix' => 'E',
             'cid_prefix' => 'E',
-            'name' => 'POP Generator Test 2',
+            'name' => 'Region Generator Test 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -218,7 +218,7 @@ class GenerateMonthlyInvoicesSkipsWaivedPeriodTest extends TestCase
             'pop_code' => 'GEN3',
             'registration_prefix' => 'F',
             'cid_prefix' => 'F',
-            'name' => 'POP Generator Test 3',
+            'name' => 'Region Generator Test 3',
             'type' => 'cabang',
             'status' => 'active',
         ]);

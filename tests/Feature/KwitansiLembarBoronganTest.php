@@ -99,7 +99,7 @@ class KwitansiLembarBoronganTest extends TestCase
         $this->assertSame(1, PaymentReceipt::distinct()->count('path'));
 
         // Tiap baris punya pembayarannya sendiri, dan pop_id ikut tersalin
-        // supaya POP scope bekerja seperti kwitansi satuan.
+        // supaya Region scope bekerja seperti kwitansi satuan.
         $this->assertSame(8, PaymentReceipt::distinct()->count('payment_id'));
         $this->assertSame(0, PaymentReceipt::whereNull('pop_id')->count());
 

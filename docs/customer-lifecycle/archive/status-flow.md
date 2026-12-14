@@ -32,7 +32,7 @@ Digunakan ketika data pelanggan baru dibuat tetapi masih sangat belum lengkap.
 Contoh:
 
 * Baru mengisi nama.
-* Belum memilih POP.
+* Belum memilih Region.
 * Belum memilih paket.
 * Belum ada alamat lengkap.
 
@@ -59,7 +59,7 @@ Field wajib:
 4. Desa/Kelurahan.
 5. Kecamatan.
 6. Kota/Kabupaten.
-7. POP/Cabang.
+7. Region.
 8. Paket internet.
 9. Harga bulanan.
 10. Tanggal aktivasi.
@@ -113,7 +113,7 @@ Terjadi jika:
 
 * field wajib yang sebelumnya terisi dihapus,
 * paket dihapus,
-* POP dihapus,
+* Region dihapus,
 * tanggal jatuh tempo dikosongkan.
 
 ### siap_billing → perlu_dilengkapi
@@ -124,7 +124,7 @@ Contoh:
 
 * paket pelanggan dihapus,
 * harga layanan dikosongkan,
-* POP pelanggan dihapus.
+* Region pelanggan dihapus.
 
 Jika sudah ada invoice aktif, perubahan status ini harus hati-hati dan masuk audit log.
 
@@ -431,21 +431,21 @@ uploaded
 
 ---
 
-# 7. Status POP
+# 7. Status Region
 
-## 7.1 Daftar Status POP
+## 7.1 Daftar Status Region
 
-Status POP:
+Status Region:
 
 1. `aktif`
 2. `nonaktif`
 
-## 7.2 Aturan POP
+## 7.2 Aturan Region
 
-1. POP aktif dapat digunakan untuk pelanggan baru.
-2. POP nonaktif tidak boleh digunakan untuk pelanggan baru.
-3. POP nonaktif tetap dapat muncul di histori pelanggan lama.
-4. POP yang masih memiliki pelanggan aktif sebaiknya tidak dihapus.
+1. Region aktif dapat digunakan untuk pelanggan baru.
+2. Region nonaktif tidak boleh digunakan untuk pelanggan baru.
+3. Region nonaktif tetap dapat muncul di histori pelanggan lama.
+4. Region yang masih memiliki pelanggan aktif sebaiknya tidak dihapus.
 5. Gunakan nonaktif, bukan hard delete.
 
 ---
@@ -488,6 +488,6 @@ AI/developer wajib:
 2. Jangan membuat payment untuk invoice yang batal.
 3. Jangan mengubah invoice lunas tanpa audit log.
 4. Jangan membuat CID sebelum pelanggan aktif.
-5. Jangan menghapus POP yang masih dipakai pelanggan aktif.
+5. Jangan menghapus Region yang masih dipakai pelanggan aktif.
 6. Jangan menghapus paket yang masih dipakai invoice lama.
-7. Jangan mengizinkan user cabang mengubah data cabang lain.
+7. Jangan mengizinkan user region mengubah data region lain.

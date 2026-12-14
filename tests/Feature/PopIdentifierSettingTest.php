@@ -36,7 +36,7 @@ class PopIdentifierSettingTest extends TestCase
             'pop_code' => 'smn',
             'registration_prefix' => 'c',
             'cid_prefix' => 'd',
-            'name' => 'POP Sleman',
+            'name' => 'Region Sleman',
             'type' => 'cabang',
         ]);
 
@@ -87,7 +87,7 @@ class PopIdentifierSettingTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sleman Duplicate',
+            'name' => 'Region Sleman Duplicate',
             'type' => 'cabang',
         ]);
 
@@ -98,7 +98,7 @@ class PopIdentifierSettingTest extends TestCase
             'pop_code' => 'BTL!',
             'registration_prefix' => 'C-',
             'cid_prefix' => 'D',
-            'name' => 'POP Bantul',
+            'name' => 'Region Bantul',
             'type' => 'cabang',
         ]);
 

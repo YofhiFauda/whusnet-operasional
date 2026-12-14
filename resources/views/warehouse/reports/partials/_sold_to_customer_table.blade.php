@@ -14,7 +14,7 @@
                     <th class="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">SN</th>
                     <th class="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Nama Barang</th>
                     <th class="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Pelanggan</th>
-                    <th class="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Cabang</th>
+                    <th class="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Region</th>
                     <th class="px-3 py-2.5 text-right text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Harga</th>
                     <th class="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Sumber</th>
                     <th class="px-3 py-2.5 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 whitespace-nowrap">Dicatat Oleh</th>

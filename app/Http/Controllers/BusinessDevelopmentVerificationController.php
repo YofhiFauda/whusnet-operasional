@@ -74,13 +74,13 @@ class BusinessDevelopmentVerificationController extends Controller
         $access = app(EffectiveAccessService::class);
         $user = $request->user();
         if (! $access->hasAllPopAccess($user) && ! in_array($customer->pop_id, $access->getAllowedPopIds($user), true)) {
-            abort(403, 'Pelanggan ini di luar POP scope Anda.');
+            abort(403, 'Pelanggan ini di luar Region scope Anda.');
         }
 
         // BUKAN halaman terpisah — reuse view `verifications.admin` yang
         // sama persis dipakai CS (`CustomerVerificationController::
         // showAdmin()`, tab Registrasi/Survey/Pemasangan/Pengujian
-        // identik), cuma tab "Verifikasi"-nya sendiri yang cabang beda isi
+        // identik), cuma tab "Verifikasi"-nya sendiri yang region beda isi
         // (lihat `$isWaitingBdStage` di view) — diminta eksplisit user
         // biar BD bisa ninjau data teknis lengkap sebelum isi Biaya
         // Instalasi, bukan cuma form kosong.
@@ -99,7 +99,7 @@ class BusinessDevelopmentVerificationController extends Controller
         $access = app(EffectiveAccessService::class);
         $user = $request->user();
         if (! $access->hasAllPopAccess($user) && ! in_array($customer->pop_id, $access->getAllowedPopIds($user), true)) {
-            abort(403, 'Pelanggan ini di luar POP scope Anda.');
+            abort(403, 'Pelanggan ini di luar Region scope Anda.');
         }
 
         // Snapshot dititipkan CS di `finalVerify()` — kalau kosong berarti

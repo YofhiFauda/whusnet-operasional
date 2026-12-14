@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Keputusan user 2026-12-04: Edit Pelanggan = jalur KOREKSI DATA paket
- * (rekonsiliasi cabang migrasi tak kunjung rampung). Ganti paket dari Edit
+ * (rekonsiliasi region migrasi tak kunjung rampung). Ganti paket dari Edit
  * tidak pernah prorata, dan tagihan BULANAN yang sudah terbit tapi BELUM
  * DIBAYAR SAMA SEKALI (semua periode) ikut disesuaikan ke harga penuh paket
  * baru. Tagihan yang sudah dibayar sebagian/lunas dan tagihan AWAL tidak

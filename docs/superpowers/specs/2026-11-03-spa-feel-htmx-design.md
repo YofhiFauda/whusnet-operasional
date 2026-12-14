@@ -40,7 +40,7 @@ Catatan `fop-tasks/{id}`: tidak ada halaman show (cuma board + row), jadi tidak 
 
 ```
 Backend action (controller/service)
-  → event broadcast (ShouldBroadcast, channel per-POP — SUDAH ADA utk 3 dashboard, BARU utk ticket/task detail)
+  → event broadcast (ShouldBroadcast, channel per-Region — SUDAH ADA utk 3 dashboard, BARU utk ticket/task detail)
   → browser Echo listener terima event KECIL (cuma id, bukan payload besar)
   → fetch endpoint partial spesifik (JSON kecil utk dashboard, HTML fragment kecil utk status-panel)
   → Alpine assign (dashboard, data JSON) / DOM swap langsung (status-panel, HTML fragment) — TANPA DOMParser-scan-seluruh-halaman seperti pola lama
@@ -48,7 +48,7 @@ Backend action (controller/service)
 
 Prinsip tegas:
 - Event cuma pembawa sinyal ("ada yang berubah, cek ulang"), bukan pembawa data — fetch tetap jalan ke server, tapi ke endpoint sempit, bukan `window.location.href`.
-- Endpoint partial baru tetap WAJIB lewat POP scope (`EffectiveAccessService`) dan policy yang sama seperti halaman penuhnya — partial bukan alasan bypass otorisasi.
+- Endpoint partial baru tetap WAJIB lewat Region scope (`EffectiveAccessService`) dan policy yang sama seperti halaman penuhnya — partial bukan alasan bypass otorisasi.
 
 ### htmx — integrasi
 - Install via npm (`htmx.org`), import di `resources/js/app.js` sejajar Alpine, **ikut build step Vite** (bukan CDN) — konsisten dengan cara Alpine dibundel sekarang (CLAUDE.md §Tech Stack).
@@ -66,7 +66,7 @@ Prinsip tegas:
 
 - Feature test baru per endpoint partial baru (5 endpoint: `/noc/dashboard/stats`, `/fop/stats`, `/collector-worksheet/summary`, `/tickets/{id}/status-panel`, `/tasks/{id}/status-panel`):
   - Assert bentuk response (JSON shape / HTML fragment yang benar).
-  - Assert POP-scope ditegakkan — user di luar scope tidak boleh dapat data POP lain lewat endpoint ini juga (celah yang sama berharga dicek seperti endpoint penuh).
+  - Assert Region-scope ditegakkan — user di luar scope tidak boleh dapat data Region lain lewat endpoint ini juga (celah yang sama berharga dicek seperti endpoint penuh).
 - `PostTargetRenderedServerSideTest` (guard existing) harus tetap lolos tanpa modifikasi — htmx boost tidak boleh membuat form/link merakit URL sendiri.
 - Manual verification wajib sebelum dianggap selesai (tidak ada test otomatis untuk ini — butuh browser + koneksi Reverb nyata):
   - Buka 2 tab, role berbeda, trigger event di satu tab, lihat tab lain update tanpa reload.
@@ -80,7 +80,7 @@ Prinsip tegas:
 | htmx boost nyangkut di link yang dirender dinamis dari script lain (bukan server-rendered awal) | `hx-boost` re-scan DOM otomatis tiap htmx swap; untuk elemen yang disuntik Alpine murni (`x-if`, dsb) perlu dicek manual saat implementasi apakah perlu `htmx.process()` dipanggil ulang |
 | Endpoint partial baru jadi beban tambahan kalau tidak hati-hati (nambah query baru di atas yang sudah ada) | endpoint partial WAJIB pakai agregat SQL (`SUM`, `GROUP BY` di DB), bukan narik baris penuh ke PHP — tujuan eksplisit: endpoint ini harus lebih murah dari full page load yang digantikan, bukan sekadar "lebih kecil responsnya" |
 | Form POST kehilangan PRG behavior karena boost | test manual wajib (lihat Testing) + tidak ada controller yang diubah response-nya tanpa dicek satu-satu |
-| Channel Echo baru (`tickets.{popId}`, task equivalent) tabrakan dengan channel existing / authorization channel | cek `routes/channels.php` existing saat implementasi, ikuti pola otorisasi channel yang sudah ada, jangan buat channel baru tanpa pengecekan pola `holderRoles()`/POP scope |
+| Channel Echo baru (`tickets.{popId}`, task equivalent) tabrakan dengan channel existing / authorization channel | cek `routes/channels.php` existing saat implementasi, ikuti pola otorisasi channel yang sudah ada, jangan buat channel baru tanpa pengecekan pola `holderRoles()`/Region scope |
 
 ## Keputusan Open (diselesaikan saat implementasi, bukan blocker spec)
 

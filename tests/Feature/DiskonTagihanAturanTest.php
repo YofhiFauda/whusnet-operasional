@@ -96,7 +96,7 @@ class DiskonTagihanAturanTest extends TestCase
         // ditolak lebih dulu oleh middleware route dan guard K5 di
         // controller tidak pernah tereksekusi (test lolos walau guard K5
         // dimatikan — kosmetik, ketahuan lewat mutation test ADHOC-351).
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $popAdmin = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $this->giveAllPopScope($popAdmin);
         $pop = $this->createPop('POP-K5');
@@ -200,9 +200,9 @@ class DiskonTagihanAturanTest extends TestCase
     protected function createPop(string $suffix): Pop
     {
         return Pop::create([
-            'code' => "POP-{$suffix}", 'pop_code' => substr($suffix, 0, 4),
+            'code' => "Region-{$suffix}", 'pop_code' => substr($suffix, 0, 4),
             'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => "POP {$suffix}", 'type' => 'cabang', 'status' => 'active',
+            'name' => "Region {$suffix}", 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 

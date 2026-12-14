@@ -22,7 +22,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Analisa UI/UX gudang §S1 — switcher cabang global: satu pilihan di header,
+ * Analisa UI/UX gudang §S1 — switcher region global: satu pilihan di header,
  * disimpan session, dibaca balik di Dasbor/Kelola Stok/Riwayat/Custody/
  * Traceability sebagai DEFAULT filter saat halaman itu dibuka TANPA pop_id
  * eksplisit. `pop_id` eksplisit di query string tetap menang telak — ini
@@ -59,8 +59,8 @@ class WarehouseSwitchPopTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'WSW-PUSAT', 'pop_code' => 'WSWP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Switch', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'WSW-A', 'pop_code' => 'WSWA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Switch A', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'WSW-B', 'pop_code' => 'WSWB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Switch B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'WSW-A', 'pop_code' => 'WSWA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Switch A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'WSW-B', 'pop_code' => 'WSWB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Switch B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'WSW-KABEL', 'name' => 'Kabel Switch', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
@@ -169,7 +169,7 @@ class WarehouseSwitchPopTest extends TestCase
         // Dashboard DAN Riwayat Mutasi — dua controller beda, header sama.
         foreach ([route('warehouse.index'), route('warehouse.history.index')] as $url) {
             $response = $this->actingAs($this->owner)->get($url);
-            $response->assertOk()->assertSee('Cabang Switch A', false);
+            $response->assertOk()->assertSee('Region Switch A', false);
         }
     }
 
@@ -181,7 +181,7 @@ class WarehouseSwitchPopTest extends TestCase
         $scope = UserRoleScope::create(['user_id' => $popAdminA->id, 'role_id' => $popAdminRole->id, 'scope_type' => 'selected_pop']);
         $scope->targets()->create(['pop_id' => $this->cabangA->id]);
 
-        // Session berisi cabang B (seandainya scope-nya berubah belakangan).
+        // Session berisi region B (seandainya scope-nya berubah belakangan).
         session(['warehouse.pop_id' => $this->cabangB->id]);
 
         $response = $this->actingAs($popAdminA)->get(route('warehouse.stock.index', ['view' => 'papan']));

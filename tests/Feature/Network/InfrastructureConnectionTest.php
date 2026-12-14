@@ -146,7 +146,7 @@ class InfrastructureConnectionTest extends TestCase
         $cabangB = Pop::factory()->create(['type' => 'cabang']);
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('cabang berbeda');
+        $this->expectExceptionMessage('region berbeda');
         $this->connections()->connect($this->switchPort(), $this->actor, targetPort: $this->switchPort($cabangB));
     }
 

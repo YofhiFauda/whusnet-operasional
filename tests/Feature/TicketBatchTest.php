@@ -60,7 +60,7 @@ class TicketBatchTest extends TestCase
         $village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Jetis',
+            'name' => 'Region Jetis',
             'code' => 'POP-JTS',
             'type' => 'branch',
             'address' => 'Jetis',

@@ -44,7 +44,7 @@ class BackfillInvoiceItemsCommandTest extends TestCase
             'pop_code' => 'BF1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Backfill',
+            'name' => 'Region Backfill',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\City;
 use App\Models\Customer;
 use App\Models\CustomerAddress;
+use App\Models\CustomerDevice;
 use App\Models\CustomerService;
 use App\Models\CustomerTerminationReason;
 use App\Models\District;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Models\Village;
 use App\Services\CustomerTerminationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Tests\TestCase;
 
@@ -330,7 +332,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
     public function test_cid_fallback_suffix_dipakai_kalau_prefix_beda_tapi_nomor_urut_sama(): void
     {
         // Kasus Siman: CID Excel pakai skema prefix LAMA (sebelum CID
-        // regenerate ikut POP/Mini POP/Distribusi sekarang), nomor urut
+        // regenerate ikut Region/POP/Distribusi sekarang), nomor urut
         // "RQ+NNNNNN" di buntutnya tetap sama persis dengan CID sistem
         // sekarang yang prefix-nya beda total.
         $pop = Pop::factory()->create(['name' => 'Siman']);
@@ -347,6 +349,34 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
             ->assertSuccessful();
 
         $this->assertSame('110000.00', $service->refresh()->monthly_price);
+    }
+
+    /**
+     * Temuan Slahung 2026-12-12: nomor urut "RQ000083" dipakai ulang di banyak
+     * Region (I1X13ARQ000083 Pop 2, K1X19ARQ000087 Pop 7, dst). Suffix HARUS
+     * dicari dalam Pop yang sedang direkonsiliasi saja — pelanggan Region lain
+     * dengan nomor urut sama TIDAK boleh tersentuh.
+     */
+    public function test_cid_fallback_suffix_tidak_menyentuh_pelanggan_pop_lain(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $otherPop = Pop::factory()->create(['name' => 'Caruban']);
+        $package = $this->makePackage('NetP110', 'NetP110', 110000);
+        $otherCustomer = Customer::factory()->create(['pop_id' => $otherPop->id, 'full_name' => 'Diyan Saputra', 'cid' => 'I1X13ARQ000083', 'status' => 'active']);
+        $otherService = $this->makeService($otherCustomer, $package, 90000);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'E00RQ000083', 'Nama' => 'Diyan Saputra', 'Paket' => 110000, 'paket ' => 'NetP110'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--actor-id' => $actor->id, '--apply' => true,
+        ])->assertSuccessful();
+
+        $this->assertSame('90000.00', $otherService->refresh()->monthly_price);
+        $this->assertSame('active', $otherCustomer->refresh()->status);
+        $this->assertSame('I1X13ARQ000083', $otherCustomer->cid);
     }
 
     public function test_cid_fallback_suffix_ketemu_tapi_nama_gak_nyambung_ditolak(): void
@@ -374,7 +404,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
     public function test_cid_fallback_suffix_ambigu_tidak_ditebak(): void
     {
         // Suffix sama jatuh ke 2 pelanggan berbeda (nomor urut sama,
-        // kebetulan ada di 2 Cabang/Mini POP beda prefix) — jangan ditebak
+        // kebetulan ada di 2 Region/POP beda prefix) — jangan ditebak
         // salah satu, biarkan gagal dan jatuh ke fallback nama di bawah.
         $pop = Pop::factory()->create(['name' => 'Siman']);
         $package = $this->makePackage('NetP110', 'NetP110', 110000);
@@ -392,7 +422,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
 
     public function test_cid_ketemu_tapi_nama_gak_nyambung_ditolak_tidak_menimpa_pelanggan_lain(): void
     {
-        // Regresi temuan nyata cabang Caruban: CID di Excel kolektor "nyasar"
+        // Regresi temuan nyata region Caruban: CID di Excel kolektor "nyasar"
         // (off-by-satu/beda segmen distribusi) ke pelanggan LAIN yang sama
         // sekali gak nyambung namanya ("suyanto peting" di Excel punya CID
         // yang di DB justru kepunyaan "Sudji Pendot"). Command TIDAK BOLEH
@@ -464,7 +494,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
 
     public function test_header_harga_dan_nama_paket_dipakai_kalau_ada(): void
     {
-        // Regresi temuan nyata: cabang Sambit ganti header filenya jadi
+        // Regresi temuan nyata: region Sambit ganti header filenya jadi
         // "Harga"/"Nama Paket" (ikutin template Caruban) — kolom "Paket"
         // lama malah dipakai buat TEKS speed ("Up to 25 Mbps"), bukan
         // nominal lagi. Command harus baca "Harga", BUKAN "Paket", kalau
@@ -487,7 +517,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
 
     public function test_header_dengan_trailing_space_tetap_terbaca(): void
     {
-        // Regresi temuan nyata cabang Caruban: header excel aslinya "Nama
+        // Regresi temuan nyata region Caruban: header excel aslinya "Nama
         // Paket " (ADA trailing space), bukan "Nama Paket" persis seperti
         // yang dicek command. Tanpa normalisasi trim di key kolom, lookup
         // array_key_exists('Nama Paket', $row) gagal diam-diam dan $kodeRaw
@@ -512,7 +542,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
 
     public function test_fallback_kolom_paket_dipakai_kalau_nama_paket_isinya_teks_speed(): void
     {
-        // Regresi temuan nyata cabang Siman: header `Nama Paket`/`Paket` di
+        // Regresi temuan nyata region Siman: header `Nama Paket`/`Paket` di
         // file ini TERBALIK dari konvensi Caruban/Sambit — `Nama Paket`
         // isinya teks speed ("Up to 25 Mbps "), kode katalog asli justru di
         // `Paket` ("NetP110"). Command harus coba `Paket` sebagai kode
@@ -1244,6 +1274,30 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
         $this->assertNull(CustomerTerminationReason::where('name', 'Rekonsiliasi Data Excel')->first());
     }
 
+    /**
+     * Temuan Slahung 2026-12-12: 7 CID di manual_terminate_cids tidak ada di DB
+     * (sudah dicoret), tapi dulu selalu masuk tabel "Dilewati (butuh review)"
+     * tiap run → pertanyaan yang sama berulang. Sekarang dianggap sudah putus.
+     */
+    public function test_manual_terminate_cids_tidak_ada_di_db_tidak_masuk_dilewati(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['Nama' => 'Nama Lain', 'Paket' => 50000, 'paket ' => 'TidakAda'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'manual_terminate_cids' => ['E00RQ000083'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-30', '--actor-id' => $actor->id,
+        ])->expectsOutputToContain('dianggap sudah putus')
+            ->doesntExpectOutputToContain('tidak ditemukan di Region yang dipilih')
+            ->assertSuccessful();
+    }
+
     public function test_manual_terminate_cids_sudah_terminated_tidak_diulang(): void
     {
         $pop = Pop::factory()->create(['name' => 'Siman']);
@@ -1304,7 +1358,8 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
 
         $this->artisan('app:customer-package-reconcile-excel', [
             'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-01', '--actor-id' => $actor->id, '--apply' => true,
-        ])->expectsOutputToContain('1 dilewati')
+        ])->expectsOutputToContain('dianggap sudah putus')
+            ->doesntExpectOutputToContain('1 dilewati')
             ->assertSuccessful();
     }
 
@@ -1355,7 +1410,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
     /**
      * Regresi 2026-12-01 (dev DB Caruban/Siman): 129 pelanggan diputus
      * command ini mendapat `terminated_at` = JAM COMMAND DIJALANKAN — churn
-     * Desember melonjak di Rapor Cabang padahal mereka putus sebelum rekap
+     * Desember melonjak di Rapor Region padahal mereka putus sebelum rekap
      * November disusun. `--terminate-missing` = "tidak ada di rekap per
      * tanggal rekap", jadi tanggal putusnya = `--rekap-date`.
      */
@@ -1629,7 +1684,7 @@ class CustomerPackageReconcileFromExcelCommandTest extends TestCase
     /**
      * Temuan nyata Caruban NOV 2026: 26 baris Excel kolom "Nama Paket"-nya
      * kosong (cuma Harga). Dulu paket legacy yang salah ("100k Up to 10M"
-     * hasil tabrakan kode PK000007 lintas cabang) dibiarkan — cuma harganya
+     * hasil tabrakan kode PK000007 lintas region) dibiarkan — cuma harganya
      * yang dibetulkan. `empty_code_price_map` = peta harga → kode hasil review.
      */
     public function test_kode_paket_kosong_ditentukan_dari_harga_lewat_empty_code_price_map(): void
@@ -1947,5 +2002,158 @@ SQL);
         ])->expectsOutputToContain('nama di sistem beda dari legacy')->assertSuccessful();
 
         $this->assertSame('Sulastri', $customer->refresh()->full_name);
+    }
+
+    /**
+     * `reactivate_cids` (kasus Slahung 2026-12-12): pelanggan yang di legacy
+     * PUTUS masuk migrasi sebagai `terminated` dengan `cid` NULL. CID NULL
+     * bikin dia tidak pernah ketemu saat dicari per CID, padahal masih
+     * ditagih di rekap kolektor. Config wajib bisa menemukannya lewat REQ ID
+     * (`customer_code`) dan mengembalikannya ke `active` lewat state machine.
+     */
+    public function test_reactivate_cids_mengaktifkan_pelanggan_terminated_walau_cid_null(): void
+    {
+        Queue::fake();
+
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $package = $this->makePackage('NetP110H', 'NetP110H', 120000);
+        $customer = Customer::factory()->create([
+            'pop_id' => $pop->id,
+            'full_name' => 'Yani Broto',
+            'customer_code' => 'RQ000480',
+            'cid' => null,
+            'status' => 'terminated',
+            'terminated_at' => '2025-12-18',
+        ]);
+        $this->makeService($customer, $package, 120000)->update([
+            'service_status' => 'terminated',
+            'billing_status' => 'inactive',
+        ]);
+        $device = CustomerDevice::create([
+            'customer_id' => $customer->id,
+            'device_type' => CustomerDevice::LEGACY_DEVICE_TYPE,
+            'device_retrieved_at' => '2025-12-18 00:00:00',
+        ]);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'E00RQ000999', 'Nama' => 'Nama Lain', 'Harga' => 120000, 'Nama Paket' => 'NetP110H'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'reactivate_cids' => ['E00RQ000480'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id, '--apply' => true,
+        ])->expectsOutputToContain('1 diaktifkan kembali')->assertSuccessful();
+
+        $customer->refresh();
+        $this->assertSame('active', $customer->status);
+        $this->assertSame('E00RQ000480', $customer->cid);
+        $this->assertSame('active', $customer->customerService->service_status);
+        $this->assertSame('active', $customer->customerService->billing_status);
+        $this->assertNull($device->refresh()->device_retrieved_at);
+        $this->assertDatabaseHas('customer_status_logs', [
+            'customer_id' => $customer->id,
+            'to_status' => 'active',
+        ]);
+    }
+
+    /**
+     * State machine tidak punya jalur langsung WAITING_INSTALLATION → ACTIVE
+     * (kasus Silvy Tri Rahmadani). Koreksi data migrasi harus menulis status
+     * langsung + audit khusus, bukan memaksa rantai transisi palsu yang
+     * membuat task/antrean yang tidak pernah terjadi.
+     */
+    public function test_reactivate_cids_mengoreksi_status_yang_tidak_punya_jalur_langsung_ke_active(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $package = $this->makePackage('NetP110H', 'NetP110H', 120000);
+        $customer = Customer::factory()->create([
+            'pop_id' => $pop->id,
+            'full_name' => 'Silvy Tri Rahmadani',
+            'customer_code' => 'RQ000779',
+            'cid' => null,
+            'status' => 'waiting_installation',
+        ]);
+        $this->makeService($customer, $package, 120000)->update([
+            'service_status' => 'waiting_installation',
+            'billing_status' => 'inactive',
+        ]);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'E00RQ000999', 'Nama' => 'Nama Lain', 'Harga' => 120000, 'Nama Paket' => 'NetP110H'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'reactivate_cids' => ['E1X7ARQ000779'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id, '--apply' => true,
+        ])->expectsOutputToContain('Koreksi data migrasi')->assertSuccessful();
+
+        $customer->refresh();
+        $this->assertSame('active', $customer->status);
+        $this->assertSame('E1X7ARQ000779', $customer->cid);
+        $this->assertDatabaseHas('audit_logs', [
+            'auditable_id' => $customer->id,
+            'action' => 'reactivate_migrated_stuck',
+        ]);
+    }
+
+    public function test_reactivate_cids_dry_run_tidak_menulis_db(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $customer = Customer::factory()->create([
+            'pop_id' => $pop->id,
+            'full_name' => 'Yani Broto',
+            'customer_code' => 'RQ000480',
+            'cid' => null,
+            'status' => 'terminated',
+        ]);
+        $this->makeService($customer, null, 120000);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'E00RQ000999', 'Nama' => 'Nama Lain', 'Harga' => 120000, 'Nama Paket' => 'NetP110H'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'reactivate_cids' => ['E00RQ000480'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--actor-id' => $actor->id,
+        ])->assertSuccessful();
+
+        $this->assertSame('terminated', $customer->refresh()->status);
+        $this->assertNull($customer->cid);
+    }
+
+    public function test_cid_di_dua_daftar_terminate_dan_reactivate_ditolak(): void
+    {
+        $pop = Pop::factory()->create(['name' => 'Slahung']);
+        $customer = Customer::factory()->create([
+            'pop_id' => $pop->id,
+            'full_name' => 'Yani Broto',
+            'cid' => 'E00RQ000480',
+            'status' => 'active',
+        ]);
+        $this->makeService($customer, null, 120000);
+        $actor = User::factory()->create();
+
+        $file = $this->writeExcelFixture([
+            ['CID' => 'E00RQ000480', 'Nama' => 'Yani Broto', 'Harga' => 120000, 'Nama Paket' => 'NetP110H'],
+        ]);
+        $config = $this->writeConfigFixture([
+            'manual_terminate_cids' => ['E00RQ000480'],
+            'reactivate_cids' => ['E00RQ000480'],
+        ]);
+
+        $this->artisan('app:customer-package-reconcile-excel', [
+            'file' => $file, '--pop-id' => $pop->id, '--config' => $config, '--terminated-at' => '2026-11-30', '--actor-id' => $actor->id, '--apply' => true,
+        ])->expectsOutputToContain('tidak bisa diputus sekaligus diaktifkan')->assertFailed();
+
+        $this->assertSame('active', $customer->refresh()->status);
     }
 }

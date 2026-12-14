@@ -31,7 +31,7 @@ Belum ada dimensi "segmen" (Home / Bisnis) di query laporan. Filter tidak bisa d
    - Home: `/reports/*` yang ada, difilter `segment=home`.
    - Bisnis: grup baru di bawah `/business-development/reports/*`, memakai view Blade yang sama (partial) dan export yang sama, dengan `segment=bisnis` terkunci di controller.
 4. **Permission sendiri** untuk Bisnis, mis. `business_report.view` / `business_report.export`, didaftarkan di Role Matrix. Jangan numpang `reports.view`.
-5. **POP scope tetap berlaku.** Semua query lewat `EffectiveAccessService::getAllowedPopIds()` / `hasAllPopAccess()`.
+5. **Region scope tetap berlaku.** Semua query lewat `EffectiveAccessService::getAllowedPopIds()` / `hasAllPopAccess()`.
 6. **Jangan copy-paste template.** Satu view partial, satu service.
 
 ## 5. Keputusan (sudah dikonfirmasi user)
@@ -44,13 +44,13 @@ Belum ada dimensi "segmen" (Home / Bisnis) di query laporan. Filter tidak bisa d
 
 - Mengubah query laporan keuangan → wajib test regresi total (Home + Bisnis = total lama).
 - Snapshot tutup buku yang sudah beku tidak boleh diubah retroaktif tanpa keputusan user.
-- Jangan tambah role per cabang atau permission langsung ke user.
+- Jangan tambah role per region atau permission langsung ke user.
 
 ## 7. Cara test (usulan)
 
 - Feature test: filter `segment` pada invoice/payment report; total Home + Bisnis = total tanpa filter.
 - Feature test: `/business-development/reports/*` menolak user tanpa `business_report.view`.
-- Feature test: user POP terbatas tidak melihat pelanggan di luar scope.
+- Feature test: user Region terbatas tidak melihat pelanggan di luar scope.
 - Test regresi `BusinessCustomerController` tetap memakai definisi segmen yang sama.
 
 ## 8. Implementasi (ADHOC-354, 2026-12-07)

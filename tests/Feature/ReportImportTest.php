@@ -94,7 +94,7 @@ class ReportImportTest extends TestCase
 
     public function test_admin_cabang_only_sees_own_uploaded_batches(): void
     {
-        $adminCabangRole = Role::where('name', '=', 'POP Admin', 'and')->firstOrFail();
+        $adminCabangRole = Role::where('name', '=', 'Region Admin', 'and')->firstOrFail();
         $userA = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',

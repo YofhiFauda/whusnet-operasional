@@ -4,7 +4,7 @@ Tanggal: 2026-07-21
 Modul terdampak: Data Pelanggan (`CustomerController`), Migrasi Legacy (importer `confirmMigrationImport`).
 
 Dokumen ini merangkum verifikasi 4 keluhan terhadap kode + data dump legacy, status masing-masing,
-dan perbaikan yang sudah dikerjakan untuk **Bug #1 (tumpang-tindih REQ ID lintas cabang)**.
+dan perbaikan yang sudah dikerjakan untuk **Bug #1 (tumpang-tindih REQ ID lintas region)**.
 
 ---
 
@@ -12,14 +12,14 @@ dan perbaikan yang sudah dikerjakan untuk **Bug #1 (tumpang-tindih REQ ID lintas
 
 | # | Keluhan | Verdict | Status |
 |---|---------|---------|--------|
-| 1 | Tumpang-tindih REQ ID `RQ000005` lintas cabang (jetis vs sand) → "penggunannya Hanif Saifulloh" | **BENAR** (korupsi relasi pembayaran) | **SUDAH DIPERBAIKI** |
+| 1 | Tumpang-tindih REQ ID `RQ000005` lintas region (jetis vs sand) → "penggunannya Hanif Saifulloh" | **BENAR** (korupsi relasi pembayaran) | **SUDAH DIPERBAIKI** |
 | 2 | Pelanggan gagal "hilang" setelah tombol **Kembalikan** | **BENAR** (bug UX — status ke limbo) | **SUDAH DIPERBAIKI** |
 | 3 | Search/filter di List Pelanggan Gagal/Putus selalu balik ke List Pelanggan | **BENAR** (bug form filter) | **SUDAH DIPERBAIKI** |
 | 4 | Tambah/ubah Pelanggan/Task/Ticket selalu redirect ke halaman lain | **BUKAN bug** (pola PRG standar); ada inkonsistensi tujuan | **DISERAGAMKAN** (registrasi → detail) |
 
 ---
 
-## Bug #1 — Tumpang-Tindih REQ ID Lintas Cabang (SUDAH DIPERBAIKI)
+## Bug #1 — Tumpang-Tindih REQ ID Lintas Region (SUDAH DIPERBAIKI)
 
 ### Bukti data legacy
 
@@ -28,21 +28,21 @@ dan perbaikan yang sudah dikerjakan untuk **Bug #1 (tumpang-tindih REQ ID lintas
 - `jetis_db_aplikasi_jetis.sql`: `RQ000005` ↔ `PE000003` = **Hanif Saifulloh**
 - `sand_db_sandya.sql`: `RQ000005` ↔ `PE000005` = **Eva Rosdiana Sari**
 
-Tiap cabang menomori ulang dari 1 (PE000001, RQ000001, IDBIAYA…), jadi nomor legacy
-**tidak unik lintas cabang**.
+Tiap region menomori ulang dari 1 (PE000001, RQ000001, IDBIAYA…), jadi nomor legacy
+**tidak unik lintas region**.
 
 ### Yang sudah aman sebelum perbaikan ini
 
-- `customer_code` → unique **per POP** (`unique(['pop_id','customer_code'])`, migration
-  `2026_07_20_141841_scope_customer_code_unique_to_pop.php`). CID tetap unik meski dua cabang
+- `customer_code` → unique **per Region** (`unique(['pop_id','customer_code'])`, migration
+  `2026_07_20_141841_scope_customer_code_unique_to_pop.php`). CID tetap unik meski dua region
   sama-sama `customer_code=RQ000005`.
-- Duplicate-check di tahap validasi & lookup layanan/tech-detail/invoice sudah di-scope per cabang
+- Duplicate-check di tahap validasi & lookup layanan/tech-detail/invoice sudah di-scope per region
   lewat `scopeToBranchPopDirect()` / `scopeToBranchPopViaCustomer()` / `findScopedCustomerId()`.
 
 ### Akar bug yang tersisa (penyebab "penggunannya Hanif")
 
 `CustomerController::resolveLegacyInvoiceId()` — resolver invoice untuk baris **pembayaran** —
-punya 3 fallback lookup ke tabel `invoices` **tanpa scope pelanggan/cabang**:
+punya 3 fallback lookup ke tabel `invoices` **tanpa scope pelanggan/region**:
 
 1. `Invoice::where('old_invoice_id', …)`
 2. `Invoice::where('old_cost_id', old_transaction_id)`
@@ -58,12 +58,12 @@ diisi dari `invoice->customer_id` → pembayaran Eva menempel ke Hanif.
 File: `app/Http/Controllers/CustomerController.php`
 
 1. **Loop pembayaran** (`confirmMigrationImport`): resolusi `paymentCustomerId` dulu, di-scope per
-   cabang — via `customersMap[old_customer_id]` → `findScopedCustomerId()` → fallback
+   region — via `customersMap[old_customer_id]` → `findScopedCustomerId()` → fallback
    `CustomerService.old_request_id` yang di-scope `scopeToBranchPopViaCustomer()`. Lalu diteruskan
    ke `resolveLegacyInvoiceId(..., $paymentCustomerId)`.
 2. **`resolveLegacyInvoiceId()`**: tambah parameter `?int $customerId`. Semua fallback DB dibungkus
    `$scope = fn ($q) => $customerId ? $q->where('customer_id', $customerId) : $q;` sehingga lookup
-   dibatasi ke pelanggan pemilik pembayaran. Fallback in-run `$invoicesMap` (per-batch, per-cabang)
+   dibatasi ke pelanggan pemilik pembayaran. Fallback in-run `$invoicesMap` (per-batch, per-region)
    tetap aman, tidak diubah.
 
 Tidak ada perubahan skema DB. `old_request_id`/`old_customer_id` sengaja tetap disimpan **mentah**
@@ -71,7 +71,7 @@ Tidak ada perubahan skema DB. `old_request_id`/`old_customer_id` sengaja tetap d
 
 ### Test regresi
 
-`tests/Feature/LegacyPaymentAttachesToWrongBranchInvoiceTest.php` — import dua cabang (C/Jetis lalu
+`tests/Feature/LegacyPaymentAttachesToWrongBranchInvoiceTest.php` — import dua region (C/Jetis lalu
 D/Sandya) dengan `RQ000005` + periode tagihan yang sama; pembayaran Eva hanya membawa
 `old_request_id` (memaksa fallback #3). Assert: pembayaran & invoice Eva tetap milik Eva, bukan Hanif.
 Sudah diverifikasi **gagal tanpa fix** (bocor ke Hanif) dan **lolos dengan fix**.
@@ -80,7 +80,7 @@ Sudah diverifikasi **gagal tanpa fix** (bocor ke Hanif) dan **lolos dengan fix**
 
 Data yang **sudah** di-import dengan bug ini bisa punya pembayaran salah-tempel. Path pemulihan:
 rollback + re-import (lihat `docs/CHECKLIST_ROLLBACK_REIMPORT.md`) — importer sudah idempoten &
-scoped per cabang. Repair langsung di DB bersifat destruktif → jangan dijalankan tanpa konfirmasi.
+scoped per region. Repair langsung di DB bersifat destruktif → jangan dijalankan tanpa konfirmasi.
 
 ---
 
@@ -235,5 +235,5 @@ perubahan redirect ini.)
 ## Residual (di luar scope Bug #1, dicatat untuk sprint berikut)
 
 - Dedup nomor HP di validasi customer (`Customer::where('phone', …)->orWhere('primary_phone', …)`,
-  ~`CustomerController` line 1368) **tidak** di-scope cabang — dua cabang dengan HP sama bisa saling
+  ~`CustomerController` line 1368) **tidak** di-scope region — dua region dengan HP sama bisa saling
   memblokir. Kelas tabrakan berbeda (HP, bukan REQ ID); tangani terpisah.

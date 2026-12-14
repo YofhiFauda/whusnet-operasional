@@ -31,7 +31,7 @@ use Tests\TestCase;
  * Koreksi IA Gudang (2026-09-03) — "Management Stock" hub baru
  * (`WarehouseStockController`) yang gantiin tabel "Stok Saat Ini" mentah di
  * Dashboard (gak ada filter/pagination sebelumnya). Pola test sama
- * `WarehouseCustodyAndTraceabilityTest` — fokus POP scope, plus filter
+ * `WarehouseCustodyAndTraceabilityTest` — fokus Region scope, plus filter
  * search/low-stock yang jadi alasan utama halaman ini dibikin.
  */
 class WarehouseStockPageTest extends TestCase
@@ -64,8 +64,8 @@ class WarehouseStockPageTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'WS-PUSAT', 'pop_code' => 'WSP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat WS', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'WS-A', 'pop_code' => 'WSA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang WS A', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'WS-B', 'pop_code' => 'WSB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang WS B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'WS-A', 'pop_code' => 'WSA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region WS A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'WS-B', 'pop_code' => 'WSB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region WS B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'WS-KABEL', 'name' => 'Kabel WS', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
@@ -98,8 +98,8 @@ class WarehouseStockPageTest extends TestCase
         $response = $this->actingAs($this->owner)->get(route('warehouse.stock.index', ['view' => 'papan']));
 
         $response->assertOk()
-            ->assertSee('Cabang WS A')
-            ->assertSee('Cabang WS B');
+            ->assertSee('Region WS A')
+            ->assertSee('Region WS B');
     }
 
     #[Test]
@@ -108,7 +108,7 @@ class WarehouseStockPageTest extends TestCase
         $response = $this->actingAs($this->owner)->get(route('warehouse.stock.index', ['view' => 'papan', 'pop_id' => $this->cabangA->id]));
 
         $response->assertOk()
-            ->assertSee('Cabang WS A');
+            ->assertSee('Region WS A');
 
         $balances = $this->stockRows($response);
         $this->assertTrue($balances->contains(fn ($b) => $b->pop_id === $this->cabangA->id));
@@ -139,7 +139,7 @@ class WarehouseStockPageTest extends TestCase
         $response = $this->actingAs($this->owner)->get(route('warehouse.stock.index', ['view' => 'papan', 'low_stock_only' => 1]));
 
         $response->assertOk()
-            ->assertSee('Cabang WS A');
+            ->assertSee('Region WS A');
 
         $balances = $this->stockRows($response);
         $this->assertTrue($balances->contains(fn ($b) => $b->pop_id === $this->cabangA->id));
@@ -200,8 +200,8 @@ class WarehouseStockPageTest extends TestCase
         $response = $this->actingAs($popAdminA)->get(route('warehouse.stock.index', ['view' => 'papan']));
 
         $response->assertOk()
-            ->assertSee('Cabang WS A')
-            ->assertDontSee('Cabang WS B');
+            ->assertSee('Region WS A')
+            ->assertDontSee('Region WS B');
     }
 
     #[Test]
@@ -213,12 +213,12 @@ class WarehouseStockPageTest extends TestCase
         $scope = UserRoleScope::create(['user_id' => $popAdminA->id, 'role_id' => $popAdminRole->id, 'scope_type' => 'selected_pop']);
         $scope->targets()->create(['pop_id' => $this->cabangA->id]);
 
-        // Filter pop_id dipaksa ke Cabang B (di luar scope) — query dasarnya
-        // (whereIn popIds scoped) udah gak nyertain Cabang B sama sekali,
+        // Filter pop_id dipaksa ke Region B (di luar scope) — query dasarnya
+        // (whereIn popIds scoped) udah gak nyertain Region B sama sekali,
         // jadi filter tambahan ini otomatis gak match apa-apa, BUKAN 403.
         $response = $this->actingAs($popAdminA)->get(route('warehouse.stock.index', ['view' => 'papan', 'pop_id' => $this->cabangB->id]));
 
-        $response->assertOk()->assertDontSee('Cabang WS B');
+        $response->assertOk()->assertDontSee('Region WS B');
     }
 
     /**
@@ -273,7 +273,7 @@ class WarehouseStockPageTest extends TestCase
     public function pop_admin_gak_lihat_modem_serialized_gudang_lain(): void
     {
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
-        $modemA = Item::create(['code' => 'WS-MODEM-A', 'name' => 'Modem WS Cabang A', 'item_category_id' => $category->id, 'unit' => 'unit', 'tracking_type' => 'serialized']);
+        $modemA = Item::create(['code' => 'WS-MODEM-A', 'name' => 'Modem WS Region A', 'item_category_id' => $category->id, 'unit' => 'unit', 'tracking_type' => 'serialized']);
 
         InventorySerial::create([
             'item_id' => $modemA->id,
@@ -289,7 +289,7 @@ class WarehouseStockPageTest extends TestCase
 
         $response = $this->actingAs($popAdminA)->get(route('warehouse.stock.index', ['view' => 'papan']));
 
-        $response->assertOk()->assertDontSee('Modem WS Cabang A');
+        $response->assertOk()->assertDontSee('Modem WS Region A');
     }
 
     #[Test]
@@ -350,7 +350,7 @@ class WarehouseStockPageTest extends TestCase
         $t = app(InventoryTransferService::class)->createTransfer($this->pusat, $this->cabangA, [['item_id' => $modem->id, 'serial_numbers' => ['WS-KM-001']]], $this->owner);
         app(InventoryTransferService::class)->receiveTransfer($t, ['WS-KM-001'], [], $this->owner);
 
-        // Filter Cabang A + Kategori Modem
+        // Filter Region A + Kategori Modem
         $response = $this->actingAs($this->owner)->get(route('warehouse.stock.index', [
             'view' => 'papan',
             'pop_id' => $this->cabangA->id,

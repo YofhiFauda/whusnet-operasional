@@ -42,7 +42,7 @@ class InstallationFeeInvoiceService
      * harus commit bersama, dan lockForUpdate() di generator nomor bermakna
      * hanya selama transaksinya hidup.
      *
-     * @throws ValidationException pelanggan belum punya layanan (POP, paket,
+     * @throws ValidationException pelanggan belum punya layanan (Region, paket,
      *                             dan PPN tagihan diambil dari layanan).
      */
     public function issue(Customer $customer, float $amount, ?int $actorId): Invoice
@@ -51,7 +51,7 @@ class InstallationFeeInvoiceService
 
         if (! $service) {
             throw ValidationException::withMessages([
-                'customer_id' => 'Pelanggan ini belum memiliki layanan aktif — Biaya Instalasi butuh layanan aktif untuk menentukan POP, paket, dan PPN.',
+                'customer_id' => 'Pelanggan ini belum memiliki layanan aktif — Biaya Instalasi butuh layanan aktif untuk menentukan Region, paket, dan PPN.',
             ]);
         }
 

@@ -31,7 +31,7 @@ class ScrambleServiceProvider extends ServiceProvider
         Scramble::afterOpenApiGenerated(function (OpenApi $openApi) {
             $readScheme = SecurityScheme::http('bearer')
                 ->as('PopDistribusiReadToken')
-                ->setDescription('Token akses baca-saja untuk membaca struktur topologi Mini POP dan Distribusi.');
+                ->setDescription('Token akses baca-saja untuk membaca struktur topologi POP dan Distribusi.');
 
             $writeScheme = SecurityScheme::http('bearer')
                 ->as('NetworkAssignmentWriteToken')

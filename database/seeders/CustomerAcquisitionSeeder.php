@@ -28,8 +28,8 @@ class CustomerAcquisitionSeeder extends Seeder
 {
     public function run(): void
     {
-        // Pop/Cabang contoh — namanya sengaja mirip pola di lapangan
-        // (nama kecamatan/lokasi OLT), biar kolom "POP/Cabang" di tabel gak
+        // Pop/Region contoh — namanya sengaja mirip pola di lapangan
+        // (nama kecamatan/lokasi OLT), biar kolom "Region" di tabel gak
         // kosong/aneh.
         $pops = collect(['Slahong', 'Whusnet', 'Siman', 'Pacitan Kota'])
             ->map(fn ($name) => Pop::firstOrCreate(

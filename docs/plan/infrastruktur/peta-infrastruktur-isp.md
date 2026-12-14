@@ -15,23 +15,23 @@ Pusat (Data Center / NOC)
  └─ Core Router / Core Switch
      ├─ Layanan pusat (Upstream IIX / IP Transit, BNG/BRAS, Radius, Billing, Monitoring)
      └─ Backbone / Transport (fiber, metro-ethernet, radio)
-         └─ Cabang / POP
+         └─ Region
              └─ Router/Switch Aggregation
-                 ├─ OLT  (OLT ke-2, ke-3 dst. dalam satu POP = "Mini POP")
+                 ├─ OLT  (OLT ke-2, ke-3 dst. dalam satu Region = "POP")
                  │   └─ PON Port (slot/port, mis. 1/1/1)
                  │       └─ Kabel Feeder
                  │           └─ ODP + splitter 1:8 / 1:16
                  │               └─ Kabel Drop
                  │                   └─ ONT/ONU (rumah pelanggan)
-                 └─ Backbone lanjutan ke POP lain
+                 └─ Backbone lanjutan ke Region lain
 ```
 
 | Induk | Anak yang boleh ditambahkan |
 |---|---|
 | Data Center | Core |
 | Core | Layanan, Backbone |
-| Backbone | POP |
-| POP | Aggregation |
+| Backbone | Region |
+| Region | Aggregation |
 | Aggregation | OLT, Backbone |
 | OLT | PON (lewat peta slot, bukan tombol tambah) |
 | PON | Feeder (maksimal satu) |
@@ -49,7 +49,7 @@ Pusat (Data Center / NOC)
 | Core | Jumlah port | Jumlah anak langsung + port lain | port |
 | Layanan | Tidak ada, hanya tinggi rack (`ru`) | - | - |
 | Backbone | Kapasitas link | Diisi manual (`usedGbps`) | Gbps |
-| POP | Tinggi rack | Total `ru` Aggregation dan OLT + U lain | U |
+| Region | Tinggi rack | Total `ru` Aggregation dan OLT + U lain | U |
 | Aggregation | Jumlah port | Jumlah anak langsung + port lain | port |
 | OLT | Slot chassis. Kapasitas PON = jumlah port semua kartu terpasang | Jumlah port PON yang aktif | PON |
 | PON | Maksimal ONT per port (default 128) | Jumlah ONT di bawahnya | ONT |
@@ -64,7 +64,7 @@ Kolom "lain" (`extraUsed`) untuk kapasitas yang terpakai tapi tidak dicatat seba
 
 **Kode warna serat** pada feeder mengikuti urutan standar 12 warna: Biru, Jingga, Hijau, Coklat, Abu-abu, Putih, Merah, Hitam, Kuning, Ungu, Merah muda, Aqua. Feeder di atas 12 core dibagi per tube.
 
-**Mini POP:** OLT pertama di sebuah POP berlabel "OLT utama", OLT berikutnya otomatis "Mini POP #2", "#3", dan seterusnya.
+**POP:** OLT pertama di sebuah Region berlabel "OLT utama", OLT berikutnya otomatis "POP #2", "#3", dan seterusnya.
 
 ---
 
@@ -73,7 +73,7 @@ Kolom "lain" (`extraUsed`) untuk kapasitas yang terpakai tapi tidak dicatat seba
 Penambahan perangkat ditolak dengan pesan jelas bila:
 
 1. Core, Aggregation, Feeder, atau ODP induknya sudah penuh (tidak ada port atau core kosong).
-2. Rack Data Center atau POP tidak cukup untuk tinggi rack perangkat baru (`ru`).
+2. Rack Data Center atau Region tidak cukup untuk tinggi rack perangkat baru (`ru`).
 3. PON sudah memiliki feeder, atau Drop sudah terhubung ke ONT.
 
 Port PON hanya bisa diaktifkan di slot yang sudah dipasangi kartu. Kartu PON hanya bisa dilepas bila tidak ada port yang aktif di dalamnya.
@@ -85,11 +85,11 @@ Port PON hanya bisa diaktifkan di slot yang sudah dipasangi kartu. Kartu PON han
 **Topologi**
 - Klik node untuk membuka panel detail di kanan.
 - Klik lingkaran di sisi kanan node untuk menciutkan atau membuka cabang. Angka di lingkaran adalah jumlah anak langsung yang tersembunyi.
-- Pilihan "Kedalaman" menciutkan sekaligus: sampai POP, OLT, ODP, atau ONT (semua).
+- Pilihan "Kedalaman" menciutkan sekaligus: sampai Region, OLT, ODP, atau ONT (semua).
 - Tombol +/− mengatur zoom. Kanvas otomatis berpusat ke node yang dipilih.
 
 **Panel detail**
-- Rack Data Center/POP: setiap U ditampilkan, termasuk blok "Kosong".
+- Rack Data Center/Region: setiap U ditampilkan, termasuk blok "Kosong".
 - Core/Aggregation: peta port, terpakai atau kosong.
 - OLT: peta slot. Slot kosong punya tombol "Pasang kartu PON". Klik port kosong untuk mengaktifkan PON (opsional sekaligus membuat feeder).
 - Feeder: daftar core dengan warna serat dan ODP yang memakainya.
@@ -165,7 +165,7 @@ DATACENTER: Data Center Pusat  (15/42 U)
         └─ SERVICE: Billing
         └─ SERVICE: Server Monitoring
         └─ TRANSPORT: BB-A Fiber 10G  (6.4/10 Gbps)
-            └─ POP: POP Cabang A  (8/12 U)
+            └─ Region: Region A  (8/12 U)
                 └─ AGG: AGG-A-01  (4/24 port)
                     └─ OLT: OLT-A-01  (4/32 PON) [slot terpasang 2/4]
                         └─ PON: PON 1/1/1  (23/128 ONT)
@@ -188,13 +188,13 @@ DATACENTER: Data Center Pusat  (15/42 U)
                         └─ PON: PON 1/2/1  (5/128 ONT)
                             └─ FEEDER: FDR-A01-2.1  (1/12 core)
                                 └─ ODP: ODP-A01-008  (5/16 port)
-                    └─ OLT: OLT-A-02 (Mini POP)  (1/8 PON) [slot terpasang 1/2]
+                    └─ OLT: OLT-A-02 (POP)  (1/8 PON) [slot terpasang 1/2]
                         └─ PON: PON 1/1/1  (4/128 ONT)
                             └─ FEEDER: FDR-A02-1.1  (2/12 core)
                                 └─ ODP: ODP-A02-001  (3/8 port)
                                 └─ ODP: ODP-A02-002  (1/8 port)
         └─ TRANSPORT: BB-B Metro-E 2G  (1.1/2 Gbps)
-            └─ POP: POP Cabang B  (4/8 U)
+            └─ Region: Region B  (4/8 U)
                 └─ AGG: AGG-B-01  (2/8 port)
                     └─ OLT: OLT-B-01  (2/16 PON) [slot terpasang 1/2]
                         └─ PON: PON 1/1/1  (7/128 ONT)
@@ -204,7 +204,7 @@ DATACENTER: Data Center Pusat  (15/42 U)
                             └─ FEEDER: FDR-B01-1.2  (1/12 core)
                                 └─ ODP: ODP-B01-002  (4/8 port)
         └─ TRANSPORT: BB-C Radio 1G  (0/1 Gbps) [rencana]
-            └─ POP: POP Cabang C  (3/6 U) [rencana]
+            └─ Region: Region C  (3/6 U) [rencana]
                 └─ AGG: AGG-C-01  (1/8 port) [rencana]
                     └─ OLT: OLT-C-01  (0/0 PON) [slot terpasang 0/2] [rencana]
 ```

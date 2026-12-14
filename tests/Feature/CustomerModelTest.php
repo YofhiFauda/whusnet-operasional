@@ -19,10 +19,10 @@ class CustomerModelTest extends TestCase
         // Seed standard tables
         $this->seed(DatabaseSeeder::class);
 
-        // Setup POP
+        // Setup Region
         $pop = Pop::create([
             'code' => 'POP-PON-01',
-            'name' => 'POP Ponorogo Pusat',
+            'name' => 'Region Ponorogo Pusat',
             'type' => 'cabang',
             'status' => 'active',
         ]);

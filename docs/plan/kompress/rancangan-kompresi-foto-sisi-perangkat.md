@@ -201,7 +201,7 @@ Lapis 1 mengecilkan byte; Lapis 2 menghapus **waktu tunggu di tombol Simpan** da
   gagal validasi tetap bisa memakai token yang sama dalam 24 jam.
 - **Keamanan:** token terikat user (user lain → diabaikan). Memasang file ke field mana
   pun tidak menambah hak: setara user itu mengunggah file sendiri di field itu, dan
-  validasi + POP scope controller tetap berlaku.
+  validasi + Region scope controller tetap berlaku.
 
 ### 4.3 Klien: `resources/js/staged-upload.js` (opt-in per form `data-staged-upload`)
 
@@ -258,7 +258,7 @@ Form lain tetap Lapis 1 saja sampai pilot terbukti di lapangan.
 ### 4.5 Yang tidak berubah
 
 Controller pilot, `FileUploadService`, aturan validasi & "wajib saat selesai", nama &
-folder file final, `TaskStatus`, penulis riwayat, POP scope.
+folder file final, `TaskStatus`, penulis riwayat, Region scope.
 
 ### 4.6 Celah Lapis 1 yang ditutup di pilot
 

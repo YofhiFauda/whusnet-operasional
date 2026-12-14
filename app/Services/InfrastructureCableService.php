@@ -20,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * pemindahan pohon saat kabel terpasang. Controller Master Kabel dan laporan
  * teknisi (`TaskInfrastructureActionService`) sama-sama lewat sini supaya
  * aturan "ujung terkunci setelah aktif", "satu penerima satu pemasok", dan
- * scope Cabang tidak ditulis dua kali.
+ * scope Region tidak ditulis dua kali.
  */
 class InfrastructureCableService
 {
@@ -30,7 +30,7 @@ class InfrastructureCableService
     ) {}
 
     /**
-     * Kabel yang boleh dilihat aktor (POP scope). Akses penuh diputuskan
+     * Kabel yang boleh dilihat aktor (Region scope). Akses penuh diputuskan
      * `hasAllPopAccess()` — array kosong `getAllowedPopIds()` bukan "semua".
      *
      * @return Builder<InfrastructureCable>
@@ -77,8 +77,8 @@ class InfrastructureCableService
     }
 
     /**
-     * Ubah data kabel. Cabang tidak bisa diganti (kode unik per Cabang dan
-     * riwayat meter menempel ke Cabang itu). Ujung hanya boleh diganti selama
+     * Ubah data kabel. Region tidak bisa diganti (kode unik per Region dan
+     * riwayat meter menempel ke Region itu). Ujung hanya boleh diganti selama
      * `rencana` — setelah terpasang, ganti ujung = bongkar + kabel baru.
      *
      * @param  array{code: string, cable_item_id?: ?int, core_count?: ?int, end_a_node_id?: ?int, end_b_node_id?: ?int, design_length_m?: ?float, notes?: ?string}  $data
@@ -218,7 +218,7 @@ class InfrastructureCableService
      * Leluhur bersama terdekat kedua ujung = area kerja task FOP yang
      * dijadwalkan ke kabel (§3.6), supaya teknisi boleh mencatat di kedua
      * ujung. Null bila kedua ujung tidak punya leluhur node bersama (mis.
-     * dua perangkat di Mini POP berbeda) — pemanggil memakai Cabang.
+     * dua perangkat di POP berbeda) — pemanggil memakai Region.
      */
     public function commonAncestor(InfrastructureCable $cable): ?NetworkNode
     {
@@ -255,7 +255,7 @@ class InfrastructureCableService
             $this->nodes->move($endB, $endA, null, $actor);
         } catch (InvalidArgumentException|HttpExceptionInterface $exception) {
             // Jenis node tidak boleh di bawah A (mis. perangkat yang wajib
-            // ditambat ke Mini POP) — pohon dibiarkan, kabel tetap aktif.
+            // ditambat ke POP) — pohon dibiarkan, kabel tetap aktif.
             return [false, "Posisi {$endB->code} di Master Node tidak berubah: {$exception->getMessage()}"];
         }
 
@@ -275,10 +275,10 @@ class InfrastructureCableService
     {
         $cabangId = Pop::query()->find($popId)?->isCabang() ? $popId : null;
         if ($cabangId === null) {
-            throw ValidationException::withMessages(['pop_id' => 'Kabel wajib milik POP Cabang.']);
+            throw ValidationException::withMessages(['pop_id' => 'Kabel wajib milik Region.']);
         }
         if (! $this->access->hasAllPopAccess($actor) && ! in_array($cabangId, $this->access->getAllowedPopIds($actor), true)) {
-            abort(403, 'Cabang kabel di luar scope Anda.');
+            abort(403, 'Region kabel di luar scope Anda.');
         }
 
         return $cabangId;
@@ -298,7 +298,7 @@ class InfrastructureCableService
                 throw ValidationException::withMessages([$field => "{$node->code} adalah posisi Slot/PON/Port — pilih perangkat atau titik jaringannya."]);
             }
             if (Pop::resolveCabangId($node->root_pop_id) !== $cabangId) {
-                throw ValidationException::withMessages([$field => "{$node->code} berada di Cabang lain."]);
+                throw ValidationException::withMessages([$field => "{$node->code} berada di Region lain."]);
             }
         }
     }
@@ -309,7 +309,7 @@ class InfrastructureCableService
             ->when($exceptId !== null, fn (Builder $query) => $query->whereKeyNot($exceptId))
             ->exists();
         if ($exists) {
-            throw ValidationException::withMessages(['code' => 'Kode kabel sudah dipakai di Cabang ini.']);
+            throw ValidationException::withMessages(['code' => 'Kode kabel sudah dipakai di Region ini.']);
         }
     }
 

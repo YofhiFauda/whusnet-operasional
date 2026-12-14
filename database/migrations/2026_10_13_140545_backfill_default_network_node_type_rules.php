@@ -12,10 +12,10 @@ return new class extends Migration
             'core_router' => ['pops' => ['pusat', 'cabang'], 'nodes' => []],
             'backbone' => ['pops' => ['pusat', 'cabang'], 'nodes' => ['core_router']],
             'aggregation_switch' => ['pops' => ['cabang'], 'nodes' => ['backbone', 'core_router']],
-            // Lihat catatan di NetworkNodeTypeSeeder: Mini POP sekarang lokasi
+            // Lihat catatan di NetworkNodeTypeSeeder: POP sekarang lokasi
             // fisik yang bisa menaungi beberapa chassis OLT, jadi chassis
-            // boleh anchor Mini POP ATAU Cabang; kartu OLT wajib jadi anak
-            // chassis, bukan anchor POP langsung.
+            // boleh anchor POP ATAU Region; kartu OLT wajib jadi anak
+            // chassis, bukan anchor Region langsung.
             'olt_chassis' => ['pops' => ['mini_pop', 'cabang'], 'nodes' => []],
             'olt_card' => ['pops' => [], 'nodes' => ['olt_chassis']],
             'pon_port' => ['pops' => ['mini_pop'], 'nodes' => ['olt_card']],

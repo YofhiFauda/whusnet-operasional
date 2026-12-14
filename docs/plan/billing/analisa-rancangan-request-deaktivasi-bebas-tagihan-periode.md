@@ -89,7 +89,7 @@ Tabel baru dibenarkan: butir 3 butuh tempat menyimpan periode yang **belum punya
 | G2 | Hanya invoice **tanpa pembayaran valid** (`paid_amount = 0`, status `belum_dibayar`). `sebagian`/`lunas` **ditolak** | Membatalkan invoice yang sudah ada uangnya = urusan refund/void payment, bukan pembebasan. Larangan "tagihan lunas tidak dihapus sembarangan" |
 | G3 | Jendela periode: **bulan berjalan dan 1 bulan sebelumnya**, plus periode ke depan yang belum terbit (khusus Cuti). Periode lebih lama (Agustus di Contoh 1) **ditolak** | Menegakkan "Agustus sudah tutup → tetap piutang". Tanpa batas ini admin bisa menghapus piutang lama diam-diam. Batas mundur disimpan sebagai config, bukan angka di kode |
 | G4 | `reason` wajib | Jejak audit |
-| G5 | Permission **terpisah** dari `customers.deactivate` dan `customers.update` (nama final mengikuti generator RBAC — `docs/rbac/`); role global + POP scope (`authorizeCustomerPopScope`), bukan role per cabang | Larangan keras RBAC: helpdesk tidak boleh mengubah nominal tagihan terbit; membatalkan tagihan lebih berat dari itu |
+| G5 | Permission **terpisah** dari `customers.deactivate` dan `customers.update` (nama final mengikuti generator RBAC — `docs/rbac/`); role global + Region scope (`authorizeCustomerPopScope`), bukan role per region | Larangan keras RBAC: helpdesk tidak boleh mengubah nominal tagihan terbit; membatalkan tagihan lebih berat dari itu |
 | G6 | Pelanggan berstatus `active`/`suspended` (Cuti) atau sedang diputus (Deaktivasi) | Pelanggan yang belum aktif belum punya tagihan langganan |
 | G7 | Periode yang sudah punya waiver **ditolak** (idempoten, bukan error 500) | Unique index sebagai jaring terakhir, pengecekan eksplisit di Service |
 
@@ -139,7 +139,7 @@ Nama sesuai gejala (konvensi repo), PHPUnit atribut modern:
 - Cuti tidak mengubah `customers.status`; Cuti pada pelanggan `suspended` tetap tidak diterbitkan tagihan.
 - Waiver ganda untuk periode yang sama → ditolak dengan pesan, bukan 500.
 - Cabut waiver → generator `--period` kembali menerbitkan; invoice lama tetap `batal`.
-- Permission: tanpa izin → 403; POP scope: pelanggan luar scope → ditolak.
+- Permission: tanpa izin → 403; Region scope: pelanggan luar scope → ditolak.
 - `InvoiceStatusUpdated` terkirim saat pembatalan; pembayaran ke invoice `batal` tetap ditolak (regresi).
 - API Portal: `GET /me/invoices` tanpa `status` **tidak memuat** invoice `batal`; `?status=batal` memuatnya; `?exclude_status=lunas` (kiriman Portal) juga tidak memuatnya; `GET /me/invoices/{no}` untuk invoice batal tetap 200; `?status=belum_dibayar` (dashboard) tidak berubah.
 - Denda putus langganan (Tagihan Manual) **tidak** terpengaruh waiver.

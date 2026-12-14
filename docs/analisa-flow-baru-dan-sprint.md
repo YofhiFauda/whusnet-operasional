@@ -126,7 +126,7 @@
 - Upload foto dengan modal langsung di halaman — tidak pindah halaman
 
 **Task Detail (`tasks/show.blade.php`)**
-- Metric strip: Tipe / Jadwal / SLA / POP / Checklist — info key dalam 1 baris
+- Metric strip: Tipe / Jadwal / SLA / Region / Checklist — info key dalam 1 baris
 - Checklist dengan progress bar
 - Tim teknisi card dengan avatar inisial
 - Ringkasan waktu aktual vs SLA setelah selesai
@@ -227,7 +227,7 @@
 - [ ] Route `GET /fop/calendar` → controller fetch semua task dengan `scheduled_at` dalam bulan ini
 - [ ] Color-code: survey = biru, pemasangan = amber
 - [ ] Klik event → slide-over detail task
-- [ ] Filter per POP
+- [ ] Filter per Region
 
 ### Sprint E — Audit Log & Edge Cases
 

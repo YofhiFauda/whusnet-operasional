@@ -14,11 +14,11 @@ use Illuminate\Http\Request;
  * mengirim `master_node` = id node yang sedang dibuka, dan redirect sukses
  * diarahkan ke `network.nodes.index?node=<id>` supaya node itu terpilih ulang.
  *
- * Modal Tambah selalu mengirim `master_node`, kosong kalau yang dipilih POP
+ * Modal Tambah selalu mengirim `master_node`, kosong kalau yang dipilih Region
  * (bukan node) — `$fallbackNodeId` menjaga user tetap di Master Node.
  *
  * Hanya id integer yang diterima dan rute tujuannya tetap (bukan URL
- * kiriman klien), jadi tidak ada open redirect. Id di luar scope POP
+ * kiriman klien), jadi tidak ada open redirect. Id di luar scope Region
  * diabaikan diam-diam oleh `NetworkNodeController::index()`, tidak bocor.
  * Pesan flash yang sudah dipasang di `$detail` ikut terbawa (session).
  */

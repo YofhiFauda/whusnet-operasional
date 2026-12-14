@@ -9,9 +9,9 @@ return new class extends Migration
     /**
      * Lokasi akhir tepat untuk aset berserial (§16.1). ADITIF — kolom lama
      * `current_pop_id` (Gudang) / `current_network_node_id` (node) tetap
-     * dengan makna yang sama. Mini POP SENGAJA kolom baru, bukan menumpang
+     * dengan makna yang sama. POP SENGAJA kolom baru, bukan menumpang
      * `current_pop_id`/`to_pop_id`: keduanya sudah bermakna Gudang dan
-     * snapshot Cabang — memakainya untuk DEPLOYED membuat keadaan Gudang dan
+     * snapshot Region — memakainya untuk DEPLOYED membuat keadaan Gudang dan
      * terpasang tidak bisa dibedakan (§11.2).
      *
      * Eksklusivitas (tepat satu dari Gudang/custody/pelanggan/posisi jaringan)

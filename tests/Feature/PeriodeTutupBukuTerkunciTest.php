@@ -34,7 +34,7 @@ class PeriodeTutupBukuTerkunciTest extends TestCase
         Carbon::setTestNow('2026-09-15 10:00:00');
         $this->seedBase();
 
-        $this->pop = $this->makePop('Cabang A');
+        $this->pop = $this->makePop('Region A');
         $this->owner = $this->ownerUser();
     }
 

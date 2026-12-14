@@ -93,7 +93,7 @@
                        class="mt-0.5 h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-sky-600 focus:ring-sky-500">
                 <span>
                     <span class="block text-xs font-bold text-slate-700 dark:text-slate-300">Support Batch (Parent/Child)</span>
-                    <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Centang kalau kategori ini bisa berdampak ke banyak pelanggan sekaligus (mis. ODP LOS) — tiket di Worksheet Helpdesk boleh gak nunjuk satu pelanggan (Search Customer Data jadi label bebas + POP dipilih manual), lalu pelanggan terdampak dicatat satu-satu lewat tombol "Tambah" di List Task.</span>
+                    <span class="block text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Centang kalau kategori ini bisa berdampak ke banyak pelanggan sekaligus (mis. ODP LOS) — tiket di Worksheet Helpdesk boleh gak nunjuk satu pelanggan (Search Customer Data jadi label bebas + Region dipilih manual), lalu pelanggan terdampak dicatat satu-satu lewat tombol "Tambah" di List Task.</span>
                 </span>
             </label>
             @error('is_batch')

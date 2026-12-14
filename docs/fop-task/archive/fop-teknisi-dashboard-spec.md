@@ -108,7 +108,7 @@ Menggantikan tombol yang sebelumnya ada di halaman detail pelanggan terpisah. FO
 
 ### 3.4 Status Teknisi Real-Time
 
-Tabel di bawah kanban menampilkan status semua teknisi yang terhubung ke POP yang dikelola FOP:
+Tabel di bawah kanban menampilkan status semua teknisi yang terhubung ke Region yang dikelola FOP:
 
 | Kolom | Sumber Data |
 |-------|-------------|
@@ -310,7 +310,7 @@ Teknisi tidak diarahkan ke halaman baru. Slide-over muncul di atas dashboard:
 
 | Field | Tipe | Keterangan |
 |-------|------|------------|
-| Jarak dari POP (meter) | number input | Mandatory |
+| Jarak dari Region (meter) | number input | Mandatory |
 | Signal strength (dBm) | number input | Mandatory |
 | Tipe media rekomendasi | select | Fiber / Wireless / UTP |
 | Foto kondisi tiang/akses | file upload (kamera) | Min. 1 foto |

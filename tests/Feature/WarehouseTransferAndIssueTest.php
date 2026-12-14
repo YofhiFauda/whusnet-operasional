@@ -56,7 +56,7 @@ class WarehouseTransferAndIssueTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'WT-PUSAT', 'pop_code' => 'WTP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Gudang Pusat WT', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'WT-CABANG', 'pop_code' => 'WTC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang WT', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'WT-CABANG', 'pop_code' => 'WTC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region WT', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'WT-KABEL', 'name' => 'Dropcore WT', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
@@ -91,7 +91,7 @@ class WarehouseTransferAndIssueTest extends TestCase
     {
         $this->actingAs($this->owner)->get(route('warehouse.issues.create'))
             ->assertOk()
-            ->assertSee('Stok di Cabang Ini')
+            ->assertSee('Stok di Region Ini')
             ->assertSee('roll_codes', false)
             ->assertSee('Daftar Roll ID yang Diserahkan');
     }
@@ -132,7 +132,7 @@ class WarehouseTransferAndIssueTest extends TestCase
         $teknisiRole = Role::where('name', 'Teknisi')->firstOrFail();
         $teknisi = User::factory()->create(['role_id' => $teknisiRole->id]);
 
-        // Pindahkan dulu stok ke cabang (transfer + receive) biar ada yang di-issue.
+        // Pindahkan dulu stok ke region (transfer + receive) biar ada yang di-issue.
         $transfer = app(InventoryTransferService::class)->createTransfer($this->pusat, $this->cabang, [
             ['item_id' => $this->kabel->id, 'qty' => 100],
         ], $this->owner);

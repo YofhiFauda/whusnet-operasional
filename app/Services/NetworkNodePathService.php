@@ -10,19 +10,19 @@ use Illuminate\Support\Facades\DB;
  * `root_pop_id`, `path_label` (Fase 0 analisa skala 10k node, F1/F2).
  *
  * Kenapa kolom turunan, bukan rekursi per request: dulu pertanyaan "node ini
- * milik POP mana?" / "apa saja turunan node ini?" dijawab recursive CTE atau
+ * milik Region mana?" / "apa saja turunan node ini?" dijawab recursive CTE atau
  * naik rantai `parent` satu query per level di SETIAP request. Di ratusan
  * node tidak terasa; di 10k node scope satu user = ribuan ID di `whereIn`.
  * Dengan kolom ini:
- *   - scope POP  = `root_pop_id IN (...)` (ber-index, semantik sama persis
- *                  dengan CTE lama: anchor node puncak ada di daftar POP),
+ *   - scope Region  = `root_pop_id IN (...)` (ber-index, semantik sama persis
+ *                  dengan CTE lama: anchor node puncak ada di daftar Region),
  *   - subtree    = `path LIKE '/12/45/%'` (ber-index, prefix),
  *   - breadcrumb = `path_label` (nama node puncak → node ini).
  *
- * `root_pop_id` SENGAJA menyimpan anchor mentah node puncak (bisa Mini POP),
- * BUKAN Cabang hasil `Pop::resolveCabangId()`. Hierarki Pop bisa berubah
- * (Mini POP dipindah Cabang) tanpa menyentuh `network_nodes` — kalau yang
- * disimpan Cabang, kolomnya basi diam-diam dan scope bocor lintas cabang.
+ * `root_pop_id` SENGAJA menyimpan anchor mentah node puncak (bisa POP),
+ * BUKAN Region hasil `Pop::resolveCabangId()`. Hierarki Pop bisa berubah
+ * (POP dipindah Region) tanpa menyentuh `network_nodes` — kalau yang
+ * disimpan Region, kolomnya basi diam-diam dan scope bocor lintas region.
  * Anchor mentah cuma berubah lewat jalur node sendiri, yang semuanya Eloquent
  * dan dirawat hook `NetworkNode::booted()`.
  *
@@ -85,7 +85,7 @@ class NetworkNodePathService
 
         // Node yang tidak terjangkau dari node puncak mana pun (XOR dilanggar
         // / siklus) → kolom dikosongkan supaya fail-closed, bukan memakai
-        // nilai basi yang bisa menunjuk POP lama.
+        // nilai basi yang bisa menunjuk Region lama.
         // Selisih dihitung di PHP, bukan `whereNotIn(10k id)` — daftar
         // placeholder sebesar itu mentok batas variabel sqlite.
         $orphanIds = array_values(array_diff(
@@ -163,8 +163,8 @@ class NetworkNodePathService
         // Anchor menang atas parent kalau XOR dilanggar (data lama punya
         // dua-duanya): sama dengan `resolvePop()` yang berhenti di node
         // pertama ber-anchor, dan dengan scope Peta lama. Kalau parent yang
-        // menang, node ber-anchor Cabang B di bawah node Cabang A bocor ke
-        // user Cabang A.
+        // menang, node ber-anchor Region B di bawah node Region A bocor ke
+        // user Region A.
         if ($anchorPopId !== null) {
             return [
                 'path' => '/'.$id.'/',

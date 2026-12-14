@@ -36,7 +36,7 @@ class CountdownSlaMenungguAccTest extends TestCase
         $this->loginAsAdmin();
 
         $this->pop = Pop::create([
-            'name' => 'POP A', 'code' => 'POP-A', 'type' => 'branch',
+            'name' => 'Region A', 'code' => 'POP-A', 'type' => 'branch',
             'address' => 'Alamat', 'status' => 'active',
         ]);
     }

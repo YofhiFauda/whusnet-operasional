@@ -81,7 +81,7 @@ class NocPaymentClaimTest extends TestCase
     protected function makePop(string $code): Pop
     {
         return Pop::create([
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'code' => $code.'-01',
             'pop_code' => $code,
             'cid_prefix' => substr($code, 0, 1),

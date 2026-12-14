@@ -64,7 +64,7 @@ User memilih **B** (2026-11-30).
 |---|---|
 | `id` | |
 | `isolation_case_id` | FK `isolation_cases`, `restrictOnDelete` |
-| `customer_id`, `service_id`, `pop_id` | snapshot untuk scope POP & query antrean |
+| `customer_id`, `service_id`, `pop_id` | snapshot untuk scope Region & query antrean |
 | `amount` | decimal(15,2), > 0 |
 | `payment_method` | `PaymentMethod` (tunai / transfer — subset yang diizinkan, lihat §5.4) |
 | `bank_account_id` | wajib kalau transfer (aturan sama `PaymentService`) |
@@ -105,7 +105,7 @@ Antrean admin "Verifikasi Bayar NOC"
   │     │     payment_date = received_at, received_by = NOC pencatat (§5.4)
   │     ├─ klaim → disetujui, simpan payment_ids
   │     └─ listener lama jalan: handlePaymentVerified() → kasus RESTORED_UNVERIFIED & sisa 0
-  │          ⇒ COMPLETED (cabang baru di handlePaymentVerified)
+  │          ⇒ COMPLETED (region baru di handlePaymentVerified)
   │
   └─ TOLAK (alasan wajib) → reject()  [1 transaksi]
         ├─ klaim → ditolak; TIDAK ada baris payments
@@ -140,7 +140,7 @@ Antrean admin "Verifikasi Bayar NOC"
 - Siapa yang wajib lewat klaim vs boleh bayar langsung = **Role Matrix**, bukan kode:
   NOC dapat `isolation_payment_claims.create`, tidak dapat `payments.create`.
   Admin dapat `isolation_payment_claims.approve`.
-- Semua query klaim lewat POP scope (`EffectiveAccessService`).
+- Semua query klaim lewat Region scope (`EffectiveAccessService`).
 
 ### 5.5 Permission (FeatureSeeder + RolePermissionSeeder)
 
@@ -152,7 +152,7 @@ approve & tolak). Halaman antrean punya permission sendiri (`isolation_payment_c
 - **Monitoring Isolir, tab Sudah Diisolir**: tombol "Terima Bayar & Aktifkan" per kasus →
   **halaman create tersendiri** (pola mutasi + upload bukti, CLAUDE.md) → PRG redirect ke
   Monitoring Isolir.
-- **Halaman "Verifikasi Bayar NOC"** (list klaim menunggu, filter POP) → Detail klaim
+- **Halaman "Verifikasi Bayar NOC"** (list klaim menunggu, filter Region) → Detail klaim
   (bukti, invoice tertaut, timeline) dengan **inline toggle** Approve / Tolak (pola 3).
 - Badge jumlah klaim menunggu (pakai `ActionQueueBadgeService` yang sudah ada).
 - Kasus `RESTORED_UNVERIFIED` tampil di tab Pemulihan dengan label jelas.
@@ -163,7 +163,7 @@ approve & tolak). Halaman antrean punya permission sendiri (`isolation_payment_c
 - `NocPaymentClaimApproveSettlesInvoiceTest` — approve ⇒ payment valid, invoice lunas, kasus COMPLETED.
 - `NocPaymentClaimRejectReisolatesTest` — tolak ⇒ tagihan utuh, kasus READY_FOR_ISOLATION, event dispatch.
 - `NocPaymentClaimDoubleApproveTest` — approve ganda/paralel tidak bikin payment dobel.
-- Scope POP & permission (NOC tak bisa approve, admin cabang lain tak lihat klaim).
+- Scope Region & permission (NOC tak bisa approve, admin region lain tak lihat klaim).
 
 ## 6. Yang diputuskan user
 

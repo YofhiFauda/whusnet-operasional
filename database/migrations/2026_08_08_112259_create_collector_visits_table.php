@@ -44,7 +44,7 @@ return new class extends Migration
             $table->foreignId('customer_id')->constrained('customers')->cascadeOnDelete();
 
             // Disalin dari pelanggan saat kunjungan dicatat — laporan aging
-            // per POP tak boleh ikut berubah kalau pelanggannya dipindah POP
+            // per Region tak boleh ikut berubah kalau pelanggannya dipindah Region
             // belakangan, dan scope admin dibaca dari kolom ini.
             $table->foreignId('pop_id')->nullable()->constrained('pops')->nullOnDelete();
 

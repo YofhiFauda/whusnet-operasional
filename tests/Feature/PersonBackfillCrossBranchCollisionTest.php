@@ -10,15 +10,15 @@ use ReflectionMethod;
 use Tests\TestCase;
 
 /**
- * Regresi bug backfill lintas cabang.
+ * Regresi bug backfill lintas region.
  *
  * Dua dump legacy terpisah (jetis_db & sand_db) sama-sama memakai IDCABANG=1 dan
  * IDPENGGUNA mulai dari PE000001. Versi awal backfill me-namespace legacy_key
  * dengan `old_branch_id` ("1:PE000042"), sehingga 42 pelanggan Sandya nyantol ke
  * person Jetis — satu person dipakai dua orang berbeda.
  *
- * legacy_key wajib di-namespace dengan CABANG POP (unik per instalasi), bukan
- * old_branch_id. Test ini menjaga IDPENGGUNA yang sama di dua cabang berbeda
+ * legacy_key wajib di-namespace dengan REGION (unik per instalasi), bukan
+ * old_branch_id. Test ini menjaga IDPENGGUNA yang sama di dua region berbeda
  * TETAP menghasilkan dua person berbeda.
  */
 class PersonBackfillCrossBranchCollisionTest extends TestCase
@@ -32,7 +32,7 @@ class PersonBackfillCrossBranchCollisionTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'C',
             'cid_prefix' => $code,
-            'name' => "Cabang {$code}",
+            'name' => "Region {$code}",
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -56,7 +56,7 @@ class PersonBackfillCrossBranchCollisionTest extends TestCase
         $p1 = $this->resolvePerson($jetis, 'PE000042');
         $p2 = $this->resolvePerson($sandya, 'PE000042');
 
-        $this->assertNotEquals($p1->id, $p2->id, 'PE000042 di dua cabang berbeda harus jadi dua person.');
+        $this->assertNotEquals($p1->id, $p2->id, 'PE000042 di dua region berbeda harus jadi dua person.');
         $this->assertSame(2, Person::whereNotNull('legacy_key')->count());
     }
 
@@ -67,7 +67,7 @@ class PersonBackfillCrossBranchCollisionTest extends TestCase
         $a = $this->resolvePerson($jetis, 'PE000042');
         $b = $this->resolvePerson($jetis, 'PE000042'); // import ulang
 
-        $this->assertSame($a->id, $b->id, 'IDPENGGUNA sama di cabang sama harus memungut person yang sama (idempoten).');
+        $this->assertSame($a->id, $b->id, 'IDPENGGUNA sama di region sama harus memungut person yang sama (idempoten).');
         $this->assertSame(1, Person::whereNotNull('legacy_key')->count());
     }
 
@@ -83,8 +83,8 @@ class PersonBackfillCrossBranchCollisionTest extends TestCase
             'parent_id' => $jetis->id,
         ]);
 
-        // Pelanggan lewat mini-pop dan lewat cabang langsung, IDPENGGUNA sama →
-        // person sama (mini-pop naik ke cabang induk untuk namespace).
+        // Pelanggan lewat POP dan lewat region langsung, IDPENGGUNA sama →
+        // person sama (POP naik ke region induk untuk namespace).
         $viaMini = $this->resolvePerson($miniPop, 'PE000042');
         $viaCabang = $this->resolvePerson($jetis, 'PE000042');
 

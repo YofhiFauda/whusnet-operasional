@@ -64,7 +64,7 @@
     <x-warehouse.header
         :active="$direction === 'reverse' ? 'transfers-reverse' : 'transfers-create'"
         title="Transfer Antar Gudang"
-        subtitle="{{ $direction === 'reverse' ? 'Transfer stok biasa Cabang → Pusat' : 'Distribusi stok material & perangkat Pusat → Cabang' }}"
+        subtitle="{{ $direction === 'reverse' ? 'Transfer stok biasa Region → Pusat' : 'Distribusi stok material & perangkat Pusat → Region' }}"
         backUrl="{{ route('warehouse.transfers.index') }}"
     />
 
@@ -158,7 +158,7 @@
                             {{-- Warning jika gudang asal == tujuan --}}
                             <div x-show="fromPopId && toPopId && fromPopId === toPopId" x-cloak class="mt-3.5 p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300 flex items-center gap-2">
                                 <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
-                                <span>Gudang asal dan tujuan tidak boleh sama. Silakan pilih cabang penerima yang berbeda.</span>
+                                <span>Gudang asal dan tujuan tidak boleh sama. Silakan pilih region penerima yang berbeda.</span>
                             </div>
                         </div>
 
@@ -597,7 +597,7 @@
                     <div class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white/60 dark:bg-slate-900/50 space-y-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                         <span class="block font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 text-[10px]">Ketentuan Mutasi:</span>
                         <p>&bull; <strong>Status In-Transit:</strong> Stok asal berkurang saat transfer diterbitkan.</p>
-                        <p>&bull; <strong>Verifikasi Cabang:</strong> Admin tujuan wajib konfirmasi fisik saat tiba.</p>
+                        <p>&bull; <strong>Verifikasi Region:</strong> Admin tujuan wajib konfirmasi fisik saat tiba.</p>
                     </div>
 
                 </div>

@@ -21,17 +21,17 @@ Agent atau session berikutnya yang membaca dokumen analisa tanpa konteks percaka
 ### 2.1 Hierarki yang berlaku
 
 ```
-Server Utama (POP Pusat)
- └─ POP Cabang
-     └─ Mini POP (opsional)
+Server Utama (Pusat)
+ └─ Region
+     └─ POP (opsional)
          ├─ OLT ─ Slot ─ PON ─ ODP ─ (port ODP) ─ ONT pelanggan
-         └─ Switch Mini POP ─ Slot ─ Port Switch
+         └─ Switch POP ─ Slot ─ Port Switch
 ```
 
-- Semua titik di bawah POP adalah baris `network_nodes` (tipe: `server`, `olt_chassis`, `switch_mini_pop`, `olt_slot`, `olt_pon`, `switch_slot`, `switch_port`, `odp`). Slot/PON/Port Switch juga node sejak ADHOC-213.
-- Relasi induk hanya lewat `parent_id` (+ `anchor_pop_id` untuk node yang menempel langsung ke POP). Belum ada kolom jalur (`path`) atau kedalaman (`depth`).
+- Semua titik di bawah Region adalah baris `network_nodes` (tipe: `server`, `olt_chassis`, `switch_mini_pop`, `olt_slot`, `olt_pon`, `switch_slot`, `switch_port`, `odp`). Slot/PON/Port Switch juga node sejak ADHOC-213.
+- Relasi induk hanya lewat `parent_id` (+ `anchor_pop_id` untuk node yang menempel langsung ke Region). Belum ada kolom jalur (`path`) atau kedalaman (`depth`).
 - Port ODP ada di tabel `network_node_ports`. Sambungan port ke pelanggan atau anak node ada di `network_port_assignments`.
-- Scope akses mengikuti POP user (`EffectiveAccessService`). Node mewarisi POP dari induknya.
+- Scope akses mengikuti Region user (`EffectiveAccessService`). Node mewarisi Region dari induknya.
 
 ### 2.2 Layar yang dipakai sekarang
 
@@ -48,7 +48,7 @@ Panduan langkah demi langkahnya ada di `docs/plan/infrastruktur/manual-book-pena
 
 ### 2.3 Sumber data barang terpasang
 
-- **SN:** `inventory_serials` dengan status `deployed` dan kolom lokasi `current_*` (node/slot/port/mini POP/POP).
+- **SN:** `inventory_serials` dengan status `deployed` dan kolom lokasi `current_*` (node/slot/port/POP/Region).
 - **Qty non-kabel:** `infrastructure_balances` (saldo per barang + lokasi).
 - **Kabel (roll):** **tidak** punya saldo per lokasi (§16.4 #2). Posisi kabel diturunkan dari ledger `inventory_transactions` (DEPLOY, RETRIEVE_INFRA, ADJUSTMENT `infra_record_correction`).
 - **Ledger** `inventory_transactions` mencatat seluruh riwayat dengan kolom `from_*`/`to_*` per tingkat lokasi.
@@ -71,9 +71,9 @@ Tidak ada import massal. 1.000 ODP berarti ±1.000 kali isi form.
 
 Contoh pasang ODP + splitter + kabel + sambung port:
 
-- Tiap baris aksi wajib mengisi ulang lokasi lewat 4–6 dropdown bertingkat (POP → Mini POP → OLT → Slot → PON → ODP).
+- Tiap baris aksi wajib mengisi ulang lokasi lewat 4–6 dropdown bertingkat (Region → POP → OLT → Slot → PON → ODP).
 - Total ±39 isian, 4 klik "tambah aksi", dan ±20 kali memuat dropdown.
-- Halaman laporan memuat **semua node, semua port, dan semua riwayat DEPLOY** satu Cabang sekaligus ke dalam HTML.
+- Halaman laporan memuat **semua node, semua port, dan semua riwayat DEPLOY** satu Region sekaligus ke dalam HTML.
 
 ### 3.3 Mencatat barang yang sudah terpasang sebelum sistem ada
 
@@ -104,7 +104,7 @@ Pola yang berulang: **memuat seluruh node dalam scope ke memori, lalu menyaring 
 |---|---|
 | Master Node index | Semua node non-posisi + port + pelanggan, tanpa paginasi |
 | Peta `InfrastructureMapService::build()` | Semua node dalam scope, dua kali |
-| Laporan Infrastruktur | Semua node + port + riwayat DEPLOY satu Cabang, ditanam sebagai JSON |
+| Laporan Infrastruktur | Semua node + port + riwayat DEPLOY satu Region, ditanam sebagai JSON |
 | Tab Barang Terpasang Peta & export CSV | Semua node + semua barang, lalu dipotong di PHP |
 | Cek scope satu node (`NetworkNode::scopeInPops`) | Semua ID node scope lewat recursive CTE |
 

@@ -63,7 +63,7 @@ class CustomerImportTest extends TestCase
             'pop_code' => 'TST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -91,7 +91,7 @@ class CustomerImportTest extends TestCase
                     'district' => $district->name,
                     'city' => $city->name,
                     'pop_code' => 'TST',
-                    'pop_name' => 'POP Test',
+                    'pop_name' => 'Region Test',
                     'gender' => 'Laki-laki',
                     'identity_number' => '3502181010900001',
                 ],
@@ -184,7 +184,7 @@ class CustomerImportTest extends TestCase
                     'village' => 'Desa Fiktif', // Error: desa tidak ditemukan
                     'district' => 'Kecamatan Fiktif',
                     'city' => 'Kota Fiktif',
-                    'pop_code' => 'NONEXISTENT', // Error: POP tidak ditemukan
+                    'pop_code' => 'NONEXISTENT', // Error: Region tidak ditemukan
                 ],
             ],
             'services' => [
@@ -233,7 +233,7 @@ class CustomerImportTest extends TestCase
 
         $this->assertEquals('valid', $data['sheets']['customers']['rows'][0]['status_row']);
         $this->assertContains("Desa/Kelurahan 'Desa Fiktif' tidak ditemukan di master wilayah; teks legacy tetap disimpan.", $data['sheets']['customers']['rows'][0]['warnings']);
-        $this->assertContains('POP tidak ditemukan atau tidak aktif; pelanggan tetap diimport untuk review dan belum siap billing.', $data['sheets']['customers']['rows'][0]['warnings']);
+        $this->assertContains('Region tidak ditemukan atau tidak aktif; pelanggan tetap diimport untuk review dan belum siap billing.', $data['sheets']['customers']['rows'][0]['warnings']);
 
         $this->assertEquals('error', $data['sheets']['services']['rows'][0]['status_row']);
         $this->assertContains("Pelanggan dengan ID 'CUST-NONEXISTENT' tidak ditemukan.", $data['sheets']['services']['rows'][0]['errors']);
@@ -268,7 +268,7 @@ class CustomerImportTest extends TestCase
             'pop_code' => 'TS2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test 2',
+            'name' => 'Region Test 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -300,7 +300,7 @@ class CustomerImportTest extends TestCase
                     'city_id' => $city->id,
                     'pop_id' => $pop->id,
                     'pop_code' => 'TS2',
-                    'pop_name' => 'POP Test 2',
+                    'pop_name' => 'Region Test 2',
                     'gender' => 'Laki-laki',
                     'identity_number' => '3502181010900002',
                     'status_row' => 'valid',
@@ -446,7 +446,7 @@ class CustomerImportTest extends TestCase
             'pop_code' => 'LGC',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Legacy',
+            'name' => 'Region Legacy',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -575,7 +575,7 @@ class CustomerImportTest extends TestCase
             'pop_code' => 'TFL',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP File Test',
+            'name' => 'Region File Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -587,7 +587,7 @@ class CustomerImportTest extends TestCase
         $writer->addHeader(['old_customer_id', 'full_name', 'phone', 'primary_phone', 'full_address', 'village', 'district', 'city', 'pop_code', 'pop_name', 'gender', 'identity_number']);
         $writer->addRow([
             'CUST-FILE-1', 'Budi Santoso', '081234567890', '081234567890', 'Jl. Pahlawan No. 10',
-            $village->name, $district->name, $city->name, 'TFL', 'POP File Test', 'Laki-laki', '3502181010900001',
+            $village->name, $district->name, $city->name, 'TFL', 'Region File Test', 'Laki-laki', '3502181010900001',
         ]);
 
         $writer->addNewSheetAndMakeItCurrent()->nameCurrentSheet('packages');

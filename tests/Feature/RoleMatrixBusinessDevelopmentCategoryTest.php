@@ -39,7 +39,7 @@ class RoleMatrixBusinessDevelopmentCategoryTest extends TestCase
         $response->assertOk();
         $response->assertSee('Business Development');
         $response->assertSee('Restriksi Paket per Role');
-        $response->assertSee('Master Agent');
+        $response->assertSee('Daftar Agent');
         $response->assertSee('Dashboard Omset Sales');
     }
 }

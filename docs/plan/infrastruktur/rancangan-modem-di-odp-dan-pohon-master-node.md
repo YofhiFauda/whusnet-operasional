@@ -11,7 +11,7 @@ manapun.
 
 - Master Node memakai satu himpunan node berscope untuk pohon, inspector, dan
   KPI. Paginasi 10 node dan mode All Cards yang menduplikasi data dihapus.
-  Root dikelompokkan lewat Cabang hasil resolusi POP; root Pusat tetap muncul.
+  Root dikelompokkan lewat Region hasil resolusi Region; root Pusat tetap muncul.
   Filter tipe di pohon meredupkan noncocok tanpa memutus hierarki, dan semua
   kelompok terbuka pada awal. Pilih node dan buka/tutup turunannya adalah
   dua tindakan terpisah.
@@ -25,7 +25,7 @@ manapun.
   tidak terpasang tidak ikut. Jika tidak ada SN, tampil keterangan
   "Modem belum tercatat".
 - SN hanya dikirim/ditampilkan bila pengguna memiliki izin
-  `customers.detail.devices.view_sensitive` dan POP pelanggan termasuk
+  `customers.detail.devices.view_sensitive` dan Region pelanggan termasuk
   scope yang diizinkan. Tanpa itu, tampil keterangan akses dibatasi.
 - Verifikasi: tes peta, assignment port, dan manajemen ODP 37 lulus (257
   assertion); Pint dan Vite build lulus. Uji browser langsung belum selesai
@@ -37,7 +37,7 @@ manapun.
 1. **Skala dan paginasi:** database Docker lokal yang sedang berjalan berisi
    13 node: Jetis 9, Sandya 1, dan WHUSNET/Pusat 3. Untuk skala ini, pohon
    menampilkan semua node tanpa paginasi per node. Tiga node Pusat harus
-   punya kelompok sendiri, jangan hilang dari pengelompokan Cabang. Angka
+   punya kelompok sendiri, jangan hilang dari pengelompokan Region. Angka
    ini bukan verifikasi database produksi; ukur ulang jika target implementasi
    memakai database lain atau volumenya bertambah besar.
 2. **Filter tipe:** node yang tidak cocok diredupkan; node serta leluhurnya
@@ -162,7 +162,7 @@ DUA set data node yang beda tujuan:
 Jadi bahan buat bikin tampilan pohon **sudah ada di backend**, cuma belum
 dipakein ke tampilan listing. Partial rekursif buat gambar pohon juga
 sudah ada: `resources/views/network/map/_tree-node.blade.php` (dipakai tab
-"Per POP (Pohon)" di Peta Infrastruktur) — tapi partial itu nempel ke
+"Per Region (Pohon)" di Peta Infrastruktur) — tapi partial itu nempel ke
 Alpine state punya halaman Peta (`visibleNode()`, `selectedNodeId` dari
 `x-data` root `network/map/index.blade.php`), jadi **tidak bisa dipakai
 langsung** di halaman Master Node tanpa adaptasi (beda `x-data` scope).
@@ -170,7 +170,7 @@ langsung** di halaman Master Node tanpa adaptasi (beda `x-data` scope).
 ### Desain
 
 **Ganti tabel flat di `network/nodes/index.blade.php` jadi tampilan pohon**,
-dikelompokkan per Cabang (sama seperti Master POP/Cabang), pakai data yang
+dikelompokkan per Region (sama seperti Master Region), pakai data yang
 sudah dihitung controller (`$parentOptions`/`$treeChildren`/`$breadcrumbLabels`)
 — tidak perlu query baru.
 
@@ -190,15 +190,15 @@ sudah dihitung controller (`$parentOptions`/`$treeChildren`/`$breadcrumbLabels`)
      `<a href="{{ route('network.nodes.show', $treeNode) }}">` (Master Node
      gak butuh kanvas/drawer, klik node = pindah ke halaman detailnya,
      pola PRG yang sudah dipakai di tempat lain).
-   - `<details open>` tetap dipakai buat expand/collapse per cabang (native
+   - `<details open>` tetap dipakai buat expand/collapse per region (native
      HTML, gak butuh Alpine sama sekali untuk Gap 2 ini — lebih enteng).
-3. **Pengelompokan per Cabang**: bungkus daftar pohon dengan loop per
-   Cabang (sama konsepnya kayak `rootsByPop` di `InfrastructureMapService`),
-   biar strukturnya kebaca sama kayak Master POP/Cabang: Cabang → (Mini POP
+3. **Pengelompokan per Region**: bungkus daftar pohon dengan loop per
+   Region (sama konsepnya kayak `rootsByPop` di `InfrastructureMapService`),
+   biar strukturnya kebaca sama kayak Master Region: Region → (POP
    kalau ada) → node root → turunannya.
 4. **Paginasi**: pohon gak bisa di-paginate per-baris kayak tabel flat
-   (bisa mutilasi cabang pohon di tengah halaman). Ganti jadi: paginasi
-   per CABANG (misal 5 cabang per halaman), bukan per node — atau, kalau
+   (bisa mutilasi region pohon di tengah halaman). Ganti jadi: paginasi
+   per REGION (misal 5 region per halaman), bukan per node — atau, kalau
    jumlah total node di scope user wajar (puluhan-ratusan, bukan ribuan),
    tampil semua tanpa paginasi dan andelin `<details>` collapse buat
    ringkesin tampilan. Keputusan ini butuh cek jumlah node riil di data
@@ -224,12 +224,12 @@ ini jangan langsung dieksekusi karena halaman saat ini sudah memiliki pohon.
 
 - Listing Master Node nampilin struktur pohon (parent→child keliatan
   nested), bukan flat urutan kode.
-- Node tanpa parent (root, anchor langsung ke POP) tetap nongol sebagai
-  root pohon di Cabang yang benar.
+- Node tanpa parent (root, anchor langsung ke Region) tetap nongol sebagai
+  root pohon di Region yang benar.
 - Filter tipe node (sesuai keputusan poin 2 di atas) teruji perilakunya.
-- Scope POP tetap ditegakkan — user `SELECTED_POP` cuma liat Cabang-nya
+- Scope Region tetap ditegakkan — user `SELECTED_POP` cuma liat Region-nya
   sendiri di pohon (regresi dari behavior `$parentOptions` yang sudah ada,
-  jangan sampai pohon malah bocorin node cabang lain).
+  jangan sampai pohon malah bocorin node region lain).
 
 
 ---
@@ -251,10 +251,10 @@ sudah memakai pohon dan inspector.
    pertama dapat menghasilkan panel kanan kosong. Paginasi hanya tampak
    pada mode All Cards, bukan Topology Explorer. KPI menghitung semua node,
    sehingga angka dan daftar detail yang dapat dibuka juga tidak sejalan.
-2. **Kelompok pohon memakai anchor POP langsung, bukan Cabang.**
+2. **Kelompok pohon memakai anchor Region langsung, bukan Region.**
    `$treeChildren->get(0)->groupBy('anchor_pop_id')` memecah root menurut
-   anchor. Bila Cabang dan Mini POP sama-sama punya root, keduanya tampil
-   sebagai kelompok terpisah; hubungan Pusat → Cabang → Mini POP tidak
+   anchor. Bila Region dan POP sama-sama punya root, keduanya tampil
+   sebagai kelompok terpisah; hubungan Pusat → Region → POP tidak
    tersaji secara utuh. Root WHUSNET/Pusat perlu kelompok tersendiri.
    Pengelompokan baru harus tetap memakai node dalam scope user agar tidak
    mengungkap node atau nama wilayah yang tak berhak diakses.
@@ -295,8 +295,8 @@ sudah memakai pohon dan inspector.
   utama; pastikan setiap node yang dapat dipilih punya panel detail atau
   menuju halaman detail yang tersedia.
 - Pertahankan pohon sebagai navigasi lokasi. Kelompokkan menurut Pusat,
-  Cabang, dan Mini POP yang relevan, lalu tampilkan node root dan turunannya.
-  Jangan menjadikan POP sebagai `network_node` fiktif.
+  Region, dan POP yang relevan, lalu tampilkan node root dan turunannya.
+  Jangan menjadikan Region sebagai `network_node` fiktif.
 - Di ringkasan node, tampilkan informasi berurutan: identitas dan jalur,
   kapasitas/status, tujuan tiap port, baru aset dan lokasi. Letakkan aksi
   ubah status, koneksi, relokasi, dan edit sebagai kontrol yang jelas
@@ -305,8 +305,8 @@ sudah memakai pohon dan inspector.
   pelanggan, manual/belum terverifikasi. Untuk ODP, tampilkan informasi
   modem pelanggan sesuai keputusan Gap 1 setelah aturan sumber data jelas.
 - Saat filter tipe aktif, penanda kecocokan pada pohon dan inspector
-  harus konsisten; leluhur tetap terlihat. Uji peran terbatas POP,
-  node ke-11 dan seterusnya, node ber-anchor Mini POP, serta root Pusat.
+  harus konsisten; leluhur tetap terlihat. Uji peran terbatas Region,
+  node ke-11 dan seterusnya, node ber-anchor POP, serta root Pusat.
 
 Audit ini mendasari implementasi yang dirangkum di awal dokumen. Temuan
 historis di atas dipertahankan untuk menjelaskan alasan perubahan.

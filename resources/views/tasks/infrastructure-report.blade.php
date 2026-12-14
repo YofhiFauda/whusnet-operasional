@@ -23,7 +23,7 @@
         // Dropdown lokasi bertingkat (rancangan hierarki §10.2) + "Cari
         // lokasi" (L2): opsi, port, node anak, dan sumber koreksi diambil
         // dari server per lokasi terpilih (L3) — tidak ada lagi JSON seluruh
-        // node/port/riwayat DEPLOY Cabang di halaman. URL dirender server.
+        // node/port/riwayat DEPLOY Region di halaman. URL dirender server.
         'scope' => $infraScope,
         'locationOptionsUrl' => route('tasks.infrastructure.location-options', $task),
         'locationAssetsUrl' => route('tasks.infrastructure.location-assets', $task),
@@ -44,7 +44,7 @@
             'id' => $roll->id, 'item_id' => $roll->item_id, 'label' => $roll->item?->name . ' · ' . $roll->roll_code . ' · sisa ' . \App\Helpers\FormatHelper::angka($roll->length_remaining) . ' m',
             'code' => $roll->roll_code, 'remaining' => (float) $roll->length_remaining,
         ])->values()->all(),
-        // Ruas kabel (ADHOC-326): kabel Cabang task yang belum dibongkar;
+        // Ruas kabel (ADHOC-326): kabel Region task yang belum dibongkar;
         // kabel yang dijadwalkan FOP jadi pilihan awal tindakan kabel.
         'cables' => $infraCables->map(fn ($cable) => [
             'id' => $cable->id, 'label' => $cable->code . ' · ' . $cable->routeLabel() . ' · ' . $cable->status->label(),
@@ -182,7 +182,7 @@
                                                     placeholder="Ketik atau pilih kabel (dari ujung A ke ujung B)"
                                                 />
                                             </div>
-                                            <span x-show="!cables.length" class="mt-1 block text-xs font-normal text-text-muted">Belum ada kabel di Cabang ini. Minta FOP menambahkannya di Master Kabel.</span>
+                                            <span x-show="!cables.length" class="mt-1 block text-xs font-normal text-text-muted">Belum ada kabel di Region ini. Minta FOP menambahkannya di Master Kabel.</span>
                                         </label>
                                     </template>
                                     <template x-if="row.action_type === 'cable_dismantle' && installedRolls(row).length">

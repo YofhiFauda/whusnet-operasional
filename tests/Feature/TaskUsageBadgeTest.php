@@ -58,7 +58,7 @@ class TaskUsageBadgeTest extends TestCase
         $this->pop = Pop::create([
             'code' => 'POP-TST',
             'pop_code' => 'TST',
-            'name' => 'Cabang Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

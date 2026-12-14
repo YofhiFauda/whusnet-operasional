@@ -26,7 +26,7 @@ use Illuminate\View\View;
  *
  * Discope lewat `issued_from_pop_id` (kolom baru — lihat migration
  * `add_issued_from_pop_id_for_custody_scoping`), BUKAN teknisinya sendiri:
- * repo ini gak punya pemetaan "teknisi ini anggota cabang mana" yang bisa
+ * repo ini gak punya pemetaan "teknisi ini anggota region mana" yang bisa
  * dipercaya (`user_pops` legacy, gak paham pop_tree — sama alasan
  * `EffectiveAccessService` dipilih di atas jalur lama di seluruh modul lain).
  */
@@ -48,7 +48,7 @@ class WarehouseCustodyController extends Controller
             ->get();
 
         $technicianFilter = $request->query('technician_id');
-        // Konteks cabang global (analisa-ui-ux-warehouse.md §S1).
+        // Konteks region global (analisa-ui-ux-warehouse.md §S1).
         $popFilter = $this->resolveSelectedPopId($request, $access, $user);
         $search = LikeSearch::sanitize((string) $request->query('search', ''));
 
@@ -148,11 +148,11 @@ class WarehouseCustodyController extends Controller
         // ini barang yang dibawa PULANG dan menunggu konfirmasi gudang di
         // Terima Retur. Scope lewat `issued_from_pop_id` = gudang tujuan.
         // ADHOC-108: `status=RETURNED` TIDAK LAGI otomatis berarti "di tangan
-        // teknisi" — begitu gudang Cabang menerima (Tahap 1), status TETAP
+        // teknisi" — begitu gudang Region menerima (Tahap 1), status TETAP
         // RETURNED (menunggu dikirim ke Pusat), cuma `current_technician_id`
         // yang jadi null. Filter eksplisit biar tab ini (namanya "MASIH
         // dipegang teknisi") tidak ikut menampilkan retur yang sudah di
-        // Cabang — itu urusan antrean "Kirim ke Pusat", bukan di sini.
+        // Region — itu urusan antrean "Kirim ke Pusat", bukan di sini.
         $returnedQuery = InventorySerial::query()
             ->status(SerialStatus::RETURNED)
             ->whereNotNull('current_technician_id')
@@ -289,7 +289,7 @@ class WarehouseCustodyController extends Controller
      * Saldo lapangan per teknisi (analisa-ui-ux §U6) — menjawab "siapa pegang
      * apa" tanpa harus menyusuri daftar per barang. Dibangun dari koleksi yang
      * sudah di-scope & di-filter di index(), jadi TIDAK ada query baru dan
-     * TIDAK ada risiko bocor lintas POP.
+     * TIDAK ada risiko bocor lintas Region.
      *
      * @param  Collection<int, TechnicianCustody>  $custodies
      * @param  Collection<int, InventorySerial>  $serials

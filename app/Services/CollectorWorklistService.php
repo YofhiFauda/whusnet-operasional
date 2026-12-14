@@ -35,7 +35,7 @@ class CollectorWorklistService
      * tempo. Ini pandangan Admin di Worksheet: admin bukan pengetuk pintu,
      * dia butuh gambaran penuh untuk cross check.
      *
-     * @param  User|null  $viewer  pemilik POP scope yang dipakai; default user login
+     * @param  User|null  $viewer  pemilik Region scope yang dipakai; default user login
      * @param  string|null  $search  filter nama/kode/CID pelanggan — cross check admin
      *                               atas ratusan tunggakan kolektor sering butuh cari
      *                               satu pelanggan tertentu, bukan scroll seluruh daftar
@@ -93,7 +93,7 @@ class CollectorWorklistService
      * lunas → hilang dari daftar, plus penolakan di CollectorPaymentService).
      * Yang dicegah di sini adalah nagih tagihan yang periodenya belum dimulai.
      *
-     * @param  User|null  $viewer  pemilik POP scope yang dipakai; default user login
+     * @param  User|null  $viewer  pemilik Region scope yang dipakai; default user login
      */
     public function dueInvoices(User $collector, ?User $viewer = null): Builder
     {

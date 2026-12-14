@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
  * Absen teknisi lewat QR (rancangan-qr-pelanggan-final.md §6.3).
  *
  * Route di belakang `auth` + `permission:tasks.qr_attendance.create`, tapi
- * SEMUA guard diulang di sini (token, POP scope, penugasan, status task lewat
+ * SEMUA guard diulang di sini (token, Region scope, penugasan, status task lewat
  * policy `statusStart`) — jangan percaya bahwa halaman `show()` sudah
  * memfilter apa pun, karena `store()` bisa dipanggil langsung.
  */
@@ -114,7 +114,7 @@ class QrAttendanceController extends Controller
     }
 
     /**
-     * Resolve token + cek POP scope + ambil task hari ini. Gagal → 404/403
+     * Resolve token + cek Region scope + ambil task hari ini. Gagal → 404/403
      * (sama seperti dispatch(), supaya respons tidak membocorkan keberadaan
      * token atau pelanggan di luar scope).
      *
@@ -137,7 +137,7 @@ class QrAttendanceController extends Controller
 
         $access = app(EffectiveAccessService::class);
         if (! $access->hasAllPopAccess($user) && ! in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true)) {
-            abort(403, 'Anda tidak memiliki akses ke pelanggan di POP ini.');
+            abort(403, 'Anda tidak memiliki akses ke pelanggan di Region ini.');
         }
 
         return [

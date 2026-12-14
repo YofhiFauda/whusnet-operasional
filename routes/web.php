@@ -168,7 +168,7 @@ Route::middleware('guest')->group(function () {
 // Regex format base32 penuh (BUKAN charset ULID) menyaring sampah SEBELUM
 // satu query DB pun jalan.
 //
-// Cabang tamu (Fungsi A lama, gerbang tagihan internal QrBillingController)
+// Region tamu (Fungsi A lama, gerbang tagihan internal QrBillingController)
 // DICABUT 2026-08-27 — sekarang redirect ke Portal (app terpisah), lihat
 // QrScanController::dispatch(). Rute /q1/{code}/tagihan* dkk ikut hilang
 // bareng controller-nya, jangan dihidupkan sebagian.
@@ -708,7 +708,7 @@ Route::middleware('auth')->group(function () {
     // (rancangan-agent-penagih.md §6.4). Dua permission di satu endpoint:
     // middleware ini cuma gerbang kasar. SIAPA boleh menghitung setoran MANA
     // (penerima setoran agent vs admin untuk setoran ke kantor), verifikator ≠
-    // penyetor, POP scope, dan selisih wajib beralasan semuanya ditegakkan
+    // penyetor, Region scope, dan selisih wajib beralasan semuanya ditegakkan
     // CollectorDepositService::verify().
     Route::middleware('permission:collector_worksheet.validate|agent_worksheet.validate')->group(function () {
         Route::post('/collector-deposits/{deposit}/verify', [CollectorDepositController::class, 'verify'])->name('collector-deposits.verify');
@@ -762,7 +762,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Pemeriksaan setoran kas — Owner & atasan. Guard uangnya (pemeriksa ≠
-    // penyetor, POP scope seluruh sumber, selisih wajib beralasan) ada di
+    // penyetor, Region scope seluruh sumber, selisih wajib beralasan) ada di
     // CashDepositService; permission ini cuma gerbang halamannya.
     Route::middleware('permission:cash_deposit.validate')->group(function () {
         Route::post('/cash-deposits/{deposit}/verify', [CashDepositController::class, 'verify'])->name('cash-deposits.verify');
@@ -833,7 +833,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('/master/wilayah/{level}/{id}', [RegionMasterController::class, 'destroy'])->name('master.wilayah.destroy');
     });
 
-    // POP Management - Static Routes First
+    // Region Management - Static Routes First
     Route::middleware('permission:pops.view')->group(function () {
         Route::get('/master/pop', [PopController::class, 'index'])->name('master.pop.index');
     });
@@ -843,7 +843,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/master/pop', [PopController::class, 'store'])->name('master.pop.store');
     });
 
-    // POP Management - Dynamic Routes Last
+    // Region Management - Dynamic Routes Last
     Route::middleware('permission:pops.view')->group(function () {
         Route::get('/master/pop/{pop}', [PopController::class, 'show'])->name('master.pop.show');
     });
@@ -1072,7 +1072,7 @@ Route::middleware('auth')->group(function () {
         });
     }
 
-    // Kelola PIC Gudang per Cabang (ADHOC-120) — halaman TERPISAH dari
+    // Kelola PIC Gudang per Region (ADHOC-120) — halaman TERPISAH dari
     // Manajemen User (keputusan §15.2 no. 6 docs/plan/warehouse/
     // rancangan-teknisi-pic-gudang-cabang.md). Sejak ADHOC-313 punya
     // permission sendiri `warehouse_pic_gudang.*` — dulu numpang `users.update`.
@@ -1083,7 +1083,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/warehouse/pic-gudang/{picGudang}', [WarehousePicGudangController::class, 'destroy'])
         ->middleware('permission:warehouse_pic_gudang.delete')->name('warehouse.pic-gudang.destroy');
 
-    // Konteks cabang global (analisa-ui-ux-warehouse.md §S1) — tanpa permission
+    // Konteks region global (analisa-ui-ux-warehouse.md §S1) — tanpa permission
     // khusus (gerbangnya scope pop di dalam controller sendiri), bukan bagian
     // halaman mana pun jadi ditaruh sebelum semua halaman gudang.
     Route::post('/warehouse/switch-pop', [WarehouseSwitchPopController::class, 'store'])->name('warehouse.switch-pop');
@@ -1204,7 +1204,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Invoice (berharga) — root permission TERPISAH dari warehouse_transfer.view
-    // di atas, sengaja gak dipegang pop_admin cabang. Lihat §4.1/§7 keputusan #5
+    // di atas, sengaja gak dipegang pop_admin region. Lihat §4.1/§7 keputusan #5
     // rancangan-invoice-surat-jalan-transfer.md.
     Route::middleware('permission:warehouse_transfer_invoice.view')->group(function () {
         Route::get('/warehouse/transfers/{transfer}/invoice', [WarehouseTransferController::class, 'invoice'])->name('warehouse.transfers.invoice');
@@ -1266,11 +1266,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/warehouse/returns/{serial}/receive', [WarehouseReturnReceiveController::class, 'create'])->name('warehouse.returns.receive.create');
         Route::post('/warehouse/returns/{serial}/receive', [WarehouseReturnReceiveController::class, 'store'])->name('warehouse.returns.receive.store');
 
-        // Tahap 2 (ADHOC-108) — Cabang kirim retur ke Pusat. Static sebelum {serial}.
+        // Tahap 2 (ADHOC-108) — Region kirim retur ke Pusat. Static sebelum {serial}.
         Route::get('/warehouse/returns/dispatch', [WarehouseReturnDispatchController::class, 'index'])->name('warehouse.returns.dispatch.index');
         Route::post('/warehouse/returns/dispatch', [WarehouseReturnDispatchController::class, 'store'])->name('warehouse.returns.dispatch.store');
 
-        // Tahap 3 (ADHOC-108) — Pusat konfirmasi retur dari Cabang.
+        // Tahap 3 (ADHOC-108) — Pusat konfirmasi retur dari Region.
         Route::get('/warehouse/returns/pusat', [WarehouseReturnPusatController::class, 'index'])->name('warehouse.returns.pusat.index');
         Route::get('/warehouse/returns/pusat/{serial}', [WarehouseReturnPusatController::class, 'create'])->name('warehouse.returns.pusat.create');
         Route::post('/warehouse/returns/pusat/{serial}', [WarehouseReturnPusatController::class, 'store'])->name('warehouse.returns.pusat.store');
@@ -1293,7 +1293,7 @@ Route::middleware('auth')->group(function () {
     // Laporan Gudang — agregat periodik (Fase 2 P2)
     Route::middleware('permission:warehouse_report.view')->group(function () {
         Route::get('/warehouse/reports', [WarehouseReportController::class, 'index'])->name('warehouse.reports.index');
-        // Download Excel (ADHOC-79) — sama filter periode/POP persis index(),
+        // Download Excel (ADHOC-79) — sama filter periode/Region persis index(),
         // cuma nulis ulang data yang sama ke file, bukan sumber angka baru.
         Route::get('/warehouse/reports/export', [WarehouseReportController::class, 'export'])->name('warehouse.reports.export');
     });
@@ -1305,7 +1305,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/warehouse/reports/sold-to-customer', [WarehouseReportController::class, 'soldToCustomer'])->name('warehouse.reports.sold-to-customer');
     });
 
-    // Permintaan Stok Cabang→Pusat (2026-09-03)
+    // Permintaan Stok Region→Pusat (2026-09-03)
     Route::middleware('permission:warehouse_transfer.create')->group(function () {
         Route::get('/warehouse/marketing/receive', [MarketingMerchandiseController::class, 'createReceive'])->name('warehouse.marketing.receive.create');
         Route::post('/warehouse/marketing/receive', [MarketingMerchandiseController::class, 'storeReceive'])->name('warehouse.marketing.receive.store');
@@ -1337,7 +1337,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Surat Pengajuan Barang (gap #2 dari 3 feature report 2026-11-05) —
-    // barang yang BELUM ada di gudang, beda dari Permintaan Stok Cabang di
+    // barang yang BELUM ada di gudang, beda dari Permintaan Stok Region di
     // atas (yang buat barang YANG SUDAH ada di katalog tapi stoknya kosong).
     // Static routes (create) WAJIB di atas dynamic ({pengajuanBarang}) —
     // kalau kebalik, "/pengajuan-barang/create" ketelen route-model-binding
@@ -1731,7 +1731,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // Foto kondisi alat (laporan DEAC & modem diantar pelanggan) — disk
-    // PRIVAT, otorisasi di controller (permission + POP scope), pola
+    // PRIVAT, otorisasi di controller (permission + Region scope), pola
     // TicketController::download(). Jangan ganti dengan URL /storage publik.
     Route::get('/device-retrievals/{retrieval}/photo', [DeviceRetrievalPhotoController::class, 'retrieval'])->name('device-retrievals.photo');
     Route::get('/device-retrieval-logs/{log}/photo', [DeviceRetrievalPhotoController::class, 'log'])->name('device-retrieval-logs.photo');
@@ -1872,7 +1872,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/customer-registration-verifications/{customer}/reject', [CustomerRegistrationVerificationController::class, 'reject'])->name('customer-registration-verifications.reject');
     });
 
-    // Business Development — Restriksi Paket (Skema 1), Master Agent (Skema 3),
+    // Business Development — Restriksi Paket (Skema 1), Daftar Agent (Skema 3),
     // Dashboard Omset Sales (Skema 2). 2026-09-12.
     Route::middleware('permission:package_restrictions.view')->group(function () {
         Route::get('/business-development/package-restrictions', [PackageRestrictionController::class, 'index'])->name('business-development.package-restrictions.index');
@@ -1881,19 +1881,10 @@ Route::middleware('auth')->group(function () {
         Route::put('/business-development/package-restrictions', [PackageRestrictionController::class, 'update'])->name('business-development.package-restrictions.update');
     });
 
-    // Master Agent - Static Routes First
-    Route::middleware('permission:agents.create|agents.update')->group(function () {
-        Route::get('/business-development/agents/create', [AgentController::class, 'create'])->name('business-development.agents.create');
-        Route::post('/business-development/agents', [AgentController::class, 'store'])->name('business-development.agents.store');
-    });
+    // Daftar Agent — baca-saja (rancangan-satu-master-agent.md). Agent dibuat
+    // admin di menu Users; rute tulis Master Agent lama sengaja dihapus.
     Route::middleware('permission:agents.view')->group(function () {
         Route::get('/business-development/agents', [AgentController::class, 'index'])->name('business-development.agents.index');
-    });
-    // Master Agent - Dynamic Routes Last
-    Route::middleware('permission:agents.create|agents.update')->group(function () {
-        Route::get('/business-development/agents/{agent}/edit', [AgentController::class, 'edit'])->name('business-development.agents.edit');
-        Route::put('/business-development/agents/{agent}', [AgentController::class, 'update'])->name('business-development.agents.update');
-        Route::post('/business-development/agents/{agent}/toggle', [AgentController::class, 'toggleStatus'])->name('business-development.agents.toggle');
     });
 
     // List Pelanggan Bisnis — view-only, turunan data pelanggan kategori Bisnis.
@@ -2064,10 +2055,10 @@ Route::middleware('auth')->group(function () {
             ->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'district_id' => $v->district_id, 'district' => $v->district?->name]);
     })->name('wilayah.villages.search');
 
-    // Fase 5.4b — endpoint pencarian POP untuk filter dropdown (Cabang + Mini POP).
-    // WAJIB lewat forUser() supaya HANYA POP dalam scope user yang muncul
-    // (mencegah kebocoran lintas cabang di dropdown, sejalan Fase 5.5).
-    Route::get('/api/pop/cabang', function (Request $request) {
+    // Fase 5.4b — endpoint pencarian Region untuk filter dropdown (Region + POP).
+    // WAJIB lewat forUser() supaya HANYA Region dalam scope user yang muncul
+    // (mencegah kebocoran lintas region di dropdown, sejalan Fase 5.5).
+    Route::get('/api/pop/region', function (Request $request) {
         $q = trim((string) $request->query('q', ''));
 
         return Pop::forUser()
@@ -2080,7 +2071,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/api/pop/mini', function (Request $request) {
         $q = trim((string) $request->query('q', ''));
-        // Mini POP = anak dari cabang terpilih (cascade). pop_id[] = cabang terpilih.
+        // POP = anak dari region terpilih (cascade). pop_id[] = region terpilih.
         $cabangIds = array_values(array_filter(
             (array) $request->query('pop_id', []),
             fn ($v) => $v !== '' && $v !== null

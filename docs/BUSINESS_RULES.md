@@ -17,7 +17,7 @@ Sistem ini bukan sekadar aplikasi pembayaran. Sistem ini adalah aplikasi billing
 
 Urutan logika utama:
 ```txt
-POP/Cabang
+Region
 → RBAC (Role, Permission, Scope)
 → Paket Internet
 → Input/Import Data Pelanggan
@@ -36,43 +36,43 @@ Aturan Utama:
 5. Pelanggan yang belum lengkap tidak boleh masuk ke billing aktif.
 6. Data pelanggan manual dan import harus masuk ke struktur database yang sama.
 7. Setiap data penting dan perubahan status wajib dicatat di audit log.
-8. User hanya boleh mengakses fitur dan data sesuai kombinasi Role, Permission, dan POP Scope yang ditugaskan.
+8. User hanya boleh mengakses fitur dan data sesuai kombinasi Role, Permission, dan Region Scope yang ditugaskan.
 9. **Pencegahan Kehilangan History:** Penghapusan akun user (Sales, Teknisi, Kasir, dsb) dilarang menggunakan cascade delete yang dapat menghapus transaksi atau log aktivitas mereka. Akun user wajib menggunakan soft delete, dan relasi transaksi luar wajib menggunakan constraint `onDelete('restrict')` atau `onDelete('set null')` agar data historis laporan keuangan dan audit log tetap utuh.
 
 ---
 
-# 2. Aturan POP/Cabang
+# 2. Aturan Region
 
-## 2.1 Fungsi POP/Cabang
-POP/Cabang digunakan untuk:
+## 2.1 Fungsi Region
+Region digunakan untuk:
 1. Mengelompokkan pelanggan berdasarkan wilayah operasional.
-2. Membatasi akses Admin POP atau role lokal lainnya.
+2. Membatasi akses Admin Region atau role lokal lainnya.
 3. Menjadi dasar filter laporan keuangan dan operasional.
 4. Mengelompokkan penugasan tim teknisi dan sales lapangan.
 
-## 2.2 Struktur POP
-Struktur POP yang digunakan bersifat hierarkis:
+## 2.2 Struktur Region
+Struktur Region yang digunakan bersifat hierarkis:
 ```txt
 Perusahaan / Pusat
-└── POP Pusat
-    └── POP Cabang
-        └── Mini POP
+└── Pusat
+    └── Region
+        └── POP
             └── Pelanggan
 ```
 
-## 2.3 Aturan Operasional POP
-1. Setiap pelanggan wajib terhubung ke salah satu POP.
-2. POP dapat memiliki parent POP dan child POP (Mini POP).
-3. POP memiliki tipe: `pusat`, `cabang`, dan `mini_pop`.
-4. POP dapat aktif atau nonaktif. POP nonaktif tidak boleh dipilih untuk pelanggan baru atau perpindahan paket.
-5. Filter laporan dan dashboard wajib mendukung penyaringan berbasis POP.
+## 2.3 Aturan Operasional Region
+1. Setiap pelanggan wajib terhubung ke salah satu Region.
+2. Region dapat memiliki parent Region dan child Region (POP).
+3. Region memiliki tipe: `pusat`, `cabang`, dan `mini_pop`.
+4. Region dapat aktif atau nonaktif. Region nonaktif tidak boleh dipilih untuk pelanggan baru atau perpindahan paket.
+5. Filter laporan dan dashboard wajib mendukung penyaringan berbasis Region.
 6. Data transaksi pelanggan, invoice, dan pembayaran wajib menyimpan field `pop_id`.
 
 ---
 
 # 3. Aturan Advanced RBAC (Role & User Scope)
 
-Sistem memisahkan secara mutlak antara **Role** (hak fungsi aksi/permission) dan **User Scope** (hak wilayah cakupan data POP).
+Sistem memisahkan secara mutlak antara **Role** (hak fungsi aksi/permission) dan **User Scope** (hak wilayah cakupan data Region).
 
 ## 3.1 Sembilan Role Utama & Batasan Hak Bisnis
 
@@ -87,21 +87,21 @@ Sistem memisahkan secara mutlak antara **Role** (hak fungsi aksi/permission) dan
 
 ### 3. Admin
 *   **Fungsi:** Operator Pusat.
-*   **Hak Akses:** Mengelola master data POP, paket internet, user management global, registrasi pelanggan, verifikasi, manajemen tagihan, dan validasi pembayaran.
+*   **Hak Akses:** Mengelola master data Region, paket internet, user management global, registrasi pelanggan, verifikasi, manajemen tagihan, dan validasi pembayaran.
 *   **Larangan Keras:** Tidak boleh mengubah kontrol akses Owner tanpa izin tertulis atau mengubah konfigurasi sistem sensitif yang khusus untuk Owner.
 
 ### 4. NOC (Network Operations)
-*   **Fungsi:** Tim teknis jaringan pusat/cabang.
+*   **Fungsi:** Tim teknis jaringan pusat/region.
 *   **Hak Akses:** Mengelola data teknis pelanggan (IP Address, VLAN ID, PPPoE, perangkat modem, survey, pemasangan) dan melihat log jaringan.
 *   **Larangan Keras:** Tidak boleh mengakses menu pembayaran, membuat invoice baru, memvalidasi pembayaran masuk, atau melihat laporan keuangan.
 
 ### 5. Helpdesk
-*   **Fungsi:** Helpdesk Tingkat Pusat/Cabang.
+*   **Fungsi:** Helpdesk Tingkat Pusat/Region.
 *   **Hak Akses:** Melihat data pelanggan umum, mendaftarkan keluhan, membuat registrasi pelanggan baru, melihat status tagihan, mencetak kwitansi pembayaran.
 *   **Larangan Keras:** Tidak boleh mengubah nominal tagihan yang sudah terbit, mengubah data teknis sensitif (seperti password PPPoE/WiFi), atau menghapus data pelanggan dari database.
 
 ### 6. FOP (Field Operations)
-*   **Fungsi:** Koordinator Lapangan Cabang.
+*   **Fungsi:** Koordinator Lapangan Region.
 *   **Hak Akses:** Mengatur penjadwalan survey, menugaskan tim teknisi ke pelanggan, memvalidasi laporan survey fisik, dan menyetujui kesiapan instalasi.
 *   **Larangan Keras:** Tidak boleh mengubah nominal tagihan, mencatat pembayaran keuangan, atau melihat laporan keuangan global.
 
@@ -115,10 +115,10 @@ Sistem memisahkan secara mutlak antara **Role** (hak fungsi aksi/permission) dan
 *   **Hak Akses:** Menginput form registrasi calon pelanggan baru dan memantau status registrasinya sendiri. **Skip Survey** (permission `customers.registration.skip_survey`, 2026-08-21): boleh melewati tahap survey lapangan asal input data survey lengkap (ODP terdekat, estimasi kabel, tingkat kesulitan, foto rumah, foto ODP) + titik koordinat langsung di form registrasi — pelanggan lompat langsung ke antrean ACC Admin.
 *   **Larangan Keras:** Tidak boleh melihat detail teknis jaringan pelanggan lain, tidak boleh mengakses menu penagihan/pembayaran, dan dilarang melihat laporan keuangan.
 
-### 9. Admin POP
-*   **Fungsi:** Administrator Wilayah/Cabang.
-*   **Hak Akses:** Mengelola operasional harian cabang terkait, mendaftarkan pelanggan di wilayahnya, menerbitkan invoice manual di wilayahnya, dan mencatat/memvalidasi pembayaran lokal.
-*   **Larangan Keras:** Tidak boleh melihat data pelanggan di luar POP wilayah kerjanya (terisolasi scope), tidak boleh mengubah role global, dan dilarang memodifikasi permission matrix.
+### 9. Admin Region
+*   **Fungsi:** Administrator Wilayah/Region.
+*   **Hak Akses:** Mengelola operasional harian region terkait, mendaftarkan pelanggan di wilayahnya, menerbitkan invoice manual di wilayahnya, dan mencatat/memvalidasi pembayaran lokal.
+*   **Larangan Keras:** Tidak boleh melihat data pelanggan di luar Region wilayah kerjanya (terisolasi scope), tidak boleh mengubah role global, dan dilarang memodifikasi permission matrix.
 
 ---
 
@@ -127,16 +127,16 @@ Sistem memisahkan secara mutlak antara **Role** (hak fungsi aksi/permission) dan
 Setiap user dihubungkan ke role beserta **Scope Type** yang menentukan cakupan data yang berhak diakses:
 
 1.  **Scope `all_pop`:**
-    *   Akses tanpa filter wilayah POP (melihat seluruh Indonesia).
+    *   Akses tanpa filter wilayah Region (melihat seluruh Indonesia).
     *   *Role default:* Owner, Atasan, Admin, NOC Pusat.
 2.  **Scope `selected_pop`:**
-    *   Hanya dapat melihat data yang terhubung ke POP tertentu yang ditunjuk secara eksplisit di tabel target.
-    *   *Role default:* Admin POP, Helpdesk Cabang, FOP Cabang.
-    *   *Pengecualian:* Admin POP tidak boleh melihat data dari POP lain.
+    *   Hanya dapat melihat data yang terhubung ke Region tertentu yang ditunjuk secara eksplisit di tabel target.
+    *   *Role default:* Admin Region, Helpdesk Region, FOP Region.
+    *   *Pengecualian:* Admin Region tidak boleh melihat data dari Region lain.
 3.  **Scope `pop_tree`:**
-    *   Dapat mengakses data di POP utama yang ditunjuk beserta sub-POP (Mini POP) di bawahnya secara hierarkis.
+    *   Dapat mengakses data di Region utama yang ditunjuk beserta sub-Region (POP) di bawahnya secara hierarkis.
 
-`ScopeType` cuma 3 nilai di atas (`app/Enums/ScopeType.php`) — **bukan** ScopeType terpisah: `assigned_only`/`own_created` tidak ada sebagai Scope Type. Pembatasan "cuma tugas/pelanggan milik user ini sendiri" ditangani di QUERY, di atas scope POP yang mana pun di atas, mis. permission `task.view.own` + `TaskPolicy::viewOwn` (Teknisi Lapangan — tugas yang di-assign ke dirinya) atau filter `created_by` di controller terkait (Sales Lapangan). Jangan tafsirkan ini sebagai ScopeType kelima/keenam saat menulis kode baru.
+`ScopeType` cuma 3 nilai di atas (`app/Enums/ScopeType.php`) — **bukan** ScopeType terpisah: `assigned_only`/`own_created` tidak ada sebagai Scope Type. Pembatasan "cuma tugas/pelanggan milik user ini sendiri" ditangani di QUERY, di atas scope Region yang mana pun di atas, mis. permission `task.view.own` + `TaskPolicy::viewOwn` (Teknisi Lapangan — tugas yang di-assign ke dirinya) atau filter `created_by` di controller terkait (Sales Lapangan). Jangan tafsirkan ini sebagai ScopeType kelima/keenam saat menulis kode baru.
 
 ---
 
@@ -145,7 +145,7 @@ Setiap user dihubungkan ke role beserta **Scope Type** yang menentukan cakupan d
 ## 4.1 Pelanggan Adalah Pusat Sistem
 Semua modul berikut wajib terhubung ke pelanggan:
 *   Alamat Lengkap & Koordinat GPS
-*   POP/Cabang Penugasan
+*   Region Penugasan
 *   Paket/Layanan Aktif
 *   Riwayat Survey & Pemasangan
 *   Data Perangkat & Konfigurasi Teknis
@@ -176,7 +176,7 @@ Pelanggan hanya boleh masuk ke status `siap_billing` jika field berikut telah di
 4.  Desa/Kelurahan.
 5.  Kecamatan.
 6.  Kota/Kabupaten.
-7.  POP/Cabang.
+7.  Region.
 8.  Paket internet aktif.
 9.  Harga bulanan (snapshot saat aktivasi).
 10. Tanggal aktivasi layanan.
@@ -196,7 +196,7 @@ Field berikut boleh kosong pada awal registrasi, namun wajib dilengkapi oleh Tek
 
 # 5. Aturan Import Data Pelanggan
 
-1.  **Validasi Ketat:** Data hasil import tidak boleh langsung dimasukkan ke master pelanggan aktif tanpa validasi keunikan ID pelanggan lama, kecocokan nama POP, dan nama paket internet yang terdaftar di sistem.
+1.  **Validasi Ketat:** Data hasil import tidak boleh langsung dimasukkan ke master pelanggan aktif tanpa validasi keunikan ID pelanggan lama, kecocokan nama Region, dan nama paket internet yang terdaftar di sistem.
 2.  **Preview & Koreksi:** Sistem wajib menampilkan preview data import yang gagal (invalid) dengan menyajikan nomor baris, nama field, dan alasan error agar Admin dapat mengoreksi file sebelum melakukan submit akhir.
 
 ---
@@ -219,7 +219,7 @@ Field berikut boleh kosong pada awal registrasi, namun wajib dilengkapi oleh Tek
 
 # 8. Aturan Pembayaran
 
-1.  Pembayaran wajib mencatat relasi ke Invoice, Pelanggan, POP/Cabang, dan User Penerima (Kasir/Admin POP yang memproses).
+1.  Pembayaran wajib mencatat relasi ke Invoice, Pelanggan, Region, dan User Penerima (Kasir/Admin Region yang memproses).
 2.  Status pembayaran terdiri dari `valid` dan `ditolak` (`PaymentStatus`; status `pending` dihapus dari enum 2026-08-03 — tidak ada payment yang "menunggu validasi"). Status `ditolak` tidak boleh mengurangi nilai sisa tagihan pada invoice.
 3.  Setiap pencatatan pembayaran wajib menulis log ke audit log sistem secara instan.
 4.  **Batch kolektor, teknisi, dan portal staf tidak menerima lebih bayar (2026-10-05).** Tunai + saldo per tagihan tidak boleh melebihi sisa tagihan. Kelebihan uang hanya bisa dicatat lewat form Tagihan admin, yang masuk saldo pelanggan dengan konfirmasi.
@@ -231,8 +231,8 @@ Field berikut boleh kosong pada awal registrasi, namun wajib dilengkapi oleh Tek
 
 # 9. Aturan Dashboard & Laporan
 
-1.  Dashboard dan laporan wajib mengimplementasikan filter POP otomatis di tingkat query backend (mematuhi User Scope).
-2.  Admin POP hanya boleh mengekspor laporan untuk wilayah POP yang ditugaskan padanya.
+1.  Dashboard dan laporan wajib mengimplementasikan filter Region otomatis di tingkat query backend (mematuhi User Scope).
+2.  Admin Region hanya boleh mengekspor laporan untuk wilayah Region yang ditugaskan padanya.
 
 ---
 

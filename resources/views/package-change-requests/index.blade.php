@@ -53,7 +53,7 @@
                 <tr>
                     <th class="px-4 py-3 text-left">Diajukan</th>
                     <th class="px-4 py-3 text-left">Pelanggan</th>
-                    <th class="px-4 py-3 text-left">POP</th>
+                    <th class="px-4 py-3 text-left">Region</th>
                     <th class="px-4 py-3 text-left">Jenis</th>
                     <th class="px-4 py-3 text-left">Paket Lama → Baru</th>
                     <th class="px-4 py-3 text-left">CS</th>

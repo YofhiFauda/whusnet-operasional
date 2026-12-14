@@ -54,7 +54,7 @@ class CollectorFifoOverpayTest extends TestCase
             'pop_code' => 'FIFO1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP FIFO1',
+            'name' => 'Region FIFO1',
             'type' => 'cabang',
             'status' => 'active',
         ]);

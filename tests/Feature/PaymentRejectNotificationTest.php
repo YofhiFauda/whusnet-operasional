@@ -46,7 +46,7 @@ class PaymentRejectNotificationTest extends TestCase
 
     private function createAdminWithRejectPermission(Pop $pop): User
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $user->pops()->attach($pop->id);
 
@@ -70,7 +70,7 @@ class PaymentRejectNotificationTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);

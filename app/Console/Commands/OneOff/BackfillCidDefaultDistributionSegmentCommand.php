@@ -27,9 +27,9 @@ class BackfillCidDefaultDistributionSegmentCommand extends Command
      *
      * SENGAJA cuma menyasar customer dengan distribution_id NULL DAN cid
      * mengandung "XX" tepat sebelum segmen registration_prefix milik
-     * POP-nya (mis. "...XXRQ000004"). Segmen mini POP TIDAK disentuh sama
-     * sekali — kode "1"/"C1"/dst di CID lama bisa jadi mini POP sungguhan
-     * yang di-assign lewat Master POP, bukan hasil fallback bug, dan tidak
+     * Region-nya (mis. "...XXRQ000004"). Segmen POP TIDAK disentuh sama
+     * sekali — kode "1"/"C1"/dst di CID lama bisa jadi POP sungguhan
+     * yang di-assign lewat Master Region, bukan hasil fallback bug, dan tidak
      * bisa dibedakan cuma dari string CID-nya. Lihat diskusi di commit ini.
      *
      * Default dry-run. `--force` baru menulis, dan setiap perubahan masuk

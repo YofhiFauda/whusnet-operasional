@@ -84,7 +84,7 @@ class CashDepositService
             $deposit = CashDeposit::create([
                 'deposit_number' => $this->generateDepositNumber(),
                 'depositor_id' => $admin->id,
-                // POP representatif untuk listing saja. Otorisasi pemeriksaan
+                // Region representatif untuk listing saja. Otorisasi pemeriksaan
                 // TIDAK bersandar ke kolom ini — lihat
                 // assertVerifierCanSeeAllSources().
                 'pop_id' => $collectorDeposits->first()?->pop_id ?? $manualPayments->first()?->pop_id,
@@ -286,8 +286,8 @@ class CashDepositService
      * Pemeriksa wajib bisa melihat SELURUH sumber uang di setoran ini, bukan
      * cuma `cash_deposits.pop_id`.
      *
-     * Admin ber-scope pop_tree bisa memegang uang lintas POP; kalau cukup
-     * mengecek satu kolom, atasan cabang lain bisa menutup setoran yang isinya
+     * Admin ber-scope pop_tree bisa memegang uang lintas Region; kalau cukup
+     * mengecek satu kolom, atasan region lain bisa menutup setoran yang isinya
      * sebagian di luar wilayahnya.
      */
     private function assertVerifierCanSeeAllSources(CashDeposit $deposit, User $verifier): void
@@ -299,7 +299,7 @@ class CashDepositService
         $terlihatPembayaran = $deposit->manualPayments()->applyUserScope($verifier)->count();
 
         if ($totalSetoran !== $terlihatSetoran || $totalPembayaran !== $terlihatPembayaran) {
-            throw new RuntimeException('Setoran kas ini memuat uang dari POP di luar scope Anda. Pemeriksaan harus dilakukan orang yang membawahi seluruh POP-nya.');
+            throw new RuntimeException('Setoran kas ini memuat uang dari Region di luar scope Anda. Pemeriksaan harus dilakukan orang yang membawahi seluruh Region-nya.');
         }
     }
 

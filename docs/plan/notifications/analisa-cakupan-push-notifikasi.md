@@ -10,7 +10,7 @@
 
 | Event | Penerima (rancangan) | Penerima (role RBAC nyata) |
 |---|---|---|
-| Laporan Survey/Pemasangan selesai | FOP / Admin POP | `fop`, `pop_admin` |
+| Laporan Survey/Pemasangan selesai | FOP / Admin Region | `fop`, `pop_admin` |
 | Setoran Collector di-submit | Finance Pusat | `pop_admin` (lihat §5) |
 | Import data pelanggan selesai | Admin Import | uploader (`auth()->user()`) |
 | Pengajuan diskon/adjustment invoice | Owner / Finance Lead | `owner`, `pop_admin` (perlu dikonfirmasi) |
@@ -19,9 +19,9 @@
 
 | Event | Penerima (rancangan) | Catatan |
 |---|---|---|
-| Pendaftaran pelanggan baru | Admin POP, FOP, Sales | |
-| Aktivasi / status Siap Billing | Sales, Admin POP | Sebagian sudah: `active` ke pendaftar (§8.5 status doc) |
-| Ringkasan generate tagihan batch | Finance, Admin POP | Command `GenerateMonthlyInvoicesCommand` belum notif |
+| Pendaftaran pelanggan baru | Admin Region, FOP, Sales | |
+| Aktivasi / status Siap Billing | Sales, Admin Region | Sebagian sudah: `active` ke pendaftar (§8.5 status doc) |
+| Ringkasan generate tagihan batch | Finance, Admin Region | Command `GenerateMonthlyInvoicesCommand` belum notif |
 | Anomali keamanan (brute force, perubahan role/permission) | Owner | Ada di §E.2 rancangan in-app, tidak di matriks dan roadmap web push |
 
 ## 3. Pelanggan (Next.js Portal, Fase 3)
@@ -60,12 +60,12 @@ Dokumen rancangan memakai nama role yang tidak ada di RBAC:
 
 Perlu dikonfirmasi sebelum implementasi: pemetaan di atas, dan apakah role `helpdesk`, `sales`, dan `admin` perlu push.
 
-## 6. Helpdesk, Sales, Admin POP, Owner
+## 6. Helpdesk, Sales, Admin Region, Owner
 
 Rancangan Web Push hanya menargetkan teknisi, FOP, NOC, dan supervisor. Role lain hanya dapat in-app, termasuk:
 - Helpdesk: close, cancel, return tiket
 - Sales: verifikasi/reject pendaftaran
-- Admin POP & Owner: reject pembayaran, revisi verifikasi, anomali keamanan
+- Admin Region & Owner: reject pembayaran, revisi verifikasi, anomali keamanan
 
 ## 7. Batasan Teknis (Bukan Gap Fitur)
 

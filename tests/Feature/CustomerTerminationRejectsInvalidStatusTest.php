@@ -111,7 +111,7 @@ class CustomerTerminationRejectsInvalidStatusTest extends TestCase
     /**
      * TERMINATED cuma boleh ke ACTIVE (alat belum diambil, "Langganan Lagi"
      * langsung aktif) atau WAITING_SURVEY (alat sudah diambil, diproses
-     * ulang dari survey) — cabangnya dipilih CustomerController::reactivate()
+     * ulang dari survey) — regionnya dipilih CustomerController::reactivate()
      * berdasarkan `device_retrieved_at`, bukan pilihan manual admin. Tidak
      * boleh loncat ke tahap lain (pemasangan/isolir/dst) di luar dua ini.
      */

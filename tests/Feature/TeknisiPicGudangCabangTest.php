@@ -15,9 +15,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * ADHOC-120 — Teknisi merangkap PIC Gudang Cabang. Lihat
+ * ADHOC-120 — Teknisi merangkap PIC Gudang Region. Lihat
  * docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §12 (Pilar 1-3).
- * Pembagian tugas PIC vs POP Admin (Pilar 4) ada di
+ * Pembagian tugas PIC vs Region Admin (Pilar 4) ada di
  * PembagianTugasPicGudangPopAdminTest.
  */
 class TeknisiPicGudangCabangTest extends TestCase
@@ -94,7 +94,7 @@ class TeknisiPicGudangCabangTest extends TestCase
     #[Test]
     public function pic_gudang_user_counts_as_technician(): void
     {
-        $cabang = $this->createCabang('TPG-01', 'Cabang TPG 1');
+        $cabang = $this->createCabang('TPG-01', 'Region TPG 1');
         $pic = $this->makePicGudang($cabang);
 
         $this->assertTrue($pic->isTechnician());
@@ -104,7 +104,7 @@ class TeknisiPicGudangCabangTest extends TestCase
     #[Test]
     public function pic_gudang_with_all_pop_scope_is_still_recognized_as_technician_and_pic_of_only_its_assigned_branch(): void
     {
-        // Kasus inti revisi 2026-09-30b: scope global, PIC cuma 1 cabang.
+        // Kasus inti revisi 2026-09-30b: scope global, PIC cuma 1 region.
         $jetis = $this->createCabang('TPG-JETIS', 'Jetis');
         $siman = $this->createCabang('TPG-SIMAN', 'Siman');
 
@@ -120,7 +120,7 @@ class TeknisiPicGudangCabangTest extends TestCase
     #[Test]
     public function inactive_pic_gudang_user_is_not_counted_as_active_pic(): void
     {
-        $cabang = $this->createCabang('TPG-02', 'Cabang TPG 2');
+        $cabang = $this->createCabang('TPG-02', 'Region TPG 2');
         $pic = $this->makePicGudang($cabang);
         $pic->update(['status' => 'inactive']);
 
@@ -130,7 +130,7 @@ class TeknisiPicGudangCabangTest extends TestCase
     #[Test]
     public function one_pop_can_have_more_than_one_active_pic_gudang(): void
     {
-        $cabang = $this->createCabang('TPG-03', 'Cabang TPG 3');
+        $cabang = $this->createCabang('TPG-03', 'Region TPG 3');
         $picA = $this->makePicGudang($cabang);
         $roleId = $picA->role_id;
         $picB = User::factory()->create(['status' => 'active', 'role_id' => $roleId]);

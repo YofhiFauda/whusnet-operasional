@@ -74,7 +74,7 @@ class InstallationActivatedWebhookTest extends TestCase
 
         $this->assertSame('installation.activated', $row->payload['event']);
         $this->assertSame($customer->full_name, $data['customer']['nama']);
-        $this->assertSame('POP GATE', $data['pop']['name']);
+        $this->assertSame('Region GATE', $data['pop']['name']);
         $this->assertSame('Joresan', $data['desa']['name']);
         $this->assertSame('Mlarak', $data['desa']['kecamatan']);
         $this->assertSame('Kabupaten Ponorogo', $data['desa']['kota']);
@@ -203,7 +203,7 @@ class InstallationActivatedWebhookTest extends TestCase
         $pop = Pop::create([
             'code' => 'RB', 'pop_code' => 'RB',
             'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Rollback', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Rollback', 'type' => 'cabang', 'status' => 'active',
         ]);
         $customer = Customer::create([
             'customer_code' => 'TEST-RB-001',
@@ -235,7 +235,7 @@ class InstallationActivatedWebhookTest extends TestCase
         $pop = Pop::create([
             'code' => 'GATE', 'pop_code' => 'GATE',
             'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP GATE', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region GATE', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $city = City::create(['name' => 'Kabupaten Ponorogo']);
@@ -303,7 +303,7 @@ class InstallationActivatedWebhookTest extends TestCase
      * Fallback teks manual `serial_number` sudah dicabut (koreksi lanjutan
      * ADHOC-54) — helper ini menerjemahkan `serial_number` di $overrides jadi
      * `selected_inventory_serial_id` sungguhan dengan menerbitkan SN itu ke
-     * custody teknisi lebih dulu (Receive Pusat → Transfer Cabang → Issue),
+     * custody teknisi lebih dulu (Receive Pusat → Transfer Region → Issue),
      * biar test lama yang cuma peduli NILAI SN (bukan cara pengisiannya)
      * tetap jalan tanpa ditulis ulang satu-satu.
      */

@@ -63,13 +63,13 @@ class ReportInvoiceTest extends TestCase
             'status' => 'active',
         ]);
 
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
 
         $response = $this->actingAs($user)->get('/reports/invoices');
         $response->assertStatus(200);
-        $response->assertSee('POP Sidoarjo');
-        $response->assertSee('POP Surabaya');
+        $response->assertSee('Region Sidoarjo');
+        $response->assertSee('Region Surabaya');
     }
 
     /**
@@ -81,7 +81,7 @@ class ReportInvoiceTest extends TestCase
     {
         $ownerRole = Role::where('name', 'Owner')->firstOrFail();
         $user = User::factory()->create(['role_id' => $ownerRole->id, 'status' => 'active']);
-        $pop = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
+        $pop = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
         $this->createInvoice($pop, 'Pelanggan Satu', 'INV-XLSX-001', '2026-06', 'belum_dibayar');
 
         $response = $this->actingAs($user)->get('/reports/invoices/export-xlsx');
@@ -98,10 +98,10 @@ class ReportInvoiceTest extends TestCase
         ]);
         $this->actingAs($teknisi)->get('/reports/invoices/export-xlsx')->assertStatus(403);
 
-        $adminCabangRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminCabangRole = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $adminCabangRole->id, 'status' => 'active']);
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
 
         $scope = UserRoleScope::create([
             'user_id' => $user->id,
@@ -115,14 +115,14 @@ class ReportInvoiceTest extends TestCase
 
     public function test_admin_cabang_only_sees_assigned_pop_in_filters_and_data(): void
     {
-        $adminCabangRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminCabangRole = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
 
         // Assign popA only
         $user->pops()->attach($popA->id);
@@ -143,8 +143,8 @@ class ReportInvoiceTest extends TestCase
         $response->assertStatus(200);
 
         // Should see popA but not popB in filters/tables
-        $response->assertSee('POP Sidoarjo');
-        $response->assertDontSee('POP Surabaya');
+        $response->assertSee('Region Sidoarjo');
+        $response->assertDontSee('Region Surabaya');
         $response->assertSee('Pelanggan SDA');
         $response->assertDontSee('Pelanggan SBY');
     }
@@ -157,13 +157,13 @@ class ReportInvoiceTest extends TestCase
             'status' => 'active',
         ]);
 
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
 
-        // 1. POP A, status: lunas, period: 2026-06, date: 2026-06-01
+        // 1. Region A, status: lunas, period: 2026-06, date: 2026-06-01
         $invoice1 = $this->createInvoice($popA, 'Pelanggan Satu', 'INV-001', '2026-06', 'lunas', 150000, 150000, '2026-06-01');
 
-        // 2. POP B, status: belum_dibayar, period: 2026-07, date: 2026-07-10
+        // 2. Region B, status: belum_dibayar, period: 2026-07, date: 2026-07-10
         $invoice2 = $this->createInvoice($popB, 'Pelanggan Dua', 'INV-002', '2026-07', 'belum_dibayar', 150000, 0, '2026-07-10');
 
         // Filter pop_id = popA
@@ -194,14 +194,14 @@ class ReportInvoiceTest extends TestCase
 
     public function test_export_csv_enforces_pop_boundaries_for_admin_cabang(): void
     {
-        $adminCabangRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminCabangRole = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
         $user->pops()->attach($popA->id);
         $scope = UserRoleScope::create([
             'user_id' => $user->id,
@@ -216,7 +216,7 @@ class ReportInvoiceTest extends TestCase
         $this->createInvoice($popA, 'Export Pelanggan SDA', 'INV-SDA-991', '2026-06', 'belum_dibayar');
         $this->createInvoice($popB, 'Export Pelanggan SBY', 'INV-SBY-992', '2026-06', 'belum_dibayar');
 
-        // Export without specific pop_id parameter (should only return POP A data)
+        // Export without specific pop_id parameter (should only return Region A data)
         $response = $this->actingAs($user)->get('/reports/invoices/export');
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
@@ -225,7 +225,7 @@ class ReportInvoiceTest extends TestCase
         $this->assertStringContainsString('Export Pelanggan SDA', $content);
         $this->assertStringNotContainsString('Export Pelanggan SBY', $content);
 
-        // Export specifically POP B (which they don't have access to) -> should return 403
+        // Export specifically Region B (which they don't have access to) -> should return 403
         $responseUnauthorizedExport = $this->actingAs($user)->get('/reports/invoices/export?pop_id='.$popB->id);
         $responseUnauthorizedExport->assertStatus(403);
     }

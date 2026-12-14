@@ -64,6 +64,7 @@ use NotificationChannels\WebPush\HasPushSubscriptions;
     'referral_customer_code',
     'sales_user_id',
     'agent_id',
+    'referral_agent_user_id',
     'referral_customer_id',
     'ont_sn',
     'odp_code',
@@ -161,17 +162,6 @@ class Customer extends Model
     }
 
     /**
-     * Agent (master data, bukan akun login) yang mendaftarkan pelanggan ini
-     * atas bantuan Business Development.
-     *
-     * @return BelongsTo<Agent, $this>
-     */
-    public function agent(): BelongsTo
-    {
-        return $this->belongsTo(Agent::class);
-    }
-
-    /**
      * Alasan Putus Langganan (ADHOC-69) — klasifikasi master, sumber utama
      * kolom Alasan di List Putus (menggantikan baca AuditLog.new_values).
      *
@@ -249,9 +239,9 @@ class Customer extends Model
     }
 
     /**
-     * Mini POP (OLT) spesifik customer ini — di-assign pasca pemasangan/aktivasi,
-     * gak diisi saat registrasi (registrasi cuma pilih Cabang POP via pop_id).
-     * Dipakai buat resolve segmen Mini POP di CID (lihat Pop::resolveMiniPopSegment()).
+     * POP (OLT) spesifik customer ini — di-assign pasca pemasangan/aktivasi,
+     * gak diisi saat registrasi (registrasi cuma pilih Region via pop_id).
+     * Dipakai buat resolve segmen POP di CID (lihat Pop::resolveMiniPopSegment()).
      *
      * @return BelongsTo<Pop, $this>
      */
@@ -273,8 +263,21 @@ class Customer extends Model
     }
 
     /**
+     * Agent yang mereferensikan pelanggan ini — akun agent penagih (user role
+     * `agent`), satu-satunya identitas agent sejak 2026-12-12
+     * (rancangan-satu-master-agent.md). Bisa beda orang dengan
+     * `collectingAgent()`: yang membawa pelanggan belum tentu yang menagih.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function referralAgent(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'referral_agent_user_id');
+    }
+
+    /**
      * Agent penagih pelanggan ini — anak kolektor `collector_id`. BUKAN
-     * `agent()` (referral BD, kolom `agent_id`): yang mereferensikan dan yang
+     * `referralAgent()` (kolom `referral_agent_user_id`): yang mereferensikan dan yang
      * menagih adalah dua fakta berbeda (rancangan-agent-penagih.md §5.2).
      *
      * @return BelongsTo<User, $this>
@@ -802,7 +805,7 @@ class Customer extends Model
      * "C00RQ000004"), yang sudah dikenal pelanggan/staff dari halaman detail
      * pelanggan. SENGAJA TIDAK memanggil `resolveDisplayId()` langsung:
      * begitu pelanggan aktif dan CID sungguhan terbit, method itu beralih ke
-     * CID asli (segmen mini-POP/distribusi bisa beda) — login ID harus tetap
+     * CID asli (segmen POP/distribusi bisa beda) — login ID harus tetap
      * PERMANEN sejak dicetak di kartu saat registrasi, tidak boleh ikut
      * berubah kayak `display_id`. Karena rumus di sini tidak pernah menyentuh
      * kolom `cid`/status, nilainya otomatis stabil selamanya begitu
@@ -810,16 +813,16 @@ class Customer extends Model
      *
      * `cid_prefix` dipakai — BUKAN `registration_prefix`. Percobaan pertama
      * (2026-08-24) salah pakai `registration_prefix`: field itu SENGAJA
-     * boleh sama di banyak POP (ID_NUMBERING_RULES.md §4, tanpa constraint
+     * boleh sama di banyak Region (ID_NUMBERING_RULES.md §4, tanpa constraint
      * unique) dan sudah lebih dulu jadi bagian pembentuk `customer_code`
      * sendiri (`Pop::generateRegistrationNumber()`) — hasilnya prefix dobel
      * ("RQ-RQ000004") DAN gak beneran menjamin login_id unik global.
-     * `cid_prefix` sebaliknya WAJIB unik per cabang (`Rule::unique('pops',
+     * `cid_prefix` sebaliknya WAJIB unik per region (`Rule::unique('pops',
      * 'cid_prefix')->where('type', 'cabang')` di PopController), jadi
-     * disiplin per branch yang sama tetap kepakai lewat pewarisan mini-POP.
+     * disiplin per branch yang sama tetap kepakai lewat pewarisan POP.
      * Diperbaiki 2026-08-26.
      *
-     * Null kalau POP belum punya `cid_prefix` terisi — caller wajib
+     * Null kalau Region belum punya `cid_prefix` terisi — caller wajib
      * menangani null.
      */
     public function getPortalLoginIdAttribute(): ?string

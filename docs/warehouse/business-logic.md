@@ -32,8 +32,8 @@ Default disetel di `ItemCategory.equipment_class`; bisa di-override per baris le
 |---|---|---|
 | `receive` | `to_pop_id` | Barang masuk dari distributor ke Pusat (distributor entitas eksternal, tidak dicatat) |
 | `transfer` (dispatch) | `from_pop_id`, `inventory_transfer_id` | Baris pertama transfer — Pusat berkurang |
-| `transfer` (confirm) | `to_pop_id`, `inventory_transfer_id` | Baris kedua, independen — Cabang bertambah |
-| `issue` | `from_pop_id`, `to_technician_id` | Gudang Cabang → custody teknisi |
+| `transfer` (confirm) | `to_pop_id`, `inventory_transfer_id` | Baris kedua, independen — Region bertambah |
+| `issue` | `from_pop_id`, `to_technician_id` | Gudang Region → custody teknisi |
 | `return` | `from_technician_id`, `to_pop_id` | Teknisi → gudang, fisik balik, dikonfirmasi admin |
 | `adjustment` | `to_pop_id` **atau** `to_technician_id`, `reason` wajib | Koreksi non-alur-normal: opname biasa, lost/damaged/scrapped, shrinkage |
 | `transfer_custody` | `from_technician_id`, `to_technician_id` | Teknisi → teknisi lain, langsung, tidak sentuh `inventory_balances` gudang |
@@ -44,7 +44,7 @@ Sengaja **tidak ada** tipe `SHRINKAGE` terpisah — selisih return dicatat sebag
 
 ## 3. Alur Receive (Barang Masuk)
 
-- **Hanya di Gudang Pusat** (`Pop.type=pusat`) — Cabang tidak pernah RECEIVE langsung dari distributor, cuma lewat Transfer.
+- **Hanya di Gudang Pusat** (`Pop.type=pusat`) — Region tidak pernah RECEIVE langsung dari distributor, cuma lewat Transfer.
 - `unit_price` **wajib** diisi dan > 0 — ini titik "last-cost" yang dibaca ulang saat ISSUE untuk menyalin harga ke custody teknisi.
 - `lot_no` untuk `QUANTITY` ditentukan otomatis (`resolveQuantityLot()`, maksimal 2 lot aktif per harga) — staf gak pernah isi manual (ADHOC-75).
 - Satu event bisa berisi banyak item sekaligus (`InventoryReceiveService::receiveBatch()`), dibungkus satu `reference_number` (`RCV-YYYYMMDD-NNNNNN`, reset counter per bulan).
@@ -53,20 +53,20 @@ Sengaja **tidak ada** tipe `SHRINKAGE` terpisah — selisih return dicatat sebag
 - Barang SERIALIZED auto (`auto_generate_serial=true`, mis. ODP/Splitter): staf isi jumlah unit lewat `receiveSerializedAuto()`, bukan daftar SN — sistem generate SN + baris ledger per unit sendiri.
 - Barang ROLL: staf isi jumlah roll (+ vendor), ID roll digenerate sistem (`receiveRoll()`/`generateRollCode()`) — bukan SN vendor.
 
-## 4. Alur Transfer Pusat→Cabang (2 Fase)
+## 4. Alur Transfer Pusat→Region (2 Fase)
 
 Dua fase independen, `InventoryTransfer` (header mutable, `TransferStatus`: `in_transit`→`received`/`received_partial`) menaungi dua ledger yang berbeda:
 
 1. **Dispatch** (`createTransfer()`, di Pusat) — stok Pusat berkurang **seketika** (barang sudah fisik keluar gudang). SN → `TRANSFERRED`, `current_pop_id` di-null-kan.
-2. **Confirm** (`receiveTransfer()`, di Cabang) — stok Cabang bertambah **baru saat dikonfirmasi**, bukan saat dispatch. Alasan: mencegah stok Cabang naik palsu kalau ada barang hilang/mismatch di jalan.
+2. **Confirm** (`receiveTransfer()`, di Region) — stok Region bertambah **baru saat dikonfirmasi**, bukan saat dispatch. Alasan: mencegah stok Region naik palsu kalau ada barang hilang/mismatch di jalan.
 
 **Partial receive diperbolehkan** — `$confirmedSerialNumbers` (subset dari yang dikirim) dan `$confirmedQuantities` (qty aktual per item/lot) dikirim terpisah dari yang didispatch. SN yang tidak dikonfirmasi tetap berstatus `TRANSFERRED` (limbo, butuh investigasi manual) — tidak otomatis dianggap hilang. Status header jadi `RECEIVED_PARTIAL` kalau ada baris yang tidak 100% cocok, `RECEIVED` kalau semua cocok.
 
-Guard konkurensi: `receiveTransfer()` re-fetch + `lockForUpdate()` transfer **di dalam** transaction (bukan pakai parameter yang bisa stale) — mencegah double-klik/2 request bersamaan dua-duanya lolos cek `isInTransit()` lalu dua-duanya mengkredit stok Cabang.
+Guard konkurensi: `receiveTransfer()` re-fetch + `lockForUpdate()` transfer **di dalam** transaction (bukan pakai parameter yang bisa stale) — mencegah double-klik/2 request bersamaan dua-duanya lolos cek `isInTransit()` lalu dua-duanya mengkredit stok Region.
 
-## 5. Alur Issue (Cabang → Teknisi)
+## 5. Alur Issue (Region → Teknisi)
 
-Satu aksi langsung tuntas (beda dari Transfer yang 2 fase): stok Cabang berkurang **dan** custody teknisi terbentuk sekaligus.
+Satu aksi langsung tuntas (beda dari Transfer yang 2 fase): stok Region berkurang **dan** custody teknisi terbentuk sekaligus.
 
 - QUANTITY: **setiap** issue membuat baris `technician_custody` **baru** — tidak digabung ke baris existing teknisi yang sama untuk item yang sama, supaya FIFO consumption bisa jalan per-lot per-waktu-ambil.
 - SERIALIZED: SN langsung `status=ISSUED`, `current_technician_id` + `issued_from_pop_id` diisi.
@@ -80,12 +80,12 @@ Saat teknisi submit laporan (Pemasangan/Maintenance/INFR/O-REQ), `InventoryServi
 - **`installSerial()`** — transisi SN ke `INSTALLED`. Guard `OwnershipMode::INSTALLABLE` ditegakkan **di sini** (satu-satunya pintu transisi), bukan hanya predikat yang bisa diabaikan pemanggilnya. Re-fetch + `lockForUpdate()` mencegah race dua submit bersamaan untuk SN yang sama.
 - **`reconcileMaterialsAgainstCustody()`** — rekonsiliasi baris `task_materials` generik (dari form, tanpa lot/harga) ke custody sungguhan; dipanggil sekali di titik penyelesaian laporan (bukan tiap resubmit draft).
 
-**Guard lintas-cabang (2026-10-12)** — laporan user: modem yang diissue dari Cabang Jetis kepakai buat pemasangan di Cabang Sandya. Barang yang `issued_from_pop_id`-nya Cabang A **tidak boleh** dipasang/dipakai di Task Cabang B, walau teknisinya scope `all_pop` dan secara fisik pegang custody dari banyak cabang sekaligus:
-- Pembanding selalu `issued_from_pop_id` barang vs **cabang induk** `$fopTask->pop_id`/`$task->pop_id` (`Pop::resolveCabangId()` — naik ke akar pohon POP, jadi Task di Mini POP tetap dianggap satu Cabang dengan gudang induknya).
-- Ditegakkan di `installSerial()` (lempar `InvalidArgumentException`), `consumeFromCustody()` (lot cabang lain di-**skip** dari FIFO, bukan dilempar langsung — kalau total custody cabang yang cocok tidak cukup, `InsufficientCustodyException` biasa yang jalan), dan `consumeFromRoll()` (lempar `InvalidArgumentException`) — satu-satunya titik pakai, sama prinsipnya dengan guard `OwnershipMode` di atas.
-- `issued_from_pop_id`/`pop_id` yang masih `null` (data legacy sebelum kolom ini ada) **fail-open** — tidak retroaktif menolak data lama yang tidak kebaca cabangnya.
-- Lapis UX: `eligibleSerialsForTeam()`/`eligiblePassiveCustodyForTeam()`/`eligibleRollsForTeam()` di `CustomerInstallationController` & `TaskMaintenanceController` ikut difilter cabang yang sama — dropdown tidak menampilkan barang cabang lain sama sekali, supaya teknisi tidak ketolak belakangan pas sudah isi laporan. Ini cuma UX; penegakan sebenarnya tetap di Service.
-- **Issue (Cabang → Teknisi) sengaja tidak digerbangi** — issue itu generik, tidak terikat task spesifik (teknisi ambil barang duluan, baru dipakai untuk task manapun belakangan), jadi tidak ada "cabang task" yang bisa dibandingkan di titik itu.
+**Guard lintas-region (2026-10-12)** — laporan user: modem yang diissue dari Region Jetis kepakai buat pemasangan di Region Sandya. Barang yang `issued_from_pop_id`-nya Region A **tidak boleh** dipasang/dipakai di Task Region B, walau teknisinya scope `all_pop` dan secara fisik pegang custody dari banyak region sekaligus:
+- Pembanding selalu `issued_from_pop_id` barang vs **region induk** `$fopTask->pop_id`/`$task->pop_id` (`Pop::resolveCabangId()` — naik ke akar pohon Region, jadi Task di POP tetap dianggap satu Region dengan gudang induknya).
+- Ditegakkan di `installSerial()` (lempar `InvalidArgumentException`), `consumeFromCustody()` (lot region lain di-**skip** dari FIFO, bukan dilempar langsung — kalau total custody region yang cocok tidak cukup, `InsufficientCustodyException` biasa yang jalan), dan `consumeFromRoll()` (lempar `InvalidArgumentException`) — satu-satunya titik pakai, sama prinsipnya dengan guard `OwnershipMode` di atas.
+- `issued_from_pop_id`/`pop_id` yang masih `null` (data legacy sebelum kolom ini ada) **fail-open** — tidak retroaktif menolak data lama yang tidak kebaca regionnya.
+- Lapis UX: `eligibleSerialsForTeam()`/`eligiblePassiveCustodyForTeam()`/`eligibleRollsForTeam()` di `CustomerInstallationController` & `TaskMaintenanceController` ikut difilter region yang sama — dropdown tidak menampilkan barang region lain sama sekali, supaya teknisi tidak ketolak belakangan pas sudah isi laporan. Ini cuma UX; penegakan sebenarnya tetap di Service.
+- **Issue (Region → Teknisi) sengaja tidak digerbangi** — issue itu generik, tidak terikat task spesifik (teknisi ambil barang duluan, baru dipakai untuk task manapun belakangan), jadi tidak ada "region task" yang bisa dibandingkan di titik itu.
 - Test: `tests/Feature/InventoryServiceCrossBranchGuardTest.php`, skenario tambahan di `InstallationSerialDropdownAuthorityTest::sn_dropdown_dari_cabang_lain_ditolak()`.
 
 ## 7. Adjustment & Stock Opname
@@ -110,14 +110,14 @@ Saat SN sedang `INSTALLED` diadjust ke LOST/DAMAGED/SCRAPPED/QUARANTINE, `custom
 
 Untuk skenario teknisi resign/cuti/rotasi — `InventoryReassignService`, tanpa approval gate, tapi tercatat penuh di ledger:
 
-- **Return** — seluruh sisa custody kembali ke gudang cabang (`RETURN`, custody → `RETURNED`).
+- **Return** — seluruh sisa custody kembali ke gudang region (`RETURN`, custody → `RETURNED`).
 - **Transfer langsung** — custody pindah ke teknisi lain (`TRANSFER_CUSTODY`), tidak menyentuh `inventory_balances` gudang sama sekali.
 - Sengaja hanya bisa reassign **seluruh** sisa custody, bukan qty parsial pilihan.
 - `created_by`/`from_*` di ledger selalu `$actor` (admin eksekutor), **bukan** teknisi lama — teknisi lama mungkin sudah resign dan tidak bisa dimintai konfirmasi.
 - **ADHOC-86:** task DEAC tidak lagi memakai method di bawah — sekarang lewat transit `RETURNED` + konfirmasi gudang, lihat §12a. Deskripsi berikut menggambarkan method-nya sendiri:
-- `returnInstalledSerialFromCustomer()` — jalur retrieve SN dari status `INSTALLED` (mis. tombol "Ambil Alat" saat deaktivasi) balik ke `issued_from_pop_id` SN itu sendiri (gudang cabang asal ISSUE terakhir), bukan dari POP task retrieval yang bisa jadi mini_pop. Sekalian set `condition=used_good` + `condition_checked_at=null` (belum dicek fisik) — lihat §12.
+- `returnInstalledSerialFromCustomer()` — jalur retrieve SN dari status `INSTALLED` (mis. tombol "Ambil Alat" saat deaktivasi) balik ke `issued_from_pop_id` SN itu sendiri (gudang region asal ISSUE terakhir), bukan dari Region task retrieval yang bisa jadi mini_pop. Sekalian set `condition=used_good` + `condition_checked_at=null` (belum dicek fisik) — lihat §12.
 
-## 9. Stock Request (Cabang → Pusat)
+## 9. Stock Request (Region → Pusat)
 
 Tiket komunikasi murni — **bukan** ledger, **tidak pernah** menyentuh `InventoryBalance`/`inventory_transactions` sendiri. Pergerakan fisik sungguhan tetap wajib lewat Transfer terpisah.
 
@@ -131,9 +131,9 @@ Lifecycle (`StockRequestStatus`): `pending` → `partial` (via `recordDelivery()
 
 ## 10. Traceability
 
-Setiap SN dilacak lewat **seluruh** baris `inventory_transactions` miliknya (RECEIVE→TRANSFER→ISSUE→INSTALL→...), terurut kronologis — konsekuensi langsung dari prinsip ledger append-only sebagai satu-satunya sumber kebenaran. SN dianggap "tidak ditemukan" (bukan 403) kalau di luar jangkauan POP aktor — supaya keberadaan SN di cabang lain tidak bocor lewat pesan error.
+Setiap SN dilacak lewat **seluruh** baris `inventory_transactions` miliknya (RECEIVE→TRANSFER→ISSUE→INSTALL→...), terurut kronologis — konsekuensi langsung dari prinsip ledger append-only sebagai satu-satunya sumber kebenaran. SN dianggap "tidak ditemukan" (bukan 403) kalau di luar jangkauan Region aktor — supaya keberadaan SN di region lain tidak bocor lewat pesan error.
 
-## 11. RBAC & POP Scope
+## 11. RBAC & Region Scope
 
 Permission (format `{feature}.{action}`, di-generate dari `features`×`actions`, bukan hardcode):
 
@@ -141,11 +141,11 @@ Permission (format `{feature}.{action}`, di-generate dari `features`×`actions`,
 
 Catatan penting: **RECEIVE reuse `warehouse_transfer.create`** (tidak ada permission baru sendiri) — barang masuk dianggap bagian dari alur "memasukkan stok" yang sama kelasnya dengan dispatch transfer. Ambang stok rendah (threshold) reuse `warehouse_adjustment.create`.
 
-### POP Scope
+### Region Scope
 
 Trait `Concerns\AuthorizesWarehousePop` (`assertPopInScope()`/`assertPopIdInScope()`) adalah **satu-satunya** titik penegakan scope untuk controller detail/mutasi (Transfer, Issue, Adjustment, Reassign, Stock Request, threshold). Controller list murni (Dashboard, Custody, Traceability, History) discope langsung via `EffectiveAccessService` tanpa trait ini.
 
-Ditemukan lewat audit 2026-09-02: dropdown POP di halaman create cuma penyaring **tampilan** — `store()`/route-model-binding tidak otomatis menolak POP di luar scope kalau id dikirim langsung. Karena itu semua controller detail/mutasi wajib panggil trait ini secara eksplisit, bukan cuma andalkan filter dropdown.
+Ditemukan lewat audit 2026-09-02: dropdown Region di halaman create cuma penyaring **tampilan** — `store()`/route-model-binding tidak otomatis menolak Region di luar scope kalau id dikirim langsung. Karena itu semua controller detail/mutasi wajib panggil trait ini secara eksplisit, bukan cuma andalkan filter dropdown.
 
 ## 12. Kondisi Fisik Barang SERIALIZED (ADHOC-80)
 
@@ -159,7 +159,7 @@ Alur:
 2. `returnInstalledSerialFromCustomer()` set `condition=used_good` + `condition_checked_at=null` — **asumsi awal**, belum dicek fisik.
 3. **Gate Issue** — `InventorySerial::isClearedForIssue()`: SN `new` selalu lolos; SN bekas cuma lolos kalau `condition_checked_at` sudah terisi. Ditegakkan di `InventoryIssueService::issueSerialized()` (Service, bukan cuma UI) — SN yang belum lolos juga di-exclude dari dropdown "Stok Tersedia" (`WarehouseIssueController::availableStock()`).
 4. **Aksi "Sudah Dicek"** (`InventoryReassignService::markSerialConditionChecked()`) — satu-satunya jalur yang boleh mengisi `condition_checked_at`/`condition_checked_by`, jadi satu-satunya jalur yang melepas gate di atas. Tidak menulis ledger (murni metadata inspeksi). Menolak kalau hasil akhirnya `new` (tidak masuk akal) atau SN-nya masih `condition=new` (belum pernah dipakai, tidak ada yang perlu dicek). Endpoint: `POST warehouse.traceability.serial.condition-check`, permission reuse `warehouse_reassign.create`, inline toggle di halaman Lacak Barang (bukan halaman/modal baru — sudah di halaman Detail SN spesifik, pola-3 CLAUDE.md).
-5. **Gate Jual Beli antar Cabang beda dari Gate Issue** (2026-11-07) — `InventorySerial::isClearedForBranchSale()`: SN `used_damaged` yang **sudah** diperiksa (`condition_checked_at` terisi) BOLEH dijual, bukan cuma `used_good` seperti gate Issue poin 3. Keputusan bisnis: Cabang pembeli lihat kondisinya lewat badge (🔴 Bekas — Rusak) sebelum pilih, jadi disclosure-nya di picker, bukan ditolak di gate. `used_damaged` yang **belum** diperiksa tetap ditolak, sama seperti `used_good` belum diperiksa. Dipakai di `BranchInventorySaleService::create()` + query picker `BranchInventorySaleController::create()` — TIDAK mengubah `isClearedForIssue()` yang tetap menolak `used_damaged` total (Issue-ke-teknisi, `InventoryService`, `InventoryReassignService` tidak terdampak).
+5. **Gate Jual Beli antar Region beda dari Gate Issue** (2026-11-07) — `InventorySerial::isClearedForBranchSale()`: SN `used_damaged` yang **sudah** diperiksa (`condition_checked_at` terisi) BOLEH dijual, bukan cuma `used_good` seperti gate Issue poin 3. Keputusan bisnis: Region pembeli lihat kondisinya lewat badge (🔴 Bekas — Rusak) sebelum pilih, jadi disclosure-nya di picker, bukan ditolak di gate. `used_damaged` yang **belum** diperiksa tetap ditolak, sama seperti `used_good` belum diperiksa. Dipakai di `BranchInventorySaleService::create()` + query picker `BranchInventorySaleController::create()` — TIDAK mengubah `isClearedForIssue()` yang tetap menolak `used_damaged` total (Issue-ke-teknisi, `InventoryService`, `InventoryReassignService` tidak terdampak).
 
 **Badge kondisi** muncul di 4 halaman: Lacak Barang (detail penuh + tombol "Sudah Dicek"), Kelola Stok (modal quick-look SN), Custody (list SN dipegang teknisi), Scan Barang (hasil lookup). 4 state visual: 🟢 Baru, 🟡 Bekas — Belum Dicek, 🔵 Bekas — Sudah Dicek, 🔴 Bekas — Rusak.
 
@@ -169,9 +169,9 @@ Alur:
 
 ## 12a. Ambil Modem (DEAC) → Terima Retur (ADHOC-86)
 
-> **Sejak ADHOC-108 (2026-10-08): "Terima Retur" di bawah ini CUMA TAHAP 1 dari 3.** SN hasil Tahap 1 TIDAK LAGI `AVAILABLE` — tetap `RETURNED`, gate kondisi tetap tertutup, `to_pop_id` ledger tetap kosong. Kelanjutannya (Tahap 2: Cabang kirim ke Pusat; Tahap 3: Pusat konfirmasi final) ada di §12b. Deskripsi di bawah ini dipertahankan APA ADANYA (riwayat keputusan ADHOC-86) kecuali poin 4 yang sudah tidak akurat — baca §12b untuk perilaku SEKARANG.
+> **Sejak ADHOC-108 (2026-10-08): "Terima Retur" di bawah ini CUMA TAHAP 1 dari 3.** SN hasil Tahap 1 TIDAK LAGI `AVAILABLE` — tetap `RETURNED`, gate kondisi tetap tertutup, `to_pop_id` ledger tetap kosong. Kelanjutannya (Tahap 2: Region kirim ke Pusat; Tahap 3: Pusat konfirmasi final) ada di §12b. Deskripsi di bawah ini dipertahankan APA ADANYA (riwayat keputusan ADHOC-86) kecuali poin 4 yang sudah tidak akurat — baca §12b untuk perilaku SEKARANG.
 
-Menggantikan perilaku lama "task DEAC selesai → semua SN `INSTALLED` milik pelanggan otomatis `AVAILABLE` di cabang". Rancangan lengkap + daftar gap: `docs/plan/warehouse/analisa-ambil-modem-deac-ke-gudang.md`.
+Menggantikan perilaku lama "task DEAC selesai → semua SN `INSTALLED` milik pelanggan otomatis `AVAILABLE` di region". Rancangan lengkap + daftar gap: `docs/plan/warehouse/analisa-ambil-modem-deac-ke-gudang.md`.
 
 Alur:
 
@@ -184,8 +184,8 @@ Alur:
    - Ada tapi bukan milik pelanggan ini / bukan `INSTALLED` → **ditolak**, tidak ditimpa (konflik data, admin yang menyelesaikan). Satu SN gagal membatalkan seluruh laporan (satu transaksi).
    - Idempoten untuk SN yang sudah `RETURNED` dari pelanggan yang sama (kirim ulang laporan setelah FOP me-reject).
 3. **Status `RETURNED` = transit**: `current_technician_id` = teknisi, belum `current_pop_id`, `customer_id`/`fop_task_id` sengaja dipertahankan sampai diterima. Ledger `RETURN` pertama (pelanggan → teknisi) **tanpa `to_pop_id`**, jadi belum dihitung stok oleh `WarehouseStockAsOfService`. SN `RETURNED` tidak bisa di-Issue (status ≠ `AVAILABLE`).
-4. **Terima Retur** (`WarehouseReturnReceiveController`, `/warehouse/returns`) — halaman create tersendiri, permission **reuse `warehouse_reassign.create`**, scope POP lewat `issued_from_pop_id`. Staf memeriksa fisik, memilih kondisi (`used_good`/`used_damaged`, bukan `new`), boleh mengoreksi model barang. `confirmReturnedSerial()`: `RETURNED → AVAILABLE` di gudang cabang + ledger `RETURN` kedua (teknisi → gudang, `to_pop_id`). Sekaligus mengisi `condition_checked_*`, jadi **tidak perlu "Sudah Dicek" terpisah** untuk SN jalur ini.
-5. **Gudang tujuan** = `issued_from_pop_id` SN (gudang asal ISSUE terakhir); untuk SN legacy ditelusuri naik dari POP task lewat `parent_id` sampai ketemu `pusat`/`cabang`. Kalau tidak ketemu, laporan ditolak dengan pesan jelas — tidak ada modem tanpa tujuan.
+4. **Terima Retur** (`WarehouseReturnReceiveController`, `/warehouse/returns`) — halaman create tersendiri, permission **reuse `warehouse_reassign.create`**, scope Region lewat `issued_from_pop_id`. Staf memeriksa fisik, memilih kondisi (`used_good`/`used_damaged`, bukan `new`), boleh mengoreksi model barang. `confirmReturnedSerial()`: `RETURNED → AVAILABLE` di gudang region + ledger `RETURN` kedua (teknisi → gudang, `to_pop_id`). Sekaligus mengisi `condition_checked_*`, jadi **tidak perlu "Sudah Dicek" terpisah** untuk SN jalur ini.
+5. **Gudang tujuan** = `issued_from_pop_id` SN (gudang asal ISSUE terakhir); untuk SN legacy ditelusuri naik dari Region task lewat `parent_id` sampai ketemu `pusat`/`cabang`. Kalau tidak ketemu, laporan ditolak dengan pesan jelas — tidak ada modem tanpa tujuan.
 
 Guard di `TaskService::complete()`: task DEAC **tidak bisa selesai tanpa laporan** (menutup celah `POST /tasks/{task}/complete`). Reject FOP pada DEAC mengosongkan `device_retrieved_at`, tapi **tidak membalik SN yang sudah `RETURNED`** (modem memang ada di tangan teknisi; ledger append-only) — kirim ulang laporan aman karena idempoten.
 
@@ -196,7 +196,7 @@ Penanda asal DEAC di ledger: baris `RETURN` dengan `fop_task_id` terisi.
 `returnInstalledSerialFromCustomer()` tetap ada (INSTALLED → AVAILABLE langsung) tetapi tidak lagi dipanggil `TaskService`.
 
 **Lanjutan ADHOC-88 (2026-09-21):**
-- **Jejak per SN** di tabel `device_retrieval_logs` (siapa teknisi/petugas pengambil, dari pelanggan mana, diterima siapa dan kapan, kondisi, nilai, foto). Dibaca oleh halaman **Riwayat Pengambilan Alat** (`/warehouse/retrievals`, `warehouse.view`, scope POP gudang tujuan) dan kartu di tab Perangkat Detail Pelanggan. Log **tidak ikut hilang** walau `customer_id` SN dikosongkan saat diterima atau `device_retrieved_at` direset.
+- **Jejak per SN** di tabel `device_retrieval_logs` (siapa teknisi/petugas pengambil, dari pelanggan mana, diterima siapa dan kapan, kondisi, nilai, foto). Dibaca oleh halaman **Riwayat Pengambilan Alat** (`/warehouse/retrievals`, `warehouse.view`, scope Region gudang tujuan) dan kartu di tab Perangkat Detail Pelanggan. Log **tidak ikut hilang** walau `customer_id` SN dikosongkan saat diterima atau `device_retrieved_at` direset.
 - **Terima modem dari pelanggan** (`/warehouse/returns/from-customer`, `warehouse_reassign.create`): pelanggan putus mengantar modem sendiri tanpa task DEAC. Satu langkah tanpa transit → `AVAILABLE` langsung, kondisi dinilai saat itu. Bukan lewat Barang Masuk (pengadaan: kondisi dipaksa baru, harga wajib, hanya Pusat, tidak tertaut pelanggan). Ditolak kalau ada task Ambil Alat berjalan.
 - **Nilai taksiran opsional** (Terima Retur & walk-in): disimpan di `unit_price_snapshot` baris ledger penerimaan; kosong = Rp 0 di Laporan Bulanan.
 - **Petunjuk merek data lama** (`LegacyDeviceHintService`): hanya tebakan awal, dipetakan ke master barang kalau label ≥5 karakter dan tepat satu barang cocok.
@@ -205,7 +205,7 @@ Penanda asal DEAC di ledger: baris `RETURN` dengan `fop_task_id` terisi.
 
 ## 12b. SEMUA retur wajib verifikasi Pusat — 3 tahap (ADHOC-108, 2026-10-08)
 
-Keputusan user: modem hasil retur APA PUN asalnya (DEAC, Ganti Modem/Migrasi C-REQ, walk-in) jadi **stok Gudang Pusat**, bukan stok Cabang — Cabang cuma titik transit fisik. Mengubah total makna "Terima Retur" (§12a) jadi TAHAP 1 dari 3. Rancangan: `docs/plan/warehouse/rancangan-retur-ke-pusat-dan-modem-rusak.md`.
+Keputusan user: modem hasil retur APA PUN asalnya (DEAC, Ganti Modem/Migrasi C-REQ, walk-in) jadi **stok Gudang Pusat**, bukan stok Region — Region cuma titik transit fisik. Mengubah total makna "Terima Retur" (§12a) jadi TAHAP 1 dari 3. Rancangan: `docs/plan/warehouse/rancangan-retur-ke-pusat-dan-modem-rusak.md`.
 
 ```
 TAHAP 0 — Teknisi lapor (TIDAK BERUBAH)
@@ -215,41 +215,41 @@ TAHAP 0 — Teknisi lapor (TIDAK BERUBAH)
     langsung ke_pop_id, keitung stok seketika padahal fisik masih di teknisi).
     DeviceRetrievalLog ditulis juga (source=CREQ_SWAP) — jejak sama DEAC.
 
-TAHAP 1 — Cabang terima dari teknisi (confirmReturnedSerial()/
+TAHAP 1 — Region terima dari teknisi (confirmReturnedSerial()/
   receiveSerialFromCustomerAtWarehouse() — DIUBAH MAKNANYA, bukan method baru)
   SN TETAP RETURNED (BUKAN AVAILABLE lagi). current_technician_id→null,
-  current_pop_id=Cabang (penanda lokasi fisik, BUKAN klaim stok — ledger
-  TANPA to_pop_id). condition_checked_at TETAP NULL — observasi Cabang
+  current_pop_id=Region (penanda lokasi fisik, BUKAN klaim stok — ledger
+  TANPA to_pop_id). condition_checked_at TETAP NULL — observasi Region
   (condition yang diisi di sini) non-final, bisa ditimpa Pusat.
   Walk-in (diantar pelanggan) MENDARAT DI STATE YANG SAMA — tidak lagi
   AVAILABLE langsung.
 
-TAHAP 2 — Cabang kirim ke Pusat (BARU — InventoryReturnTransferService::
+TAHAP 2 — Region kirim ke Pusat (BARU — InventoryReturnTransferService::
   dispatchToPusat(), halaman /warehouse/returns/dispatch)
-  SN status=RETURNED + current_technician_id=null + current_pop_id=Cabang
+  SN status=RETURNED + current_technician_id=null + current_pop_id=Region
   → pilih SN + Pusat tujuan → TRANSFERRED, current_pop_id=null. Ledger
-  TRANSFER (from_pop_id=Cabang, TANPA to_pop_id), inventory_transfer_id
+  TRANSFER (from_pop_id=Region, TANPA to_pop_id), inventory_transfer_id
   nunjuk InventoryTransfer header BARU (reuse tabel yang sama dengan
-  Transfer Pusat→Cabang — arahnya TIDAK AMBIGU karena Cabang CUMA PERNAH
+  Transfer Pusat→Region — arahnya TIDAK AMBIGU karena Region CUMA PERNAH
   kirim transfer ke Pusat lewat jalur ini, gak pernah sebaliknya).
 
 TAHAP 3 — Pusat konfirmasi (BARU — InventoryReturnTransferService::
   confirmAtPusat(), halaman /warehouse/returns/pusat)
   Per-SN (bukan batch) — staf Pusat nilai kondisi FINAL (boleh menimpa
-  observasi Cabang), boleh koreksi model. SN → AVAILABLE, current_pop_id=
+  observasi Region), boleh koreksi model. SN → AVAILABLE, current_pop_id=
   Pusat, condition_checked_at/by TERISI DI SINI (gate isClearedForIssue()
   lepas di sini, bukan Tahap 1). Ledger TRANSFER kedua (to_pop_id=Pusat) —
   INI baris yang bikin stok Pusat bertambah. Header InventoryTransfer
   ditutup RECEIVED begitu semua baris dispatch-nya sudah dikonfirmasi.
 ```
 
-**Harga modem retur hanya boleh diinput di Tahap 3 (Pusat)** (2026-10-12, ditegaskan ulang user: "PIC Gudang tidak bisa input Harga modem, yang bisa hanyalah Gudang Pusat") — `estimated_value` jadi `prohibited` di Tahap 1 (`WarehouseReturnReceiveController::store()`) & walk-in (`WarehouseCustomerReturnController::store()`); field inputnya DIHAPUS dari view kedua halaman itu, diganti teks "Harga modem retur ditentukan oleh Gudang Pusat". Satu-satunya input harga ada di Tahap 3 (`WarehouseReturnPusatController::store()`, `pusat-receive.blade.php`), digerbangi `Gate::authorize('warehouse_transfer.create')` **dan** diulang lagi di `InventoryReturnTransferService::confirmAtPusat()` sendiri (`abort_unless($actor->hasPermission(...), 403)` + `$pusat->isPusat()` + scope POP actor ke Pop Pusat tujuan) — role `pic_gudang` SENGAJA tidak pegang permission ini (lihat komentar di `RolePermissionSeeder`), jadi 403 di `index()`/`create()`/`store()` ketiganya walau scope-nya `all_pop`. Harga tersimpan di `inventory_transactions.unit_price_snapshot` baris konfirmasi Pusat, disinkronkan ke `DeviceRetrievalLog.estimated_value` (dipakai Laporan Nilai Inventori). Test: `WarehouseReturnToPusatTest` (+5 skenario, termasuk guard permission & scope POP operator Pusat).
+**Harga modem retur hanya boleh diinput di Tahap 3 (Pusat)** (2026-10-12, ditegaskan ulang user: "PIC Gudang tidak bisa input Harga modem, yang bisa hanyalah Gudang Pusat") — `estimated_value` jadi `prohibited` di Tahap 1 (`WarehouseReturnReceiveController::store()`) & walk-in (`WarehouseCustomerReturnController::store()`); field inputnya DIHAPUS dari view kedua halaman itu, diganti teks "Harga modem retur ditentukan oleh Gudang Pusat". Satu-satunya input harga ada di Tahap 3 (`WarehouseReturnPusatController::store()`, `pusat-receive.blade.php`), digerbangi `Gate::authorize('warehouse_transfer.create')` **dan** diulang lagi di `InventoryReturnTransferService::confirmAtPusat()` sendiri (`abort_unless($actor->hasPermission(...), 403)` + `$pusat->isPusat()` + scope Region actor ke Pop Pusat tujuan) — role `pic_gudang` SENGAJA tidak pegang permission ini (lihat komentar di `RolePermissionSeeder`), jadi 403 di `index()`/`create()`/`store()` ketiganya walau scope-nya `all_pop`. Harga tersimpan di `inventory_transactions.unit_price_snapshot` baris konfirmasi Pusat, disinkronkan ke `DeviceRetrievalLog.estimated_value` (dipakai Laporan Nilai Inventori). Test: `WarehouseReturnToPusatTest` (+5 skenario, termasuk guard permission & scope Region operator Pusat).
 
 **Label asal modem retur** (Migrasi/Ganti Modem/Deaktivasi/Diantar Pelanggan) — `DeviceRetrievalLog::originLabel()`, derivasi dari `source` (`DeviceRetrievalSource::DEAC`/`WALK_IN`/`CREQ_SWAP`) + `task->creqDetail->category` kalau `CREQ_SWAP` (bedain Ganti Modem vs Migrasi). Ditampilkan lewat `<x-warehouse.origin-badge>` di Terima Retur, Kirim ke Pusat, Terima di Pusat, dan Modem Rusak.
 
 **Halaman Modem Rusak** (`/warehouse/damaged`, `WarehouseDamagedStockController`, permission `warehouse.view`, read-only) — listing SN `DAMAGED`/`QUARANTINE`/`SCRAPPED` atau `condition=used_damaged`, gabungan hasil retur rusak (Tahap 3) dan Lapor Rusak barang biasa (`InventoryAdjustmentService::adjustSerialStatus()`).
 
-**Data retur LAMA** (sudah `AVAILABLE` di Cabang sebelum ADHOC-108) **dibiarkan** — tidak ada migrasi data massal, aturan baru cuma untuk retur baru. Test: `WarehouseReturnToPusatTest`, `WarehouseDamagedStockPageTest`; Tahap 1 diupdate di `DeviceRetrievalDeacToWarehouseTest`/`DeviceRetrievalHistoryAndWalkInTest`.
+**Data retur LAMA** (sudah `AVAILABLE` di Region sebelum ADHOC-108) **dibiarkan** — tidak ada migrasi data massal, aturan baru cuma untuk retur baru. Test: `WarehouseReturnToPusatTest`, `WarehouseDamagedStockPageTest`; Tahap 1 diupdate di `DeviceRetrievalDeacToWarehouseTest`/`DeviceRetrievalHistoryAndWalkInTest`.
 
 **Belum dikerjakan** (dicatat, bukan lupa): badge asal belum ditempel di Kelola Stok (modal quick-look) dan Scan Barang — cuma di 4 halaman yang disebut di atas. `<x-warehouse.header>` (nav global) belum punya tab eksplisit untuk Kirim ke Pusat/Terima di Pusat/Modem Rusak — baru ada di `<x-warehouse.returns-nav>` (sub-nav halaman Retur).
 - **Riwayat Task FOP** (`/fop-tasks/history/{id}`) untuk kategori Ambil Modem menampilkan laporan yang sama, termasuk foto kondisi alat yang terlampir (sebelumnya jatuh ke "tidak punya laporan lapangan terstruktur").
@@ -271,7 +271,7 @@ Sumbu baru di SN: `inventory_serials.ownership` (`DeviceOwnership`: `company` / 
 
 **DEAC (Ambil Modem) dan SN `customer`.** Daftar wajib tarik hanya SN `company`. Kalau pelanggan semua SN-nya `customer` (atau tidak pernah punya SN sama sekali tapi `acquisition_source=beli_sendiri`), banner "tidak perlu ditarik" muncul dan laporan DEAC bisa disubmit tanpa SN. Kalau campuran (sebagian company), SN company tetap wajib ditarik.
 
-**Laporan Barang Terjual ke Pelanggan** (`warehouse.reports.sold-to-customer`, permission `warehouse_report.sold_to_customer.view`): daftar `inventory_serial_sales`, POP-scoped lewat `customer.pop_id` (`hasAllPopAccess()` / `getAllowedPopIds()`, deny-by-default). Kolom: tanggal, SN, nama barang, pelanggan, cabang, harga final, sumber (PSB / C-REQ-MTN), diinput oleh. Harga dibaca dari `inventory_serial_sales.price` yang sudah di-write-back dari koreksi CS, jadi selalu sama dengan nominal yang ditagih.
+**Laporan Barang Terjual ke Pelanggan** (`warehouse.reports.sold-to-customer`, permission `warehouse_report.sold_to_customer.view`): daftar `inventory_serial_sales`, Region-scoped lewat `customer.pop_id` (`hasAllPopAccess()` / `getAllowedPopIds()`, deny-by-default). Kolom: tanggal, SN, nama barang, pelanggan, region, harga final, sumber (PSB / C-REQ-MTN), diinput oleh. Harga dibaca dari `inventory_serial_sales.price` yang sudah di-write-back dari koreksi CS, jadi selalu sama dengan nominal yang ditagih.
 
 Modem sewa/beli lama (sebelum 2026-10-09) tetap `company`/Sewa — tidak ada backfill, sesuai keputusan.
 ## 13. Kontrol Anti-Manipulasi
@@ -286,9 +286,9 @@ Modem sewa/beli lama (sebelum 2026-10-09) tetap `company`/Sewa — tidak ada bac
 
 Stok Awal/Akhir **tidak disimpan** di kolom manapun — dihitung ulang tiap request lewat replay ledger `inventory_transactions` (append-only, lihat §13). Stok Awal bulan ini = Stok Akhir bulan lalu secara otomatis, karena sama-sama hasil replay dengan cutoff yang cuma geser maju tiap bulan.
 
-**Rumus dasar**: Stok Awal POP X per tanggal cutoff = SUM semua transaksi POP X yang `created_at < cutoff`, dengan:
-- `to_pop_id = X` → **tambah** qty (barang masuk/arrival ke POP X)
-- `from_pop_id = X` → **kurang** qty (barang keluar dari POP X)
+**Rumus dasar**: Stok Awal Region X per tanggal cutoff = SUM semua transaksi Region X yang `created_at < cutoff`, dengan:
+- `to_pop_id = X` → **tambah** qty (barang masuk/arrival ke Region X)
+- `from_pop_id = X` → **kurang** qty (barang keluar dari Region X)
 
 Beda cara hitung per `tracking_type`:
 
@@ -305,11 +305,11 @@ Beda cara hitung per `tracking_type`:
 2. **SERIALIZED/ROLL** (modem, dll, per-unit) — `unitsAsOf()`:
    ```
    tiap unit (serial_id/roll_id) dicari transaksi TERAKHIRNYA sebelum cutoff
-   kalau baris terakhir itu to_pop_id = X → unit itu dihitung "ada" di POP X
+   kalau baris terakhir itu to_pop_id = X → unit itu dihitung "ada" di Region X
    ```
    Bukan SUM qty, tapi "posisi terakhir tiap unit sebelum cutoff ada di mana".
 
-**Contoh** — item Modem (serialized) transfer ke POP Jetis (id=2) jam `2026-10-01 10:16`, cutoff Stok Awal periode Oktober = `2026-10-01 00:00:00`:
+**Contoh** — item Modem (serialized) transfer ke Region Jetis (id=2) jam `2026-10-01 10:16`, cutoff Stok Awal periode Oktober = `2026-10-01 00:00:00`:
 ```
 query: item=Modem, to_pop_id=2 OR from_pop_id=2, created_at < 2026-10-01 00:00:00
 → 0 baris (transfer confirm jam 10:16 tgl 1, >= cutoff, gak keikut)

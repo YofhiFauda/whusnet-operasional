@@ -18,7 +18,7 @@ use Illuminate\View\View;
  *
  * Sumber data `device_retrieval_logs`, yang sengaja TIDAK ikut berubah saat
  * `device_retrieved_at` direset (Langganan Lagi) atau SN dipakai pelanggan
- * lain. Scope POP lewat gudang tujuan (`warehouse_pop_id`).
+ * lain. Scope Region lewat gudang tujuan (`warehouse_pop_id`).
  */
 class WarehouseRetrievalHistoryController extends Controller
 {

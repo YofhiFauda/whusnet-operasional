@@ -29,7 +29,7 @@ use Tests\TestCase;
  * List Pelanggan Bisnis (Business Development) — turunan data sistem
  * (kategori paket Bisnis), read-only. Yang dijaga: definisi "Bisnis" ikut
  * Master Kategori Paket, angka harga/PPN/alat/biaya instalasi benar, tahap
- * pra-pemasangan tidak ikut, dan POP scope + permission wajib.
+ * pra-pemasangan tidak ikut, dan Region scope + permission wajib.
  */
 class BusinessCustomerListTest extends TestCase
 {

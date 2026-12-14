@@ -61,7 +61,7 @@ class NocWorksheetTest extends TestCase
         $village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'branch',
             'address' => 'Polorejo',
@@ -297,7 +297,7 @@ class NocWorksheetTest extends TestCase
     {
         $ticket = $this->submitTicketToNoc();
         $otherPop = Pop::create([
-            'name' => 'POP Siman',
+            'name' => 'Region Siman',
             'code' => 'POP-SMN',
             'type' => 'branch',
             'address' => 'Siman',
@@ -391,8 +391,8 @@ class NocWorksheetTest extends TestCase
     }
 
     /**
-     * POP scope wajib jalan di KEDUA tab — tanpa itu halaman ini bocorin tiket
-     * lintas cabang.
+     * Region scope wajib jalan di KEDUA tab — tanpa itu halaman ini bocorin tiket
+     * lintas region.
      */
     public function test_pop_scope_hides_tickets_from_other_pops_in_both_tabs(): void
     {
@@ -400,7 +400,7 @@ class NocWorksheetTest extends TestCase
         $assigned = $this->escalateToFopAsNoc($this->submitTicketToNoc());
 
         $otherPop = Pop::create([
-            'name' => 'POP Jetis',
+            'name' => 'Region Jetis',
             'code' => 'POP-JTS',
             'type' => 'branch',
             'address' => 'Jetis',

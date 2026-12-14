@@ -94,7 +94,7 @@ Kolom wajib minimum:
 | village         | Ya    | Desa/Kelurahan                |
 | district        | Ya    | Kecamatan                     |
 | city            | Ya    | Kota/Kabupaten                |
-| pop_code        | Ya    | Kode POP/Cabang               |
+| pop_code        | Ya    | Kode Region               |
 | package_name    | Ya    | Nama paket internet           |
 | package_price   | Ya    | Harga paket                   |
 | activation_date | Ya    | Tanggal aktivasi              |
@@ -165,7 +165,7 @@ Contoh:
 | Nama             | full_name              |
 | No HP            | primary_phone          |
 | Alamat           | full_address           |
-| Cabang           | pop_code               |
+| Region           | pop_code               |
 | Paket            | package_name           |
 | Harga            | package_price          |
 
@@ -210,14 +210,14 @@ Sistem harus mengecek:
 4. `registration_number` sistem baru tidak boleh duplikat.
 5. CID tidak dibuat saat import kecuali pelanggan langsung diaktifkan sesuai aturan sistem.
 
-## 9.3 Validasi POP
+## 9.3 Validasi Region
 
 Sistem harus mengecek:
 
 1. `pop_code` harus tersedia di tabel `pops`.
-2. POP harus aktif.
-3. Jika POP tidak ditemukan, baris menjadi invalid.
-4. Jika POP nonaktif, baris menjadi invalid atau warning sesuai kebijakan.
+2. Region harus aktif.
+3. Jika Region tidak ditemukan, baris menjadi invalid.
+4. Jika Region nonaktif, baris menjadi invalid atau warning sesuai kebijakan.
 
 ## 9.4 Validasi Paket
 
@@ -318,7 +318,7 @@ Row Number
 Old Customer ID
 Nama
 No HP
-POP
+Region
 Paket
 Harga
 Status Layanan
@@ -385,7 +385,7 @@ raw_data
 
 | row_number | field_name      | error_message              |
 | ---------: | --------------- | -------------------------- |
-|          5 | pop_code        | POP tidak ditemukan        |
+|          5 | pop_code        | Region tidak ditemukan        |
 |          7 | package_name    | Paket tidak tersedia       |
 |          9 | package_price   | Harga tidak valid          |
 |         11 | activation_date | Format tanggal tidak valid |
@@ -482,7 +482,7 @@ technical_note
 
 Saat import pelanggan:
 
-1. Sistem tetap membuat `registration_number` baru sesuai aturan POP.
+1. Sistem tetap membuat `registration_number` baru sesuai aturan Region.
 2. Sistem menyimpan `old_customer_id` dari sistem lama.
 3. CID tidak dibuat jika pelanggan belum aktif/siap billing.
 4. Jika pelanggan dari file berstatus aktif dan data wajib lengkap, sistem boleh membuat CID saat proses aktivasi/import sesuai kebijakan.
@@ -507,7 +507,7 @@ Data valid import berarti:
 
 1. Format benar.
 2. Field wajib import tersedia.
-3. POP valid.
+3. Region valid.
 4. Paket valid.
 5. Tanggal valid.
 6. Harga valid.
@@ -548,7 +548,7 @@ Saat import berhasil, audit log harus mencatat:
 AI/developer tidak boleh:
 
 1. Menyimpan data invalid ke master pelanggan.
-2. Mengabaikan POP yang tidak ditemukan.
+2. Mengabaikan Region yang tidak ditemukan.
 3. Mengabaikan paket yang tidak ditemukan.
 4. Membuat invoice otomatis saat import MVP.
 5. Membuat payment otomatis saat import.
@@ -570,7 +570,7 @@ Modul import dianggap selesai jika:
 * [ ] Sistem menampilkan mapping kolom.
 * [ ] Sistem memvalidasi field wajib.
 * [ ] Sistem mengecek duplikasi.
-* [ ] Sistem mengecek POP.
+* [ ] Sistem mengecek Region.
 * [ ] Sistem mengecek paket.
 * [ ] Sistem mengecek harga.
 * [ ] Sistem mengecek tanggal.
@@ -587,28 +587,28 @@ Modul import dianggap selesai jika:
 
 ---
 
-## Catatan: Scope Lintas Cabang pada Resolusi Invoice (Fix 2026-07-21)
+## Catatan: Scope Lintas Region pada Resolusi Invoice (Fix 2026-07-21)
 
 Detail + test regresi: `docs/ANALISA_BUG_LIST_PELANGGAN_DAN_MIGRASI_REQ_ID.md` (Bug #1). Lihat juga
 `docs/LEGACY_MIGRATION_ACCURACY_ANALYSIS.md`.
 
 **Masalah:** nomor legacy (`old_request_id`/`RQ`, `old_invoice_id`/`old_cost_id`/`IDBIAYA`) menomori
-ulang dari 1 di tiap cabang → **tidak unik lintas cabang**. `RQ000005` ada di `jetis_db` (Hanif,
+ulang dari 1 di tiap region → **tidak unik lintas region**. `RQ000005` ada di `jetis_db` (Hanif,
 PE000003) DAN `sand_db` (Eva, PE000005). `CustomerController::resolveLegacyInvoiceId()` dulu
 mencocokkan pembayaran → invoice lewat 3 fallback DB (`old_invoice_id`, `old_cost_id`,
 `old_request_id`+`billing_period`) **tanpa scope pelanggan**. Kalau jetis di-import lebih dulu,
 pembayaran Eva nyangkut ke invoice Hanif → user lapor "penggunannya Hanif Saifulloh".
 
-**Fix:** loop pembayaran meresolusi `paymentCustomerId` (di-scope per cabang) lebih dulu, lalu
+**Fix:** loop pembayaran meresolusi `paymentCustomerId` (di-scope per region) lebih dulu, lalu
 `resolveLegacyInvoiceId(..., $customerId)` membatasi semua fallback DB dengan
 `->where('customer_id', $customerId)`. `old_request_id`/`old_customer_id` tetap disimpan **mentah**
 (jejak legacy) — keunikan dijaga lewat scope query, konsisten dengan `customer_code` yang unique
-per-POP. Pola yang harus dipegang: **setiap `Model::where('kolom_legacy_id', ...)` pada jalur migrasi
+per-Region. Pola yang harus dipegang: **setiap `Model::where('kolom_legacy_id', ...)` pada jalur migrasi
 WAJIB di-scope per cabang/pelanggan** — jangan pernah anggap nomor legacy unik global.
 
 Checklist tambahan yang harus lolos:
 
-* [ ] Pembayaran menempel ke invoice **pelanggan yang sama** (bukan cabang lain yang kebetulan
+* [ ] Pembayaran menempel ke invoice **pelanggan yang sama** (bukan region lain yang kebetulan
       nomor legacy-nya sama).
-* [ ] Dua cabang dengan `RQ`/`IDBIAYA` identik tetap menghasilkan pelanggan, invoice, & pembayaran
+* [ ] Dua region dengan `RQ`/`IDBIAYA` identik tetap menghasilkan pelanggan, invoice, & pembayaran
       terpisah.

@@ -28,8 +28,8 @@ use Tests\TestCase;
 
 /**
  * Asset Traceability — lookup roll kabel (`?roll=`), sejalan lookup SN
- * (`?sn=`) yang sudah ada. Fokus: ledger urut benar, scoping POP (out-of-
- * scope → not-found, bukan 403, konsisten pola SN — CLAUDE.md §3 POP scope).
+ * (`?sn=`) yang sudah ada. Fokus: ledger urut benar, scoping Region (out-of-
+ * scope → not-found, bukan 403, konsisten pola SN — CLAUDE.md §3 Region scope).
  */
 class WarehouseTraceabilityRollTest extends TestCase
 {
@@ -57,7 +57,7 @@ class WarehouseTraceabilityRollTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'TR-PUSAT', 'pop_code' => 'TRP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Trace Roll Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangLain = Pop::create(['code' => 'TR-CABANG', 'pop_code' => 'TRC', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Cabang Lain Trace Roll', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangLain = Pop::create(['code' => 'TR-CABANG', 'pop_code' => 'TRC', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Region Lain Trace Roll', 'type' => 'cabang', 'status' => 'active']);
     }
 
     #[Test]

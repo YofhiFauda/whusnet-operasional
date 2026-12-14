@@ -23,7 +23,7 @@
 
 | Pihak | Peran di alur kabel | Halaman / kode |
 |---|---|---|
-| FOP | Buat Task FOP INFR REQ, pilih Cabang + akar scope lokasi, tugaskan tim, tinjau laporan. | `/fop-tasks` — `FopTaskController::store()`, `applyInfrastructureScope()` |
+| FOP | Buat Task FOP INFR REQ, pilih Region + akar scope lokasi, tugaskan tim, tinjau laporan. | `/fop-tasks` — `FopTaskController::store()`, `applyInfrastructureScope()` |
 | Gudang | Issue roll kabel ke custody teknisi; menerima & memeriksa hasil cabut. | `/warehouse/issues/create` — `WarehouseIssueController`; `/warehouse/infrastructure-recoveries` |
 | Teknisi | Mulai task, kerjakan di lapangan, isi laporan (meter terpakai, lokasi, ujung sambungan, bukti). | `/tasks/{task}` → `/tasks/{task}/maintenance-report` — `TaskMaintenanceController::report()/store()` |
 | Sistem | Potong meter roll, tulis ledger, simpan baris aksi, selesaikan task, sinkron ke FopTask. | `TaskInfrastructureActionService`, `InventoryService::consumeInfrastructureRoll()`, `TaskService::complete()`, `TaskObserver` |
@@ -39,9 +39,9 @@
    `"Item … bukan aset infrastruktur (ownership_mode) — gak bisa di-deploy ke titik jaringan."`
 2. **Roll sudah di-Issue** ke salah satu anggota tim (status `ISSUED`/`IN_USE`,
    `current_technician_id` = anggota tim, `length_remaining > 0`).
-3. **Roll berasal dari Cabang yang sama** dengan task (`issued_from_pop_id` null
-   atau = Cabang task). Roll cabang lain disaring dari picker dan ditolak di server.
-4. **Struktur lokasi** (Mini POP → OLT/Switch → Slot → PON → ODP) sudah ada di
+3. **Roll berasal dari Region yang sama** dengan task (`issued_from_pop_id` null
+   atau = Region task). Roll region lain disaring dari picker dan ditolak di server.
+4. **Struktur lokasi** (POP → OLT/Switch → Slot → PON → ODP) sudah ada di
    Master Node, karena lokasi kerja dipilih dari dropdown bertingkat.
 
 ---
@@ -51,7 +51,7 @@
 ```
 FOP buka /fop-tasks → Tambah Task
   ├─ Kategori        : INFR REQ  (TaskType::INFR, label "Infrastruktur Request")
-  ├─ Cabang (POP)    : wajib
+  ├─ Region    : wajib
   ├─ Akar scope      : opsional, bertingkat — scope_mini_pop_id → scope_device_id
   │                    → scope_slot_id → scope_port_id → scope_odp_id
   ├─ Tugas / Issue   : uraian pekerjaan (mis. "Ganti kabel feeder ODC-03 → ODP-12 putus")
@@ -72,10 +72,10 @@ FOP buka /fop-tasks → Tambah Task
 Catatan penting:
 
 - **Akar scope = pagar lokasi.** Semua lokasi yang nanti dipilih teknisi wajib
-  berada di irisan *izin POP teknisi ∩ Cabang task ∩ subtree akar scope*
+  berada di irisan *izin Region teknisi ∩ Region task ∩ subtree akar scope*
   (`FopTaskInfrastructureScopeService::assertLocationInTaskScope()`). Kalau FOP
-  memilih akar sampai Mini POP A1, teknisi tidak bisa mencatat kabel di Mini POP A2.
-  Kalau akar kosong (cuma Cabang), seluruh pohon Cabang itu boleh.
+  memilih akar sampai POP A1, teknisi tidak bisa mencatat kabel di POP A2.
+  Kalau akar kosong (cuma Region), seluruh pohon Region itu boleh.
 - **INFR REQ boleh tanpa pelanggan.** Setiap Task O-REQ/INFR REQ dijamin punya
   tepat satu FopTask sebagai anchor ledger (`FopTaskProvisioningService::ensureForTask()`,
   unique `fop_tasks.task_id`). Kalau task lama belum punya anchor, anchor dibuat
@@ -128,7 +128,7 @@ Klik **"+ Pasang barang jaringan"** → muncul satu baris aksi
 
 | Field | Isi | Nama input | Wajib |
 |---|---|---|---|
-| Lokasi kerja (dropdown bertingkat) | Cabang → Mini POP → Perangkat (OLT/Switch) → Slot → PON → ODP. Pilih sampai titik **terdalam** tempat kabel dipasang. Level yang tidak relevan diisi "tidak ada" (`none`). | `infra_actions[i][loc_pop]` … `[loc_odp]` | Ya (INFR selalu wajib lokasi) |
+| Lokasi kerja (dropdown bertingkat) | Region → POP → Perangkat (OLT/Switch) → Slot → PON → ODP. Pilih sampai titik **terdalam** tempat kabel dipasang. Level yang tidak relevan diisi "tidak ada" (`none`). | `infra_actions[i][loc_pop]` … `[loc_odp]` | Ya (INFR selalu wajib lokasi) |
 | Jenis barang | **Kabel dari roll (meter)** | (UI) | Ya |
 | Roll kabel | Roll dari custody tim — label `Nama barang · KODE-ROLL · sisa N m` | `infra_actions[i][roll_id]` | Ya |
 | Meter terpakai | Panjang yang benar-benar dipakai, desimal 2 digit | `infra_actions[i][meters]` | Ya |
@@ -195,14 +195,14 @@ mana pun = seluruh laporan rollback, task tetap `in_progress`, meter roll utuh.
        e. INSERT task_infrastructure_actions
        f. apply(): roll → InventoryService::consumeInfrastructureRoll()
             - lock roll; status ISSUED/IN_USE; custody tim; ownership INFRASTRUCTURE_ASSET
-            - roll dari Cabang task; lokasi kerja di Cabang task
+            - roll dari Region task; lokasi kerja di Region task
             - bandingkan dalam sentimeter integer (anti selisih float)
             - length_remaining -= meter; status IN_USE atau DEPLETED bila habis
             - INSERT inventory_transactions (DEPLOY, DPL-…, infra_cable_consumption)
        g. attach transaksi ke pivot task_infrastructure_action_transactions
 7. TaskService::complete() → Task selesai, fop_review_status = pending
 8. DB::commit() → redirect tasks.show "Laporan maintenance berhasil disimpan dan task diselesaikan."
-   (setelah commit: broadcast TaskCompleted, notifikasi FOP satu POP)
+   (setelah commit: broadcast TaskCompleted, notifikasi FOP satu Region)
 ```
 
 ---
@@ -215,7 +215,7 @@ Satu laporan, mode **Tindakan di jaringan**:
 
 | # | Aksi | Isi |
 |---|---|---|
-| 1 | Pasang barang jaringan | Lokasi: Cabang › Mini POP › ODC-03 › … › ODP-12 · Roll R-0012 · 85 m · dari `ODC-03` ke `ODP-12` · koordinat |
+| 1 | Pasang barang jaringan | Lokasi: Region › POP › ODC-03 › … › ODP-12 · Roll R-0012 · 85 m · dari `ODC-03` ke `ODP-12` · koordinat |
 | 2 | Sambung kabel antar node *(kalau port berubah)* | Node ODP-12 · port 1 → node tujuan · port tujuan |
 
 Hasil: roll R-0012 berkurang 85 m, satu baris ledger DEPLOY, dua baris aksi.
@@ -241,7 +241,7 @@ putus/rusak.
 Form **Koreksi / cabut material** (`infra_material_action = retrieve`):
 
 - *Transaksi pemasangan asal* — pilih DEPLOY kabel lama (daftar cuma memuat
-  DEPLOY non-SN yang lokasinya **node** di Cabang task).
+  DEPLOY non-SN yang lokasinya **node** di Region task).
 - *Jumlah yang dicabut* — meter; tidak boleh melebihi sisa terpasang dari transaksi asal.
 - *Alasan* — wajib.
 - Hasil: `InfrastructureMaterialService::retrieve()` menulis ledger
@@ -279,7 +279,7 @@ benar, wajib alasan. Ledger lama tidak dihapus (append-only).
 | Tabel | Kolom penting | Isi untuk pemakaian kabel |
 |---|---|---|
 | `inventory_rolls` | `length_remaining`, `status`, `current_technician_id` | Sisa meter dikurangi. `IN_USE`, atau `DEPLETED` bila habis. Roll **tetap** di custody teknisi — yang "pindah" ke jaringan hanya meter yang dipotong. |
-| `inventory_transactions` | `type = DEPLOY`, `reference_number = DPL-…`, `item_id`, `roll_id`, `lot_no = roll_code`, `qty` = meter, `unit_price_snapshot`, `from_technician_id`, `to_infrastructure_pop_id` / `to_mini_pop_id` / `to_network_node_id` / `to_infrastructure_slot_id` / `to_infrastructure_port_id` (hanya level terdalam yang terisi), `to_pop_id` = snapshot Cabang, `fop_task_id`, `reason = infra_cable_consumption`, `notes` = "85 meter dari roll R-0012 dipakai di … (Task TFOP-…)" | **Sumber kebenaran** pemakaian kabel. Append-only. |
+| `inventory_transactions` | `type = DEPLOY`, `reference_number = DPL-…`, `item_id`, `roll_id`, `lot_no = roll_code`, `qty` = meter, `unit_price_snapshot`, `from_technician_id`, `to_infrastructure_pop_id` / `to_mini_pop_id` / `to_network_node_id` / `to_infrastructure_slot_id` / `to_infrastructure_port_id` (hanya level terdalam yang terisi), `to_pop_id` = snapshot Region, `fop_task_id`, `reason = infra_cable_consumption`, `notes` = "85 meter dari roll R-0012 dipakai di … (Task TFOP-…)" | **Sumber kebenaran** pemakaian kabel. Append-only. |
 | `task_infrastructure_actions` | `task_id`, `fop_task_id`, `action_key`, `action_type = install`, `work_pop_id` / `network_node_id` / `work_infrastructure_slot_id` / `work_infrastructure_port_id`, `work_location_snapshot`, `end_from_*`, `end_to_*`, `work_latitude/longitude`, `mutation` (JSON), `mutation_hash`, `scope_snapshot`, `result_note`, `performed_by`, `performed_at` | Konteks lapangan: lokasi kerja, **ujung sambungan dari/ke**, koordinat, siapa & kapan. Ujung sambungan **hanya** disimpan di sini, tidak di ledger. |
 | `task_infrastructure_action_transactions` | pivot aksi ↔ transaksi | Menghubungkan baris aksi ke DEPLOY `DPL-…`. |
 | `maintenance_reports` | `kendala_teknis`, `opm_photo`, `speedtest_photo` | Ringkasan & bukti foto. Kolom `kabel` **tidak** diisi form INFR. |
@@ -291,7 +291,7 @@ benar, wajib alasan. Ledger lama tidak dihapus (append-only).
 | Halaman | Apa yang terlihat | Sumber |
 |---|---|---|
 | Detail Task `/tasks/{task}` → **Rincian tindakan** | Jenis aksi, teknisi, waktu, lokasi, dampak aset, hasil, "Catatan barang": `Deploy: <kabel> · 85 m (DPL-…)` | `tasks.partials.infra-action-review` |
-| **Stok Infra** `/warehouse/infra-stock` (`warehouse.infra_stock.view`) | Akumulasi meter kabel per barang × kombinasi lokasi (node/slot/port/POP), dijumlah dari ledger DEPLOY roll | `WarehouseInfraStockController::paginateRoll()` |
+| **Stok Infra** `/warehouse/infra-stock` (`warehouse.infra_stock.view`) | Akumulasi meter kabel per barang × kombinasi lokasi (node/slot/port/Region), dijumlah dari ledger DEPLOY roll | `WarehouseInfraStockController::paginateRoll()` |
 | **Peta Infrastruktur** `/network/peta` → node → Barang Terpasang | Baris ROLL per node + link ke Traceability roll | `InfrastructureMapService` (grup per `to_network_node_id`) |
 | **Traceability** `/warehouse/traceability?roll=KODE` | Riwayat roll: receive → issue → deploy → (retrieve) | `WarehouseTraceabilityController` |
 | Stok roll `/warehouse/stock/rolls` | Sisa meter roll di custody | `WarehouseStockController::rolls()` |
@@ -320,7 +320,7 @@ untuk Survey/Pemasangan, jadi INFR REQ tidak mendapat badge itu.
 Efek samping `TaskService::complete()`:
 - `completed_at`, `completed_by`, `work_finished_at` (dipertahankan bila dari Lapor Nanti).
 - Broadcast `TaskCompleted` (realtime dashboard FOP).
-- Notifikasi in-app ke user role `fop` yang scope-nya mencakup POP task:
+- Notifikasi in-app ke user role `fop` yang scope-nya mencakup Region task:
   *"Laporan Task Selesai: TASK-… — … Butuh review Anda."*
 - `AuditLog` `completed`.
 
@@ -351,7 +351,7 @@ sequenceDiagram
     participant TKN as Teknisi
     participant SYS as Sistem
 
-    FOP->>SYS: /fop-tasks — kategori INFR REQ, Cabang, akar scope, tim
+    FOP->>SYS: /fop-tasks — kategori INFR REQ, Region, akar scope, tim
     SYS-->>FOP: TFOP-… + TASK-… (terjadwal), tim harian
     GDG->>TKN: Issue roll kabel (custody, ISSUED)
     TKN->>SYS: Mulai → in_progress
@@ -384,7 +384,7 @@ Dicatat sebagai temuan, bukan diperbaiki di dokumen ini. Perbaikan perlu task te
 2. **Pencabutan kabel hanya untuk kabel yang dulu dipasang lewat laporan
    O-REQ/INFR** dan yang lokasi DEPLOY-nya node — daftar *Transaksi pemasangan
    asal* memfilter `to_network_node_id` tidak null. Kabel yang dicatat di
-   Slot/PON/Port/POP tidak muncul sebagai sumber cabut/koreksi.
+   Slot/PON/Port/Region tidak muncul sebagai sumber cabut/koreksi.
 3. **Kirim ulang setelah Reject bisa memotong roll dua kali.** Form mengisi
    baris aksi hanya dari `old('infra_actions')` (input gagal validasi), bukan
    dari aksi yang sudah tersimpan. Setelah Reject, form terbuka kosong; bila
@@ -395,7 +395,7 @@ Dicatat sebagai temuan, bukan diperbaiki di dokumen ini. Perbaikan perlu task te
    yang salah, pakai *Koreksi jumlah / lokasi*. Setiap kirim ulang juga menambah
    satu baris `maintenance_reports` baru.
 4. **Review FOP kurang lengkap untuk kabel.** `infra-action-review` menampilkan
-   lokasi dari `network_node_id` saja — kabel yang lokasi terdalamnya POP/Mini
+   lokasi dari `network_node_id` saja — kabel yang lokasi terdalamnya Region/
    POP/Slot/Port tampil sebagai *"Pekerjaan kantor / tanpa node"*. Ujung
    sambungan dari/ke dan koordinat yang disimpan di `task_infrastructure_actions`
    tidak ditampilkan di review.

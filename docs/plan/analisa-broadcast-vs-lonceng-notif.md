@@ -69,7 +69,7 @@ Alasan spesifik ke konteks Whusnet Operasional (bukan pendapat generik):
 1. **Semua event board di sini payload-nya kecil** (ID doang, bukan render HTML/dataset besar) — beban nambah ke response time praktis gak kerasa, sama kayak `CashDepositUpdated` dkk yang udah kepilih `ShouldBroadcastNow` duluan.
 2. **Prinsip yang sama udah dipraktikkan buat `AppNotification`** — `analisa-status-implementasi-notifikasi.md` §6.3 eksplisit nyabut `ShouldQueue` dari `AppNotification` dengan alasan "ketergantungan diam-diam ke availability queue worker buat fitur yang butuh nyampe SEKARANG, lebih mahal ketimbang manfaatnya". Event board (`FopTaskUpdated`, `TicketQueueUpdated`, dst.) punya kebutuhan SAMA PERSIS — kenapa gak dapet treatment sama, gak ada alasan yang kekode/terdokumentasi.
 3. **Risiko silent failure lebih mahal daripada risiko block request.** Kalau board FOP gak update, ini keliatan kayak bug produk ("aplikasi rusak") — bukan kegagalan yang gampang dicurigai user ke arah "Horizon mati". Sebaliknya, delay beberapa milidetik di request karena push sinkron nyaris gak kerasa dan gak nyembunyiin masalah.
-4. **Volume transaksi rendah** — sama kayak alasan Gudang sengaja skip broadcast (`WarehouseReportController` komentar: "volume gudang gak sebanding kompleksitas broadcast"), tapi kebalik: di sini volumenya JUSTRU cukup rendah buat sinkron gak jadi masalah performa (ticketing/task/verifikasi = puluhan-ratusan aksi/hari per POP, bukan ribuan/detik).
+4. **Volume transaksi rendah** — sama kayak alasan Gudang sengaja skip broadcast (`WarehouseReportController` komentar: "volume gudang gak sebanding kompleksitas broadcast"), tapi kebalik: di sini volumenya JUSTRU cukup rendah buat sinkron gak jadi masalah performa (ticketing/task/verifikasi = puluhan-ratusan aksi/hari per Region, bukan ribuan/detik).
 
 **Kapan `ShouldBroadcast` (queued) tetap lebih baik** — dicatat biar gak asal ubah semua: event yang genuinely berat (payload butuh query/agregasi mahal sebelum di-broadcast, atau frekuensi tinggi bgt spt broadcast storm). Gak ada satupun event board yang match kriteria itu saat ini di repo — semua `broadcastWith()` yang dicek cuma ambil ID/angka simpel.
 
@@ -115,8 +115,8 @@ Cek kode langsung: Events, Observer, `routes/channels.php`, blade Echo. **Legend
 | 3 | Pelanggan Putus (Ambil Alat/DEAC) → Task FOP | ❌ | `Task::create()` di `CustomerController.php:591/612` — nihil event, nihil notif. |
 | 4 | Task FOP → Tasks Saya | ✅ | `TaskScheduled`→`PrivateChannel('teknisi.{userId}')` (assign/reschedule/cancel) + `AppNotification`. `tasks/own.blade.php` listen langsung. |
 | 5 | Tasks Saya → Task FOP (status teknisi) | ✅ | `TaskStarted`/`TaskCompleted`→`fop.{pop_id}` + `fop-tasks.{pop_id}` + `teknisi.{userId}` sekaligus, plus notif tim. Full. |
-| 6 | Gudang → Cabang Gudang (transfer/approval) | ❌ | **Sengaja by design** — komentar eksplisit di kode: "Realtime SENGAJA SKIP, volume gudang gak sebanding kompleksitas broadcast". Nol `notify`/`broadcast` di seluruh controller Warehouse. |
-| 7 | Cabang Gudang → Teknisi (penyerahan barang) | ❌ | `WarehouseCustodyController`/`WarehouseIssueController` — nol notif. |
+| 6 | Gudang → Region Gudang (transfer/approval) | ❌ | **Sengaja by design** — komentar eksplisit di kode: "Realtime SENGAJA SKIP, volume gudang gak sebanding kompleksitas broadcast". Nol `notify`/`broadcast` di seluruh controller Warehouse. |
+| 7 | Region Gudang → Teknisi (penyerahan barang) | ❌ | `WarehouseCustodyController`/`WarehouseIssueController` — nol notif. |
 | 8 | Ticketing → Task FOP | ✅ | `escalateToFop()`: notif role `fop` + `FopTaskUpdated`→`fop-tasks.{popId}`. |
 | 9 | Task → Ticketing (task selesai) | ❌ | `TaskService::complete()` gak nyentuh balik ke pembuat tiket/`TicketQueueUpdated` sama sekali — pembuat tiket gak dikabari FOP kelar kerjain. |
 | 10 | Kolektor → Worksheet Admin (setoran masuk) | ✅ | `CollectorDepositUpdated` (diajukan) + notif `pop_admin`. |
@@ -130,11 +130,11 @@ Cek kode langsung: Events, Observer, `routes/channels.php`, blade Echo. **Legend
 **Ringkas status:**
 - ✅ full (broadcast+lonceng): #4 Task FOP→Tasks Saya, #5 Tasks Saya→Task FOP, #8 Ticketing→Task FOP, #10 Kolektor→Worksheet Admin, #11 Worksheet Admin→Kolektor, #12 Worksheet Admin→Setoran Kas, #16 Tagihan→Pembayaran.
 - 🟡 sebagian: #1 Antrean Survey→Task FOP (tergantung jalur masuk), #2 Verif&Pemasangan→Task FOP (lonceng ada, board gak refresh), #14 Verif&Pemasangan→Verifikasi Busdev (event fire, gak ada yang listen).
-- ❌ nihil: #3 Pelanggan Putus→Task FOP, #6 Gudang→Cabang Gudang (sengaja by design), #7 Cabang Gudang→Teknisi (sengaja by design), #9 Task→Ticketing (task selesai gak balik ke pembuat tiket), #13 Worksheet Admin→Kolektor (pelanggan harus ditagih), #15 Pelanggan→Tagihan (invoice baru terbit gak ada notif).
+- ❌ nihil: #3 Pelanggan Putus→Task FOP, #6 Gudang→Region Gudang (sengaja by design), #7 Region Gudang→Teknisi (sengaja by design), #9 Task→Ticketing (task selesai gak balik ke pembuat tiket), #13 Worksheet Admin→Kolektor (pelanggan harus ditagih), #15 Pelanggan→Tagihan (invoice baru terbit gak ada notif).
 
 **Ringkasan temuan (dari analisa awal, sebelum verifikasi fungsional §3.2):**
 
-Infra Reverb+Echo udah solid dan dipakai konsisten (private channel per POP/user, `EffectiveAccessService` gate, `toOthers()` anti-echo-balik) — bukan masalah kapabilitas platform. Gap-nya di titik pemanggilan yang belum ditambah, konsisten satu pola: setiap kali entity dibuat lewat `Model::create()` polos (bukan lewat Service yang udah punya notify), dia gak kebagian broadcast/notif.
+Infra Reverb+Echo udah solid dan dipakai konsisten (private channel per Region/user, `EffectiveAccessService` gate, `toOthers()` anti-echo-balik) — bukan masalah kapabilitas platform. Gap-nya di titik pemanggilan yang belum ditambah, konsisten satu pola: setiap kali entity dibuat lewat `Model::create()` polos (bukan lewat Service yang udah punya notify), dia gak kebagian broadcast/notif.
 
 **Gap konkret yang belum digarap** (urut prioritas dampak operasional, status per 2026-09-15):
 1. Task SURVEY/PSB/DEAC auto-create (flow 1,2,3) — gak notif FOP, gak broadcast board.

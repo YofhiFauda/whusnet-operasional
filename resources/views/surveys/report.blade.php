@@ -356,7 +356,7 @@
                                 <span class="sm:col-span-2 font-mono text-slate-800 dark:text-slate-200">{{ $customer->latitude ?? '-' }}, {{ $customer->longitude ?? '-' }}</span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 px-3.5 py-2.5">
-                                <span class="text-slate-500 dark:text-slate-400 font-medium">POP / Cabang</span>
+                                <span class="text-slate-500 dark:text-slate-400 font-medium">Region</span>
                                 <span class="sm:col-span-2 font-medium text-sky-700 dark:text-sky-400">{{ $customer->pop->name ?? '-' }}</span>
                             </div>
                         </div>

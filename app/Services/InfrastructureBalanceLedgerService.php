@@ -92,9 +92,9 @@ class InfrastructureBalanceLedgerService
 
     /**
      * Kolom lokasi ledger → kolom lokasi saldo. Prioritas sama dengan
-     * `InfrastructureBalance::locationKeyFor()`; POP/Mini POP jatuh ke
+     * `InfrastructureBalance::locationKeyFor()`; Region/POP jatuh ke
      * `pop_id` (sama dengan `InventoryService::balanceLocationColumns()`).
-     * Koreksi/cabut di POP Cabang hanya mengisi `{arah}_pop_id`
+     * Koreksi/cabut di Region hanya mengisi `{arah}_pop_id`
      * (`InfrastructureMaterialService::positionOnly()`), jadi `pop_id` ledger
      * jadi cadangan terakhir.
      *

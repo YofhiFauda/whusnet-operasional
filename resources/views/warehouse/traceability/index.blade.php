@@ -94,10 +94,10 @@
                     </div>
                 </form>
 
-                {{-- Pencarian lintas-cabang (analisa-ui-ux §M2): cari SN/roll
+                {{-- Pencarian lintas-region (analisa-ui-ux §M2): cari SN/roll
                      lewat nama pelanggan, teknisi pemegang, nomor transfer,
                      atau nama/kode barang. Hasil berupa daftar kandidat untuk
-                     dibuka. Filter POP (§M1) membatasi hasil ke satu cabang. --}}
+                     dibuka. Filter Region (§M1) membatasi hasil ke satu region. --}}
                 <form action="{{ route('warehouse.traceability.index') }}" method="GET" class="mt-3">
                     <div class="flex flex-col sm:flex-row gap-2.5">
                         <div class="relative flex-1">
@@ -109,7 +109,7 @@
                         </div>
                         @if($pops->count() > 1)
                         <select name="pop_id" class="sm:w-52 px-3 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 min-h-[44px]">
-                            <option value="">— Semua Cabang Terjangkau —</option>
+                            <option value="">— Semua Region Terjangkau —</option>
                             @foreach($pops as $pop)
                             <option value="{{ $pop->id }}" {{ (string) $popFilter === (string) $pop->id ? 'selected' : '' }}>{{ $pop->name }} ({{ strtoupper($pop->type) }})</option>
                             @endforeach
@@ -133,7 +133,7 @@
             </div>
             @if($results->isEmpty())
             <div class="p-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                Tidak ada SN atau roll dalam cakupan Anda yang cocok. Coba kata kunci lain atau ubah filter cabang.
+                Tidak ada SN atau roll dalam cakupan Anda yang cocok. Coba kata kunci lain atau ubah filter region.
             </div>
             @else
             <ul class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -186,7 +186,7 @@
                 @endif
             </h4>
             <p class="text-xs text-amber-700/90 dark:text-amber-400 mt-1.5 max-w-md mx-auto leading-relaxed">
-                Pastikan {{ $rollCode !== '' ? 'roll ID' : 'nomor seri' }} diketik dengan benar atau periksa apakah barang ini berada dalam POP Scope akses Anda.
+                Pastikan {{ $rollCode !== '' ? 'roll ID' : 'nomor seri' }} diketik dengan benar atau periksa apakah barang ini berada dalam Region Scope akses Anda.
             </p>
         </div>
         @endif
@@ -401,14 +401,14 @@
                         <!-- Timeline Content Box -->
                         <div class="bg-slate-50/80 dark:bg-slate-900/40 border border-slate-100 dark:border-slate-700/60 rounded-lg p-3.5 sm:p-4 transition-all hover:bg-slate-100/70 dark:hover:bg-slate-900/70 hover:shadow-xs">
                             @php
-                                // Jual beli antar Cabang bukan transfer Pusat→Cabang: label "(Pusat)"
+                                // Jual beli antar Region bukan transfer Pusat→Region: label "(Pusat)"
                                 // di bawah akan menyesatkan audit asal SN.
                                 $isBranchSaleEvent = $event->type->value === 'transfer' && $event->transfer?->branchSale !== null;
                                 $eventLabel = match(true) {
-                                    $isBranchSaleEvent && $event->from_pop_id !== null => 'Jual Beli Dikirim (Cabang Penjual)',
-                                    $isBranchSaleEvent && $event->to_pop_id !== null => 'Dibeli — Diterima (Cabang Pembeli)',
+                                    $isBranchSaleEvent && $event->from_pop_id !== null => 'Jual Beli Dikirim (Region Penjual)',
+                                    $isBranchSaleEvent && $event->to_pop_id !== null => 'Dibeli — Diterima (Region Pembeli)',
                                     $event->type->value === 'transfer' && $event->from_pop_id !== null => 'Transfer Dikirim (Pusat)',
-                                    $event->type->value === 'transfer' && $event->to_pop_id !== null => 'Transfer Diterima (Cabang)',
+                                    $event->type->value === 'transfer' && $event->to_pop_id !== null => 'Transfer Diterima (Region)',
                                     default => $event->type->label(),
                                 };
                             @endphp

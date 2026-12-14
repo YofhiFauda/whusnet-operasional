@@ -126,7 +126,7 @@ Kedua tabel `timestamps=false` (cuma `created_at`, gak ada `updated_at`) — dat
 
 ## Migrasi Historis Terkait
 
-- `2026_06_23_144621_migrate_user_pops_to_user_role_scopes` — migrasi data dari sistem lama `user_pops` (per-user POP list flat) ke `user_role_scopes`+`user_role_scope_targets` (per-role scope terstruktur).
+- `2026_06_23_144621_migrate_user_pops_to_user_role_scopes` — migrasi data dari sistem lama `user_pops` (per-user Region list flat) ke `user_role_scopes`+`user_role_scope_targets` (per-role scope terstruktur).
 - `2026_06_29_111948_remove_legacy_task_permissions` — bersihin permission lama modul Task yang udah gak relevan pasca-restrukturisasi Feature Tree.
 
 ## Model Relations (ringkas)
@@ -163,6 +163,6 @@ targets(): HasMany(UserRoleScopeTarget::class)
 |-----|-----|-----|
 | `user.{id}.permissions` | 1 jam | Array kode permission user (`['*']` kalau Owner) |
 | `user.{id}.scope_type` | 1 jam | `ScopeType` enum value user |
-| `user.{id}.allowed_pop_ids` | 1 jam | Array POP ID yang boleh diakses (resolved tree) |
+| `user.{id}.allowed_pop_ids` | 1 jam | Array Region ID yang boleh diakses (resolved tree) |
 
 Semua di-clear lewat `EffectiveAccessService::clearCache($user)` — dipanggil otomatis tiap kali permission role atau scope user berubah.

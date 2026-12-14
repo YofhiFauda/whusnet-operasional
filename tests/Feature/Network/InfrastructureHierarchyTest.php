@@ -27,8 +27,8 @@ use Tests\TestCase;
 
 /**
  * Proyeksi hierarki tunggal (Task 10/11, rancangan "Slot & PON sebagai
- * node" §7): Server → POP → Mini POP → OLT → Slot → PON → ODP dan
- * Mini POP → Switch → Slot → Port. Sejak Task 11 Slot/PON/Port Switch
+ * node" §7): Server → Region → POP → OLT → Slot → PON → ODP dan
+ * POP → Switch → Slot → Port. Sejak Task 11 Slot/PON/Port Switch
  * adalah baris `network_nodes` sungguhan (bukan lagi `kind = slot`/`port`
  * terpisah) dan TIDAK dimuat di proyeksi default — lihat
  * `NodeChildrenLazyLoadTest` untuk perilaku lazy load & endpoint anak.
@@ -91,7 +91,7 @@ class InfrastructureHierarchyTest extends TestCase
             'node_type_id' => NetworkNodeType::where('code', 'odp')->value('id'),
             'parent_id' => $this->pon->id, 'anchor_pop_id' => null, 'code' => 'ODP-1', 'name' => 'ODP-1',
         ]);
-        // ODP lama: masih ditambatkan LANGSUNG ke POP (anchor_pop_id), bukan
+        // ODP lama: masih ditambatkan LANGSUNG ke Region (anchor_pop_id), bukan
         // lewat PON — peninggalan sebelum keputusan "ODP wajib punya PON".
         $this->odpLegacy = NetworkNode::factory()->create([
             'node_type_id' => NetworkNodeType::where('code', 'odp')->value('id'),
@@ -221,7 +221,7 @@ class InfrastructureHierarchyTest extends TestCase
 
         $metrics = app(InfrastructureHierarchyService::class)->metricsByCabang($this->owner);
 
-        // ODP di bawah PON (lazy) + ODP lama anchor-POP (tidak lazy) harus
+        // ODP di bawah PON (lazy) + ODP lama anchor-Region (tidak lazy) harus
         // sama-sama terhitung karena metricsByCabang selalu withPositions.
         $this->assertSame(1, $metrics[$this->cabangA->id]['odp']);
         // 'customers' selalu 0: item ber-kind `customer` tidak pernah

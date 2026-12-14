@@ -10,12 +10,12 @@ use Illuminate\Database\Eloquent\Builder;
 trait HasPopScope
 {
     /**
-     * Scope a query to only include records accessible by the user based on RBAC POP Scope.
+     * Scope a query to only include records accessible by the user based on RBAC Region Scope.
      *
      * Tiga tipe scope yang berlaku:
      * - all_pop      → tidak ada filter, lihat semua data
-     * - selected_pop → Cabang POP terpilih beserta Mini POP + semua distribusi di bawahnya
-     * - pop_tree     → Distribusi POP spesifik yang dipilih dari cabang
+     * - selected_pop → Region terpilih beserta POP + semua distribusi di bawahnya
+     * - pop_tree     → Distribusi Region spesifik yang dipilih dari region
      */
     public function scopeApplyUserScope(Builder $query, ?User $user = null): Builder
     {
@@ -35,12 +35,12 @@ trait HasPopScope
         $accessService = app(EffectiveAccessService::class);
         $scopeType = $accessService->getScopeType($user);
 
-        // Seluruh POP — tidak ada filter
+        // Seluruh Region — tidak ada filter
         if ($scopeType === ScopeType::ALL_POP) {
             return $query;
         }
 
-        // Cabang POP atau legacy pop_tree — filter berdasarkan daftar POP yang diizinkan
+        // Region atau legacy pop_tree — filter berdasarkan daftar Region yang diizinkan
         if (in_array($scopeType, [ScopeType::SELECTED_POP, ScopeType::POP_TREE], true)) {
             $allowedPopIds = $accessService->getAllowedPopIds($user);
 

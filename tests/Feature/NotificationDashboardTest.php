@@ -50,7 +50,7 @@ class NotificationDashboardTest extends TestCase
             'pop_code' => 'PON1',
             'registration_prefix' => 'A',
             'cid_prefix' => 'B',
-            'name' => 'POP Ponorogo 1',
+            'name' => 'Region Ponorogo 1',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -60,7 +60,7 @@ class NotificationDashboardTest extends TestCase
             'pop_code' => 'PON2',
             'registration_prefix' => 'X',
             'cid_prefix' => 'Y',
-            'name' => 'POP Ponorogo 2',
+            'name' => 'Region Ponorogo 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -68,7 +68,7 @@ class NotificationDashboardTest extends TestCase
         $fopRole = Role::where('code', 'fop')->first();
         $techRole = Role::where('code', 'teknisi')->first();
 
-        // FOP User 1 (POP 1)
+        // FOP User 1 (Region 1)
         $this->fopUser = User::factory()->create();
         $this->fopUser->role_id = $fopRole->id;
         $this->fopUser->save();
@@ -80,7 +80,7 @@ class NotificationDashboardTest extends TestCase
             'pop_id' => $this->pop1->id,
         ]);
 
-        // FOP User 2 (POP 2)
+        // FOP User 2 (Region 2)
         $this->fopUser2 = User::factory()->create();
         $this->fopUser2->role_id = $fopRole->id;
         $this->fopUser2->save();
@@ -92,7 +92,7 @@ class NotificationDashboardTest extends TestCase
             'pop_id' => $this->pop2->id,
         ]);
 
-        // Technician User (POP 1)
+        // Technician User (Region 1)
         $this->techUser = User::factory()->create();
         $this->techUser->role_id = $techRole->id;
         $this->techUser->save();
@@ -116,29 +116,29 @@ class NotificationDashboardTest extends TestCase
 
     public function test_fop_can_only_see_notifications_within_their_pop_scope(): void
     {
-        // Notification 1: for tech in POP 1
+        // Notification 1: for tech in Region 1
         $this->techUser->notify(new AppNotification(
-            title: 'Notif POP 1',
-            message: 'Ini Notif POP 1',
+            title: 'Notif Region 1',
+            message: 'Ini Notif Region 1',
             type: NotificationType::INFO
         ));
 
-        // Notification 2: for FOP 2 in POP 2
+        // Notification 2: for FOP 2 in Region 2
         $this->fopUser2->notify(new AppNotification(
-            title: 'Notif POP 2',
-            message: 'Ini Notif POP 2',
+            title: 'Notif Region 2',
+            message: 'Ini Notif Region 2',
             type: NotificationType::ERROR
         ));
 
-        // FOP User (POP 1) should see Notif POP 1 but NOT Notif POP 2
+        // FOP User (Region 1) should see Notif Region 1 but NOT Notif Region 2
         $response = $this->actingAs($this->fopUser)->get('/notifications');
-        $response->assertSee('Notif POP 1');
-        $response->assertDontSee('Notif POP 2');
+        $response->assertSee('Notif Region 1');
+        $response->assertDontSee('Notif Region 2');
 
-        // FOP User 2 (POP 2) should see Notif POP 2 but NOT Notif POP 1
+        // FOP User 2 (Region 2) should see Notif Region 2 but NOT Notif Region 1
         $response2 = $this->actingAs($this->fopUser2)->get('/notifications');
-        $response2->assertSee('Notif POP 2');
-        $response2->assertDontSee('Notif POP 1');
+        $response2->assertSee('Notif Region 2');
+        $response2->assertDontSee('Notif Region 1');
     }
 
     public function test_notifications_can_be_filtered(): void

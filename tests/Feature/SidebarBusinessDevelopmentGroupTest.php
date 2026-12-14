@@ -51,7 +51,7 @@ class SidebarBusinessDevelopmentGroupTest extends TestCase
         $response->assertSee('Business Development');
         $response->assertSee('Pelanggan Aktif &lt; 30 Hari', false);
         $response->assertSee('Omset Sales');
-        $response->assertSee('Master Agent');
+        $response->assertSee('Daftar Agent');
         $response->assertSee('Restriksi Paket');
         $response->assertDontSee('title="Busdev"', false);
     }
@@ -60,7 +60,7 @@ class SidebarBusinessDevelopmentGroupTest extends TestCase
      * Sales TETAP lihat group ini (dia dapat `customer_acquisitions.view`
      * default — "dipantau sales/busdev buat rekap komisi", lihat
      * RolePermissionSeeder), tapi cuma sub-item "Pelanggan Aktif < 30
-     * Hari" — 3 sub-item lain (Omset Sales/Master Agent/Restriksi Paket)
+     * Hari" — 3 sub-item lain (Omset Sales/Daftar Agent/Restriksi Paket)
      * gak dia punya permission-nya.
      */
     public function test_sales_role_only_sees_the_sub_item_it_has_permission_for(): void
@@ -75,7 +75,7 @@ class SidebarBusinessDevelopmentGroupTest extends TestCase
         $response->assertSee('Business Development');
         $response->assertSee('Pelanggan Aktif &lt; 30 Hari', false);
         $response->assertDontSee('Omset Sales');
-        $response->assertDontSee('Master Agent');
+        $response->assertDontSee('Daftar Agent');
         $response->assertDontSee('Restriksi Paket');
     }
 }

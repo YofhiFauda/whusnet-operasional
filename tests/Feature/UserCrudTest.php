@@ -49,7 +49,7 @@ class UserCrudTest extends TestCase
             'pop_code' => 'CR1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP CRUD 01',
+            'name' => 'Region CRUD 01',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -93,7 +93,7 @@ class UserCrudTest extends TestCase
             'pop_code' => 'CR2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP CRUD 02',
+            'name' => 'Region CRUD 02',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -102,7 +102,7 @@ class UserCrudTest extends TestCase
             'pop_code' => 'CR3',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP CRUD 03',
+            'name' => 'Region CRUD 03',
             'type' => 'cabang',
             'status' => 'active',
         ]);

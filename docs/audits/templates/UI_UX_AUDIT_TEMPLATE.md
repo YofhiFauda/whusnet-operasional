@@ -3,7 +3,7 @@
 **Modul**: [Nama Modul]  
 **Tanggal**: YYYY-MM-DD  
 **Target URL**: `/path/ke/halaman`  
-**Role Penguji**: `Superadmin` / `Admin POP` / `Teknisi` / `Finance`  
+**Role Penguji**: `Superadmin` / `Admin Region` / `Teknisi` / `Finance`  
 **Browser Engine**: Chromium via Playwright & Antigravity Agent  
 
 ---

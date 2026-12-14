@@ -70,7 +70,7 @@ class CustomerSearchPrefixRoutingTest extends TestCase
     public function test_nama_berdigit_dengan_spasi_tetap_dicari_sebagai_nama(): void
     {
         // Nama pelanggan Bisnis lazim mengandung digit (nama usaha/kode
-        // cabang) tapi tetap nama biasa (ada spasi) — beda dari "Agent 007"
+        // region) tapi tetap nama biasa (ada spasi) — beda dari "Agent 007"
         // (satu token) di atas. Bug nyata (laporan user 2026-11-20): pelanggan
         // Bisnis hilang dari List Pelanggan saat dicari pakai nama, padahal
         // tampil di List Pelanggan Bisnis (search-nya tidak punya gate ini).

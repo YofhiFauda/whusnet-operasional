@@ -22,7 +22,7 @@ use RuntimeException;
  * dan "batas koreksi = titik verifikasi setoran" adalah aturan yang menjaga
  * jejak uang, bukan sekadar validasi form.
  *
- * Siapa BOLEH memanggil (POP scope admin, kolektor induk agent) diperiksa
+ * Siapa BOLEH memanggil (Region scope admin, kolektor induk agent) diperiksa
  * pemanggilnya; service ini menegakkan kapan pembayaran masih BISA ditolak.
  */
 class PaymentRejectionService

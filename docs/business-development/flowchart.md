@@ -17,7 +17,7 @@ flowchart TD
     I --> J[customers.status = WAITING_BUSINESS_DEVELOPMENT_VERIFICATION<br/>service_status tetap diset aktif — CID digenerate]
     J --> K[Muncul di antrean /business-development-verifications]
 
-    K --> L[BD buka halaman detail — reuse verifications/admin.blade.php<br/>tab Verifikasi cabang BD: kartu Hasil Verifikasi CS badge Belum Terbit]
+    K --> L[BD buka halaman detail — reuse verifications/admin.blade.php<br/>tab Verifikasi region BD: kartu Hasil Verifikasi CS badge Belum Terbit]
     L --> M[BD isi Biaya Instalasi, klik Verifikasi & Aktifkan]
     M --> N{Customer::canInstallationFeeBeValidatedBy<br/>permission override ATAU role cocok?}
     N -->|TIDAK| O[403 Forbidden]
@@ -38,9 +38,9 @@ flowchart LR
     R -->|Belum — pendingInitialInvoice| T[Kartu: angka dari snapshot JSON<br/>badge amber Belum Terbit<br/>tanpa link — invoice belum ada]
 ```
 
-## Kenapa Dua Cabang Ini Penting
+## Kenapa Dua Region Ini Penting
 
-Sebelum fix 2026-09-14, cabang kanan (kategori Bisnis) langsung menerbitkan Invoice AWAL di titik **B**, sama seperti cabang kiri — cuma statusnya yang mampir ke `WAITING_BUSINESS_DEVELOPMENT_VERIFICATION`. Efeknya: pelanggan sudah punya tagihan resmi walau BD belum menyetujui apa pun. Sekarang titik penerbitan invoice untuk cabang kanan pindah ke **P2**, setelah BD ikut menyetujui — konsisten dengan makna "gate".
+Sebelum fix 2026-09-14, region kanan (kategori Bisnis) langsung menerbitkan Invoice AWAL di titik **B**, sama seperti region kiri — cuma statusnya yang mampir ke `WAITING_BUSINESS_DEVELOPMENT_VERIFICATION`. Efeknya: pelanggan sudah punya tagihan resmi walau BD belum menyetujui apa pun. Sekarang titik penerbitan invoice untuk region kanan pindah ke **P2**, setelah BD ikut menyetujui — konsisten dengan makna "gate".
 
 Sebelum fix 2026-09-16, **P1-P2 dulu dua langkah terpisah yang masing-masing menerbitkan invoice sendiri** (Invoice Awal + Invoice Biaya Instalasi INSIDENTAL) — satu pelanggan berakhir dengan dua tagihan nyangkut di satu aktivasi. Sekarang **P1 cuma menyuntik angka, P2 satu-satunya titik yang menerbitkan invoice** — hasilnya satu invoice yang mencatat kedua komponen biaya.
 

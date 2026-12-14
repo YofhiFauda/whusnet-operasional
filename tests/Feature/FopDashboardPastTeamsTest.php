@@ -61,7 +61,7 @@ class FopDashboardPastTeamsTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko',
+            'name' => 'Region Sooko',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -240,7 +240,7 @@ class FopDashboardPastTeamsTest extends TestCase
      * Regresi dari perbaikan ADHOC-114: syarat "punya task aktif" dan "punya
      * task dalam scope" dulu dicek terpisah. Tim kemarin berisi task JETIS
      * (selesai) + task SANDYA (terjadwal) lolos untuk user scope JETIS, lalu
-     * kartunya cuma memuat task SANDYA — data pelanggan cabang lain bocor.
+     * kartunya cuma memuat task SANDYA — data pelanggan region lain bocor.
      */
     public function test_past_team_does_not_leak_other_pop_task_to_scoped_user(): void
     {
@@ -249,7 +249,7 @@ class FopDashboardPastTeamsTest extends TestCase
             'pop_code' => 'SND',
             'registration_prefix' => 'E',
             'cid_prefix' => 'F',
-            'name' => 'POP Sandya',
+            'name' => 'Region Sandya',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -275,7 +275,7 @@ class FopDashboardPastTeamsTest extends TestCase
             'pop_code' => 'SND',
             'registration_prefix' => 'E',
             'cid_prefix' => 'F',
-            'name' => 'POP Sandya',
+            'name' => 'Region Sandya',
             'type' => 'cabang',
             'status' => 'active',
         ]);

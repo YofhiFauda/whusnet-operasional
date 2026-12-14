@@ -29,7 +29,7 @@ use Tests\TestCase;
 /**
  * Analisa UI/UX gudang Fase 3 — ringkasan "Posisi Stok" per item. Memastikan
  * total, per gudang, dipegang teknisi, dan bermasalah dihitung dari sumber
- * yang benar, dan TIDAK melebar keluar scope POP.
+ * yang benar, dan TIDAK melebar keluar scope Region.
  */
 class WarehouseStockPositionTest extends TestCase
 {
@@ -61,13 +61,13 @@ class WarehouseStockPositionTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'WSP-PUSAT', 'pop_code' => 'WSPP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Posisi', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'WSP-A', 'pop_code' => 'WSPA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Posisi A', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'WSP-B', 'pop_code' => 'WSPB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Posisi B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'WSP-A', 'pop_code' => 'WSPA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Posisi A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'WSP-B', 'pop_code' => 'WSPB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Posisi B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'WSP-KABEL', 'name' => 'Kabel Posisi', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
 
-        // Pusat terima 300. Cabang A dapat 100, cabang B dapat 50 → pusat sisa 150.
+        // Pusat terima 300. Region A dapat 100, region B dapat 50 → pusat sisa 150.
         app(InventoryReceiveService::class)->receiveQuantity($this->pusat, $this->kabel, 300, 5000, $this->owner);
         $this->transferKe($this->cabangA, 100);
         $this->transferKe($this->cabangB, 50);
@@ -87,7 +87,7 @@ class WarehouseStockPositionTest extends TestCase
     #[Test]
     public function scope_membatasi_total_hanya_ke_gudang_yang_boleh_dilihat(): void
     {
-        // Aktor cuma punya Cabang A dalam scope → total TIDAK boleh ikut 300 gudang lain.
+        // Aktor cuma punya Region A dalam scope → total TIDAK boleh ikut 300 gudang lain.
         $rows = $this->summary(collect([$this->cabangA->id]));
 
         $row = $rows->firstWhere(fn ($r) => $r['item']->id === $this->kabel->id);
@@ -125,7 +125,7 @@ class WarehouseStockPositionTest extends TestCase
     public function unit_bermasalah_muncul_di_kolom_karantina(): void
     {
         $modem = Item::create(['code' => 'WSP-MODEM', 'name' => 'Modem Posisi', 'item_category_id' => $this->kabel->item_category_id, 'unit' => 'pcs', 'tracking_type' => 'serialized']);
-        // Receive serialized hanya boleh di Gudang Pusat (cabang terima lewat transfer).
+        // Receive serialized hanya boleh di Gudang Pusat (region terima lewat transfer).
         app(InventoryReceiveService::class)->receiveSerialized($this->pusat, $modem, ['WSPQ00001', 'WSPQ00002', 'WSPQ00003'], 350000, $this->owner);
         InventorySerial::where('serial_number', 'WSPQ00002')->update(['status' => SerialStatus::QUARANTINE->value]);
 
@@ -185,7 +185,7 @@ class WarehouseStockPositionTest extends TestCase
     #[Test]
     public function in_transit_menghitung_transfer_belum_dikonfirmasi(): void
     {
-        // Transfer 40 ke cabang B TANPA receiveTransfer → tetap in-transit.
+        // Transfer 40 ke region B TANPA receiveTransfer → tetap in-transit.
         app(InventoryTransferService::class)->createTransfer($this->pusat, $this->cabangB, [['item_id' => $this->kabel->id, 'qty' => 40]], $this->owner);
 
         $row = $this->summary(collect([$this->pusat->id, $this->cabangA->id, $this->cabangB->id]))
@@ -292,7 +292,7 @@ class WarehouseStockPositionTest extends TestCase
     {
         $modem = Item::create(['code' => 'WSP-CBP', 'name' => 'Modem Per Gudang', 'item_category_id' => $this->kabel->item_category_id, 'unit' => 'pcs', 'tracking_type' => 'serialized']);
         app(InventoryReceiveService::class)->receiveSerialized($this->pusat, $modem, ['WSPG1', 'WSPG2', 'WSPG4'], 350000, $this->owner);
-        // Receive hanya boleh di pusat; pindahkan satu SN ke cabang A langsung (cukup untuk query posisi).
+        // Receive hanya boleh di pusat; pindahkan satu SN ke region A langsung (cukup untuk query posisi).
         app(InventoryReceiveService::class)->receiveSerialized($this->pusat, $modem, ['WSPG3'], 350000, $this->owner);
         InventorySerial::where('serial_number', 'WSPG3')->update(['current_pop_id' => $this->cabangA->id]);
         InventorySerial::where('serial_number', 'WSPG2')->update(['condition' => ItemCondition::USED_DAMAGED->value]);

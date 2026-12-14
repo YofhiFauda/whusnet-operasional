@@ -32,7 +32,7 @@ class DashboardFunnelTicketingTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->pop = Pop::create([
-            'name' => 'POP Dashboard Fase2',
+            'name' => 'Region Dashboard Fase2',
             'code' => 'DSH2',
             'pop_code' => 'DSH2',
             'registration_prefix' => 'C',

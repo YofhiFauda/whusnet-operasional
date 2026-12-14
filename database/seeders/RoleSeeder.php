@@ -16,7 +16,7 @@ class RoleSeeder extends Seeder
         // Update user's old roles to new roles based on instructions
         // 1. Admin Pusat -> Admin
         // 2. Finance/Kasir -> Admin (Opsi A)
-        // 3. Admin Cabang -> POP Admin
+        // 3. Admin Cabang (legacy) -> Region Admin (dulu POP Admin)
         //
         // Mapping lama 'Customer Service' -> 'Helpdesk' SENGAJA dibuang
         // (2026-09-29): Customer Service sekarang role sendiri (dibuat lewat
@@ -26,7 +26,9 @@ class RoleSeeder extends Seeder
         $mappings = [
             'Admin Pusat' => 'Admin',
             'Finance/Kasir' => 'Admin',
-            'Admin Cabang' => 'POP Admin',
+            // Kunci = nama role LEGACY yang mungkin masih ada di DB lama —
+            // jangan ikut di-rename istilah (Cabang → Region, 2026-12-12).
+            'Admin Cabang' => 'Region Admin',
         ];
 
         foreach ($mappings as $oldName => $newName) {
@@ -55,9 +57,9 @@ class RoleSeeder extends Seeder
             ],
             [
                 // is_system = true (2026-09-29) supaya code-nya terkunci di UI:
-                // kode aplikasi memberi akses semua POP lewat code 'atasan'
+                // kode aplikasi memberi akses semua Region lewat code 'atasan'
                 // (HasPopScope, EffectiveAccessService) — code diganti di UI =
-                // Atasan diam-diam kehilangan akses lintas cabang.
+                // Atasan diam-diam kehilangan akses lintas region.
                 'code' => 'atasan',
                 'name' => 'Atasan',
                 'description' => 'Atasan / Manajemen',
@@ -107,17 +109,17 @@ class RoleSeeder extends Seeder
                 'is_package_restricted' => true,
             ],
             [
-                // Teknisi yang merangkap PIC gudang cabang. Role GLOBAL —
-                // cabang yang dia PIC-i ditentukan tabel `warehouse_pop_pics`
-                // (BUKAN scope POP — scope boleh `all_pop` buat teknisi
+                // Teknisi yang merangkap PIC gudang region. Role GLOBAL —
+                // region yang dia PIC-i ditentukan tabel `warehouse_pop_pics`
+                // (BUKAN scope Region — scope boleh `all_pop` buat teknisi
                 // keliling). Dilarang bikin 'pic_gudang_jetis'/'pic_gudang_siman'
-                // dsb (role per cabang, lihat CLAUDE.md RBAC). Dihitung sebagai
+                // dsb (role per region, lihat CLAUDE.md RBAC). Dihitung sebagai
                 // teknisi lewat Role::TECHNICIAN_CODES. is_system = true
                 // supaya code-nya terkunci (dirujuk konstanta itu).
                 // docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md
                 'code' => 'pic_gudang',
                 'name' => 'Teknisi PIC Gudang',
-                'description' => 'Teknisi lapangan sekaligus PIC gudang cabang',
+                'description' => 'Teknisi lapangan sekaligus PIC gudang region',
                 'is_system' => true,
                 'is_package_restricted' => true,
             ],
@@ -143,16 +145,16 @@ class RoleSeeder extends Seeder
             ],
             [
                 'code' => 'pop_admin',
-                'name' => 'POP Admin',
-                'description' => 'Administrator Cabang / POP',
+                'name' => 'Region Admin',
+                'description' => 'Administrator Region',
                 'is_system' => true,
             ],
             [
                 // Dibuat lewat UI Role Matrix (2026-10-02), disalin ke seeder.
                 // Role GLOBAL pemegang operasional gudang Pusat (alur transfer
                 // kirim, approve/reject stock request, lihat harga transfer) —
-                // beda dari 'pic_gudang' (teknisi cabang) & 'pop_admin'
-                // (pemeriksa gudang cabangnya sendiri). is_system = true supaya
+                // beda dari 'pic_gudang' (teknisi region) & 'pop_admin'
+                // (pemeriksa gudang regionnya sendiri). is_system = true supaya
                 // code-nya terkunci: RolePermissionSeeder mencari role ini
                 // lewat code.
                 'code' => 'admin_gudang',
@@ -161,9 +163,9 @@ class RoleSeeder extends Seeder
                 'is_system' => true,
             ],
             [
-                // Penagih lapangan — role RBAC global (bukan per-cabang,
-                // dibatasi lewat scope POP), berbeda dari Admin POP.
-                // Admin POP boleh merangkap kolektor, sebaliknya tidak.
+                // Penagih lapangan — role RBAC global (bukan per-region,
+                // dibatasi lewat scope Region), berbeda dari Admin Region.
+                // Admin Region boleh merangkap kolektor, sebaliknya tidak.
                 // Kolektor TIDAK boleh input pembayaran sama sekali.
                 // docs/plan/analisa-billing-tagihan-pembayaran-kolektor.md §B-8 no. 4.
                 'code' => 'kolektor',
@@ -173,7 +175,7 @@ class RoleSeeder extends Seeder
             ],
             [
                 // Penagih di bawah kolektor (2026-12-07). Global, dibatasi
-                // scope POP — bukan role per kolektor/cabang. Induknya di
+                // scope Region — bukan role per kolektor/region. Induknya di
                 // `users.parent_collector_id`. Orang yang sama bisa tercatat
                 // juga di master referral `agents` (ditautkan `agents.user_id`).
                 // docs/plan/kolektor/rancangan-agent-penagih.md.

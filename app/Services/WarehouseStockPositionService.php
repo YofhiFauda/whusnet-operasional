@@ -22,10 +22,10 @@ use Illuminate\Support\Collection;
  * Ringkasan "Posisi Stok" per item (analisa-ui-ux-warehouse.md, Fase 3).
  *
  * Menjawab pertanyaan yang sebelumnya harus dijumlah sendiri user dari
- * banyak baris per lot/POP: berapa total item, berapa tersedia per gudang,
+ * banyak baris per lot/Region: berapa total item, berapa tersedia per gudang,
  * berapa dipegang teknisi, dan berapa bermasalah (karantina/rusak).
  *
- * Semua query dibatasi `$popIds` — caller WAJIB memberi POP yang sudah lolos
+ * Semua query dibatasi `$popIds` — caller WAJIB memberi Region yang sudah lolos
  * `EffectiveAccessService` (scope), bukan input mentah dari request.
  *
  * Satuan mengikuti tracking: QUANTITY = unit barang, SERIALIZED = jumlah SN,
@@ -34,7 +34,7 @@ use Illuminate\Support\Collection;
 class WarehouseStockPositionService
 {
     /**
-     * @param  Collection<int, int>  $popIds  POP dalam scope aktor.
+     * @param  Collection<int, int>  $popIds  Region dalam scope aktor.
      * @return Collection<int, array{item: Item, total: float, per_pop: Collection<int, array{pop_id: int, qty: float, lots: array<int, array{lot_no: string, qty: float}>}>, held: float, problem: float, in_transit: float, holders: Collection<int, array{user_id: int, name: string, qty: float}>, last_activity: array{type: string, by: string, at: Carbon|null, ref: string|null}|null, condition_summary: Collection<int, array{condition: ItemCondition, checked: bool, count: int}>|null}>
      */
     public function summarize(
@@ -307,7 +307,7 @@ class WarehouseStockPositionService
     }
 
     /**
-     * Stok tersedia di gudang, dikelompokkan per item lalu per POP.
+     * Stok tersedia di gudang, dikelompokkan per item lalu per Region.
      * Ketiga tracking dibaca dari tabelnya masing-masing, sama seperti
      * `WarehouseStockController::index()`, supaya angka kedua layar sama.
      *
@@ -355,7 +355,7 @@ class WarehouseStockPositionService
     }
 
     /**
-     * Tambah satu sumber stok ke peta item→POP. $lot hanya diisi QUANTITY,
+     * Tambah satu sumber stok ke peta item→Region. $lot hanya diisi QUANTITY,
      * karena SN & roll tidak punya rincian lot untuk ditampilkan.
      *
      * @param  array<int, array<int, array{pop_id: int, qty: float, lots: array<int, array{lot_no: string, qty: float}>}>>  $result

@@ -44,7 +44,7 @@ class CustomerRetrieveDeviceCreatesFopTaskTest extends TestCase
         $this->village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo Test', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo Test',
+            'name' => 'Region Polorejo Test',
             'code' => 'POP-PLR-TST',
             'pop_code' => 'PLT',
             'registration_prefix' => 'C',

@@ -91,7 +91,7 @@ Input/kondisi yang spec implikasikan tapi tidak dilindungi tes langsung; tiap ba
   - `tersedia_serialized_hanya_sn_available`: 3 SN receive, 1 di-issue ke teknisi → `qty` 2; `condition_summary` tidak null.
   - `tersedia_roll_dalam_meter_dan_roll_count`: 2 roll @1000 m, satu dikonsumsi sebagian → `qty` = SUM sisa meter, `unit` `'meter'`, `roll_count` 2.
   - `custody_transit_dan_rusak_tidak_ikut_tersedia`: barang di custody teknisi / SN `DAMAGED` tidak menambah `qty`.
-  - `pengelompokan_gudang_lalu_kategori_dan_pusat_dulu`: urutan gudang pusat → cabang (nama), kategori mengikuti `ItemCategory::ordered()`, barang nama natural; `sku_count`/`low_count` benar.
+  - `pengelompokan_gudang_lalu_kategori_dan_pusat_dulu`: urutan gudang pusat → region (nama), kategori mengikuti `ItemCategory::ordered()`, barang nama natural; `sku_count`/`low_count` benar.
   - `kategori_baru_muncul_otomatis_dan_kategori_kosong_tidak_tampil`.
   - `is_low_memakai_minimum_stock_lot_kosong`: threshold lewat `InventoryBalance` `lot_no=''` (pola `WarehouseStockThresholdTest`) → `is_low` true & `low_count` naik.
   - `last_opname_at_terisi_dari_ledger_stock_opname`.
@@ -137,14 +137,14 @@ Input/kondisi yang spec implikasikan tapi tidak dilindungi tes langsung; tiap ba
 ### Task 4: Controller `?view=papan` + tabel berkelompok + toolbar + keadaan kosong
 
 **Files:**
-- Modify: `app/Http/Controllers/Warehouse/WarehouseStockController.php` (`index()` — cabang awal sebelum logika lama)
+- Modify: `app/Http/Controllers/Warehouse/WarehouseStockController.php` (`index()` — region awal sebelum logika lama)
 - Modify: `resources/views/warehouse/stock/index.blade.php` (toggle 3 mode: Papan / Per Lot / Ringkasan; `@include` papan bila `$viewMode === 'papan'`)
 - Create: `resources/views/warehouse/stock/board/_toolbar.blade.php`, `_table.blade.php`, `_empty.blade.php`
 - Test: `tests/Feature/Warehouse/StockBoardPageTest.php`
 
 **Interfaces:**
 - Consumes: `BoardFilters::fromRequest()`, `build()`, `emptyState()`.
-- Produces: `index()` dengan `?view=papan` merender `warehouse.stock.index` dengan variabel `viewMode='papan'`, `groups`, `emptyState`, `boardFilters`, `categories`, `pops`, `lockedSinglePop`, `canAdjust/canTransfer/canIssue/canRequestStock` (dihitung di controller, bukan lagi di Blade, untuk cabang papan). Cabang lama tidak diubah.
+- Produces: `index()` dengan `?view=papan` merender `warehouse.stock.index` dengan variabel `viewMode='papan'`, `groups`, `emptyState`, `boardFilters`, `categories`, `pops`, `lockedSinglePop`, `canAdjust/canTransfer/canIssue/canRequestStock` (dihitung di controller, bukan lagi di Blade, untuk region papan). Region lama tidak diubah.
 - Alpine: komponen `stockBoard({ collapseGudangOver: 5 })` di `x-data` pembungkus tabel — state `openPops`, `openCategories`; tombol "Bentang semua"/"Ciutkan". Gudang terbuka awal: semua bila ≤5 gudang atau `lockedSinglePop`; bila ada pencarian/filter aktif, hanya grup yang punya row (otomatis karena `build()` membuang yang kosong).
 
 - [ ] **Step 1: Tulis tes gagal** (`StockBoardPageTest`):
@@ -178,7 +178,7 @@ Input/kondisi yang spec implikasikan tapi tidak dilindungi tes langsung; tiap ba
 - Aturan URL aksi (spec §6): Transfer hanya `pop.type==='pusat'` & `canTransfer`; Minta Stok dan Serah Teknisi hanya `cabang` & izin masing-masing; Opname & Ambang butuh `canAdjust`. `lot_no` ikut di semua URL hanya untuk QUANTITY satu harga; QUANTITY dua harga: Opname baris utama = `null` (diganti tautan "Opname per harga → buka rincian" yang membuka drawer), aksi lain tanpa `lot_no`; Opname per tingkat harga hanya di `priceTiers[].opnameUrl` dengan `lot_no`-nya; SERIALIZED/ROLL tanpa `lot_no`.
 
 - [ ] **Step 1: Tulis tes gagal** (`StockBoardActionsTest`; periksa HTML/JSON dalam respons — URL dicari dengan `route(..., [...])` persis):
-  - `url_aksi_dirender_server_dan_sesuai_tipe_gudang` (pusat: transfer ada, minta stok tidak; cabang sebaliknya + serah teknisi).
+  - `url_aksi_dirender_server_dan_sesuai_tipe_gudang` (pusat: transfer ada, minta stok tidak; region sebaliknya + serah teknisi).
   - `quantity_satu_harga_membawa_lot_no_di_semua_url_aksi`.
   - `quantity_dua_harga_menyembunyikan_opname_di_baris_utama_dan_menyediakannya_per_harga`.
   - `serialized_dan_roll_tanpa_lot_no`.

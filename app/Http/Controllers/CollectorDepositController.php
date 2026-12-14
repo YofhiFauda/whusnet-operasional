@@ -75,7 +75,7 @@ class CollectorDepositController extends Controller
         abort_unless(
             $this->balance->isVisibleTo($technician, $request->user()),
             403,
-            'Posisi kas teknisi ini memuat POP di luar scope Anda.'
+            'Posisi kas teknisi ini memuat Region di luar scope Anda.'
         );
 
         $validated = $request->validate([
@@ -123,14 +123,14 @@ class CollectorDepositController extends Controller
     {
         abort_unless($collector->hasRole('kolektor'), 404, 'User ini bukan kolektor.');
 
-        // Guard POP sama persis dengan yang menggerbang halaman
+        // Guard Region sama persis dengan yang menggerbang halaman
         // Worksheet-nya (CollectorWorksheetController::show()) — admin yang
         // tak berhak MEMBUKA kas kolektor ini jelas tak berhak MENYETOR atas
         // namanya juga.
         abort_unless(
             $this->balance->isVisibleTo($collector, $request->user()),
             403,
-            'Kolektor ini menagih di POP di luar scope Anda.'
+            'Kolektor ini menagih di Region di luar scope Anda.'
         );
 
         $validated = $request->validate([
@@ -171,7 +171,7 @@ class CollectorDepositController extends Controller
         abort_unless(
             $this->balance->isVisibleTo($agent, $request->user()),
             403,
-            'Agent ini menagih di POP di luar scope Anda.'
+            'Agent ini menagih di Region di luar scope Anda.'
         );
 
         $validated = $request->validate([

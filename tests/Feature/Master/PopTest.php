@@ -30,7 +30,7 @@ class PopTest extends TestCase
             'pop_code' => ' p01 ',
             'registration_prefix' => ' c ',
             'cid_prefix' => ' d ',
-            'name' => ' POP Name ',
+            'name' => ' Region Name ',
             'type' => 'cabang',
         ]);
 
@@ -41,7 +41,7 @@ class PopTest extends TestCase
             'pop_code' => 'P01',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Name',
+            'name' => 'Region Name',
         ]);
     }
 }

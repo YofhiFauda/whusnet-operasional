@@ -44,7 +44,7 @@ class FlashToastHilangSetelahNavigasiBoostTest extends TestCase
     public function flash_error_dipanggil_dari_script_yang_tidak_di_preserve(): void
     {
         view()->share('errors', new ViewErrorBag);
-        session()->flash('error', 'Cabang Caruban bukan gudang yang Anda kelola sebagai PIC Gudang.');
+        session()->flash('error', 'Region Caruban bukan gudang yang Anda kelola sebagai PIC Gudang.');
 
         $html = $this->renderToast();
 

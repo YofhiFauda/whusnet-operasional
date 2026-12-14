@@ -38,7 +38,7 @@ enam pemanggilan internal; `telegram_external` di atas adalah env var **berbeda*
 (`TELEGRAM_EXTERNAL_BOT_TOKEN`/`TELEGRAM_EXTERNAL_CHAT_ID`).
 
 **Yang sengaja tidak ada:**
-- Tidak ada `pop_id` per tujuan — konsumen tunggal menerima seluruh cabang.
+- Tidak ada `pop_id` per tujuan — konsumen tunggal menerima seluruh region.
 - Tidak ada `is_active`/`consecutive_failures` di DB — kegagalan beruntun cukup
   terlihat dari `webhook_outbox` (banyak baris `failed`) dan dialertkan manual.
 - Rotasi URL/secret butuh ubah `.env` + deploy, bukan form + klik.

@@ -80,7 +80,7 @@ class CableCrossingDeactTest extends TestCase
         $owner = User::factory()->create(['role_id' => $ownerRole->id]);
         $owner->roleScopes()->create(['role_id' => $ownerRole->id, 'scope_type' => ScopeType::ALL_POP->value]);
 
-        $this->pop = Pop::create(['code' => 'CC-POP', 'pop_code' => 'CCP', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'POP Kabel Melintang', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'CC-POP', 'pop_code' => 'CCP', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'Region Kabel Melintang', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::factory()->create(['pop_id' => $this->pop->id, 'status' => 'terminated']);
         $this->task = $this->makeDeacTask($this->customer, $owner);

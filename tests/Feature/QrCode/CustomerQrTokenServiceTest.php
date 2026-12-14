@@ -33,7 +33,7 @@ class CustomerQrTokenServiceTest extends TestCase
     {
         return Pop::create([
             'code' => "QRT-{$suffix}", 'pop_code' => "QT{$suffix}", 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => "POP QR Test {$suffix}", 'type' => 'cabang', 'status' => 'active',
+            'name' => "Region QR Test {$suffix}", 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 

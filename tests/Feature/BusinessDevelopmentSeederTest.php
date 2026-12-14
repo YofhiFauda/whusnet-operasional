@@ -69,11 +69,18 @@ class BusinessDevelopmentSeederTest extends TestCase
         );
     }
 
+    /**
+     * Agent demo = akun agent penagih dengan kolektor induk
+     * (rancangan-satu-master-agent.md), bukan lagi master `agents`.
+     */
     public function test_seeder_creates_demo_agents(): void
     {
         $this->seed(BusinessDevelopmentSeeder::class);
 
-        $this->assertGreaterThanOrEqual(2, Agent::count());
+        $agents = User::agentAccounts()->whereIn('email', ['agent.ponorogo@whusnet.com', 'agent.jetis@whusnet.com'])->get();
+        $this->assertCount(2, $agents);
+        $this->assertTrue($agents->every(fn (User $agent) => $agent->parent_collector_id !== null));
+        $this->assertSame(0, Agent::count());
     }
 
     public function test_seeder_creates_demo_customers_linked_to_existing_sales_and_teknisi(): void
@@ -98,7 +105,7 @@ class BusinessDevelopmentSeederTest extends TestCase
         $this->seed(BusinessDevelopmentSeeder::class);
 
         $this->assertSame(8, RestrictedPackage::count());
-        $this->assertSame(2, Agent::count());
+        $this->assertSame(2, User::agentAccounts()->whereIn('email', ['agent.ponorogo@whusnet.com', 'agent.jetis@whusnet.com'])->count());
         $this->assertSame(1, User::where('email', 'busdev@whusnet.com')->count());
         $this->assertSame(3, Customer::whereIn('full_name', [
             'Pelanggan Demo Sales 1', 'Pelanggan Demo Sales 2', 'Pelanggan Demo Teknisi 1',

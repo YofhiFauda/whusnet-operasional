@@ -151,7 +151,7 @@ class RolePermissionTest extends TestCase
         $adminPermissions = $adminRole->permissions->pluck('code')->toArray();
 
         // Sejak seeder menyalin Role Matrix UI (2026-09-29), Admin cuma
-        // update/view POP dan tidak lagi kelola user.
+        // update/view Region dan tidak lagi kelola user.
         $this->assertContains('pops.update', $adminPermissions);
         $this->assertNotContains('pops.create', $adminPermissions);
         $this->assertNotContains('users.create', $adminPermissions);

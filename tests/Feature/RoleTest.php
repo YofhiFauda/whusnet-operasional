@@ -26,7 +26,7 @@ class RoleTest extends TestCase
             'FOP',
             'Teknisi',
             'Sales',
-            'POP Admin',
+            'Region Admin',
             'Kolektor',
             // Business Development (Skema 1-3, 2026-09-12) — atur restriksi
             // paket Sales/Teknisi, Master Agent, dashboard omset Sales.

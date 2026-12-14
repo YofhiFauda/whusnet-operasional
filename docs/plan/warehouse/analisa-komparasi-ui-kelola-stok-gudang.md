@@ -24,8 +24,8 @@ Berdasarkan klarifikasi alur fisik di lapangan:
 
 ## 2. Evaluasi Tiga Opsi Desain
 
-### A. Desain 1: Flat Grouped Table by POP
-* **Karakteristik:** Tabel data grid ERP konvensional yang dikelompokkan berdasarkan header Cabang/POP (Pusat vs Cabang Jetis).
+### A. Desain 1: Flat Grouped Table by Region
+* **Karakteristik:** Tabel data grid ERP konvensional yang dikelompokkan berdasarkan header Region (Pusat vs Region Jetis).
 * **Kelebihan:**
   - Padat data (*compact*), cepat untuk melihat nama barang dan SKU.
   - Memiliki tombol filter cepat (*Pills*) di atas tabel: `[Semua Stok]`, `[Stok Menipis]`, `[Serial Number]`, `[Curah & Roll]`.
@@ -48,7 +48,7 @@ Berdasarkan klarifikasi alur fisik di lapangan:
 ### C. Desain 3: Visual Bay Explorer + Scoped Data Table (TERPILIH)
 * **Karakteristik:** Menggunakan pendekatan *hybrid* (Segmented Tab Ruangan di atas, Kartu Visual Pengelompokan di tengah, dan Tabel Data Terfokus di bawah).
 * **Mengapa Menang:**
-  - **Mental Model Tepat:** Memisahkan gudang cabang via Tab yang bersih, menghindari salah ambil barang antar-POP.
+  - **Mental Model Tepat:** Memisahkan gudang region via Tab yang bersih, menghindari salah ambil barang antar-Region.
   - **Visual Hierarchy Seimbang:** Memberikan ringkasan kesehatan barang sekilas pandang melalui kartu zona, lalu menyediakan tabel detail yang mudah dibaca.
   - **Spasi & Kontras Nyaman:** Tipografi dan padding lega, sangat ergonomis digunakan pada laptop maupun tablet staf gudang.
 
@@ -62,7 +62,7 @@ Untuk menjadikan Desain 3 solusi terbaik tanpa beban fiktif, fitur-fitur unggula
 +---------------------------------------------------------------------------------------------------+
 |                                  DESAIN 3 YANG DISEMPURNAKAN                                      |
 +---------------------------------------------------------------------------------------------------+
-|  [DARI DESAIN 3]  -> Tab Ruangan/Cabang yang tegas + Layout Kartu Zona Visual                     |
+|  [DARI DESAIN 3]  -> Tab Ruangan/Region yang tegas + Layout Kartu Zona Visual                     |
 |  [DARI DESAIN 1]  -> Pill Quick-Filter (Menipis, SN, Curah) + Detail Interaktif Custody Teknisi   |
 |  [DARI DESAIN 2]  -> Status Kesiapan SN (Ready vs SPK) + Tracking Drum Kabel + Icon Spesifikasi   |
 |  [DIELIMINASI]    -> Persentase kapasitas fiktif (83%), slot Tray/Bin mikro yang tidak ada        |
@@ -86,12 +86,12 @@ Untuk menjadikan Desain 3 solusi terbaik tanpa beban fiktif, fitur-fitur unggula
 
 ## 4. Spesifikasi Information Architecture & Tata Letak
 
-### A. Navigasi & Segmented Cabang (Top Bar)
-- **Segmented Control:** `[ Ruang Logistik Pusat WHUSNET ]` | `[ Ruang Distribusi Cabang Jetis ]` | `[ Semua Ruangan ]`.
+### A. Navigasi & Segmented Region (Top Bar)
+- **Segmented Control:** `[ Ruang Logistik Pusat WHUSNET ]` | `[ Ruang Distribusi Region Jetis ]` | `[ Semua Ruangan ]`.
 - **Aksi Cepat Header:**
   - `[+ Barang Masuk]` (Penerimaan dari distributor/transfer)
   - `[Scan Barcode / SN]` (Modal scanner cepat)
-  - `[+ Aksi Inventori v]` (Transfer Cabang, Stock Opname, Penyesuaian Saldo)
+  - `[+ Aksi Inventori v]` (Transfer Region, Stock Opname, Penyesuaian Saldo)
 
 ### B. KPI Global Summary Cards
 Terdapat 5 metrik utama:
@@ -123,12 +123,12 @@ Empat kartu status kategori utama berfungsi sebagai **panel monitoring ringkas (
   - `Curah & Roll (8)`
 - **Toggle View:** Mode Tabel Rinci (*Detail List*) vs Ringkasan per Kategori.
 
-### E. Pembatas Antar Cabang & Header Rak (Accordion Collapse/Expanded)
+### E. Pembatas Antar Region & Header Rak (Accordion Collapse/Expanded)
 Struktur pengelompokan tabel menerapkan 2 level visual hierarchy:
-1. **Level 1: Pembatas Antar Cabang (Branch Divider)**
+1. **Level 1: Pembatas Antar Region (Branch Divider)**
    - Format Header: `RUANGAN WHUSNET PUSAT LOGISTIK [GDG-PST-01] 11 SKU • 4 Rak Fisik • 100% Online`
    - Metadata PIC & Lingkungan: `Penanggung Jawab: Bambang S. (Logistik) Suhu Ruang: 22.4°C`
-   - Desain: Dark bar (`bg-slate-900`) berkesan kokoh, menegaskan batas fisik antar gudang cabang (Pusat vs Jetis).
+   - Desain: Dark bar (`bg-slate-900`) berkesan kokoh, menegaskan batas fisik antar gudang region (Pusat vs Jetis).
 2. **Level 2: Header Rak (Interactive Accordion Header)**
    - Format Label: `RAK A-01 [ZONE MODEM & ACTIVE CPE] • Kompartemen Tingkat 1-4 Kapasitas: 50/60 pcs (83%) • 1 SKU • 5 SN Siap Diterbitkan`
    - Interaktivitas:

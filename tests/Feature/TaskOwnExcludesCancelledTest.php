@@ -51,7 +51,7 @@ class TaskOwnExcludesCancelledTest extends TestCase
             'pop_code' => 'SMN6',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 6',
+            'name' => 'Region Sooko 6',
             'type' => 'cabang',
             'status' => 'active',
         ]);

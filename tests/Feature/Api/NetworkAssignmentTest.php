@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * Endpoint #2 — `POST /api/v1/installations/network-assignment`
  * (docs/api/api-pop-distribusi/business-logic.md). Sejak keputusan.md §19,
- * endpoint ini HANYA menangani Mini POP/Distribusi — kredensial perangkat
+ * endpoint ini HANYA menangani POP/Distribusi — kredensial perangkat
  * ada di endpoint terpisah, lihat NetworkDeviceTest.
  */
 class NetworkAssignmentTest extends TestCase
@@ -40,13 +40,13 @@ class NetworkAssignmentTest extends TestCase
     private function seedMiniPop(Pop $cabang, string $popCode = 'C1'): Pop
     {
         return Pop::create([
-            'code' => 'JTS-'.$popCode, 'pop_code' => $popCode, 'name' => 'Mini POP '.$popCode,
+            'code' => 'JTS-'.$popCode, 'pop_code' => $popCode, 'name' => 'POP '.$popCode,
             'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $cabang->id,
         ]);
     }
 
-    // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312) — satu
-    // Distribusi lazim dipakai bareng lebih dari satu Mini POP dalam Cabang
+    // Distribusi anak Region, BUKAN anak POP (ADHOC-312) — satu
+    // Distribusi lazim dipakai bareng lebih dari satu POP dalam Region
     // yang sama.
     private function seedDistribution(Pop $cabang, string $code = 'A'): Distribution
     {
@@ -138,7 +138,7 @@ class NetworkAssignmentTest extends TestCase
     public function test_mini_pop_bukan_anak_cabang_pop_pelanggan_422(): void
     {
         $cabang = $this->seedCabang();
-        $cabangLain = Pop::create(['code' => 'X', 'pop_code' => 'X', 'name' => 'Cabang Lain', 'type' => 'cabang', 'status' => 'active', 'cid_prefix' => 'X']);
+        $cabangLain = Pop::create(['code' => 'X', 'pop_code' => 'X', 'name' => 'Region Lain', 'type' => 'cabang', 'status' => 'active', 'cid_prefix' => 'X']);
         $this->seedMiniPop($cabangLain, 'X1');
         $customer = $this->seedCustomer($cabang);
         $this->seedOutbox($customer, 'installation:3:activation:1');
@@ -153,11 +153,11 @@ class NetworkAssignmentTest extends TestCase
     }
 
     /**
-     * Distribusi anak Cabang, BUKAN anak Mini POP spesifik (ADHOC-312) —
-     * satu Distribusi (ODP) lazim dipakai bareng lebih dari satu Mini POP
-     * dalam Cabang yang sama (laporan user: Cabang Siman D1/D2 lintas Mini
-     * POP). Mini POP C2 di sini TIDAK dipilih, cuma pembuktian distribusi
-     * yang sama tetap sah dipakai dari Mini POP C1.
+     * Distribusi anak Region, BUKAN anak POP spesifik (ADHOC-312) —
+     * satu Distribusi (ODP) lazim dipakai bareng lebih dari satu POP
+     * dalam Region yang sama (laporan user: Region Siman D1/D2 lintas
+     * POP). POP C2 di sini TIDAK dipilih, cuma pembuktian distribusi
+     * yang sama tetap sah dipakai dari POP C1.
      */
     public function test_distribution_dipakai_bareng_lintas_mini_pop_dalam_cabang_sama(): void
     {
@@ -182,7 +182,7 @@ class NetworkAssignmentTest extends TestCase
     {
         $cabang = $this->seedCabang();
         $miniPop = $this->seedMiniPop($cabang);
-        $cabangLain = Pop::create(['code' => 'X', 'pop_code' => 'X', 'name' => 'Cabang Lain', 'type' => 'cabang', 'status' => 'active', 'cid_prefix' => 'X']);
+        $cabangLain = Pop::create(['code' => 'X', 'pop_code' => 'X', 'name' => 'Region Lain', 'type' => 'cabang', 'status' => 'active', 'cid_prefix' => 'X']);
         $this->seedDistribution($cabangLain, 'A');
         $customer = $this->seedCustomer($cabang);
         $this->seedOutbox($customer, 'installation:4b:activation:1');

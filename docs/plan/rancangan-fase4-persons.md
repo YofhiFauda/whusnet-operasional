@@ -239,7 +239,7 @@ F. Test + benchmark ulang (SeedVolumeForBenchmark tetap valid)
 
 Karena ada sistem luar yang menyimpan CID sebagai kunci, prinsip "CID boleh
 berubah mengikuti jaringan" **tidak aman kalau hanya berbekal riwayat CID**.
-Saat CID berubah (pindah ODP/POP), profil Mikrotik/OLT/WA/gateway yang menyimpan
+Saat CID berubah (pindah ODP/Region), profil Mikrotik/OLT/WA/gateway yang menyimpan
 CID lama akan menunjuk ke entitas yang salah. Maka gel.2 wajib menyediakan
 **alias CID tetap yang bisa di-resolve** (bukan sekadar tabel riwayat
 `valid_from`/`valid_to`) — mis. kolom `cid_stable`/`cid_alias` yang tidak pernah

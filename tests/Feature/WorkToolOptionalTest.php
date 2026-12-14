@@ -48,7 +48,7 @@ class WorkToolOptionalTest extends TestCase
             'pop_code' => 'WTO',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Opsional',
+            'name' => 'Region Opsional',
             'type' => 'cabang',
             'status' => 'active',
         ]);

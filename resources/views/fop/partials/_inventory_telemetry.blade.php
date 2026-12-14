@@ -113,7 +113,7 @@
                 @endforeach
             </div>
             <p class="text-[10px] text-text-muted mt-2 pt-2 border-t border-border/50">
-                Modem hasil cabut pelanggan (DEAC/Swap) wajib diverifikasi penerimaannya di Gudang Cabang.
+                Modem hasil cabut pelanggan (DEAC/Swap) wajib diverifikasi penerimaannya di Gudang Region.
             </p>
         @else
             <div class="py-3 text-center text-[11px] text-text-muted italic">

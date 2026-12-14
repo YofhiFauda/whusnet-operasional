@@ -29,7 +29,7 @@ class FeatureSeeder extends Seeder
             ],
             // Blok Master Data (sort_order 2-7) sengaja dibikin nyambung berurutan,
             // niru urutan tampil grup dropdown "Master Data" di sidebar:
-            // Wilayah -> POP/Cabang -> Distribusi -> Paket Internet -> Status Pelanggan -> Timeline SLA
+            // Wilayah -> Region -> Distribusi -> Paket Internet -> Status Pelanggan -> Timeline SLA
             // (Timeline SLA sort_order-nya di-set di SlaTimelineFeatureSeeder.php, harus 7).
             [
                 'code' => 'master_wilayah',
@@ -39,7 +39,7 @@ class FeatureSeeder extends Seeder
             ],
             [
                 'code' => 'pops',
-                'name' => 'POP/Cabang',
+                'name' => 'Region',
                 'type' => FeatureType::ROOT,
                 'sort_order' => 3,
             ],

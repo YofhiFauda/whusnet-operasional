@@ -245,7 +245,7 @@ class FopUnifiedDashboardService
         $startOfToday = $today->copy()->startOfDay();
         $endOfToday = $today->copy()->endOfDay();
 
-        // 1. Modem yang dicabut dan transit di tangan teknisi (belum masuk gudang cabang)
+        // 1. Modem yang dicabut dan transit di tangan teknisi (belum masuk gudang region)
         $returnedSerials = InventorySerial::with(['item', 'currentTechnician', 'customer', 'customer.pop'])
             ->where('status', SerialStatus::RETURNED->value)
             ->when(! $hasAllPopAccess, fn ($q) => $q->whereIn('issued_from_pop_id', $allowedPopIds))
@@ -269,8 +269,8 @@ class FopUnifiedDashboardService
             ->whereHas('item', fn ($q) => $q->where('name', 'like', '%Drop Core%')->orWhere('name', 'like', '%Kabel%'))
             ->sum('qty');
 
-        // 3. Stok kritis ONT/Modem di gudang POP (Modul 5 rancangan) — hanya
-        // POP gudang (pusat/cabang, bukan mini_pop, lihat Pop::scopeWarehouse())
+        // 3. Stok kritis ONT/Modem di gudang Region (Modul 5 rancangan) — hanya
+        // Region gudang (pusat/region, bukan mini_pop, lihat Pop::scopeWarehouse())
         // yang disilangkan scope user, pola sama DashboardController::warehousePopIds().
         $warehousePopIds = Pop::query()
             ->warehouse()

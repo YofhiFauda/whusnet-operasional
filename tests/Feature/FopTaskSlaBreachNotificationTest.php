@@ -46,7 +46,7 @@ class FopTaskSlaBreachNotificationTest extends TestCase
             'pop_code' => 'SLB1',
             'registration_prefix' => 'CS',
             'cid_prefix' => 'DS',
-            'name' => 'POP SLA Breach Test',
+            'name' => 'Region SLA Breach Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

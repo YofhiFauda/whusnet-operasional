@@ -1,7 +1,7 @@
 {{--
-    Rapor & Insight Cabang (docs/plan/analisa-dashboard-insight-cabang.md).
+    Rapor & Insight Region (docs/plan/analisa-dashboard-insight-cabang.md).
     Data: $insight = $stats['branch_insight'] dari DashboardBranchInsightService.
-    Selalu SEMUA cabang dalam scope user (filter POP cuma meng-highlight baris).
+    Selalu SEMUA region dalam scope user (filter Region cuma meng-highlight baris).
     Warna status cuma di teks/badge/titik, tidak pernah background sel (Design.md).
 --}}
 @php
@@ -34,13 +34,13 @@
 @endphp
 
 <div x-show="activeTab === 'all' || activeTab === 'insight'" x-transition class="space-y-6">
-    <x-dashboard.panel title="Rapor Cabang"
-        subtitle="Semua cabang dalam akses Anda, diurutkan dari skor terendah. Warna = status menurut ambang di bawah; panah = perubahan vs periode lalu.">
+    <x-dashboard.panel title="Rapor Region"
+        subtitle="Semua region dalam akses Anda, diurutkan dari skor terendah. Warna = status menurut ambang di bawah; panah = perubahan vs periode lalu.">
         <div class="-mx-5 overflow-x-auto">
             <table class="w-full min-w-[960px] text-[13px]">
                 <thead class="bg-slate-100/70 dark:bg-slate-900/50">
                     <tr>
-                        <th class="px-5 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Cabang</th>
+                        <th class="px-5 py-2 text-left text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Region</th>
                         <th class="px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Skor</th>
                         <th class="px-3 py-2 text-right text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Aktif</th>
                         @foreach($metricDefs as $def)
@@ -72,7 +72,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="{{ count($metricDefs) + 4 }}" class="px-5 py-6 text-center text-text-muted">Belum ada cabang beroperasi dalam akses Anda.</td></tr>
+                        <tr><td colspan="{{ count($metricDefs) + 4 }}" class="px-5 py-6 text-center text-text-muted">Belum ada region beroperasi dalam akses Anda.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -82,7 +82,7 @@
             <summary class="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.04em] text-primary">Cara membaca &amp; ambang penilaian</summary>
             <p class="mt-2 text-xs text-text-secondary">
                 Skor = rata-rata status metrik yang punya data (hijau 100, kuning 50, merah 0). Metrik tanpa data (mis. belum ada tagihan) tidak ikut dihitung.
-                Rasio "per bulan" dirata-rata atas jumlah bulan periode filter. Mini POP digabung ke cabang induknya.
+                Rasio "per bulan" dirata-rata atas jumlah bulan periode filter. POP digabung ke region induknya.
             </p>
             <dl class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-x-6 divide-y divide-border text-xs">
                 @foreach($metricDefs as $def)
@@ -111,21 +111,21 @@
         $fmtPct = fn (?float $v, int $dec) => $v === null ? '-' : number_format($v, $dec, ',', '.').'%';
     @endphp
     @if($trend !== null && $trendRows !== [])
-        {{-- Small multiples: satu kartu per cabang, skala Y SAMA di semua
-             kartu supaya tinggi garis bisa dibandingkan antar cabang. Dua
+        {{-- Small multiples: satu kartu per region, skala Y SAMA di semua
+             kartu supaya tinggi garis bisa dibandingkan antar region. Dua
              chart per kartu (bukan dua sumbu Y di satu chart) karena skala
              Tertagih (~90%) dan Churn (~2%) beda jauh. --}}
-        <x-dashboard.panel title="Tren 6 Bulan per Cabang"
-            subtitle="Bulan yang sudah tutup ({{ $trendLabels[0] }} – {{ $trendLabels[$lastIndex] }}); bulan berjalan tidak ikut karena angkanya belum final. Garis putus-putus abu = seluruh cabang, garis titik = target.">
+        <x-dashboard.panel title="Tren 6 Bulan per Region"
+            subtitle="Bulan yang sudah tutup ({{ $trendLabels[0] }} – {{ $trendLabels[$lastIndex] }}); bulan berjalan tidak ikut karena angkanya belum final. Garis putus-putus abu = seluruh region, garis titik = target.">
             <div class="flex flex-wrap items-center gap-x-5 gap-y-1 mb-4 text-xs text-text-secondary" aria-hidden="true">
-                <span class="inline-flex items-center gap-1.5"><span class="inline-block w-5 h-0.5 bg-primary rounded"></span>Cabang ini</span>
-                <span class="inline-flex items-center gap-1.5"><span class="inline-block w-5 border-t-2 border-dashed border-[#929292] dark:border-[#8A8A8A]"></span>Seluruh Cabang</span>
+                <span class="inline-flex items-center gap-1.5"><span class="inline-block w-5 h-0.5 bg-primary rounded"></span>Region ini</span>
+                <span class="inline-flex items-center gap-1.5"><span class="inline-block w-5 border-t-2 border-dashed border-[#929292] dark:border-[#8A8A8A]"></span>Seluruh Region</span>
                 <span class="inline-flex items-center gap-1.5"><span class="inline-block w-5 border-t-2 border-dotted border-[#929292] dark:border-[#8A8A8A]"></span>Target (Tertagih {{ $insightService->format((float) $metricDefs['collection_rate']['good'], 'pct') }}, Churn {{ $insightService->format((float) $metricDefs['churn_rate']['good'], 'pct') }})</span>
             </div>
 
             @php
-                // Jumlah kolom ikut jumlah cabang supaya baris terakhir tidak
-                // menyisakan 1 kartu + 2 slot kosong (4 cabang di grid 3 kolom).
+                // Jumlah kolom ikut jumlah region supaya baris terakhir tidak
+                // menyisakan 1 kartu + 2 slot kosong (4 region di grid 3 kolom).
                 $trendCount = count($trendRows);
                 $trendCols = match (true) {
                     $trendCount <= 1 => 'xl:grid-cols-1',
@@ -166,14 +166,14 @@
                 <summary class="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.04em] text-primary">Lihat angka tren</summary>
                 <p class="mt-2 text-xs text-text-secondary">
                     Tertagih = tagihan bulan itu yang dibayar sampai akhir bulan itu. Churn = putus di bulan itu ÷ pelanggan yang masih aktif di bulan itu
-                    (aktif sekarang + yang putus sesudahnya; aktivasi baru sesudahnya tidak dikurangkan, jadi sedikit lebih kecil di cabang yang tumbuh).
+                    (aktif sekarang + yang putus sesudahnya; aktivasi baru sesudahnya tidak dikurangkan, jadi sedikit lebih kecil di region yang tumbuh).
                     "-" = belum ada tagihan / pelanggan di bulan itu.
                 </p>
                 <div class="-mx-5 mt-3 overflow-x-auto">
                     <table class="w-full min-w-[720px] text-xs">
                         <thead class="bg-slate-100/70 dark:bg-slate-900/50">
                             <tr>
-                                <th class="px-5 py-2 text-left font-semibold text-text-muted">Cabang</th>
+                                <th class="px-5 py-2 text-left font-semibold text-text-muted">Region</th>
                                 <th class="px-3 py-2 text-left font-semibold text-text-muted">Metrik</th>
                                 @foreach($trendLabels as $label)
                                     <th class="px-3 py-2 text-right font-semibold text-text-muted">{{ $label }}</th>

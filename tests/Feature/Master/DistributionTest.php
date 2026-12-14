@@ -27,17 +27,17 @@ class DistributionTest extends TestCase
     {
         $this->loginAsAdmin();
 
-        $pop1 = Pop::factory()->create(['code' => 'P1', 'pop_code' => 'P1', 'name' => 'POP 1']);
-        $pop2 = Pop::factory()->create(['code' => 'P2', 'pop_code' => 'P2', 'name' => 'POP 2']);
+        $pop1 = Pop::factory()->create(['code' => 'P1', 'pop_code' => 'P1', 'name' => 'Region 1']);
+        $pop2 = Pop::factory()->create(['code' => 'P2', 'pop_code' => 'P2', 'name' => 'Region 2']);
 
-        // Create first distribution in POP 1
+        // Create first distribution in Region 1
         Distribution::create([
             'pop_id' => $pop1->id,
             'code' => 'D1',
             'name' => 'Dist 1',
         ]);
 
-        // Attempt to create same code 'D1' in POP 2
+        // Attempt to create same code 'D1' in Region 2
         $response = $this->post(route('master.distribusi.store'), [
             'pop_id' => $pop2->id,
             'code' => 'D1',

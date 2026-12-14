@@ -24,11 +24,11 @@ use Throwable;
 
 /**
  * Onboarding pelanggan baru dari rekap "LAPORAN_VERIFIKASI" kolektor (kasus
- * pertama: Cabang Pacitan Kota, 2026-11-26) — BEDA dari
+ * pertama: Region Pacitan Kota, 2026-11-26) — BEDA dari
  * `CustomerPackageReconcileFromExcelCommand`: command itu MENGOREKSI
  * pelanggan yang SUDAH ADA di sistem, command ini MEMBUAT pelanggan BARU yang
- * belum pernah tersentuh sistem sama sekali (Cabang-nya sendiri sering belum
- * ada di Master POP). Dicek lewat tinker (2026-11-26): 0 Pop bernama
+ * belum pernah tersentuh sistem sama sekali (Region-nya sendiri sering belum
+ * ada di Master Region). Dicek lewat tinker (2026-11-26): 0 Pop bernama
  * "Pacitan Kota", 0 Customer ber-CID "K1X19ARQ%" — rekap Excel ini SATU-
  * SATUNYA sumber data pelanggan tersebut, tidak ada SQL dump lama sebagai
  * acuan.
@@ -52,12 +52,12 @@ use Throwable;
  * - Kolom SN PELANGGAN dicatat di `customer_devices.serial_number` (tab
  *   "Perangkat" Detail Pelanggan), BUKAN dicocokkan ke `inventory_serials` —
  *   modul Gudang/Inventory sengaja tidak disentuh command ini.
- * - Baris yang ternyata BUKAN pelanggan Cabang ini (CID-nya milik Cabang lain
- *   yang sudah ada — kolom KECAMATAN rekap kadang "nyasar" ke wilayah Cabang
+ * - Baris yang ternyata BUKAN pelanggan Region ini (CID-nya milik Region lain
+ *   yang sudah ada — kolom KECAMATAN rekap kadang "nyasar" ke wilayah Region
  *   tetangga) dikeluarkan total lewat `exclude_names` di `--config`, BUKAN
  *   diimport lalu dibersihkan belakangan.
- * - Cabang baru WAJIB punya induk Pusat (`--pusat-code`, sama seperti
- *   `app:import-legacy-sql`) — tidak ada Cabang orphan tanpa `parent_id`.
+ * - Region baru WAJIB punya induk Pusat (`--pusat-code`, sama seperti
+ *   `app:import-legacy-sql`) — tidak ada Region orphan tanpa `parent_id`.
  * - Paket TIDAK dipilih manual lewat satu `--package-code`. Tiap baris dicocokkan
  *   ke katalog "Paket Home Broadband" lewat HARGA (TAGIHAN) lalu KAPASITAS
  *   (Mbps) — aturan sama dengan rancangan rekonsiliasi §4.2. Harga persis satu
@@ -84,11 +84,11 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
     protected $signature = 'app:customer-onboard-verifikasi-excel
                         {file : Path Excel sumber (relatif ke base_path, atau absolut)}
                         {--sheet=ALL DATA 2026 : Nama sheet yang dibaca}
-                        {--pop-name= : Nama Cabang tujuan. Dibuat baru kalau belum ada (butuh --pop-code & --cid-prefix)}
-                        {--pop-code= : Kode Cabang (unique code/pop_code), wajib kalau Cabang belum ada}
-                        {--cid-prefix= : cid_prefix Cabang, wajib kalau Cabang belum ada}
-                        {--pusat-code= : pop_code dari Pop type=pusat yang sudah ada, wajib kalau Cabang belum ada — Cabang baru jadi anak (parent_id) Pusat itu}
-                        {--mini-pop-code= : Kode Mini POP di bawah Cabang (dibuat kalau belum ada)}
+                        {--pop-name= : Nama Region tujuan. Dibuat baru kalau belum ada (butuh --pop-code & --cid-prefix)}
+                        {--pop-code= : Kode Region (unique code/pop_code), wajib kalau Region belum ada}
+                        {--cid-prefix= : cid_prefix Region, wajib kalau Region belum ada}
+                        {--pusat-code= : pop_code dari Pop type=pusat yang sudah ada, wajib kalau Region belum ada — Region baru jadi anak (parent_id) Pusat itu}
+                        {--POP-code= : Kode POP di bawah Region (dibuat kalau belum ada)}
                         {--config= : Path JSON koreksi CID per nama baris (lihat docblock kelas)}
                         {--actor-id= : User id pelaku, dicatat sebagai created_by}
                         {--apply : Tulis perubahan ke database. Tanpa flag ini cuma dry-run}';
@@ -149,7 +149,7 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
             }
 
             if (in_array($namaRaw, $excludeNames, true)) {
-                $skipped[] = [$namaRaw, trim((string) ($row['CID'] ?? '')), 'dikecualikan via config (exclude_names) — bukan pelanggan Cabang ini'];
+                $skipped[] = [$namaRaw, trim((string) ($row['CID'] ?? '')), 'dikecualikan via config (exclude_names) — bukan pelanggan Region ini'];
 
                 continue;
             }
@@ -423,20 +423,20 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
         $code = (string) $this->option('pop-code');
         $cidPrefix = (string) $this->option('cid-prefix');
         if ($code === '' || $cidPrefix === '') {
-            $this->error("Cabang '{$name}' belum ada di Master POP — isi --pop-code dan --cid-prefix untuk membuatnya.");
+            $this->error("Region '{$name}' belum ada di Master Region — isi --pop-code dan --cid-prefix untuk membuatnya.");
 
             return null;
         }
 
         $pusatCode = (string) $this->option('pusat-code');
         if ($pusatCode === '') {
-            $this->error("Cabang '{$name}' belum ada di Master POP — isi --pusat-code (pop_code Pop type=pusat yang sudah ada) supaya Cabang baru ini punya induk hierarki.");
+            $this->error("Region '{$name}' belum ada di Master Region — isi --pusat-code (pop_code Pop type=pusat yang sudah ada) supaya Region baru ini punya induk hierarki.");
 
             return null;
         }
         $pusat = Pop::query()->where('type', 'pusat')->where('pop_code', $pusatCode)->first();
         if (! $pusat) {
-            $this->error("Pop type=pusat dengan pop_code '{$pusatCode}' tidak ditemukan — buat dulu lewat Master POP.");
+            $this->error("Pop type=pusat dengan pop_code '{$pusatCode}' tidak ditemukan — buat dulu lewat Master Region.");
 
             return null;
         }
@@ -558,15 +558,15 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
     }
 
     /**
-     * Kode Distribusi tertanam di CID: {prefix Cabang}{segmen Mini POP}{kode Distribusi}{REQ ID}.
-     * REQ ID = registration_prefix Cabang + 6 digit (`RQ000005`), jadi kode Distribusi
+     * Kode Distribusi tertanam di CID: {prefix Region}{segmen POP}{kode Distribusi}{REQ ID}.
+     * REQ ID = registration_prefix Region + 6 digit (`RQ000005`), jadi kode Distribusi
      * adalah apa pun di antaranya. Contoh `K1X19ARQ000005` → Distribusi `X19A`.
      * Kode `0` = belum di-assign (null).
      *
      * Kenapa dibuat di sini (bukan dibiarkan kosong): import dulu hanya mengisi
-     * Mini POP, sehingga CID jadi `K1…` tanpa Distribusi dan kolom Distribusi
+     * POP, sehingga CID jadi `K1…` tanpa Distribusi dan kolom Distribusi
      * harus diisi manual satu per satu. Distribusi yang kodenya sudah dipakai
-     * Cabang LAIN tidak dipindah diam-diam — lempar exception supaya baris itu
+     * Region LAIN tidak dipindah diam-diam — lempar exception supaya baris itu
      * dilaporkan dan dibatalkan (kode Distribusi global unik, pemilik lama tetap).
      */
     private function resolveDistributionFromCid(Pop $cabang, Pop $miniPop, string $cid): ?Distribution
@@ -588,7 +588,7 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
         $existing = Distribution::query()->where('code', $code)->first();
         if ($existing) {
             if ((int) $existing->pop_id !== (int) $cabang->id) {
-                throw new \RuntimeException("Distribusi '{$code}' sudah dipakai Cabang lain — tidak dipindah otomatis");
+                throw new \RuntimeException("Distribusi '{$code}' sudah dipakai Region lain — tidak dipindah otomatis");
             }
 
             return $existing;

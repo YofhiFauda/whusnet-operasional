@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Menerjemahkan dropdown lokasi bertingkat satu baris laporan menjadi lokasi
- * akhir (§10.1–10.2). Tingkat: POP → Mini POP → OLT/Switch → Slot →
+ * akhir (§10.1–10.2). Tingkat: Region → POP → OLT/Switch → Slot →
  * PON/Port → ODP.
  *
  * Nilai per tingkat:
@@ -106,7 +106,7 @@ class InfrastructureReportLocationParser
                 if ($depth === 5 && $isSwitchPath) {
                     break;
                 }
-                $label = ['POP', 'Mini POP', 'OLT/Switch', 'Slot', 'PON/Port', 'ODP'][$depth];
+                $label = ['Region', 'POP', 'OLT/Switch', 'Slot', 'PON/Port', 'ODP'][$depth];
                 $this->fail($field, "{$label} belum dipilih. Pilih lokasi atau «Dikosongkan».");
             }
 
@@ -141,7 +141,7 @@ class InfrastructureReportLocationParser
     }
 
     /**
-     * ID per tingkat dari Cabang sampai akar scope (indeks = tingkat).
+     * ID per tingkat dari Region sampai akar scope (indeks = tingkat).
      *
      * @return array<int, int>
      */
@@ -160,10 +160,10 @@ class InfrastructureReportLocationParser
         }
         ksort($path);
 
-        // Tingkat yang hilang di tengah (mis. OLT legacy langsung di Cabang
-        // tanpa Mini POP) tidak didukung bentuk dropdown ini.
+        // Tingkat yang hilang di tengah (mis. OLT legacy langsung di Region
+        // tanpa POP) tidak didukung bentuk dropdown ini.
         if (array_keys($path) !== range(0, count($path) - 1)) {
-            throw ValidationException::withMessages(['infra_actions' => 'Akar scope task tidak mengikuti hierarki POP → Mini POP → perangkat.']);
+            throw ValidationException::withMessages(['infra_actions' => 'Akar scope task tidak mengikuti hierarki Region → POP → perangkat.']);
         }
 
         return $path;
@@ -175,7 +175,7 @@ class InfrastructureReportLocationParser
             case 1:
                 $miniPop = Pop::find($id);
                 if ($miniPop === null || $miniPop->type !== 'mini_pop' || $miniPop->parent_id !== $parent->id) {
-                    $this->fail($field, 'Mini POP bukan bagian POP terpilih.');
+                    $this->fail($field, 'POP bukan bagian Region terpilih.');
                 }
 
                 return $this->resolver->forPop($miniPop);
@@ -183,7 +183,7 @@ class InfrastructureReportLocationParser
                 $device = NetworkNode::query()->with('nodeType')->find($id);
                 if ($device === null || $device->placementPopId() !== $parent->id
                     || InfrastructureSlotKind::forDeviceTypeCode($device->nodeType?->code) === null) {
-                    $this->fail($field, 'OLT/Switch bukan milik Mini POP terpilih.');
+                    $this->fail($field, 'OLT/Switch bukan milik POP terpilih.');
                 }
 
                 return $this->resolver->forNode($device);

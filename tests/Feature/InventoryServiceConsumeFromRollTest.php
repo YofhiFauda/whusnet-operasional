@@ -62,7 +62,7 @@ class InventoryServiceConsumeFromRollTest extends TestCase
         $teknisiRole = Role::where('code', 'teknisi')->firstOrFail();
         $this->teknisi = User::factory()->create(['role_id' => $teknisiRole->id]);
 
-        $this->cabang = Pop::create(['code' => 'CFR-CABANG', 'pop_code' => 'CFRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Consume Roll', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'CFR-CABANG', 'pop_code' => 'CFRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Consume Roll', 'type' => 'cabang', 'status' => 'active']);
 
         $catKabel = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $kabel = Item::create(['code' => 'CFR-ROLL', 'name' => 'Kabel FO Consume Roll', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'roll', 'meter_per_roll' => 500]);

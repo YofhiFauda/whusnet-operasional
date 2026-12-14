@@ -85,7 +85,7 @@ class InternetPackage extends Model
         // Restriksi baru berlaku begitu Business Development benar-benar
         // mengisi minimal satu paket ke `restricted_packages`. Selama daftar
         // itu masih kosong (belum sempat diatur), ambigu — sama seperti
-        // getAllowedPopIds() untuk ALL_POP (lihat CLAUDE.md § POP Scope) —
+        // getAllowedPopIds() untuk ALL_POP (lihat CLAUDE.md § Region Scope) —
         // jadi fail-open (tampilkan semua paket aktif) daripada mengunci
         // total role Sales/Teknisi dari registrasi pelanggan.
         if ($user?->role?->is_package_restricted) {

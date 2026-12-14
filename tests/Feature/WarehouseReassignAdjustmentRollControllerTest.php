@@ -55,7 +55,7 @@ class WarehouseReassignAdjustmentRollControllerTest extends TestCase
         $ownerRole = Role::where('code', 'owner')->firstOrFail();
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
-        $this->cabang = Pop::create(['code' => 'RAR-CABANG', 'pop_code' => 'RARC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Reassign Adjust Roll HTTP', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'RAR-CABANG', 'pop_code' => 'RARC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Reassign Adjust Roll HTTP', 'type' => 'cabang', 'status' => 'active']);
 
         $teknisiRole = Role::where('code', 'teknisi')->firstOrFail();
         $teknisi = User::factory()->create(['role_id' => $teknisiRole->id]);

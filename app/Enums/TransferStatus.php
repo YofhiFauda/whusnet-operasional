@@ -12,7 +12,7 @@ namespace App\Enums;
  */
 enum TransferStatus: string
 {
-    /** Sudah dikirim dari Pusat, belum dikonfirmasi diterima Cabang. */
+    /** Sudah dikirim dari Pusat, belum dikonfirmasi diterima Region. */
     case IN_TRANSIT = 'in_transit';
 
     /** Diterima penuh — semua SN/qty cocok expected vs actual. */

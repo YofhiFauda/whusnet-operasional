@@ -44,7 +44,7 @@ class PaymentMethodTransferBankFieldsTest extends TestCase
     public function test_transfer_tanpa_rekening_ditolak(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-TRF-1', 'TRF1', 'POP Transfer Test');
+        $pop = $this->createPop('POP-TRF-1', 'TRF1', 'Region Transfer Test');
         $invoice = $this->createInvoice($pop, 'INV-TRF-0001');
 
         // Input teks bebas gaya lama tak lagi diterima sebagai pengganti.
@@ -63,7 +63,7 @@ class PaymentMethodTransferBankFieldsTest extends TestCase
     public function test_transfer_menyimpan_fk_dan_snapshot_rekening_dari_master_serta_diaudit(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-TRF-2', 'TRF2', 'POP Transfer Test 2');
+        $pop = $this->createPop('POP-TRF-2', 'TRF2', 'Region Transfer Test 2');
         $invoice = $this->createInvoice($pop, 'INV-TRF-0002');
         $account = BankAccount::factory()->create([
             'bank_name' => 'BCA',
@@ -99,7 +99,7 @@ class PaymentMethodTransferBankFieldsTest extends TestCase
     public function test_transfer_ke_rekening_nonaktif_ditolak_dengan_pesan_jelas(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-TRF-3', 'TRF3', 'POP Transfer Test 3');
+        $pop = $this->createPop('POP-TRF-3', 'TRF3', 'Region Transfer Test 3');
         $invoice = $this->createInvoice($pop, 'INV-TRF-0003');
         $account = BankAccount::factory()->inactive()->create();
 
@@ -118,7 +118,7 @@ class PaymentMethodTransferBankFieldsTest extends TestCase
     public function test_snapshot_payment_lama_tak_berubah_saat_rekening_diedit_atau_dinonaktifkan(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-TRF-4', 'TRF4', 'POP Transfer Test 4');
+        $pop = $this->createPop('POP-TRF-4', 'TRF4', 'Region Transfer Test 4');
         $invoice = $this->createInvoice($pop, 'INV-TRF-0004');
         $account = BankAccount::factory()->create([
             'bank_name' => 'BRI',
@@ -150,7 +150,7 @@ class PaymentMethodTransferBankFieldsTest extends TestCase
     public function test_nama_pengirim_tersimpan_untuk_transfer(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-TRF-5', 'TRF5', 'POP Transfer Test 5');
+        $pop = $this->createPop('POP-TRF-5', 'TRF5', 'Region Transfer Test 5');
         $invoice = $this->createInvoice($pop, 'INV-TRF-0005');
 
         $this->actingAs($admin)->post(route('invoices.payments.store', $invoice->id), [
@@ -172,7 +172,7 @@ class PaymentMethodTransferBankFieldsTest extends TestCase
     public function test_nama_pengirim_dan_rekening_diabaikan_untuk_cash(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-TRF-6', 'TRF6', 'POP Transfer Test 6');
+        $pop = $this->createPop('POP-TRF-6', 'TRF6', 'Region Transfer Test 6');
         $invoice = $this->createInvoice($pop, 'INV-TRF-0006');
 
         $this->actingAs($admin)->post(route('invoices.payments.store', $invoice->id), [
@@ -192,7 +192,7 @@ class PaymentMethodTransferBankFieldsTest extends TestCase
     public function test_nama_pengirim_tersimpan_untuk_kolektor(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-TRF-7', 'TRF7', 'POP Transfer Test 7');
+        $pop = $this->createPop('POP-TRF-7', 'TRF7', 'Region Transfer Test 7');
         $invoice = $this->createInvoice($pop, 'INV-TRF-0007');
         $kolektor = User::factory()->create([
             'role_id' => Role::where('code', 'kolektor')->value('id'),
@@ -212,7 +212,7 @@ class PaymentMethodTransferBankFieldsTest extends TestCase
     public function test_payload_json_modal_bayar_cuma_berisi_rekening_aktif(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-TRF-8', 'TRF8', 'POP Transfer Test 8');
+        $pop = $this->createPop('POP-TRF-8', 'TRF8', 'Region Transfer Test 8');
         $invoice = $this->createInvoice($pop, 'INV-TRF-0008');
         $active = BankAccount::factory()->create(['bank_name' => 'BCA', 'account_number' => '111', 'account_holder_name' => 'PT A']);
         $inactive = BankAccount::factory()->inactive()->create();

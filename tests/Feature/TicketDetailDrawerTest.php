@@ -29,8 +29,8 @@ use Tests\TestCase;
  * Ticketing) yang memang berangkat dari daftar statis.
  *
  * Isi drawer datang dari endpoint `tickets.detail-json` — gerbangnya SAMA dengan
- * halaman detail (`tickets.view` + POP scope). Kalau gerbang itu longgar,
- * seluruh snapshot pelanggan bocor lintas cabang lewat satu request JSON.
+ * halaman detail (`tickets.view` + Region scope). Kalau gerbang itu longgar,
+ * seluruh snapshot pelanggan bocor lintas region lewat satu request JSON.
  */
 class TicketDetailDrawerTest extends TestCase
 {
@@ -65,7 +65,7 @@ class TicketDetailDrawerTest extends TestCase
         $village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'branch',
             'address' => 'Polorejo',
@@ -234,7 +234,7 @@ class TicketDetailDrawerTest extends TestCase
         $ticket = $this->submitTicket();
 
         $otherPop = Pop::create([
-            'name' => 'POP Jetis',
+            'name' => 'Region Jetis',
             'code' => 'POP-JTS',
             'type' => 'branch',
             'address' => 'Jetis',

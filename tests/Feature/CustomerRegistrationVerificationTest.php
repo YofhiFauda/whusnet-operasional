@@ -260,7 +260,7 @@ class CustomerRegistrationVerificationTest extends TestCase
 
         // Helpdesk BELUM diberi UserRoleScope apa pun — deny-by-default
         // (EffectiveAccessService::hasAllPopAccess()), jadi wajib gak lihat
-        // pelanggan dari POP mana pun sampai scope-nya diset eksplisit.
+        // pelanggan dari Region mana pun sampai scope-nya diset eksplisit.
         $this->actingAs($helpdesk);
 
         $this->get(route('customer-registration-verifications.index'))

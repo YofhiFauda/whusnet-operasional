@@ -62,7 +62,7 @@ class NodePositionSchemaTest extends TestCase
                 ->where('child_type_id', $this->typeId('odp'))
                 ->whereIn('anchor_pop_type', ['cabang', 'mini_pop'])
                 ->exists(),
-            'Aturan anchor ODP ke Cabang/Mini POP sudah dicabut.'
+            'Aturan anchor ODP ke Region/POP sudah dicabut.'
         );
     }
 

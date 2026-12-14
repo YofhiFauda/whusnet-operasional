@@ -18,10 +18,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Jaring pengaman khusus untuk app:import-legacy-sql: bongkar hasil import
- * satu Cabang (+ Mini POP di bawahnya) kalau ketahuan salah SEBELUM ada
+ * satu Region (+ POP di bawahnya) kalau ketahuan salah SEBELUM ada
  * aktivitas nyata (tiket, task, pembayaran baru, dst) menumpuk di atasnya.
  *
- * Sengaja TIDAK menghapus sembarang customer di Cabang itu — hanya yang
+ * Sengaja TIDAK menghapus sembarang customer di Region itu — hanya yang
  * jelas hasil import (`old_customer_id` terisi) dan SELURUH
  * invoice/payment-nya juga hasil import (`old_invoice_id`/`old_payment_id`
  * terisi). Begitu ada satu saja jejak aktivitas pasca-import (tiket, task,
@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
  * ini tidak pernah menebak "aman dihapus" untuk data yang sudah disentuh
  * sistem setelah migrasi.
  *
- * Pop Cabang/Mini POP sendiri TIDAK ikut dihapus (sengaja dipertahankan)
+ * Region/POP sendiri TIDAK ikut dihapus (sengaja dipertahankan)
  * supaya reimport bisa langsung masuk ke Pop yang sama tanpa membangun
  * ulang hierarki.
  */
@@ -41,13 +41,13 @@ class RollbackLegacyCustomersCommand extends Command
      * @var string
      */
     protected $signature = 'app:rollback-legacy-customers
-                        {pop_code : pop_code Cabang (atau Mini POP) yang mau di-rollback datanya}
+                        {pop_code : pop_code Region (atau POP) yang mau di-rollback datanya}
                         {--force : Eksekusi beneran. Tanpa ini command cuma dry-run (preview, tidak menghapus apa pun)}';
 
     /**
      * @var string
      */
-    protected $description = 'Rollback (hapus) hasil app:import-legacy-sql untuk satu Cabang/Mini POP — hanya customer+invoice+payment yang murni hasil import dan belum tersentuh aktivitas pasca-migrasi';
+    protected $description = 'Rollback (hapus) hasil app:import-legacy-sql untuk satu Region/POP — hanya customer+invoice+payment yang murni hasil import dan belum tersentuh aktivitas pasca-migrasi';
 
     public function handle(): int
     {
@@ -130,7 +130,7 @@ class RollbackLegacyCustomersCommand extends Command
     /**
      * Query `parent_id` eksplisit per level, bukan `$pop->children` —
      * relasi itu di-lazy-load, dan `Model::preventLazyLoading()` (aktif di
-     * luar production) meledak begitu Cabang punya >1 Mini POP (regresi
+     * luar production) meledak begitu Region punya >1 POP (regresi
      * rollback Siman D1+D2, 2026-11-23). Cukup id, gak perlu model utuh.
      *
      * @return list<int>

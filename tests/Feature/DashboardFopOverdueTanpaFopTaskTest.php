@@ -57,7 +57,7 @@ class DashboardFopOverdueTanpaFopTaskTest extends TestCase
     private function pop(string $suffix): Pop
     {
         return Pop::create([
-            'name' => 'POP '.$suffix, 'code' => 'POP-'.$suffix, 'type' => 'branch',
+            'name' => 'Region '.$suffix, 'code' => 'Region-'.$suffix, 'type' => 'branch',
             'address' => 'Alamat', 'status' => 'active',
         ]);
     }

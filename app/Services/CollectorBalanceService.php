@@ -120,10 +120,10 @@ class CollectorBalanceService
      * ATAU sudah lewat `billing.technician_close_time`). Dengan begitu uang
      * yang dipegang semalam ikut tertandai walau jam tutup belum lewat.
      *
-     * `$viewer` (opsional) membatasi hasil ke teknisi yang berbagi cabang dengan
-     * viewer. Tanpa ini, admin cabang A ikut melihat saldo teknisi cabang B —
-     * melanggar aturan POP scope. `null` = pemanggil sistem (mis. jadwal
-     * pengingat) yang memang tanpa batas cabang.
+     * `$viewer` (opsional) membatasi hasil ke teknisi yang berbagi region dengan
+     * viewer. Tanpa ini, admin region A ikut melihat saldo teknisi region B —
+     * melanggar aturan Region scope. `null` = pemanggil sistem (mis. jadwal
+     * pengingat) yang memang tanpa batas region.
      *
      * @return Collection<int, array{user: User, balance: float, oldest_collected_date: ?string, overdue: bool}>
      */
@@ -180,9 +180,9 @@ class CollectorBalanceService
     }
 
     /**
-     * Teknisi yang berbagi cabang dengan viewer. Viewer ber-akses semua cabang
-     * melihat semua. Teknisi ber-akses semua cabang selalu terlihat, karena dia
-     * bekerja di cabang viewer juga.
+     * Teknisi yang berbagi region dengan viewer. Viewer ber-akses semua region
+     * melihat semua. Teknisi ber-akses semua region selalu terlihat, karena dia
+     * bekerja di region viewer juga.
      *
      * @param  Collection<int, User>  $technicians
      * @return Collection<int, User>
@@ -221,14 +221,14 @@ class CollectorBalanceService
     }
 
     /**
-     * Seluruh POP yang tersentuh jejak uang kolektor ini: pelanggan yang
+     * Seluruh Region yang tersentuh jejak uang kolektor ini: pelanggan yang
      * dipegangnya, pembayaran yang dia tagih, dan setoran yang dia serahkan.
      *
      * Dipakai untuk memutuskan siapa boleh membuka halaman kas kolektor
      * (assertVisibleTo). Bukan dari `users.pops` atau scope role-nya: yang
      * relevan bukan "kolektor ini ditugaskan di mana", tapi "uang di halaman
-     * ini berasal dari POP mana" — dua hal itu bisa berbeda setelah kolektor
-     * dipindah cabang, dan yang bocor adalah uangnya, bukan penugasannya.
+     * ini berasal dari Region mana" — dua hal itu bisa berbeda setelah kolektor
+     * dipindah region, dan yang bocor adalah uangnya, bukan penugasannya.
      *
      * @return array<int, int>
      */
@@ -270,7 +270,7 @@ class CollectorBalanceService
      * akan menghitung uang fisik dengan patokan yang salah.
      *
      * Konsisten dengan syarat verifikasi setoran (§14.2): kalau seorang admin
-     * tak berwenang menutup setoran karena ada POP di luar jangkauannya, dia
+     * tak berwenang menutup setoran karena ada Region di luar jangkauannya, dia
      * juga tak berkepentingan membaca posisi kasnya.
      *
      * Kolektor tanpa jejak uang sama sekali (baru dibuat) boleh dibuka —
@@ -300,8 +300,8 @@ class CollectorBalanceService
      *
      * Tak cukup memakai isVisibleTo() saja: agent baru tanpa jejak uang lolos
      * isVisibleTo() untuk SEMUA admin (halaman kosong tak membocorkan apa pun),
-     * tapi kalau ikut didaftarkan, admin cabang lain melihat nama agent cabang
-     * ini. Untuk agent tanpa jejak, cabang ditentukan dari scope POP user agent
+     * tapi kalau ikut didaftarkan, admin region lain melihat nama agent region
+     * ini. Untuk agent tanpa jejak, region ditentukan dari scope Region user agent
      * itu sendiri (diisi saat akunnya dibuat).
      *
      * @return Collection<int, User>

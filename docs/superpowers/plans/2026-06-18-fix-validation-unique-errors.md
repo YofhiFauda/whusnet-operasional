@@ -1,12 +1,12 @@
-# Fix Intermittent Validation Unique Errors for POPs and Distributions
+# Fix Intermittent Validation Unique Errors for Region and Distributions
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Resolve intermittent `validation.unique` errors in POP and Distribution creation by implementing input normalization, composite unique constraints, and UI double-submit protection.
+**Goal:** Resolve intermittent `validation.unique` errors in Region and Distribution creation by implementing input normalization, composite unique constraints, and UI double-submit protection.
 
 **Architecture:** 
 1. Normalize 'code' inputs to uppercase and trimmed in controllers.
-2. Change `distributions.code` uniqueness from global to per-POP using a composite unique index.
+2. Change `distributions.code` uniqueness from global to per-Region using a composite unique index.
 3. Update validation rules in `DistributionController` to use `Rule::unique()->where('pop_id', $pop_id)`.
 4. Implement frontend debounce/disable on submit buttons.
 
@@ -38,12 +38,12 @@ public function test_it_normalizes_pop_code_and_name_before_validation()
     $user = User::factory()->create(); // Ensure user has permissions
     $response = $this->actingAs($user)->post(route('pop.store'), [
         'pop_code' => ' pop-01 ',
-        'pop_name' => ' POP Name ',
+        'pop_name' => ' Region Name ',
     ]);
     
     $this->assertDatabaseHas('pops', [
         'pop_code' => 'POP-01',
-        'pop_name' => 'POP Name',
+        'pop_name' => 'Region Name',
     ]);
 }
 ```

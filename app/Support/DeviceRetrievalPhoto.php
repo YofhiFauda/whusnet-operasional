@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
  * Foto kondisi alat (laporan DEAC & modem diantar pelanggan) memuat rumah /
  * lokasi pelanggan — data pelanggan, jadi disimpan di disk PRIVAT `local`
  * dan hanya disajikan lewat `DeviceRetrievalPhotoController` yang mengecek
- * permission + POP scope (pola lampiran tiket, CLAUDE.md "File & lampiran").
+ * permission + Region scope (pola lampiran tiket, CLAUDE.md "File & lampiran").
  *
  * Dulu disimpan di disk `public` (URL `/storage/device-retrieval/...` bisa
  * dibuka siapa pun tanpa login, nama file memuat CID + nama pelanggan).

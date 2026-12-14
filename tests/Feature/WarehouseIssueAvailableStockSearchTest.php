@@ -51,7 +51,7 @@ class WarehouseIssueAvailableStockSearchTest extends TestCase
             'pop_code' => 'TCI',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'Gudang Cabang Issue Test',
+            'name' => 'Gudang Region Issue Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -104,14 +104,14 @@ class WarehouseIssueAvailableStockSearchTest extends TestCase
 
         // Cek bahwa item kabel DC memiliki kode 'DC-1C'
         $dcPayload = $items->firstWhere('item_id', $kabelDc->id);
-        $this->assertNotNull($dcPayload, 'Kabel DC harus ada dalam stok cabang');
+        $this->assertNotNull($dcPayload, 'Kabel DC harus ada dalam stok region');
         $this->assertEquals('DC-1C', $dcPayload['code']);
         $this->assertEquals('Kabel Dropcore 1 Core', $dcPayload['name']);
         $this->assertEquals('ROLL-DC-001', $dcPayload['rolls'][0]['roll_code']);
 
         // Cek bahwa splitter memiliki kode 'SPL-1X2'
         $splPayload = $items->firstWhere('item_id', $splitter->id);
-        $this->assertNotNull($splPayload, 'Splitter harus ada dalam stok cabang');
+        $this->assertNotNull($splPayload, 'Splitter harus ada dalam stok region');
         $this->assertEquals('SPL-1X2', $splPayload['code']);
         $this->assertEquals('Splitter 1:2', $splPayload['name']);
         $this->assertContains('SPL-SN-9988', $splPayload['serials']);

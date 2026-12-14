@@ -7,8 +7,8 @@ return new class extends Migration
 {
     /**
      * Keputusan user 2026-10-23
-     * (docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md
-     * §17): hierarki node resmi HANYA Server/POP/Mini POP/OLT/Switch/ODP
+     * (docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md
+     * §17): hierarki node resmi HANYA Server/Region/POP/OLT/Switch/ODP
      * (+ Slot/PON/Port lewat `infrastructure_slots`/`infrastructure_ports`,
      * bukan `network_node_types`). `core_router` dan `odc` bukan bagian
      * hierarki itu — dinonaktifkan, BUKAN dihapus, karena baris lama di

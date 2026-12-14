@@ -13,7 +13,7 @@ use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 
 /**
- * Data bantu Laporan Bulanan Admin Collector (ADHOC-90): POP, pelanggan,
+ * Data bantu Laporan Bulanan Admin Collector (ADHOC-90): Region, pelanggan,
  * invoice, dan payment dengan tanggal yang bisa dikendalikan test.
  */
 trait BuildsCollectorMonthlyScenario
@@ -38,7 +38,7 @@ trait BuildsCollectorMonthlyScenario
         $n = ++$this->seq;
 
         return Pop::create([
-            'code' => "POP-{$n}",
+            'code' => "Region-{$n}",
             'pop_code' => "P{$n}",
             'registration_prefix' => 'R'.$n,
             'cid_prefix' => 'C'.$n,

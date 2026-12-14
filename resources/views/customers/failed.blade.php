@@ -37,7 +37,7 @@
                     <th scope="col" class="py-3.5 px-4 w-12 text-center">No</th>
                     <th scope="col" class="py-3.5 px-4">CID</th>
                     <th scope="col" class="py-3.5 px-4">Nama Pelanggan</th>
-                    <th scope="col" class="py-3.5 px-4">POP</th>
+                    <th scope="col" class="py-3.5 px-4">Region</th>
                     <th scope="col" class="py-3.5 px-4">Alasan</th>
                     <th scope="col" class="py-3.5 px-4">Tgl Pemutusan</th>
                     <th scope="col" class="py-3.5 px-4 text-right">Aksi</th>

@@ -28,7 +28,7 @@ use Tests\TestCase;
 
 /**
  * docs/plan/qr-code/rancangan-qr-pelanggan-final.md §6.3 — Fungsi C (absen
- * teknisi via QR). Guard yang diuji: token → POP scope → penugasan & jadwal
+ * teknisi via QR). Guard yang diuji: token → Region scope → penugasan & jadwal
  * hari ini → radius GPS → TaskService::start().
  */
 class QrAttendanceTest extends TestCase
@@ -58,7 +58,7 @@ class QrAttendanceTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'QAT-A', 'pop_code' => 'QAA', 'registration_prefix' => 'C', 'cid_prefix' => 'A',
-            'name' => 'POP Absen QR', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Absen QR', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         // Koordinat pelanggan = titik acuan. Jarak diuji relatif terhadap ini.
@@ -257,7 +257,7 @@ class QrAttendanceTest extends TestCase
     {
         $popLain = Pop::create([
             'code' => 'QAT-B', 'pop_code' => 'QAB', 'registration_prefix' => 'C', 'cid_prefix' => 'B',
-            'name' => 'POP Lain', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Lain', 'type' => 'cabang', 'status' => 'active',
         ]);
         $teknisiLuar = $this->scopedUser('teknisi', $popLain);
         $this->scheduledTaskToday([$teknisiLuar->id]);

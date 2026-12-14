@@ -15,9 +15,9 @@ use RuntimeException;
  * Kerangka topologi contoh struktur BARU (rancangan hierarki §1, §16.2,
  * §16.4 #5):
  *
- *   Server Utama (anchor Pusat) → Cabang → Mini POP
- *     ├── OLT-{CABANG}-01 → Slot 1 → PON 1 → ODP-{CABANG}-01 (anak langsung PON)
- *     └── SW-{CABANG}-01 (switch_mini_pop) → Slot 1 internal/logis → Port 1
+ *   Server Utama (anchor Pusat) → Region → POP
+ *     ├── OLT-{REGION}-01 → Slot 1 → PON 1 → ODP-{REGION}-01 (anak langsung PON)
+ *     └── SW-{REGION}-01 (switch_mini_pop) → Slot 1 internal/logis → Port 1
  *
  * Slot, PON, dan Port Switch adalah baris `network_nodes` biasa (anak lewat
  * `parent_id`), dibuat lewat `InfrastructurePositionService` supaya kode
@@ -48,7 +48,7 @@ class WhusnetTopologySeeder extends Seeder
 
             foreach ($branches as $branch) {
                 if ($branch->parent_id !== null && $branch->parent_id !== $pusat->id) {
-                    throw new RuntimeException("Cabang {$branch->name} sudah memiliki Pusat lain.");
+                    throw new RuntimeException("Region {$branch->name} sudah memiliki Pusat lain.");
                 }
                 if ($branch->parent_id === null) {
                     $branch->update(['parent_id' => $pusat->id]);
@@ -82,8 +82,8 @@ class WhusnetTopologySeeder extends Seeder
 
                 // ODP lama (bukan hasil seeder ini) tidak dipindah ke PON contoh —
                 // uplink-nya ambigu dan menunggu keputusan operator. ODP baru
-                // menggantung ke PON lewat parent_id tanpa anchor_pop_id: POP-nya
-                // diwariskan dari rantai induk (OLT → Mini POP).
+                // menggantung ke PON lewat parent_id tanpa anchor_pop_id: Region-nya
+                // diwariskan dari rantai induk (OLT → POP).
                 if (NetworkNode::query()->where('code', "ODP-{$suffix}-01")->doesntExist()) {
                     NetworkNode::create([
                         'code' => "ODP-{$suffix}-01",
@@ -102,7 +102,7 @@ class WhusnetTopologySeeder extends Seeder
     {
         $matches = Pop::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->get();
         if ($matches->count() !== 1 || $matches->first()->type !== $type) {
-            throw new RuntimeException("POP {$name} harus ada tepat satu dengan tipe {$type}.");
+            throw new RuntimeException("Region {$name} harus ada tepat satu dengan tipe {$type}.");
         }
 
         return $matches->first();
@@ -112,11 +112,11 @@ class WhusnetTopologySeeder extends Seeder
     {
         $existing = Pop::query()->where('parent_id', $branch->id)->where('type', 'mini_pop')->where('status', 'active')->get();
         if ($existing->count() > 1) {
-            throw new RuntimeException("Cabang {$branch->name} memiliki lebih dari satu Mini POP; pilih titik OLT secara manual.");
+            throw new RuntimeException("Region {$branch->name} memiliki lebih dari satu POP; pilih titik OLT secara manual.");
         }
 
         if ($existing->isEmpty()) {
-            throw new RuntimeException("Cabang {$branch->name} belum memiliki Mini POP nyata; pilih lokasi secara manual.");
+            throw new RuntimeException("Region {$branch->name} belum memiliki POP nyata; pilih lokasi secara manual.");
         }
 
         return $existing->first();

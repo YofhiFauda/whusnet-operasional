@@ -199,8 +199,8 @@ class StockBoardMatrixTest extends StockBoardTestCase
         $awal = strpos($html, '<!-- matriks:awal -->');
         $fragmen = substr($html, $awal, strpos($html, '<!-- matriks:akhir -->') - $awal);
         $this->assertStringNotContainsString($this->pusat->name, $fragmen);
-        $this->assertStringNotContainsString('Cabang Papan B', $fragmen);
-        $this->assertStringContainsString('Cabang Papan A', $fragmen);
+        $this->assertStringNotContainsString('Region Papan B', $fragmen);
+        $this->assertStringContainsString('Region Papan A', $fragmen);
     }
 
     #[Test]
@@ -219,10 +219,10 @@ class StockBoardMatrixTest extends StockBoardTestCase
         $this->assertStringNotContainsString('Modem Matriks', $html, 'filter tracking berlaku di matriks');
 
         // Sel dengan stok membawa payload drawer + container data-board-row;
-        // sel kosong (Cabang B) tidak membawa payload.
+        // sel kosong (Region B) tidak membawa payload.
         $this->assertStringContainsString('data-stock-detail=', $html);
         $this->assertStringContainsString('data-board-row', $html);
-        $this->assertSame(2, substr_count($html, 'data-stock-detail='), 'hanya sel Pusat dan Cabang A yang bisa dibuka');
+        $this->assertSame(2, substr_count($html, 'data-stock-detail='), 'hanya sel Pusat dan Region A yang bisa dibuka');
 
         // Sub-toggle Tabel | Matriks membawa filter.
         $this->assertStringContainsString('view=papan', $html);

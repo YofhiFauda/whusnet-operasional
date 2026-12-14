@@ -47,7 +47,7 @@ class BatchPembayaranPerbaikanTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'POP-BPP', 'pop_code' => 'BPP', 'registration_prefix' => 'C', 'cid_prefix' => 'B',
-            'name' => 'POP Batch Perbaikan', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Batch Perbaikan', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $role = Role::where('code', 'teknisi')->firstOrFail();
@@ -142,7 +142,7 @@ class BatchPembayaranPerbaikanTest extends TestCase
 
     /**
      * Wildcard `%` di pencarian teknisi dibuang. Dulu `%%%` cocok dengan hampir
-     * semua pelanggan dalam POP scope.
+     * semua pelanggan dalam Region scope.
      */
     #[Test]
     public function pencarian_teknisi_tidak_terpengaruh_wildcard(): void

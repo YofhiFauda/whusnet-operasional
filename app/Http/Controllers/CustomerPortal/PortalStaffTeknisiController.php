@@ -24,10 +24,10 @@ use Illuminate\Http\Request;
  * purpose `teknisi_bayar` (ADHOC-122, rancangan-pembayaran-teknisi §5).
  *
  * Beda dengan `PortalStaffKolektorController`: TIDAK ada cek kepemilikan
- * `collector_id` (teknisi mencatat pelanggan mana pun di POP scope-nya).
- * Batas POP scope ditegakkan di `applyUserScope()` + `validateRows()`.
+ * `collector_id` (teknisi mencatat pelanggan mana pun di Region scope-nya).
+ * Batas Region scope ditegakkan di `applyUserScope()` + `validateRows()`.
  *
- * Seluruh pengamanan jalur Portal (kunci token, izin & POP scope ulang, invoice
+ * Seluruh pengamanan jalur Portal (kunci token, izin & Region scope ulang, invoice
  * milik pelanggan token, periode berjalan, notifikasi setelah commit) ada di
  * `RecordsCollectorBatch::recordStaffPortalBatch()` dan dipakai bersama dengan
  * jalur kolektor.
@@ -42,7 +42,7 @@ class PortalStaffTeknisiController extends Controller
     ) {}
 
     /**
-     * Tagihan belum lunas pelanggan ini dalam POP scope teknisi. Tidak
+     * Tagihan belum lunas pelanggan ini dalam Region scope teknisi. Tidak
      * mengonsumsi token (boleh dibaca berkali-kali dalam TTL).
      */
     #[ScrambleResponse(200, description: 'Tagihan belum lunas pelanggan ini (bisa kosong kalau semua sudah lunas).', examples: [[
@@ -56,7 +56,7 @@ class PortalStaffTeknisiController extends Controller
         ],
     ]])]
     #[ScrambleResponse(401, description: 'Token staf tidak ada/tidak valid/kedaluwarsa, atau bukan purpose `teknisi_bayar`.')]
-    #[ScrambleResponse(403, description: 'User pemilik token bukan teknisi, atau pelanggan di luar POP scope teknisi ini.')]
+    #[ScrambleResponse(403, description: 'User pemilik token bukan teknisi, atau pelanggan di luar Region scope teknisi ini.')]
     #[ScrambleResponse(404, description: '`code` di URL tidak cocok dengan pelanggan yang tertaut ke token (dicegah "pinjam" token pelanggan lain).')]
     public function worklist(Request $request, string $code): JsonResponse
     {

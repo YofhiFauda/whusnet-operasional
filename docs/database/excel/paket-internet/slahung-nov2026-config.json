@@ -134,7 +134,6 @@
         "E00RQ000395": "2026-11-30",
         "E00RQ000401": "2026-11-30",
         "E00RQ000404": "2026-11-30",
-        "E00RQ000412": "2026-11-30",
         "E00RQ000417": "2026-11-30",
         "E00RQ000424": "2026-11-30",
         "E00RQ000453": "2026-11-30",
@@ -171,7 +170,6 @@
         "E1X7ARQ000403": "2026-11-30",
         "E1X7ARQ000413": "2026-11-30",
         "E1X7ARQ000414": "2026-11-30",
-        "E1X7ARQ000421": "2026-11-30",
         "E1X7ARQ000522": "2026-11-30",
         "E1X7ARQ000554": "2026-11-30",
         "E1X7ARQ000559": "2026-11-30",
@@ -180,7 +178,29 @@
         "E1X7ARQ000669": "2026-11-30",
         "E1X7ARQ000710": "2026-11-30",
         "E1X7ARQ000792": "2026-11-30",
-        "E1X8ARQ000263": "2026-11-30"
+        "E1X8ARQ000263": "2026-11-30",
+        "E00RQ000742": "2026-11-30",
+        "E00RQ000508": "2026-11-30",
+        "E00RQ000126": "2026-11-30",
+        "E00RQ000230": "2026-11-30",
+        "E00RQ000615": "2026-11-30",
+        "E00RQ000091": "2026-11-30",
+        "E00RQ000708": "2026-11-30",
+        "E00RQ000561": "2026-11-30",
+        "E1X7ARQ000778": "2026-11-30",
+        "E1X7BRQ000812": "2026-11-30"
+
     },
-    "_comment_terminate_2026_12_03": "87 pelanggan aktif di legacy tapi nomor RQ-nya tidak ada di Excel Nov 2026 — keputusan user 2026-12-03: masukkan Pelanggan Putus per 2026-11-30. 9 akun fasilitas (backbone, masjid, mushola, terminal, teknisi) SENGAJA tetap aktif. 32 akun WiFi RT dihapus dari DB (bukan diputus) atas perintah user."
+    "_comment_terminate_2026_12_03": "87 pelanggan aktif di legacy tapi nomor RQ-nya tidak ada di Excel Nov 2026 — keputusan user 2026-12-03: masukkan Pelanggan Putus per 2026-11-30. 9 akun fasilitas (backbone, masjid, mushola, terminal, teknisi) SENGAJA tetap aktif. 32 akun WiFi RT dihapus dari DB (bukan diputus) atas perintah user.",
+    "_comment_cid_review_2026_12_12": "Review CID Excel 2026-12-11/12 (konfirmasi user): E00RQ000507 = Yoga Akbar (baris 21), E00RQ000412 = Endang Astuti (baris 72, Yoga Damplok), E1X7ARQ000421 = Titik Nyuati (baris 148). Karena E00RQ000412 dan E1X7ARQ000421 sekarang DIPAKAI baris aktif Excel, keduanya DIKELUARKAN dari manual_terminate_cids (kalau tidak, reconcile akan memutus 2 pelanggan yang justru ditagih di rekap Nov 2026).",
+    "_comment_cid_gabungan_2026_12_12": "Keputusan user 2026-12-12: 4 baris Excel yang satu selnya berisi 2 CID (baris 153/341 Nanang Fakhrudin + Nanang Fakhrudin Surya, baris 239/240 Yayuk Alip Handayani + Endah Fitriani) DIPISAH jadi 1 CID per baris. Baris 153 = E00RQ000066 Nanang Fakhrudin, 341 = E00RQ000514 Nanang Fakhrudin Surya, 239 = E1X7ARQ000182 Yayuk Alip Handayani, 240 = E1X7ARQ000183 Endah Fitriani. Pasangan Endah di sistem ber-CID E1X7ARQ000183 (bukan E00RQ000183); E00RQ000183 memang tidak ada. Setelah dipisah, keempat baris match CID+nama persis sehingga TIDAK butuh name_aliases/manual_overrides, dan paket/harga keempatnya sudah NetP110H @120.000 di sistem. Excel asli & normalized sudah dikoreksi ke bentuk 1 CID/baris ini.",
+    "_comment_reactivate_2026_12_12": "Keputusan user 2026-12-12: 6 pelanggan yang di legacy berstatus PUTUS/GAGAL tapi MASIH DITAGIH di rekap kolektor Nov 2026 dipaksa aktif lagi (pakai CID Excel). Legacy-nya PUTUS, jadi saat import mereka masuk sebagai terminated/waiting_installation dan CID-nya NULL — itu sebabnya tidak ketemu saat dicari per CID. terminated/suspended lewat jalur resmi 'Langganan Lagi' (CustomerWorkflowService::transition), status lain dikoreksi langsung + audit reactivate_migrated_stuck. 7 pelanggan lain dari daftar 'tidak ditemukan' (Dio Mey, Rika Dedik, Rossy Aryanto, Rudi Hartono, Samsul Tri Widodo, Silvia Mega, Tajus Amrullah) tetap PUTUS sesuai keputusan user.",
+    "reactivate_cids": [
+        "E00RQ000480",
+        "E00RQ000278",
+        "E00RQ000635",
+        "E1X7ARQ000779",
+        "E1X7ARQ000047",
+        "E00RQ000128"
+    ]
 }

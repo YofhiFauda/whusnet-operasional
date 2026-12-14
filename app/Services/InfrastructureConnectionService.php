@@ -25,10 +25,10 @@ use InvalidArgumentException;
  * - Sambungan hanya untuk Port Switch -> Port Switch / node (non-ODP) / label.
  *   Satu sambungan aktif per port; tujuan TIDAK PERNAH ODP — jalur Switch
  *   berhenti di Port. Koneksi juga tidak pernah mengubah `parent_id` node.
- * - Sumber & tujuan wajib satu Cabang; port rusak tidak bisa disambung.
+ * - Sumber & tujuan wajib satu Region; port rusak tidak bisa disambung.
  * - Pelepasan menyimpan histori (released_at, alasan), tidak menghapus baris.
  *
- * POP scope aktor dicek pemanggil (controller/laporan) lewat resolver lokasi.
+ * Region scope aktor dicek pemanggil (controller/laporan) lewat resolver lokasi.
  */
 class InfrastructureConnectionService
 {
@@ -69,7 +69,7 @@ class InfrastructureConnectionService
                     throw new InvalidArgumentException('Jalur Switch berhenti di Port — tujuan tidak boleh ODP.');
                 }
                 if ($sourceCabang === null || $sourceCabang !== Pop::resolveCabangId($targetNode->resolvePop()?->id)) {
-                    throw new InvalidArgumentException('Tujuan sambungan berada di cabang berbeda.');
+                    throw new InvalidArgumentException('Tujuan sambungan berada di region berbeda.');
                 }
                 if (InfrastructureConnection::query()->active()->where('target_network_node_id', $targetNode->id)->exists()) {
                     throw new InvalidArgumentException('Node tujuan sudah punya sambungan aktif.');
@@ -86,7 +86,7 @@ class InfrastructureConnectionService
                     throw new InvalidArgumentException('Port tidak dapat disambungkan ke dirinya sendiri.');
                 }
                 if ($sourceCabang === null || $sourceCabang !== $this->cabangOfPort($targetPort)) {
-                    throw new InvalidArgumentException('Tujuan sambungan berada di cabang berbeda.');
+                    throw new InvalidArgumentException('Tujuan sambungan berada di region berbeda.');
                 }
                 if (InfrastructureConnection::query()->active()->where('target_infrastructure_port_id', $targetPort->id)->exists()) {
                     throw new InvalidArgumentException("{$targetPort->displayName()} tujuan sudah punya sambungan aktif.");
@@ -238,7 +238,7 @@ class InfrastructureConnectionService
 
     private function cabangOfPort(NetworkNode $port): ?int
     {
-        // Cabang dari rantai parent_id (Port -> Slot -> perangkat -> anchor).
+        // Region dari rantai parent_id (Port -> Slot -> perangkat -> anchor).
         return Pop::resolveCabangId($port->resolvePop()?->id);
     }
 

@@ -9,7 +9,7 @@ use App\Models\Invoice;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Aturan keuangan pindah Cabang (pop_id) pelanggan — satu sumber untuk guard
+ * Aturan keuangan pindah Region (pop_id) pelanggan — satu sumber untuk guard
  * validasi Edit, guard observer, pemindahan tagihan, dan keterangan di form
  * (ADHOC-107 R4; keputusan user 2026-09-28, K6/K7/K8 di
  * docs/plan/rancangan-pindah-pop-lanjutan.md).
@@ -22,18 +22,18 @@ use Illuminate\Database\Eloquent\Builder;
  *   - piutang = outstanding dengan billing_period < bulan berjalan
  *     (definisi yang sama dengan Invoice::scopePiutang(), K6);
  *   - tagihan bulan berjalan/sesudahnya yang sudah dicicil (`sebagian`) —
- *     kalau ikut pindah, cicilannya tetap tercatat di cabang lama sementara
- *     tagihannya di cabang baru, dan laporan dua cabang tidak sinambung (K8);
+ *     kalau ikut pindah, cicilannya tetap tercatat di region lama sementara
+ *     tagihannya di region baru, dan laporan dua region tidak sinambung (K8);
  *   - tagihan `belum_dibayar` yang ternyata sudah punya baris pembayaran
  *     (data tidak konsisten) — alasan yang sama dengan `sebagian`;
  *   (invoices.billing_period NOT NULL di skema, jadi tidak ada tagihan tanpa
  *   periode yang perlu ditangani.)
  * - IKUT PINDAH: tagihan `belum_dibayar` tanpa pembayaran dengan
  *   billing_period ≥ bulan berjalan — belum ada uang masuk, periodenya
- *   belum terkunci, dan pembayarannya nanti tercatat di cabang baru
+ *   belum terkunci, dan pembayarannya nanti tercatat di region baru
  *   (`payments.pop_id = invoice.pop_id`).
  * - TIDAK PERNAH DISENTUH: tagihan lunas/batal/write-off, baris payments,
- *   mutasi saldo (saldo lebih bayar terbawa ke cabang baru, K7).
+ *   mutasi saldo (saldo lebih bayar terbawa ke region baru, K7).
  */
 class CustomerRelocationService
 {
@@ -85,7 +85,7 @@ class CustomerRelocationService
     }
 
     /**
-     * Tagihan yang ikut pindah ke cabang baru saat pop_id berganti.
+     * Tagihan yang ikut pindah ke region baru saat pop_id berganti.
      *
      * @return Builder<Invoice>
      */
@@ -115,11 +115,11 @@ class CustomerRelocationService
     {
         return "Pelanggan masih punya {$summary['count']} tagihan yang wajib lunas dulu (sisa Rp "
             .number_format($summary['total'], 0, ',', '.')
-            .'): piutang bulan-bulan sebelumnya atau tagihan yang sudah dicicil sebagian. Lunasi dulu sebelum pindah Cabang.';
+            .'): piutang bulan-bulan sebelumnya atau tagihan yang sudah dicicil sebagian. Lunasi dulu sebelum pindah Region.';
     }
 
     /**
-     * Pindahkan tagihan bulan berjalan yang belum dibayar ke POP baru. Per
+     * Pindahkan tagihan bulan berjalan yang belum dibayar ke Region baru. Per
      * model (bukan query update massal) supaya tiap perpindahan tercatat di
      * audit_logs (RecordsAuditLogs pada Invoice).
      */

@@ -148,7 +148,7 @@ Event baru `app/Events/IsolationCaseReadyForExecution.php` — bukan
 broadcast, murni domain event, bawa `IsolationCase $case` (sudah
 `load(['customer', 'service.internetPackage'])` di titik dispatch).
 Dispatch dari `IsolationCaseService::setAdminDecision()` tepat setelah
-`$case->save()` untuk cabang EXECUTE, DI DALAM transaksi yang sama
+`$case->save()` untuk region EXECUTE, DI DALAM transaksi yang sama
 (pola sama event lain di file ini yang dispatch di dalam
 `DB::transaction()`).
 
@@ -339,8 +339,8 @@ Catatan soal `createOrSyncCase()` (gap builder-check #3): dipanggil
 internal oleh `markIsolationSucceeded()`. Untuk jalur Web A, kasusnya
 SELALU sudah ada (gerbang di atas mensyaratkan `activeCase` ketemu dan
 berstatus `readyForIsolationGroup()`), jadi `createOrSyncCase()` masuk
-cabang "kasus sudah ada → sync invoice saja" (baris 135 file ini), bukan
-cabang pembuatan kasus baru yang butuh `$actor`/`$actorType`. Cabang
+region "kasus sudah ada → sync invoice saja" (baris 135 file ini), bukan
+region pembuatan kasus baru yang butuh `$actor`/`$actorType`. Region
 pembuatan baru CUMA relevan untuk isolir di luar jalur Monitoring Isolir
 (tidak pernah berlaku untuk Web A, karena Web A cuma dipanggil setelah
 `ready_for_isolation` ada). Tidak perlu thread `$actorType` ke
@@ -349,7 +349,7 @@ nyata, bukan didesain untuk kemungkinan yang tidak akan terjadi di jalur
 ini.
 
 `CustomerController::toggleSuspend()` TIDAK diubah strukturnya secara
-drastis. Cabang isolir-nya (baris ~397-440, DB::transaction dengan
+drastis. Region isolir-nya (baris ~397-440, DB::transaction dengan
 lockForUpdate + gate + update + AuditLog + CustomerStatusLog) tetap di
 tempatnya — TIDAK diekstrak paksa ke `IsolationExecutionService`, supaya
 risiko regresi ke jalur NOC yang sudah di-fix hari ini (2026-11-20)

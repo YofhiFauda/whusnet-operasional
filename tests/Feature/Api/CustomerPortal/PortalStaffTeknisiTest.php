@@ -28,7 +28,7 @@ use Tests\TestCase;
 /**
  * Teknisi mencatat pembayaran lewat Portal (ADHOC-122, purpose
  * `teknisi_bayar`). Yang dikunci: pelanggan TIDAK perlu di-assign, tapi
- * tetap POP scope; token kolektor & teknisi tidak saling lolos; sumber
+ * tetap Region scope; token kolektor & teknisi tidak saling lolos; sumber
  * pembayaran tercatat `teknisi`; token hanya hangus setelah batch sukses.
  */
 class PortalStaffTeknisiTest extends TestCase
@@ -51,7 +51,7 @@ class PortalStaffTeknisiTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'POP-ST', 'pop_code' => 'PST', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Staff Teknisi Test', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Staff Teknisi Test', 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 

@@ -203,8 +203,8 @@ Tolak `amount <= 0` dari **semua** jalur (`:18-23`). Nutup lubang legacy `BAYAR=
 
 Admin kantor harus memproses pembayaran ~1000 pelanggan/hari. Kenyataan lapangan:
 
-- Penagihan door-to-door dilakukan **kolektor** — di sistem = user ber-role **`kolektor`** (role RBAC baru, global, dibatasi scope POP).
-- **Kolektor adalah role terpisah, bukan sama dengan Admin POP.** Admin POP **boleh** merangkap role kolektor; tapi punya role kolektor **tidak** memberi hak Admin POP. Jadi: Admin POP ⊃ bisa jadi kolektor, kolektor ⊅ Admin POP. Satu user bisa memegang dua role sekaligus (mis. Admin POP yang juga menagih di lapangan).
+- Penagihan door-to-door dilakukan **kolektor** — di sistem = user ber-role **`kolektor`** (role RBAC baru, global, dibatasi scope Region).
+- **Kolektor adalah role terpisah, bukan sama dengan Admin Region.** Admin Region **boleh** merangkap role kolektor; tapi punya role kolektor **tidak** memberi hak Admin Region. Jadi: Admin Region ⊃ bisa jadi kolektor, kolektor ⊅ Admin Region. Satu user bisa memegang dua role sekaligus (mis. Admin Region yang juga menagih di lapangan).
 - **Kolektor TIDAK berwenang input pembayaran.** Setelah menagih, uang diserahkan ke admin kantor. Hanya admin kantor yang memproses.
 - Nominal bayar **tidak seragam** — ada yang lunas penuh, ada yang cicil sebagian.
 - Tidak semua pelanggan lewat kolektor: ada yang **bayar pribadi di kantor**, **transfer**, atau **titip teknisi**.
@@ -267,13 +267,13 @@ Manfaat memisahkan snapshot: kalau kolektor pelanggan diganti tahun depan (`coll
 FK polos ke `users` tidak cukup — dua guard server-side wajib, bukan cuma penyaringan dropdown:
 
 1. **User target wajib ber-role `kolektor`.** Tanpa cek ini, siapa pun bisa jadi "kolektor" lewat request langsung.
-2. **POP pelanggan wajib ada di scope efektif kolektor** (`EffectiveAccessService::getAllowedPopIds()`, ingat `hasAllPopAccess()` untuk kasus ALL_POP). Assign pelanggan POP Jetis ke kolektor bercakupan POP Siman = worklist bocor lintas cabang → melanggar larangan keras #3 di `CLAUDE.md`.
+2. **Region pelanggan wajib ada di scope efektif kolektor** (`EffectiveAccessService::getAllowedPopIds()`, ingat `hasAllPopAccess()` untuk kasus ALL_POP). Assign pelanggan Region Jetis ke kolektor bercakupan Region Siman = worklist bocor lintas region → melanggar larangan keras #3 di `CLAUDE.md`.
 3. **Kolektor tidak boleh dinonaktifkan/dihapus selama masih memegang pelanggan.** `nullOnDelete` akan diam-diam melepas seluruh `collector_id`-nya — worklist lenyap tanpa jejak dan pelanggan jatuh ke "tanpa kolektor" tanpa ada yang tahu. Guard: tolak nonaktifkan sampai pelanggannya di-reassign (atau paksa reassign massal di layar yang sama, masuk audit log).
 
 ### Catatan struktur eksisting
 
 - `collector_id` & `collected_by` **FK ke `users`** (bukan tabel entitas baru). Kolektor = user ber-role `kolektor`, jadi tetap satu identitas user.
-- `customers` sudah punya `pop_id` + `mini_pop_id`. Kolektor **berbeda** dari POP — satu POP bisa punya banyak kolektor — jadi `collector_id` kolom terpisah, bukan diturunkan dari `pop_id`.
+- `customers` sudah punya `pop_id` + `mini_pop_id`. Kolektor **berbeda** dari Region — satu Region bisa punya banyak kolektor — jadi `collector_id` kolom terpisah, bukan diturunkan dari `pop_id`.
 - `payments` sudah punya `received_by` (admin kantor) + kolom legacy `received_by_old` / `deposited_by_old`. `collected_by` adalah kolom baru, jangan dicampur dengan yang legacy.
 - **Tipe bayar sudah ada:** `payments.payment_method` (string 50) untuk Cash/Transfer. Tak perlu kolom `payment_channel` baru.
 
@@ -285,7 +285,7 @@ FK polos ke `users` tidak cukup — dua guard server-side wajib, bukan cuma peny
 
 Assign bersifat **fleksibel & dinamis**:
 - bisa **dilepas** dari kolektor (kembali tanpa kolektor),
-- bisa **dipindah** ke kolektor lain (mis. pelanggan pindah POP, atau salah assign).
+- bisa **dipindah** ke kolektor lain (mis. pelanggan pindah Region, atau salah assign).
 
 Jadi: default menetap (hindari kerja berulang), tapi selalu bisa dikoreksi.
 
@@ -328,12 +328,12 @@ Pelanggan bayar pribadi / transfer / titip teknisi → admin bayar langsung dari
 
 ## B-7. Aturan & Invariant (wajib dijaga)
 
-1. **POP scope tidak boleh bocor.** Admin kantor hanya melihat kolektor & pelanggan dalam scope-nya (`applyUserScope` / `EffectiveAccessService`). Dropdown kolektor = user ber-role **`kolektor`** dalam scope admin (termasuk Admin POP yang merangkap role kolektor). Validasi server: admin tak boleh memproses setoran kolektor di luar scope.
+1. **Region scope tidak boleh bocor.** Admin kantor hanya melihat kolektor & pelanggan dalam scope-nya (`applyUserScope` / `EffectiveAccessService`). Dropdown kolektor = user ber-role **`kolektor`** dalam scope admin (termasuk Admin Region yang merangkap role kolektor). Validasi server: admin tak boleh memproses setoran kolektor di luar scope.
 2. **Batch tidak boleh gagal senyap.** `bulkStore` lama hanya `$failed++` (lihat §A-5). Untuk skala 1000, wajib mengembalikan **daftar gagal + alasan** ("Sri: nominal > sisa", "Tono: sudah lunas"), bukan angka telanjang.
 3. **Nominal parsial per baris** — bukan hanya lunas penuh.
 4. **Nominal ≤ 0 ditolak** — sudah dijaga `PaymentObserver` (§A-4), jangan dilemahkan.
 5. **Konsistensi invoice** — tiap pembayaran (dari jalur mana pun) tetap update `paid_amount` / `remaining_amount` / `invoice_status` atomik. **Wajib lewat `Invoice::recalculateFromPayments()` (utang teknis #1, §A-7)**, bukan logika ter-inline yang diduplikasi.
-6. **Assign kolektor wajib lolos tiga guard** (role, POP scope, larangan nonaktif) — lihat §B-3 "Validasi wajib pada `collector_id`". Server-side.
+6. **Assign kolektor wajib lolos tiga guard** (role, Region scope, larangan nonaktif) — lihat §B-3 "Validasi wajib pada `collector_id`". Server-side.
 7. **Batch = satu transaksi per setoran, bukan per baris.** Pola `bulkStore` lama (transaksi per invoice, `PaymentController:281`) menghasilkan setoran separuh jadi kalau ada baris gagal: `declared_total` sudah tercatat, sebagian payment masuk, sisanya tidak, dan `recorded_total` jadi angka yang tak bermakna. Untuk setoran, atomicity yang benar adalah **seluruh sesi**: gagal satu baris → tolak batch, tampilkan daftar gagal + alasan, admin perbaiki, submit ulang. (Bandingkan invariant 2: pesan gagal tetap wajib detail — yang berubah cuma unit atomicity-nya.)
 8. **Nomor pembayaran wajib dari sequence tahan-race** (§A-7 #5). Di batch 1000 baris, generator MAX+1 menghasilkan tabrakan `payment_number` yang — di kode sekarang — berakhir jadi `$failed++` senyap.
 
@@ -344,7 +344,7 @@ Pelanggan bayar pribadi / transfer / titip teknisi → admin bayar langsung dari
 1. **"Selamanya" = menetap tapi reassignable** (bisa dilepas / dipindah). Assign fleksibel & dinamis.
 2. **Pelanggan default di halaman Tagihan (master), tetap tampil walau ter-assign kolektor** (dengan badge). Alasan: tidak semua pelanggan lewat kolektor. Tidak dibuat tab terpisah "Belum Ada Kolektor" yang mengeluarkan pelanggan dari master.
 3. **1 kolektor : banyak pelanggan** (dan 1 pelanggan : 0-atau-1 kolektor).
-4. **Kolektor = role RBAC baru `kolektor`, bukan sama dengan Admin POP.** Role global (batasi lewat scope, sesuai aturan repo — tidak bikin role per cabang). Admin POP boleh merangkap kolektor; sebaliknya tidak. FK `collector_id`/`collected_by` tetap ke `users`. Kolektor **tidak** boleh input pembayaran (jangan beri `payments.create`). → butuh: tambah `kolektor` ke `RoleSeeder` (`is_system`) + matrix permission-nya.
+4. **Kolektor = role RBAC baru `kolektor`, bukan sama dengan Admin Region.** Role global (batasi lewat scope, sesuai aturan repo — tidak bikin role per region). Admin Region boleh merangkap kolektor; sebaliknya tidak. FK `collector_id`/`collected_by` tetap ke `users`. Kolektor **tidak** boleh input pembayaran (jangan beri `payments.create`). → butuh: tambah `kolektor` ke `RoleSeeder` (`is_system`) + matrix permission-nya.
 5. **UI kolektor minimal: hanya melihat daftar pelanggannya.** Kolektor login cuma dapat **worklist read-only** = pelanggan ber-`collector_id = dia` + status belum lunas (biar tahu siapa didatangi). Tak ada input apa pun. Permission efektif: baca pelanggan yang ter-assign ke dirinya saja (bukan `customers.view` penuh). Perubahan hak ke depan cukup lewat matrix RBAC — tidak perlu ubah kode.
 6. **Metode & kembalian:** batch bayar per baris punya metode sendiri (Cash/Transfer) + nominal sendiri (penuh/parsial). Kembalian dikembalikan fisik, tak masuk sistem, tak jadi kredit (lihat §B-9 Kembalian).
    → Sempat digugat 2026-08-01 (usulan saldo kredit §D-5), tapi **§D-5 diputuskan ⛔ DILUAR SCOPE** (2026-08-01, lanjutan) — keputusan no. 6 ini **berlaku lagi tanpa syarat**. Kelebihan bayar selalu dikembalikan fisik.
@@ -378,7 +378,7 @@ Ditambah dari review (semuanya di §B-11, memblokir Fase 3):
 
 - **Kontrol sisi pelanggan mana yang dipakai** — kwitansi bernomor / notifikasi pelanggan / aging + `visit_result`. Tanpa minimal satu, Setoran tak menangkap kolektor yang tak melapor.
 - **Opsi penutupan selisih** — A (pointer `settles_deposit_id`) atau B (ledger saldo kolektor).
-- **Invariant POP setoran** — ketat (satu setoran satu POP) atau longgar (scope dari payment).
+- **Invariant Region setoran** — ketat (satu setoran satu Region) atau longgar (scope dari payment).
 
 ### Kembalian (klarifikasi user)
 
@@ -455,14 +455,14 @@ Invariant: kalau `collector_deposit_id` terisi → `collected_by` **wajib** = `c
 - **1 Setoran = 1 SESI serah-terima** (bukan "1 kolektor : 1 tanggal"). **Direvisi:** rumusan lama menyiratkan unique `(collector_id, deposit_date)`, padahal kolektor wajar setor dua kali sehari (pagi & sore) atau menyetor kas dua hari sekaligus dalam dua sesi terpisah. **Jangan pasang unique constraint di pasangan itu** — kunci identitasnya `deposit_number`.
 - Payment non-kolektor tidak punya setoran.
 
-### Invariant POP pada setoran (hasil review)
+### Invariant Region pada setoran (hasil review)
 
-`collector_deposits.pop_id` ambigu kalau kolektor bercakupan `pop_tree` / multi-POP: satu sesi bisa memuat pelanggan dari beberapa POP, sehingga `payments.pop_id` (ikut invoice) berbeda dari `deposit.pop_id`. Pilih satu, tulis di kode:
+`collector_deposits.pop_id` ambigu kalau kolektor bercakupan `pop_tree` / multi-Region: satu sesi bisa memuat pelanggan dari beberapa Region, sehingga `payments.pop_id` (ikut invoice) berbeda dari `deposit.pop_id`. Pilih satu, tulis di kode:
 
-- **Opsi ketat (disarankan):** satu setoran dikunci ke satu POP. Baris pelanggan di luar POP itu ditolak saat submit dengan alasan eksplisit. Laporan & scope jadi lurus.
-- **Opsi longgar:** `pop_id` setoran informatif saja (POP utama kolektor), scoping laporan bersandar pada `payments.pop_id`. Boleh, tapi `applyUserScope` di layar setoran wajib memakai payment, bukan header — kalau tidak, admin bisa melihat setoran berisi pelanggan luar scope-nya.
+- **Opsi ketat (disarankan):** satu setoran dikunci ke satu Region. Baris pelanggan di luar Region itu ditolak saat submit dengan alasan eksplisit. Laporan & scope jadi lurus.
+- **Opsi longgar:** `pop_id` setoran informatif saja (Region utama kolektor), scoping laporan bersandar pada `payments.pop_id`. Boleh, tapi `applyUserScope` di layar setoran wajib memakai payment, bukan header — kalau tidak, admin bisa melihat setoran berisi pelanggan luar scope-nya.
 
-Jangan biarkan tak diputuskan — ini titik kebocoran POP scope.
+Jangan biarkan tak diputuskan — ini titik kebocoran Region scope.
 
 ### Alur setoran (menyempurnakan §B-5-B)
 
@@ -487,7 +487,7 @@ Jangan biarkan tak diputuskan — ini titik kebocoran POP scope.
 
 ### Invariant setoran
 
-1. **Scope:** admin hanya boleh membuat/memproses setoran untuk kolektor dalam POP scope-nya (`applyUserScope` / `EffectiveAccessService`). Server-side, bukan cuma UI.
+1. **Scope:** admin hanya boleh membuat/memproses setoran untuk kolektor dalam Region scope-nya (`applyUserScope` / `EffectiveAccessService`). Server-side, bukan cuma UI.
 2. **`selisih` wajib beralasan:** setoran tak boleh `closed` dengan `variance ≠ 0` tanpa `note`.
 3. **`recorded_total` bukan sumber kebenaran, hasil turunan:** selalu = Σ payment ter-link — **dihitung live, tidak disimpan** (lihat catatan di tabel). Perhitungan efek ke invoice tetap lewat `recalculateFromPayments()` bersama (utang teknis #1, §A-7), jangan di-inline & diduplikasi.
 4. **Audit:** pembuatan setoran, selisih, dan perubahan status masuk audit log (uang + tanggung jawab).
@@ -542,7 +542,7 @@ Aturan yang menyertai, apa pun opsinya:
 - **Edit setoran setelah `closed`?** Rekomendasi: tidak; koreksi lewat void payment + setoran baru, biar jejak selisih tak bisa dihapus diam-diam. (Catatan: void payment kini **prasyarat**, §A-7 #7 — dan pola "void lalu input ulang nominal & tanggal sama" terbentur unique index `payments`, §A-7 #6.)
 - **Pilih kontrol sisi pelanggan yang mana** (kwitansi bernomor / notifikasi pelanggan / aging + `visit_result`) — lihat "Batas deteksi Setoran". **BELUM DIPUTUS, memblokir Fase 3.**
 - **Opsi penutupan selisih: A (pointer) atau B (ledger saldo kolektor)** — lihat "Penutupan selisih". **BELUM DIPUTUS, memblokir Fase 3.**
-- **Invariant POP setoran: opsi ketat atau longgar** — lihat "Invariant POP pada setoran". **BELUM DIPUTUS.**
+- **Invariant Region setoran: opsi ketat atau longgar** — lihat "Invariant Region pada setoran". **BELUM DIPUTUS.**
 
 ---
 
@@ -554,8 +554,8 @@ Menyambungkan semua bagian (assign → tagih fisik → setor + rekonsiliasi → 
 
 | Entitas | |
 |---|---|
-| POP | Jetis |
-| Kolektor | **Budi** (role `kolektor`, scope POP Jetis) |
+| Region | Jetis |
+| Kolektor | **Budi** (role `kolektor`, scope Region Jetis) |
 | Admin kantor | **Sri** (yang input → `received_by`) |
 | Pelanggan Budi | Ani, Bima, Cici (`collector_id = Budi`) |
 | Pelanggan non-kolektor | Deni (`collector_id = null`) |
@@ -650,7 +650,7 @@ Poin dijaga: **`collected_by = null` walau seandainya Deni punya `collector_id`.
 | **Sri** (admin) | tab Kolektor (batch), Setoran, Tagihan (master + badge "Kolektor: Budi"), Pembayaran (riwayat). |
 | **Owner/atasan** | laporan setoran per kolektor: Budi 24 Jul → declared 320rb / recorded 350rb / **selisih +30rb**. |
 
-Semua difilter POP scope. Sri tak bisa proses setoran kolektor di luar scope-nya.
+Semua difilter Region scope. Sri tak bisa proses setoran kolektor di luar scope-nya.
 
 ### Langkah 6 — Efek invoice (tetap di halaman Tagihan, cuma ganti status)
 
@@ -729,7 +729,7 @@ Satu invoice, satu hari, dua sesi setoran dengan nominal sama → `SQLSTATE` uni
 | 1 | `recorded_total` kolom cache = mengulang penyakit desync yang dikritik §A-5 | §B-11 tabel — dicoret, dihitung live |
 | 2 | Tanggal tagih lapangan dibuang → pendapatan lintas bulan salah potong, sengketa tak terbantahkan | §B-3 `collected_date`, §B-8.8 |
 | 3 | "1 kolektor : 1 tanggal" menutup kasus dua sesi sehari | §B-11 Relasi — 1 setoran = 1 sesi |
-| 4 | `deposit.pop_id` vs `payment.pop_id` bisa beda pada kolektor multi-POP → kebocoran scope | §B-11 "Invariant POP pada setoran" |
+| 4 | `deposit.pop_id` vs `payment.pop_id` bisa beda pada kolektor multi-Region → kebocoran scope | §B-11 "Invariant Region pada setoran" |
 | 5 | `collector_id` FK polos tanpa cek role / scope / nonaktif | §B-3 "Validasi wajib pada `collector_id`", §B-7 no. 6 |
 | 6 | Setoran tak menangkap "laporan tidak jujur" — kolektor kuasai kedua sisi persamaan | §B-11 "Batas deteksi Setoran" |
 | 7 | Variance tak punya jalan pulang — bukan piutang, tak pernah ditutup | §B-11 "Penutupan selisih" |
@@ -775,7 +775,7 @@ Satu invoice, satu hari, dua sesi setoran dengan nominal sama → `SQLSTATE` uni
 | # | Pertanyaan user | Verdict | Detail |
 |---|---|---|---|
 | 1 | Admin tahu di halaman mana dia membayar? | ⚠️ SEBAGIAN | 3 pintu masuk, tak ada peta; dok belum menetapkan pintu utama |
-| 2 | Halaman lihat/download laporan harian/mingguan/bulanan | ⚠️ SEBAGIAN | `/reports/payments` + CSV sudah ada; tanpa preset periode, tanpa dimensi kolektor, scope POP pakai jalur usang |
+| 2 | Halaman lihat/download laporan harian/mingguan/bulanan | ⚠️ SEBAGIAN | `/reports/payments` + CSV sudah ada; tanpa preset periode, tanpa dimensi kolektor, scope Region pakai jalur usang |
 | 3 | Bayar per kolektor, 1 kolektor banyak pelanggan | ✅ DIRANCANG | §B-5B; belum dikode; gap "banyak invoice per pelanggan" |
 | 4 | Bayar sebagian / dicicil | ✅ SELESAI (2026-08-03) | unique index pematah sudah di-drop (E1.6); UI cicilan (list parent-child, kolom Cicilan Ke-N, petunjuk di form) selesai — §D-4. Sisa terbuka: indikator umur/aging cicilan |
 | 5 | Sisa uang jadi saldo bulan depan | ❌ TETAP TIDAK | §B-8.6 mengunci "tak ada kredit"; `amount` tetap ditolak kalau melebihi sisa tagihan. `overpay_amount` (2026-08-03) cuma **mencatat** kelebihan, tidak menjadikannya saldo — lihat catatan di §D-5 |
@@ -830,7 +830,7 @@ Halaman **Pembayaran** (`/payments`) sengaja **tidak punya** tombol create — c
 
 1. **Tak ada preset periode.** Admin mengetik dua tanggal tiap kali. Butuh tombol cepat: Hari Ini / 7 Hari / Bulan Ini / Bulan Lalu / per `billing_period`. Murah, dampak besar ke kecepatan harian.
 2. **Tak ada dimensi kolektor.** Begitu `collected_by` ada, laporan wajib punya filter **Kolektor**, kolom Kolektor, dan kolom Setoran di CSV — kalau tidak, seluruh Bagian B tak terlihat di laporan.
-3. **Scope POP pakai jalur usang — BUG HIDUP.** `PaymentReportController:36` dan `:129` memfilter POP lewat `whereHas('users', ...)` = pivot `user_pops`. `CLAUDE.md` menandai jalur ini **tidak paham `pop_tree`**. Akibatnya user ber-scope `pop_tree` **kehilangan POP turunan** di dropdown & validasi laporan — laporan tampak "kurang" tanpa error apa pun. Yang benar: `EffectiveAccessService::getAllowedPopIds()` + `hasAllPopAccess()` (ingat array kosong = ALL_POP, jangan ditafsir sendiri). **Perlu dicek apakah controller laporan lain kena pola sama.**
+3. **Scope Region pakai jalur usang — BUG HIDUP.** `PaymentReportController:36` dan `:129` memfilter Region lewat `whereHas('users', ...)` = pivot `user_pops`. `CLAUDE.md` menandai jalur ini **tidak paham `pop_tree`**. Akibatnya user ber-scope `pop_tree` **kehilangan Region turunan** di dropdown & validasi laporan — laporan tampak "kurang" tanpa error apa pun. Yang benar: `EffectiveAccessService::getAllowedPopIds()` + `hasAllPopAccess()` (ingat array kosong = ALL_POP, jangan ditafsir sendiri). **Perlu dicek apakah controller laporan lain kena pola sama.**
 4. **CSV saja.** `spatie/simple-excel` sudah jadi dependency (dipakai import pelanggan). Laporan bulanan yang diarsipkan lebih pantas XLSX.
 
 ---
@@ -874,7 +874,7 @@ Rancangan §B-3 (relasi 1:N) + §B-5B (tab kolektor, batch nominal-per-baris) **
 >
 > Mekanisme cicil sendiri memang sudah jalan sejak lama (lihat "Sudah jalan di kode" di bawah) — yang hilang selama ini **tampilannya**: admin tak punya cara melihat sebuah tagihan sedang dicicil ke berapa, dan form bayar tak memberi tahu konsekuensinya sebelum submit. Tiga hal itu sekarang ada:
 >
-> 1. **List tagihan (`invoices/index`)** — tagihan berstatus `sebagian` jadi baris induk yang bisa di-expand (pola chevron sama persis dgn Master POP, `togglePopChildren`). Baris anak = "Cicilan Ke-N" + no. pembayaran + tanggal + badge `payment_method` & `collected_by` **terpisah** (§D-9 no. 3) + sisa setelah cicilan itu. Begitu `lunas`, tombol expand hilang dan baris kembali jadi ringkasan Total & Sisa saja — sesuai usulan "card parent hilang".
+> 1. **List tagihan (`invoices/index`)** — tagihan berstatus `sebagian` jadi baris induk yang bisa di-expand (pola chevron sama persis dgn Master Region, `togglePopChildren`). Baris anak = "Cicilan Ke-N" + no. pembayaran + tanggal + badge `payment_method` & `collected_by` **terpisah** (§D-9 no. 3) + sisa setelah cicilan itu. Begitu `lunas`, tombol expand hilang dan baris kembali jadi ringkasan Total & Sisa saja — sesuai usulan "card parent hilang".
 > 2. **Detail tagihan (`invoices/show`)** — tab Riwayat Pembayaran dapat kolom "Cicilan Ke-N" + badge Cicil/Lunas/Ditolak. **Penomoran dihitung menaik dari pembayaran VALID saja**, bukan dari `$loop->iteration` (tabel ditampilkan menurun) dan bukan dari semua payment — pembayaran ditolak sengaja tak diberi nomor supaya urutan cicilan tetap rapat, tidak bolong.
 > 3. **Form input pembayaran (`payments/create`)** — petunjuk hidup: begitu nominal < sisa tagihan, muncul "Tercatat sebagai Cicilan Ke-N, sisa setelah ini: Rp X"; kalau melunasi, muncul konfirmasi status jadi Lunas.
 >
@@ -896,7 +896,7 @@ Rancangan §B-3 (relasi 1:N) + §B-5B (tab kolektor, batch nominal-per-baris) **
 
 ### JAWAB dengan Usulan saya
 ```
-1. Disini kita masih binggung bagaimana cara mengatasi dari Cicilan itu bagaimana. Kalau saran saya seperti ini. jika terdapat pelanggan yang mencicil maka akan terdapat TOTAL dan SISA, yang dimana ketika dia mencicil maka Card tagihan awal tadi menjadi parent dan ketika dia mencicil maka akan masuk ke Child Card dengan contoh hirarki seperti ini. dan untuk Menampilkannya adalah ketika Parent di tekan maka akan Slide Down dan menampilkan Child-nya. Dan ketika sudah Lunas maka card parent tersebut akan hilang dan masuk kedalam card yang isinya hanya Total dan Sisa. Konsep Expanded dan Collapsenya sama seperti yang ada di Halaman Master POP / Cabang.
+1. Disini kita masih binggung bagaimana cara mengatasi dari Cicilan itu bagaimana. Kalau saran saya seperti ini. jika terdapat pelanggan yang mencicil maka akan terdapat TOTAL dan SISA, yang dimana ketika dia mencicil maka Card tagihan awal tadi menjadi parent dan ketika dia mencicil maka akan masuk ke Child Card dengan contoh hirarki seperti ini. dan untuk Menampilkannya adalah ketika Parent di tekan maka akan Slide Down dan menampilkan Child-nya. Dan ketika sudah Lunas maka card parent tersebut akan hilang dan masuk kedalam card yang isinya hanya Total dan Sisa. Konsep Expanded dan Collapsenya sama seperti yang ada di Halaman Master Region.
 
 Parent Card (Tagihan Awal)
    Child Card (Cicilan 1)
@@ -952,7 +952,7 @@ Parent Card (Tagihan Awal)
 >
 > **Susulan 2026-08-03 — celah "Modal Bayar Cepat" ditemukan & ditutup.** User laporkan field/hint tak muncul sama sekali saat bayar. Penyebab: ada **dua** form input pembayaran, dan pengerjaan pertama cuma menyentuh satu — `payments/create.blade.php` (halaman penuh, ditembus lewat tombol "Bayar" di `invoices/show`). Jalur yang SEBENARNYA paling sering dipakai adalah `payments/partials/quick-payment-modal.blade.php` (modal AJAX, dipakai tombol "Bayar" di `/invoices` list DAN tab Tagihan Detail Pelanggan) — sama sekali beda file, tak ikut ke-review di batch pertama. Field Nominal Lebih + hint cicilan sekarang ditambahkan ke modal ini juga, disinkronkan lewat `qpRefreshInstallmentHint()` (versi JS dari hint yang sama di halaman penuh). Pelajaran: kalau ada dua jalur UI untuk satu aksi, cek KEDUANYA sebelum lapor "selesai".
 >
-> **Susulan 2026-08-03 — Tab Khusus dibangun.** Permintaan asli user eksplisit minta "Tab Khusus untuk menampung" pelanggan lebih bayar, bukan cuma badge di Detail Pelanggan. Dibangun `GET /payments/overpay` (`PaymentController::overpay()`, view `payments/overpay.blade.php`), link dari header `/payments`. **Tetap read-only** — daftar payment yang `overpay_amount > 0` & `payment_status = valid`, scope POP (`applyUserScope()`), tak ada aksi apa pun selain lihat & buka Detail. Reuse permission `payments.view` (bukan permission baru) — ini sudut pandang lain dari data yang sama, bukan objek bisnis baru. Test: 3 tambahan di `InstallmentAndOverpayDisplayTest`.
+> **Susulan 2026-08-03 — Tab Khusus dibangun.** Permintaan asli user eksplisit minta "Tab Khusus untuk menampung" pelanggan lebih bayar, bukan cuma badge di Detail Pelanggan. Dibangun `GET /payments/overpay` (`PaymentController::overpay()`, view `payments/overpay.blade.php`), link dari header `/payments`. **Tetap read-only** — daftar payment yang `overpay_amount > 0` & `payment_status = valid`, scope Region (`applyUserScope()`), tak ada aksi apa pun selain lihat & buka Detail. Reuse permission `payments.view` (bukan permission baru) — ini sudut pandang lain dari data yang sama, bukan objek bisnis baru. Test: 3 tambahan di `InstallmentAndOverpayDisplayTest`.
 
 **Ini keputusan bisnis, bukan detail teknis. Dicatat apa adanya, belum diubah.**
 
@@ -1031,7 +1031,7 @@ Karena ini "utang perusahaan ke pelanggan", saya akan tambah scheduled job yang 
 
 4. Kwitansi & migrasi data lama.
 
-Setuju soal kwitansi harus sebut saldo. Tambahan: begitu payments.invoice_id FK NOT NULL dilonggarkan, perlu strategi migrasi data existing — apakah payment lama otomatis dibuatkan satu baris payment_allocations (1:1) supaya laporan historis tetap konsisten tanpa cabang logika "payment lama vs baru" di kode pelaporan.
+Setuju soal kwitansi harus sebut saldo. Tambahan: begitu payments.invoice_id FK NOT NULL dilonggarkan, perlu strategi migrasi data existing — apakah payment lama otomatis dibuatkan satu baris payment_allocations (1:1) supaya laporan historis tetap konsisten tanpa region logika "payment lama vs baru" di kode pelaporan.
 ```
 
 ----
@@ -1081,7 +1081,7 @@ Laporan bulanan harus menjawab, dan sekarang belum bisa:
 - **piutang / aging** per umur (0–30, 31–60, 60+),
 - pemisahan `collected_date` vs `payment_date` (§B-3) — tanpa itu kas akhir bulan salah potong.
 
-Dan bug scope POP di §D-2 no. 3 harus diperbaiki lebih dulu: laporan yang diam-diam kehilangan POP turunan tak bisa disebut valid, sebanyak apa pun fitur ditambahkan.
+Dan bug scope Region di §D-2 no. 3 harus diperbaiki lebih dulu: laporan yang diam-diam kehilangan Region turunan tak bisa disebut valid, sebanyak apa pun fitur ditambahkan.
 
 ---
 
@@ -1112,7 +1112,7 @@ Saldo kredit (§D-5) — kalau diambil, ini wajib relasi langsung ke customer_cr
 Aging piutang (0–30/31–60/60+) — ini butuh definisi "umur" yang jelas: dihitung dari due_date invoice atau dari issued_date? Perlu dipastikan konsisten dengan definisi tunggakan di FIFO §D-3.
 collected_date vs payment_date — setuju ini kritis untuk potongan kas akhir bulan yang benar; sudah disebut di atas terkait kunci periode.
 
-Soal bug scope POP §D-2 no. 3 — setuju ini blocker duluan. Laporan yang datanya sendiri "bocor" diam-diam (POP turunan hilang dari scope) itu masalah integritas data, bukan kelengkapan fitur — kelas masalahnya beda dan harus selesai sebelum reconcile/tutup buku dibangun di atasnya, karena kalau tidak, reconcile hanya akan memvalidasi angka yang sudah cacat dari awal.
+Soal bug scope Region §D-2 no. 3 — setuju ini blocker duluan. Laporan yang datanya sendiri "bocor" diam-diam (Region turunan hilang dari scope) itu masalah integritas data, bukan kelengkapan fitur — kelas masalahnya beda dan harus selesai sebelum reconcile/tutup buku dibangun di atasnya, karena kalau tidak, reconcile hanya akan memvalidasi angka yang sudah cacat dari awal.
 ```
 
 ---
@@ -1130,7 +1130,7 @@ Tiga hal ini memblokir penulisan rancangan lanjutan. Belum dijawab per 2026-08-0
 ### Dampak ke §C-5 kalau ketiganya diambil
 
 - **Fase 2** bertambah: `payment_allocations` + `customer_credits` (struktural, harus sebelum tab kolektor dipakai produksi — mengubahnya setelah ada data pembayaran jauh lebih mahal).
-- **Fase 2** juga menyerap perbaikan bug scope POP laporan (§D-2 no. 3) — bug hidup, tak perlu menunggu fase mana pun.
+- **Fase 2** juga menyerap perbaikan bug scope Region laporan (§D-2 no. 3) — bug hidup, tak perlu menunggu fase mana pun.
 - **Fase 4 baru:** tutup buku + snapshot laporan bulanan + aging.
 ---
 
@@ -1199,7 +1199,7 @@ Setiap task merujuk balik ke bagian analisa (§A/§B/§C/§D) — jangan kerjaka
 > - **Migration:** drop `payments_invoice_date_amount_unique`; 5 migration baru (lihat commit/file di `database/migrations/2026_08_03_*`).
 > - **Command baru:** `billing:reconcile-invoice-status` (`--fix`, `--fix-threshold`).
 > - **Route baru:** `POST /payments/{payment}/reject` (permission `payments.reject` — sudah tersedia penuh di RBAC matrix sejak awal, tinggal dipakai).
-> - **Bug hidup diperbaiki:** scope POP di `PaymentReportController` (`Pop::forUser()` menggantikan `whereHas('users', ...)`).
+> - **Bug hidup diperbaiki:** scope Region di `PaymentReportController` (`Pop::forUser()` menggantikan `whereHas('users', ...)`).
 > - **Test baru:** 7 file (`PaymentBurstDuplicateSubmitTest`, `PaymentNumberSequenceWidthExpansionTest`, `ReconcileInvoiceStatusCommandTest`, `PaymentRejectRecalculatesInvoiceTest`, + 1 test baru di `ReportPaymentTest`), total 25 test baru.
 > - **Regresi:** suite penuh 874 passed / 2 failed — dua yang gagal (`CustomerDocumentTest`, `CustomerInstallationTest`) tak menyentuh kode billing sama sekali (modul dokumen pelanggan & instalasi), terkonfirmasi pra-eksisting di luar scope Fase 1.
 > - `vendor/bin/pint --dirty` bersih di semua file yang disentuh.
@@ -1283,7 +1283,7 @@ Setiap task merujuk balik ke bagian analisa (§A/§B/§C/§D) — jangan kerjaka
 
 ### E1.7 — Void/reject payment + koreksi invoice satu transaksi
 
-- **STATUS:** ✅ Selesai (2026-08-03) — route `POST /payments/{payment}/reject` (permission `payments.reject` — ternyata sudah lengkap tersedia di RBAC matrix, action code `REJECT` sudah ada di `payments` sejak awal). Kolom baru `reject_reason`/`rejected_at`/`rejected_by`. Audit `cancel` otomatis lewat mekanisme `Payment::booted()` yang sudah lama mengantisipasi ini. Test: `PaymentRejectRecalculatesInvoiceTest` (7 test: full/partial reject, audit log, validasi alasan wajib, tolak reject-dobel, permission, POP scope).
+- **STATUS:** ✅ Selesai (2026-08-03) — route `POST /payments/{payment}/reject` (permission `payments.reject` — ternyata sudah lengkap tersedia di RBAC matrix, action code `REJECT` sudah ada di `payments` sejak awal). Kolom baru `reject_reason`/`rejected_at`/`rejected_by`. Audit `cancel` otomatis lewat mekanisme `Payment::booted()` yang sudah lama mengantisipasi ini. Test: `PaymentRejectRecalculatesInvoiceTest` (7 test: full/partial reject, audit log, validasi alasan wajib, tolak reject-dobel, permission, Region scope).
 - **SUSULAN (2026-08-03):** backend di atas sempat **tanpa tombol sama sekali** — jalurnya hidup tapi tak bisa dipakai dari UI. Sekarang ada tombol "Tolak Pembayaran" di `payments/show`, dibuka jadi modal (alasan wajib, `ReasonValidationRule::required(1000)`), muncul **hanya** saat status masih `valid` dan pemakai punya `payments.reject`. Pembayaran yang sudah ditolak menampilkan panel alasan + siapa/kapan menolak, bukan tombol.
 - **SUSULAN (2026-08-03):** `PaymentStatus::PENDING` **dihapus** dari enum — sistem ini tak punya alur verifikasi bertahap, semua jalur insert baru selalu `VALID` langsung, jadi case-nya cuma jadi status mati yang membingungkan. Default kolom `payments.payment_status` diubah ke `valid` (migration `2026_08_03_130001_...`). Data legacy berstatus `pending` dipetakan ke `VALID` di `mapLegacyPaymentStatus()` — bukan dibuang, karena baris itu memang sudah tercatat sebagai transaksi. Kartu "Pending" di laporan pembayaran diganti kartu "Ditolak".
 - **TUJUAN:** Jalur resmi membatalkan payment yang salah input, dengan invoice ikut terkoreksi otomatis — bukan `LUNAS` palsu setelah payment-nya dibatalkan.
@@ -1308,16 +1308,16 @@ Setiap task merujuk balik ke bagian analisa (§A/§B/§C/§D) — jangan kerjaka
 - **ACCEPTANCE CRITERIA:** Deployed **sebelum** E1.6. Test dobel-submit lolos. Payment sah (cicilan beda waktu/nominal) tak ikut tertolak.
 - **Rujukan:** §A-7 #8, §C-2(a), §D-9 no. 2.
 
-### E1.9 — Perbaiki scope POP di `PaymentReportController` (bug hidup)
+### E1.9 — Perbaiki scope Region di `PaymentReportController` (bug hidup)
 
 - **STATUS:** ✅ Selesai (2026-08-03) — `Pop::forUser()` menggantikan `whereHas('users', ...)` di `index()` & `export()`. Audit controller laporan lain: tak ada pola serupa di tempat lain. Test: `ReportPaymentTest::test_pop_tree_scope_user_sees_pop_and_descendants_in_report` (regresi, gagal sebelum fix).
-- **TUJUAN:** User ber-scope `pop_tree` tidak lagi kehilangan POP turunan di laporan pembayaran.
-- **KONTEKS MASALAH:** `PaymentReportController:36` dan `:129` memfilter POP lewat `whereHas('users', ...)` (pivot `user_pops`) — jalur yang menurut `CLAUDE.md` **tidak paham `pop_tree`**. Laporan tampak "kurang" tanpa error apa pun — ini kebocoran integritas data, bukan sekadar kelengkapan fitur. Bug hidup, langsung berdampak ke kebutuhan "lihat track pembayaran cepat" yang diminta user — laporan yang diam-diam bocor scope bukan laporan yang bisa dipercaya.
+- **TUJUAN:** User ber-scope `pop_tree` tidak lagi kehilangan Region turunan di laporan pembayaran.
+- **KONTEKS MASALAH:** `PaymentReportController:36` dan `:129` memfilter Region lewat `whereHas('users', ...)` (pivot `user_pops`) — jalur yang menurut `CLAUDE.md` **tidak paham `pop_tree`**. Laporan tampak "kurang" tanpa error apa pun — ini kebocoran integritas data, bukan sekadar kelengkapan fitur. Bug hidup, langsung berdampak ke kebutuhan "lihat track pembayaran cepat" yang diminta user — laporan yang diam-diam bocor scope bukan laporan yang bisa dipercaya.
 - **CHECKLIST:**
   - [ ] Ganti ke `EffectiveAccessService::getAllowedPopIds()` + `hasAllPopAccess()` (ingat: array kosong dari `getAllowedPopIds()` untuk ALL_POP itu ambigu, jangan ditafsir sendiri — pakai `hasAllPopAccess()`).
   - [ ] Audit controller laporan lain (`InvoiceReportController`, `CustomerReportController`, `ImportReportController`) untuk pola `whereHas('users', ...)` yang sama.
-  - [ ] Test: user `pop_tree` dengan Mini POP turunan → laporan menampilkan data dari semua POP turunan, bukan cuma POP langsung.
-- **ACCEPTANCE CRITERIA:** Tak ada lagi `whereHas('users', ...)` untuk scoping POP di controller laporan manapun. Test regresi untuk kasus `pop_tree` spesifik.
+  - [ ] Test: user `pop_tree` dengan POP turunan → laporan menampilkan data dari semua Region turunan, bukan cuma Region langsung.
+- **ACCEPTANCE CRITERIA:** Tak ada lagi `whereHas('users', ...)` untuk scoping Region di controller laporan manapun. Test regresi untuk kasus `pop_tree` spesifik.
 - **Rujukan:** §D-2 no. 3, §D-7c.
 
 ---
@@ -1355,7 +1355,7 @@ Setiap task merujuk balik ke bagian analisa (§A/§B/§C/§D) — jangan kerjaka
 
 - **STATUS:** ✅ Selesai (2026-08-03) — role `kolektor` (`RoleSeeder`, `is_system`), feature+permission `kolektor.view` (satu-satunya), tanpa `payments.create`. Test: `CollectorRoleCannotCreatePaymentsTest` (6 test).
 - **TUJUAN:** Identitas RBAC untuk user yang menagih di lapangan, dengan hak paling minimal (tak bisa input pembayaran).
-- **KONTEKS MASALAH:** Kolektor bukan Admin POP (§B-8 no. 4) — role terpisah, global (bukan per-cabang, larangan keras `CLAUDE.md`), dibatasi via scope.
+- **KONTEKS MASALAH:** Kolektor bukan Admin Region (§B-8 no. 4) — role terpisah, global (bukan per-region, larangan keras `CLAUDE.md`), dibatasi via scope.
 - **CHECKLIST:**
   - [ ] Tambah `kolektor` ke `RoleSeeder` (`is_system`).
   - [ ] Matrix permission: **tanpa** `payments.create`. Worklist read-only = baca pelanggan ber-`collector_id` dirinya saja (bukan `customers.view` penuh).
@@ -1367,11 +1367,11 @@ Setiap task merujuk balik ke bagian analisa (§A/§B/§C/§D) — jangan kerjaka
 
 - **STATUS:** ✅ Selesai, **direvisi 2026-08-03 (putaran kedua)** — logic pindah dari `CollectorAssignmentController` (dihapus) ke `CollectorController::assign()`/`release()` dalam hub `/collectors/{collector}` (lihat E2.5). Guard 1 sekarang manifestasinya 404 (kolektor fixed dari route param, gak dipilih dari dropdown). Guard 2 tetap redirect+error. Guard 3 tetap di `UserController::update()`, tak berubah. Reassign/lepas tetap lewat `Customer::update()` → audit log otomatis. Test: `CollectorAssignmentGuardsTest` (6 test, +1 baru buat "release pelanggan yang bukan miliknya ditolak") — sempat menemukan bug nyata (guard 3 salah taruh di `store()`, diperbaiki putaran pertama).
 - **TUJUAN:** Kolom rute permanen kolektor per pelanggan, dengan validasi yang mencegah kebocoran scope.
-- **KONTEKS MASALAH:** FK polos ke `users` tak cukup. Tanpa guard: (a) siapa pun bisa jadi "kolektor" lewat request langsung; (b) assign pelanggan POP A ke kolektor bercakupan POP B = kebocoran lintas cabang (larangan keras #3 `CLAUDE.md`); (c) `nullOnDelete` diam-diam melepas semua pelanggan kalau kolektor dinonaktifkan, worklist lenyap tanpa jejak.
+- **KONTEKS MASALAH:** FK polos ke `users` tak cukup. Tanpa guard: (a) siapa pun bisa jadi "kolektor" lewat request langsung; (b) assign pelanggan Region A ke kolektor bercakupan Region B = kebocoran lintas region (larangan keras #3 `CLAUDE.md`); (c) `nullOnDelete` diam-diam melepas semua pelanggan kalau kolektor dinonaktifkan, worklist lenyap tanpa jejak.
 - **CHECKLIST:**
   - [ ] Migration `customers.collector_id` (nullable FK `users`).
   - [ ] Guard 1: validasi user target ber-role `kolektor` (server-side, bukan cuma dropdown).
-  - [ ] Guard 2: validasi POP pelanggan ada di `EffectiveAccessService::getAllowedPopIds()` kolektor (pakai `hasAllPopAccess()` untuk kasus ALL_POP).
+  - [ ] Guard 2: validasi Region pelanggan ada di `EffectiveAccessService::getAllowedPopIds()` kolektor (pakai `hasAllPopAccess()` untuk kasus ALL_POP).
   - [ ] Guard 3: tolak nonaktifkan user `kolektor` yang masih memegang pelanggan (atau paksa reassign massal di layar yang sama).
   - [ ] Layar "Atur Kolektor" (assign/reassign/lepas) — masuk audit log (§B-8 no. 7).
   - [ ] Test: ketiga guard, plus reassign & lepas, plus audit log tercatat.
@@ -1468,12 +1468,12 @@ Setiap task merujuk balik ke bagian analisa (§A/§B/§C/§D) — jangan kerjaka
 
 ## FASE 3 (ARSIP) — Setoran Kolektor — ⛔ DILUAR SCOPE (2026-08-01)
 
-> **Fase ini tidak dikerjakan.** User mengonfirmasi kebutuhan sebenarnya tak sampai butuh rekonsiliasi kas kolektor (declared/recorded/variance) — cukup batch bayar cepat per kolektor, yang sudah dipenuhi Fase 2/E2.5 tanpa fitur ini. Isi di bawah dipertahankan sebagai arsip: kalau nanti masalah "kolektor kurang setor" beneran muncul di lapangan (bukan cuma diantisipasi), lanjut dari sini — termasuk 3 keputusan yang sempat mengganjal (kontrol anti-fraud, opsi penutupan selisih, invariant POP setoran), sudah dianalisa lengkap, tinggal diputuskan ulang.
+> **Fase ini tidak dikerjakan.** User mengonfirmasi kebutuhan sebenarnya tak sampai butuh rekonsiliasi kas kolektor (declared/recorded/variance) — cukup batch bayar cepat per kolektor, yang sudah dipenuhi Fase 2/E2.5 tanpa fitur ini. Isi di bawah dipertahankan sebagai arsip: kalau nanti masalah "kolektor kurang setor" beneran muncul di lapangan (bukan cuma diantisipasi), lanjut dari sini — termasuk 3 keputusan yang sempat mengganjal (kontrol anti-fraud, opsi penutupan selisih, invariant Region setoran), sudah dianalisa lengkap, tinggal diputuskan ulang.
 
 **Prasyarat (kalau nanti diaktifkan):** Fase 1 & 2 stabil di produksi, **dan** tiga keputusan §B-11 berikut sudah diambil:
 - Kontrol sisi pelanggan (kwitansi bernomor / notifikasi pelanggan / aging + `visit_result`) — minimal satu.
 - Opsi penutupan selisih: A (pointer `settles_deposit_id`) atau B (ledger saldo kolektor).
-- Invariant POP setoran: ketat (satu setoran satu POP) atau longgar (scope dari payment).
+- Invariant Region setoran: ketat (satu setoran satu Region) atau longgar (scope dari payment).
 
 > Setoran tanpa keputusan pertama = teater kontrol — status `matched` dibaca "beres" padahal cuma "aritmatika laporan konsisten" (§B-11 "Batas deteksi Setoran").
 
@@ -1499,7 +1499,7 @@ Setiap task merujuk balik ke bagian analisa (§A/§B/§C/§D) — jangan kerjaka
   - [ ] Layar "Setoran Baru" dari tab kolektor: input `declared_total`.
   - [ ] Reuse batch E2.5, tambahkan link ke `collector_deposit_id`.
   - [ ] Hitung `variance = recorded − declared` setelah submit; `selisih` (≠0 setelah batch selesai, **bukan** selama `draft`) wajib `note`.
-  - [ ] Invariant POP sesuai keputusan yang diambil (ketat/longgar).
+  - [ ] Invariant Region sesuai keputusan yang diambil (ketat/longgar).
   - [ ] Test skenario §B-12 (Budi/Sri) dan §B-12.1 (cicilan lintas-setoran) sebagai test case literal.
 - **ACCEPTANCE CRITERIA:** Skenario §B-12 & §B-12.1 lolos sebagai automated test, bukan cuma manual.
 - **Rujukan:** §B-11 "Alur setoran", §B-12, §B-12.1.

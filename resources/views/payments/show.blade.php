@@ -128,7 +128,7 @@
 
             <!-- Metadata Subtitle -->
             <p class="text-xs text-text-muted mt-1 leading-normal">
-                Tercatat pada <strong class="text-text-main font-medium">{{ optional($payment->payment_date)->format('d/m/Y H:i') }} WIB</strong> • Diterima oleh <strong class="text-text-main font-medium">{{ $payment->receiver->name ?? 'System' }}</strong> • Lokasi Kas <strong class="text-text-main font-medium">POP {{ $payment->pop->name ?? '-' }}</strong>
+                Tercatat pada <strong class="text-text-main font-medium">{{ optional($payment->payment_date)->format('d/m/Y H:i') }} WIB</strong> • Diterima oleh <strong class="text-text-main font-medium">{{ $payment->receiver->name ?? 'System' }}</strong> • Lokasi Kas <strong class="text-text-main font-medium">Region {{ $payment->pop->name ?? '-' }}</strong>
             </p>
         </div>
 
@@ -297,7 +297,7 @@
                         {{ $payment->receiver->name ?? '-' }}
                     </div>
                     <div class="text-xs text-text-muted mt-0.5">
-                        Cabang / POP: <strong class="text-text-main font-medium">{{ $payment->pop->name ?? '-' }}</strong>
+                        Region: <strong class="text-text-main font-medium">{{ $payment->pop->name ?? '-' }}</strong>
                     </div>
                 </div>
             </div>
@@ -468,7 +468,7 @@
                                     {{ strtolower($payment->payment_method) === 'cash' ? 'Pembayaran Tunai Langsung Kasir' : 'Belum Ada Lampiran File Bukti' }}
                                 </p>
                                 <p class="text-[11px] text-text-muted max-w-sm mx-auto mt-0.5">
-                                    Transaksi tunai kasir POP tidak mewajibkan upload foto fisik, namun kwitansi resmi dapat dicetak kapan saja.
+                                    Transaksi tunai kasir Region tidak mewajibkan upload foto fisik, namun kwitansi resmi dapat dicetak kapan saja.
                                 </p>
                             </div>
                         </div>

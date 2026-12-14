@@ -35,7 +35,7 @@ class PaymentAuditLogTest extends TestCase
     public function test_payment_create_update_and_cancel_are_recorded_in_audit_log(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-PAY-AUDIT', 'PPA', 'POP Payment Audit');
+        $pop = $this->createPop('POP-PAY-AUDIT', 'PPA', 'Region Payment Audit');
         $invoice = $this->createInvoice($pop, 'Audit Payment Customer', 'INV-202606-8801');
 
         $this->actingAs($owner);
@@ -113,7 +113,7 @@ class PaymentAuditLogTest extends TestCase
             'scope_type' => ScopeType::ALL_POP,
         ]);
 
-        $pop = $this->createPop('POP-PAY-AUDIT-VIEW', 'PPV', 'POP Payment Audit View');
+        $pop = $this->createPop('POP-PAY-AUDIT-VIEW', 'PPV', 'Region Payment Audit View');
         $invoice = $this->createInvoice($pop, 'Audit View Payment Customer', 'INV-202606-8802');
 
         $this->actingAs($owner);

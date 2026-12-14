@@ -52,11 +52,11 @@
             <div id="bantuan-konfirmasi-sn" x-show="help" x-collapse x-cloak class="space-y-2 rounded-lg border border-emerald-200 bg-white p-4 text-sm text-slate-700 dark:border-emerald-900 dark:bg-slate-800 dark:text-slate-300">
                 <p class="font-semibold">Apa yang terjadi bila diterima?</p>
                 <ul class="list-disc space-y-1 pl-5">
-                    <li>Semua SN pada dokumen masuk <strong>stok Cabang Anda</strong> dengan nilai sebesar <strong>harga jual</strong> pada dokumen ini, dan dihitung sebagai nilai pembelian.</li>
+                    <li>Semua SN pada dokumen masuk <strong>stok Region Anda</strong> dengan nilai sebesar <strong>harga jual</strong> pada dokumen ini, dan dihitung sebagai nilai pembelian.</li>
                     <li>Dokumen menjadi final dan total nominalnya dihitung.</li>
                     <li>Penerimaan tidak bisa diulang untuk SN yang sama.</li>
                 </ul>
-                <p class="font-semibold text-emerald-800 dark:text-emerald-300">Periksa fisik semua unit lebih dulu. Bila ada yang belum tiba, jangan tekan tombol ini dan hubungi Cabang pengirim.</p>
+                <p class="font-semibold text-emerald-800 dark:text-emerald-300">Periksa fisik semua unit lebih dulu. Bila ada yang belum tiba, jangan tekan tombol ini dan hubungi Region pengirim.</p>
             </div>
         </form>
     @endif

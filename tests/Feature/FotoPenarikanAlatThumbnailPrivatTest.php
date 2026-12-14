@@ -15,7 +15,7 @@ use Tests\TestCase;
 /**
  * Foto penarikan alat (disk privat `local`) tampil sebagai kotak kecil di 6
  * halaman. Thumbnail-nya harus mewarisi sifat privat aslinya: disimpan di
- * `local`, disajikan lewat controller yang sama (izin + POP scope), dan ikut
+ * `local`, disajikan lewat controller yang sama (izin + Region scope), dan ikut
  * terhapus oleh retensi 30 hari (K5).
  *
  * docs/plan/kompress/rancangan-thumbnail-tampilan-foto.md

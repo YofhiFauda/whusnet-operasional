@@ -81,7 +81,7 @@ return new class extends Migration
         });
 
         // ── P1 — list & laporan ──────────────────────────────────────
-        // Urutan kolom penting: pop_id di depan karena scope POP selalu ada
+        // Urutan kolom penting: pop_id di depan karena scope Region selalu ada
         // (HasPopScope dipakai di hampir semua list), status/tanggal menyusul
         // karena opsional. Index (status, pop_id) TIDAK setara dan tidak akan
         // terpakai saat filter status kosong.

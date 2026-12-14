@@ -32,7 +32,7 @@ class AuditDuplicateInvoicesCommand extends Command
      * bagian 5.
      *
      * Catatan scope: command CLI berjalan tanpa user login, jadi laporannya
-     * lintas-POP. Itu disengaja — auditnya memang untuk owner/pusat. Kalau
+     * lintas-Region. Itu disengaja — auditnya memang untuk owner/pusat. Kalau
      * suatu saat hasil ini diekspos lewat HTTP, wajib dibatasi
      * EffectiveAccessService::getAllowedPopIds() dulu.
      */

@@ -10,22 +10,22 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-#[Signature('distributions:backfill-pop-to-cabang
+#[Signature('distributions:backfill-pop-to-region
     {--force : Benar-benar menulis. Tanpa ini command hanya mencetak daftar usulan}')]
-#[Description('Betulkan distributions.pop_id yang terlanjur menunjuk Mini POP spesifik jadi Cabang induknya (ADHOC-312: satu Distribusi lazim dipakai bareng lebih dari satu Mini POP dalam Cabang yang sama). Default hanya mencetak usulan.')]
+#[Description('Betulkan distributions.pop_id yang terlanjur menunjuk POP spesifik jadi Region induknya (ADHOC-312: satu Distribusi lazim dipakai bareng lebih dari satu POP dalam Region yang sama). Default hanya mencetak usulan.')]
 class BackfillDistributionPopToCabangCommand extends Command
 {
     /**
      * Sebelum ADHOC-312, aturan hierarki (ADHOC-107 R6) memvalidasi
      * `distributions.pop_id === mini_pop_id` — satu Distribusi cuma sah
-     * nempel ke SATU Mini POP. Laporan user (2026-11-23, Cabang Siman D1/D2
-     * dipakai lintas Mini POP) membuktikan itu salah baca kenyataan lapangan:
-     * Distribusi (ODP) adalah milik Cabang, dibagi bareng semua Mini POP di
+     * nempel ke SATU POP. Laporan user (2026-11-23, Region Siman D1/D2
+     * dipakai lintas POP) membuktikan itu salah baca kenyataan lapangan:
+     * Distribusi (ODP) adalah milik Region, dibagi bareng semua POP di
      * bawahnya.
      *
      * Command ini membetulkan baris `distributions` lama yang `pop_id`-nya
-     * masih menunjuk Mini POP (`pops.type = 'mini_pop'`) jadi Cabang induknya
-     * (`pops.parent_id`). Distribusi yang `pop_id`-nya SUDAH menunjuk Cabang
+     * masih menunjuk POP (`pops.type = 'mini_pop'`) jadi Region induknya
+     * (`pops.parent_id`). Distribusi yang `pop_id`-nya SUDAH menunjuk Region
      * (dibuat manual oleh admin yang menebak benar lebih dulu) tidak disentuh.
      *
      * Tidak menyentuh `customers.mini_pop_id`/`distribution_id` sama sekali —
@@ -40,8 +40,8 @@ class BackfillDistributionPopToCabangCommand extends Command
         $write = (bool) $this->option('force');
 
         $this->info($write
-            ? 'Backfill distributions.pop_id (Mini POP -> Cabang) — MODE TULIS'
-            : 'Backfill distributions.pop_id (Mini POP -> Cabang) — mode daftar saja (tambahkan --force untuk menulis)');
+            ? 'Backfill distributions.pop_id (POP -> Region) — MODE TULIS'
+            : 'Backfill distributions.pop_id (POP -> Region) — mode daftar saja (tambahkan --force untuk menulis)');
         $this->newLine();
 
         $distributions = Distribution::query()
@@ -51,7 +51,7 @@ class BackfillDistributionPopToCabangCommand extends Command
             ->get();
 
         if ($distributions->isEmpty()) {
-            $this->line('Tidak ada Distribusi yang pop_id-nya masih menunjuk Mini POP.');
+            $this->line('Tidak ada Distribusi yang pop_id-nya masih menunjuk POP.');
 
             return self::SUCCESS;
         }
@@ -67,7 +67,7 @@ class BackfillDistributionPopToCabangCommand extends Command
             $cabang = $cabangById->get($miniPop->parent_id);
 
             if (! $cabang) {
-                $rows[] = [$distribution->code, $miniPop->name, '—', 'DILEWATI (Mini POP tanpa Cabang induk)'];
+                $rows[] = [$distribution->code, $miniPop->name, '—', 'DILEWATI (POP tanpa Region induk)'];
 
                 continue;
             }
@@ -76,7 +76,7 @@ class BackfillDistributionPopToCabangCommand extends Command
             $rows[] = [$distribution->code, $miniPop->name, $cabang->name, $write ? 'DITULIS' : 'usulan'];
         }
 
-        $this->table(['Kode Distribusi', 'Mini POP Lama', 'Cabang Baru', 'Status'], $rows);
+        $this->table(['Kode Distribusi', 'POP Lama', 'Region Baru', 'Status'], $rows);
 
         if ($write) {
             $this->tulis($akanDiubah);

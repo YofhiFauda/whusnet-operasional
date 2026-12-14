@@ -159,7 +159,7 @@
 
                         <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
                             <div>
-                                <span class="text-slate-600 dark:text-slate-400 text-[10px] block font-medium">POP / Desa</span>
+                                <span class="text-slate-600 dark:text-slate-400 text-[10px] block font-medium">Region / Desa</span>
                                 <span class="font-medium text-slate-700 dark:text-slate-200">{{ $customer->pop->name ?? '-' }} · {{ $customer->village->name ?? ($customer->customerAddress->village ?? '-') }}</span>
                             </div>
                             <div>

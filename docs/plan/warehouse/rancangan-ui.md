@@ -8,7 +8,7 @@ Lanjutan dari [`warehouse_inventory_asset_traceability_analysis.md`](warehouse_i
 
 ## 1. RBAC & Permission
 
-Ikut pola `ItemFeatureSeeder`/`WorkToolFeatureSeeder` yang sudah ada: satu `Feature` root per sub-modul, permission `{feature_code}.{action_code}` digenerate `PermissionGeneratorService` dari `config/rbac.php`, **bukan hardcode**. **Tidak ada role baru per cabang** — otorisasi per-cabang seluruhnya lewat POP scope (`EffectiveAccessService`), bukan role.
+Ikut pola `ItemFeatureSeeder`/`WorkToolFeatureSeeder` yang sudah ada: satu `Feature` root per sub-modul, permission `{feature_code}.{action_code}` digenerate `PermissionGeneratorService` dari `config/rbac.php`, **bukan hardcode**. **Tidak ada role baru per region** — otorisasi per-region seluruhnya lewat Region scope (`EffectiveAccessService`), bukan role.
 
 ### 1.1 Role yang terlibat (tidak ada role baru)
 
@@ -16,11 +16,11 @@ Ikut pola `ItemFeatureSeeder`/`WorkToolFeatureSeeder` yang sudah ada: satu `Feat
 |---|---|
 | `owner`/`atasan` | Wildcard `*` — akses penuh semua gudang, semua aksi (existing). |
 | `admin` | Akses penuh operasional gudang, biasanya scope `all_pop`. |
-| **`pop_admin`** | Akses gudang **cabangnya sendiri** (scope `selected_pop`/`pop_tree`) — role ini SUDAH ADA, dipakai apa adanya, tinggal digrant permission gudang. Ini yang jadi "admin gudang cabang" — bukan role baru. |
-| **`fop`** | Approve/monitor lintas cabang dalam wilayahnya (sama pola FOP Task) — opsional lihat 1.3. |
+| **`pop_admin`** | Akses gudang **regionnya sendiri** (scope `selected_pop`/`pop_tree`) — role ini SUDAH ADA, dipakai apa adanya, tinggal digrant permission gudang. Ini yang jadi "admin gudang region" — bukan role baru. |
+| **`fop`** | Approve/monitor lintas region dalam wilayahnya (sama pola FOP Task) — opsional lihat 1.3. |
 | **`teknisi`** | Lihat custody sendiri, dipakai saat validasi SN di Laporan Pemasangan. |
 
-**Tidak perlu role `gudang` baru** — `pop_admin` sudah representasi "penanggung jawab operasional di satu POP", termasuk cabang. Bikin role terpisah cuma duplikasi tanggung jawab yang sudah ada.
+**Tidak perlu role `gudang` baru** — `pop_admin` sudah representasi "penanggung jawab operasional di satu Region", termasuk region. Bikin role terpisah cuma duplikasi tanggung jawab yang sudah ada.
 
 ### 1.2 Feature & Permission baru
 
@@ -34,12 +34,12 @@ Ikut pola `ItemFeatureSeeder`/`WorkToolFeatureSeeder` yang sudah ada: satu `Feat
 'warehouse_transfer' => [
     ActionCode::VIEW->value,
     ActionCode::CREATE->value,   // Pusat kirim
-    ActionCode::RECEIVE->value,  // Cabang konfirmasi terima — action code BARU
+    ActionCode::RECEIVE->value,  // Region konfirmasi terima — action code BARU
 ],
 
 'warehouse_issue' => [
     ActionCode::VIEW->value,
-    ActionCode::CREATE->value,   // Cabang → Teknisi
+    ActionCode::CREATE->value,   // Region → Teknisi
 ],
 
 'warehouse_custody' => [
@@ -60,20 +60,20 @@ Satu `ActionCode` baru perlu ditambah ke `app/Enums/ActionCode.php`:
 
 | Layar | `owner`/`atasan` | `admin` | `pop_admin` | `fop` | `teknisi` |
 |---|---|---|---|---|---|
-| Dashboard stok (semua gudang) | ✅ | ✅ | ✅ *(scope cabangnya saja)* | — | — |
-| Transfer: buat (Pusat→Cabang) | ✅ | ✅ | — | — | — |
-| Transfer: terima (di Cabang) | ✅ | ✅ | ✅ *(cabangnya saja)* | — | — |
-| Issue ke Teknisi | ✅ | ✅ | ✅ *(cabangnya saja)* | — | — |
-| Custody — lihat semua | ✅ | ✅ | ✅ *(teknisi cabangnya saja)* | — | — |
+| Dashboard stok (semua gudang) | ✅ | ✅ | ✅ *(scope regionnya saja)* | — | — |
+| Transfer: buat (Pusat→Region) | ✅ | ✅ | — | — | — |
+| Transfer: terima (di Region) | ✅ | ✅ | ✅ *(regionnya saja)* | — | — |
+| Issue ke Teknisi | ✅ | ✅ | ✅ *(regionnya saja)* | — | — |
+| Custody — lihat semua | ✅ | ✅ | ✅ *(teknisi regionnya saja)* | — | — |
 | Custody — lihat punya sendiri | *(selalu bisa — embedded di halaman sendiri, tanpa permission terpisah)* | | | | |
 | Validasi SN di Laporan Pemasangan | *(otomatis, bagian form existing)* | | | | ✅ *(pemilik custody)* |
-| Ledger/riwayat transaksi | ✅ | ✅ | ✅ *(cabangnya saja)* | — | — |
-| Asset Traceability (cari SN) | ✅ | ✅ | ✅ *(cabangnya saja)* | ✅ *(troubleshoot lapangan)* | — |
-| Analisa material per `fop_task_id` (Aktif+Pasif gabung) | ✅ | ✅ | ✅ *(cabangnya saja)* | ✅ *(wajib — bukan permission baru, extend halaman Verifikasi Admin ADHOC-28 yang udah ada)* | — |
+| Ledger/riwayat transaksi | ✅ | ✅ | ✅ *(regionnya saja)* | — | — |
+| Asset Traceability (cari SN) | ✅ | ✅ | ✅ *(regionnya saja)* | ✅ *(troubleshoot lapangan)* | — |
+| Analisa material per `fop_task_id` (Aktif+Pasif gabung) | ✅ | ✅ | ✅ *(regionnya saja)* | ✅ *(wajib — bukan permission baru, extend halaman Verifikasi Admin ADHOC-28 yang udah ada)* | — |
 
 **Keputusan FOP (dikonfirmasi user):** akses read-only terbatas, BUKAN akses data gudang mentah. `fop` **TIDAK** dapat: Dashboard stok, Transfer, Issue, Ledger/riwayat transaksi (terlalu granular, bukan kebutuhannya). `fop` **DAPAT**: Custody — lihat semua (dibatasi teknisi dalam wilayahnya, sama scope FOP Task existing), Custody — punya sendiri (kalau FOP juga pegang barang), Asset Traceability, dan **wajib** Analisa material per `fop_task_id` (ini yang jadi alasan utama FOP butuh modul ini — §3.4).
 
-Semua baris "cabangnya saja" ditegakkan lewat `EffectiveAccessService::getAllowedPopIds()` di query, **bukan** permission terpisah per cabang — sama persis pola Worksheet NOC/Helpdesk existing.
+Semua baris "regionnya saja" ditegakkan lewat `EffectiveAccessService::getAllowedPopIds()` di query, **bukan** permission terpisah per region — sama persis pola Worksheet NOC/Helpdesk existing.
 
 ---
 
@@ -85,27 +85,27 @@ Setiap layar reuse pola/komponen yang sudah ada di repo — tidak bikin pola bar
 
 - Stat cards di atas (pola `payments/index.blade.php`, ADHOC-14): Total item, Serialized, Available, Custody Teknisi, Low Stock count.
 - Tabel "Stok Rendah" per gudang — muncul kalau `qty < minimum_stock` (`inventory_balances`).
-- `pop_admin` login → otomatis cuma lihat baris cabangnya (query discope, bukan filter dropdown yang bisa diakalin).
+- `pop_admin` login → otomatis cuma lihat baris regionnya (query discope, bukan filter dropdown yang bisa diakalin).
 - Tanpa realtime — cukup reload manual (beda dari Setoran Kas yang butuh live-update duit fisik; stok gudang gak sekritis itu, hindari nambah broadcast channel yang belum perlu).
 
 ### 2.2 Transfer — Buat (`warehouse_transfer.create`)
 
-- Form: pilih gudang tujuan (Cabang aktif — dropdown dari `pops.type=cabang`), pilih item + qty, kalau `tracking_type=SERIALIZED` field tambahan input/scan SN per unit (textarea multi-baris atau repeatable input — pola sama input SN cetak QR ADHOC-46, bukan bikin komponen scan baru).
+- Form: pilih gudang tujuan (Region aktif — dropdown dari `pops.type=cabang`), pilih item + qty, kalau `tracking_type=SERIALIZED` field tambahan input/scan SN per unit (textarea multi-baris atau repeatable input — pola sama input SN cetak QR ADHOC-46, bukan bikin komponen scan baru).
 - Submit → **PRG**: redirect ke halaman Detail Transfer (`warehouse.transfers.show`), bukan render balik form (`docs/PRG_REDIRECT_CONVENTION.md`).
 - Nomor `TRF-{tahun}-{4 digit}` — generate pola sama `TicketService::generateFopTaskNumber()`, daftarkan ke `docs/ID_NUMBERING_RULES.md`.
 
 ### 2.3 Transfer — Terima (`warehouse_transfer.receive`)
 
-- Detail transfer menampilkan jumlah dikirim, jumlah yang masih dalam perjalanan, dan kontrol penerimaan per baris: jumlah untuk QUANTITY/BATCH, centang SN atau roll fisik untuk SERIALIZED/ROLL. Hanya petugas dalam scope POP tujuan yang dapat mengonfirmasi.
-- **Terima Semua** menerima seluruh sisa yang belum dikonfirmasi. **Terima Sisa / Parsial** menerima hanya isian fisik yang dipilih saat itu. Contoh: 10 SN dikirim, 8 tiba → 8 masuk stok Cabang, 2 tetap `TRANSFERRED` dan transfer berstatus `RECEIVED_PARTIAL`.
+- Detail transfer menampilkan jumlah dikirim, jumlah yang masih dalam perjalanan, dan kontrol penerimaan per baris: jumlah untuk QUANTITY/BATCH, centang SN atau roll fisik untuk SERIALIZED/ROLL. Hanya petugas dalam scope Region tujuan yang dapat mengonfirmasi.
+- **Terima Semua** menerima seluruh sisa yang belum dikonfirmasi. **Terima Sisa / Parsial** menerima hanya isian fisik yang dipilih saat itu. Contoh: 10 SN dikirim, 8 tiba → 8 masuk stok Region, 2 tetap `TRANSFERRED` dan transfer berstatus `RECEIVED_PARTIAL`.
 - Setiap konfirmasi membuat baris ledger penerimaan baru yang menunjuk baris dispatch melalui `source_inventory_transaction_id`. Jumlah diterima tidak boleh melebihi sisa; SN/roll yang sudah diterima tidak boleh dikredit ulang. Transaksi memakai lock dan status dibaca ulang untuk mencegah konfirmasi ganda.
 - `RECEIVED_PARTIAL` tetap terbuka di antrean dan jumlah **Dalam Perjalanan** dihitung dari dikirim dikurangi diterima. Sisa dapat diterima pada konfirmasi berikutnya; status menjadi `RECEIVED` setelah seluruhnya diterima. Submit kembali ke detail transfer melalui PRG.
 - **Batas saat ini:** tidak ada tombol khusus menutup sisa yang dinyatakan hilang. Alur investigasi, otorisasi kerugian, dan penutupan selisih masih pekerjaan lanjutan. Rancangan lama yang menyebut badge otomatis "SN Mismatch" dan log mismatch terpisah belum diimplementasikan; sistem mencatat barang yang benar-benar diterima dan membiarkan sisanya terbuka.
 
 ### 2.4 Issue ke Teknisi (`warehouse_issue.create`)
 
-- Dibuka dari Gudang Cabang (`pop_admin`/`admin`) — pilih teknisi (dropdown user berrole teknisi/fop DI CABANG yang sama, discope), pilih item+qty/SN dari stok cabang yang tersedia.
-- Submit → decrement `inventory_balances` cabang, tambah custody teknisi, catat `inventory_transactions` (ISSUE). Redirect ke halaman Detail Issue (`ISS-{tahun}-{4 digit}`) — bisa dicetak jadi bon (pola cetak sama `ReceiptPresenter`/kwitansi, bukan komponen print baru).
+- Dibuka dari Gudang Region (`pop_admin`/`admin`) — pilih teknisi (dropdown user berrole teknisi/fop DI REGION yang sama, discope), pilih item+qty/SN dari stok region yang tersedia.
+- Submit → decrement `inventory_balances` region, tambah custody teknisi, catat `inventory_transactions` (ISSUE). Redirect ke halaman Detail Issue (`ISS-{tahun}-{4 digit}`) — bisa dicetak jadi bon (pola cetak sama `ReceiptPresenter`/kwitansi, bukan komponen print baru).
 
 ### 2.5 Custody — "Stok Saya" (`warehouse_custody.view_own`)
 
@@ -114,7 +114,7 @@ Setiap layar reuse pola/komponen yang sudah ada di repo — tidak bikin pola bar
 
 ### 2.6 Custody — Lihat Semua (`warehouse_custody.view`)
 
-- Tabel padat filter per-teknisi/per-cabang, pola sama tabel Worksheet (ADHOC-08/09) — bukan kartu bertumpuk yang berat discroll.
+- Tabel padat filter per-teknisi/per-region, pola sama tabel Worksheet (ADHOC-08/09) — bukan kartu bertumpuk yang berat discroll.
 
 ### 2.7 Validasi SN di Laporan Pemasangan
 
@@ -124,11 +124,11 @@ Setiap layar reuse pola/komponen yang sudah ada di repo — tidak bikin pola bar
 ### 2.8 Asset Traceability (`warehouse_traceability.view`)
 
 - Cari SN atau kode roll untuk membuka timeline RECEIVE→TRANSFER→ISSUE→INSTALL/DEPLOY dan perubahan status.
-- Pada detail roll, pemakaian pelanggan dibaca dari `task_materials` ber-`lot_no = roll_code`: tampil nomor task, pelanggan/POP, tanggal, meter per pekerjaan, dan total. Pemakaian infrastruktur dibaca dari ledger `DEPLOY` roll yang sama: tampil tujuan tersimpan pada catatan transaksi dan meter per aksi. Pencarian maupun detail tetap mengikuti POP scope aset.
+- Pada detail roll, pemakaian pelanggan dibaca dari `task_materials` ber-`lot_no = roll_code`: tampil nomor task, pelanggan/Region, tanggal, meter per pekerjaan, dan total. Pemakaian infrastruktur dibaca dari ledger `DEPLOY` roll yang sama: tampil tujuan tersimpan pada catatan transaksi dan meter per aksi. Pencarian maupun detail tetap mengikuti Region scope aset.
 
 ### 2.9 Ledger/Riwayat Transaksi (`warehouse.view`, bagian dari dashboard)
 
-- Tabel dapat difilter menurut tanggal, tipe transaksi, gudang, dan **teknisi yang terlibat** (`from_technician_id` atau `to_technician_id`). Pilihan teknisi berasal dari transaksi dalam POP scope pengguna; ID teknisi dalam query tidak boleh melewati pembatasan scope itu.
+- Tabel dapat difilter menurut tanggal, tipe transaksi, gudang, dan **teknisi yang terlibat** (`from_technician_id` atau `to_technician_id`). Pilihan teknisi berasal dari transaksi dalam Region scope pengguna; ID teknisi dalam query tidak boleh melewati pembatasan scope itu.
 
 ---
 
@@ -210,7 +210,7 @@ Halaman verifikasi/analisa FOP yang sekarang cuma baca `task_materials` (§ADHOC
 
 ### 3.5 Kapan `unit_price_snapshot` diisi — saat ISSUE, bukan saat submit laporan
 
-**Keputusan user:** harga di-snapshot saat `ISSUE` (gudang cabang → custody teknisi), **bukan** saat submit laporan (harga master mungkin udah berubah di antara ISSUE dan laporan disubmit — bisa berhari-hari) dan **bukan** saat form laporan dibuka (bisa berubah lagi di tengah pengisian kalau admin ganti harga master pas teknisi masih isi form). Ini penerapan konkret dari syarat Batch C (§29.4 poin 3 doc pertama) yang sebelumnya cuma bilang "wajib diisi" tanpa nentuin titik waktunya.
+**Keputusan user:** harga di-snapshot saat `ISSUE` (gudang region → custody teknisi), **bukan** saat submit laporan (harga master mungkin udah berubah di antara ISSUE dan laporan disubmit — bisa berhari-hari) dan **bukan** saat form laporan dibuka (bisa berubah lagi di tengah pengisian kalau admin ganti harga master pas teknisi masih isi form). Ini penerapan konkret dari syarat Batch C (§29.4 poin 3 doc pertama) yang sebelumnya cuma bilang "wajib diisi" tanpa nentuin titik waktunya.
 
 **Detail implementasi (biar gak ambigu pas coding):** harga di-capture di baris `inventory_transactions` (ISSUE) pas itu terjadi (last-cost, sesuai §16.4/§29.8). Begitu teknisi submit Laporan Pemasangan/Maintenance/INFR/O-REQ dan `task_materials` (kind=terpakai) dibuat, `unit_price_snapshot`-nya **DISALIN** dari baris ISSUE terkait — **bukan** query ulang ke harga master `Item` saat itu. Query ulang ke master sama aja balik ke "harga saat submit" yang justru mau dihindari.
 
@@ -224,7 +224,7 @@ Admin/pop_admin buka halaman Custody teknisi X
 Tombol "Reassign" per baris SN/item
        ↓
 Pilih tujuan:
-  - Kembalikan ke Gudang Cabang (RETURN)
+  - Kembalikan ke Gudang Region (RETURN)
   - Pindah ke Teknisi Lain (TRANSFER_CUSTODY)
        ↓
 Catat di inventory_transactions:
@@ -239,13 +239,13 @@ Langsung eksekusi (gak ada approval gate) tapi tercatat penuh di ledger — kons
 
 **Tiga catatan koreksi/penajaman:**
 
-1. **`TRANSFER_CUSTODY` adalah type ledger BARU, beda dari `TRANSFER` dan `ISSUE`** — perlu ditegaskan eksplisit: `TRANSFER_CUSTODY` **tidak menyentuh `inventory_balances` gudang sama sekali** (stok cabang gak berubah, barang gak pernah "mampir" balik ke gudang), cuma pointer `custodian` di `inventory_serials`/custody balance yang pindah langsung teknisi-ke-teknisi. Beda dari `TRANSFER` (gudang↔gudang, ubah `inventory_balances` dua gudang) dan `ISSUE` (gudang→teknisi, ubah `inventory_balances` gudang DAN custody). Tiga hal ini gampang ketuker kalau gak ditulis eksplisit siapa yang nyentuh apa.
+1. **`TRANSFER_CUSTODY` adalah type ledger BARU, beda dari `TRANSFER` dan `ISSUE`** — perlu ditegaskan eksplisit: `TRANSFER_CUSTODY` **tidak menyentuh `inventory_balances` gudang sama sekali** (stok region gak berubah, barang gak pernah "mampir" balik ke gudang), cuma pointer `custodian` di `inventory_serials`/custody balance yang pindah langsung teknisi-ke-teknisi. Beda dari `TRANSFER` (gudang↔gudang, ubah `inventory_balances` dua gudang) dan `ISSUE` (gudang→teknisi, ubah `inventory_balances` gudang DAN custody). Tiga hal ini gampang ketuker kalau gak ditulis eksplisit siapa yang nyentuh apa.
 2. **Sisi teknisi baru tetap wajib ack sendiri, bukan cuma notifikasi.** Ini beda dari alasan `created_by=admin` di sisi teknisi lama (dia mungkin udah resign, gak bisa/gak perlu diminta konfirmasi apa pun). Tapi kalau tujuannya `TRANSFER_CUSTODY` (bukan `RETURN` ke gudang), **teknisi baru** yang nerima harus tetap klik "Saya terima" sendiri (pola sama §4 `kontrol-anti-manipulasi.md` — acknowledgment digital dari penerima) — notifikasi doang belum nutup celah "saya gak pernah pegang barang itu" dari sisi penerima. Status custody idealnya `PENDING_ACK` dulu sampai teknisi baru konfirmasi, baru resmi jadi custody-nya.
 3. **"Integrasi ke HR/payroll" DIKOREKSI — di luar scope, sistemnya gak ada.** Dicek ke kode: `UserStatus` cuma py `ACTIVE`/`INACTIVE` (`app/Enums/UserStatus.php`), gak ada modul HR/payroll apa pun di repo ini buat diintegrasikan. Ganti jadi guard ringan yang reuse struktur yang sudah ada: pas admin coba ubah `User::status` jadi `INACTIVE` sementara user itu masih py baris custody aktif (`inventory_serials`/custody balance belum nol), sistem kasih peringatan/block dulu ("User ini masih pegang N barang — reassign dulu sebelum dinonaktifkan") — bukan bikin integrasi ke sistem eksternal yang gak exist.
 
 ### 3.7 Dua neraca beda — stok gudang vs custody teknisi
 
-Menegaskan ulang §29.4 poin 2 (doc pertama, dikonfirmasi user tanpa perubahan): submit Laporan Pemasangan/Maintenance/INFR/O-REQ **TIDAK** mengurangi stok gudang lagi (udah kepotong sekali pas `ISSUE`) — tapi ini **bukan berarti gak ada pengurangan apa pun**. Yang berkurang adalah **custody teknisi**: qty yang dia pegang turun sesuai konsumsi aktual yang dilaporkan (mis. ambil 50 RJ45 dari cabang, dipakai 20 di satu pemasangan → custody-nya sisa 30 buat pekerjaan berikutnya, stok CABANG tetap -50 sejak ISSUE, gak dipotong lagi -20).
+Menegaskan ulang §29.4 poin 2 (doc pertama, dikonfirmasi user tanpa perubahan): submit Laporan Pemasangan/Maintenance/INFR/O-REQ **TIDAK** mengurangi stok gudang lagi (udah kepotong sekali pas `ISSUE`) — tapi ini **bukan berarti gak ada pengurangan apa pun**. Yang berkurang adalah **custody teknisi**: qty yang dia pegang turun sesuai konsumsi aktual yang dilaporkan (mis. ambil 50 RJ45 dari region, dipakai 20 di satu pemasangan → custody-nya sisa 30 buat pekerjaan berikutnya, stok REGION tetap -50 sejak ISSUE, gak dipotong lagi -20).
 
 ```
 ❌ SALAH:  ISSUE (stok gudang -1) → Submit Laporan (stok gudang -1 lagi) = stok -2
@@ -290,7 +290,7 @@ Sesuai pentahapan §29.9/§16.8 dokumen sebelumnya — jangan dibangun sekarang:
 - Approval berlapis Stock Request (DRAFT→SUBMITTED→REVIEWED→...).
 - Halaman Quarantine/Repair terstruktur (cukup catatan bebas di record ADJUSTMENT untuk sekarang).
 - Reorder alert otomatis / notifikasi low-stock push.
-- Dashboard "Inventory Control Tower" lintas-cabang bergaya enterprise (§27 doc pertama) — dashboard 2.1 cukup untuk Fase 1.
+- Dashboard "Inventory Control Tower" lintas-region bergaya enterprise (§27 doc pertama) — dashboard 2.1 cukup untuk Fase 1.
 
 ## 5. Status keputusan (update 2026-09-02)
 
@@ -301,7 +301,7 @@ Sesuai pentahapan §29.9/§16.8 dokumen sebelumnya — jangan dibangun sekarang:
 - ~~Titik waktu `unit_price_snapshot`~~ — saat `ISSUE`, disalin (bukan diquery ulang) ke `task_materials` saat submit (§3.5).
 
 **Sudah diputuskan (update 2026-09-02, ronde ke-2):**
-- ~~Penomoran `TRF-`/`REQ-`/`ISS-`~~ — **global**, format `{PREFIX}-{YYYY}-{0001}`, pola sama `TKT-`/`TFOP-`/`TASK-` (MAX+1, lock kalau backend DB-nya dukung row-lock beneran — lihat catatan di bawah). **Koreksi lokasi dokumentasi:** BUKAN didaftarkan ke `docs/ID_NUMBERING_RULES.md` (dokumen itu 100% khusus penomoran customer per-POP via `PopSequence`, format & mekanismenya beda total) — format global kayak gini tempatnya ikut pola `TKT-`/`TFOP-`/`TASK-` di **CLAUDE.md § Penomoran & ID**, didaftarkan pas implementasi beneran nanti (bukan sekarang, dokumen itu di luar scope perubahan sesi ini).
+- ~~Penomoran `TRF-`/`REQ-`/`ISS-`~~ — **global**, format `{PREFIX}-{YYYY}-{0001}`, pola sama `TKT-`/`TFOP-`/`TASK-` (MAX+1, lock kalau backend DB-nya dukung row-lock beneran — lihat catatan di bawah). **Koreksi lokasi dokumentasi:** BUKAN didaftarkan ke `docs/ID_NUMBERING_RULES.md` (dokumen itu 100% khusus penomoran customer per-Region via `PopSequence`, format & mekanismenya beda total) — format global kayak gini tempatnya ikut pola `TKT-`/`TFOP-`/`TASK-` di **CLAUDE.md § Penomoran & ID**, didaftarkan pas implementasi beneran nanti (bukan sekarang, dokumen itu di luar scope perubahan sesi ini).
 - ~~Akses `fop`~~ — final, read-only terbatas (§1.3 revisi): Custody (scope wilayah) + Traceability + wajib Analisa material per `fop_task_id`. TIDAK dapat Dashboard/Transfer/Issue/Ledger.
 - ~~Alur `lot_no`~~ — dijabarkan penuh §3.8 (multi-lot saat Issue, FIFO otomatis saat konsumsi, harga per-lot, tabel baru `technician_custody`).
 - ~~Verifikasi material non-serial~~ — dijabarkan penuh `kontrol-anti-manipulasi.md` §7 (structural constraint + return reconciliation, bukan anomaly detection).
@@ -319,15 +319,15 @@ Bagian 1–5 merekam rancangan Fase 1 dan keputusan pada saat ditulis. Bagian in
 | Waktu pengurangan stok | Permintaan agar barang baru tercatat ketika pelanggan aktif **dibatalkan**. Stok gudang berkurang saat ISSUE ke teknisi; custody teknisi berkurang saat barang dipakai/dipasang. Aktivasi pelanggan tidak menjadi pemicu mutasi gudang baru. |
 | Penerimaan parsial | Sudah tersedia untuk SN, roll, dan kuantitas; lanjutkan sisa melalui transfer yang sama sesuai §2.3. Sisa yang dipastikan hilang ditutup dengan alasan, bukti, ledger rugi, dan status `closed_lost`; penerimaan sebelumnya tetap utuh. |
 | Kabel sisa tidak layak | Ambang **Sisa Kecil** hanya peringatan, tidak memusnahkan otomatis. Petugas memilih tindakan `SCRAPPED` dengan alasan dan bukti; status roll memblokir pemakaian lanjut, panjang sisa tetap menjadi jejak fisik. |
-| Nilai kerugian kabel | Gunakan **harga per meter milik roll asal**, bukan harga pembelian terbaru item lain. Contoh: satu roll 1.000 m berharga Rp770.000, sisa 20 m dimusnahkan → Rp770/m × 20 m = **Rp15.400**. Nilai tampil pada KPI/tab Kerugian dan lembar ekspor **Kerugian Sisa Kabel**; kerugian roll yang masih di teknisi diatribusikan ke POP asal issue. QUARANTINE belum dianggap rugi; scrap barang non-roll tetap di luar aturan khusus ini. |
+| Nilai kerugian kabel | Gunakan **harga per meter milik roll asal**, bukan harga pembelian terbaru item lain. Contoh: satu roll 1.000 m berharga Rp770.000, sisa 20 m dimusnahkan → Rp770/m × 20 m = **Rp15.400**. Nilai tampil pada KPI/tab Kerugian dan lembar ekspor **Kerugian Sisa Kabel**; kerugian roll yang masih di teknisi diatribusikan ke Region asal issue. QUARANTINE belum dianggap rugi; scrap barang non-roll tetap di luar aturan khusus ini. |
 | Stok antarbulan | Stok akhir Oktober adalah saldo sebelum 1 November; stok awal November memakai batas waktu yang sama. Nilai dan kuantitas identik bila tidak ada koreksi historis. Diverifikasi lewat ekspor dua bulan dalam `WarehouseReportLossValueTest`. |
 | Barang rusak yang diperbaiki internal | Jika perbaikan tidak menimbulkan biaya dan pemeriksaan menyatakan layak pakai, harga perolehan awal Rp200.000 **tetap Rp200.000**; status rusak tidak otomatis menurunkan harga. Penurunan nilai hanya lewat keputusan penilaian terpisah bila nilai yang dapat dipulihkan lebih rendah. Transisi DAMAGED/QUARANTINE → AVAILABLE kini melalui inspeksi dengan bukti dan petugas. Laporan mencatat pemulihan nilai rugi hanya bila sebelumnya ada kerusakan yang diakui; karantina tanpa rugi tidak menciptakan pembalikan semu. |
 
 ### Tindak lanjut implementasi
 
 1. Perbaikan internal SN DAMAGED/QUARANTINE kembali AVAILABLE setelah pemeriksaan, alasan, bukti foto, dan penanda kondisi USED_GOOD. Harga perolehan unit tidak berubah. Kerugian DAMAGED dibalik pada laporan ketika unit yang sama pulih; pemeriksaan QUARANTINE tanpa rugi tidak membalik nilai apa pun. Jalur SCRAPPED/LOST tetap memakai adjustment yang sudah ada.
-2. Sisa transfer stok biasa yang dinyatakan hilang, baik Pusat→Cabang maupun Cabang→Pusat, ditutup dengan alasan dan bukti. Ledger mencatat nilai rugi pada POP pengirim tanpa mengurangi stok kedua kali.
-3. Transfer stok biasa Cabang→Pusat memakai dokumen TRF dan konfirmasi penerimaan dua fase, terpisah dari retur modem RTR. Opname SN dan roll mencatat unit yang cocok dan selisih fisik; kehilangan roll dinilai dengan harga per meter roll tersebut.
+2. Sisa transfer stok biasa yang dinyatakan hilang, baik Pusat→Region maupun Region→Pusat, ditutup dengan alasan dan bukti. Ledger mencatat nilai rugi pada Region pengirim tanpa mengurangi stok kedua kali.
+3. Transfer stok biasa Region→Pusat memakai dokumen TRF dan konfirmasi penerimaan dua fase, terpisah dari retur modem RTR. Opname SN dan roll mencatat unit yang cocok dan selisih fisik; kehilangan roll dinilai dengan harga per meter roll tersebut.
 4. **Koreksi keputusan 2026-10-26:** barang habis pakai tanpa SN tidak memiliki alur penjualan Gudang. Barang yang diperjualbelikan melalui Gudang harus mempunyai SN, baik SN bawaan alat maupun SN yang dihasilkan sistem. Transfer stok antar gudang adalah mutasi persediaan tanpa harga jual atau tagihan. Alur penjualan modem SN yang sudah ada tetap berlaku; bila nanti jenis barang ber-SN lain dijual, alurnya perlu diperluas sesuai jenis barang tersebut. Tidak dibuat alur penjualan non-SN.
 
 Catatan penomoran §5 adalah keputusan historis: implementasi terbaru memakai `NumberSequenceService::ledgerNumber()` dengan `number_sequences` untuk referensi ledger, bukan `MAX+1`.

@@ -80,8 +80,8 @@ class InfrastructureLocationOptionsTest extends TestCase
         $this->seed(NetworkNodeTypeSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang C1']);
-        $this->cabangLain = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang D1']);
+        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region C1']);
+        $this->cabangLain = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region D1']);
         $this->miniA1 = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabang->id, 'name' => 'C1-M1']);
         $this->miniA2 = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabang->id, 'name' => 'C1-M2']);
         $this->miniLain = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabangLain->id, 'name' => 'D1-M1']);
@@ -242,7 +242,7 @@ class InfrastructureLocationOptionsTest extends TestCase
         $olt = $this->actingAs($this->technician)->getJson(route('tasks.infrastructure.location-assets', ['task' => $task, 'kind' => 'node', 'id' => $this->oltA->id]))->assertOk()->json();
         $this->assertSame(['SN-OLT-A'], array_column($olt['direct'], 'serial_number'));
         $this->assertSame(1, $olt['descendant_count']);
-        $this->assertSame('Cabang C1 → C1-M1 → OLT-A', $olt['breadcrumb']);
+        $this->assertSame('Region C1 → C1-M1 → OLT-A', $olt['breadcrumb']);
     }
 
     #[Test]
@@ -370,7 +370,7 @@ class InfrastructureLocationOptionsTest extends TestCase
         $this->assertEqualsCanonicalizing([$this->miniA1->id, $this->miniA2->id], $minis->pluck('id')->all());
         $this->assertSame(['mini_pop'], array_keys($minis->first()['path']));
 
-        $this->assertSame([], $search('OLT-LAIN'), 'Titik Cabang lain tidak boleh muncul.');
+        $this->assertSame([], $search('OLT-LAIN'), 'Titik Region lain tidak boleh muncul.');
     }
 
     /**
@@ -539,7 +539,7 @@ class InfrastructureLocationOptionsTest extends TestCase
         $this->assertSame(1, $service->assetsAt($fopTask, $this->technician, 'port', $this->ponA11->id)['descendant_count']);
         $this->assertSame(0, $service->assetsAt($fopTask, $this->technician, 'port', $this->switchPort->id)['descendant_count']);
 
-        // Melepas ODP dari PON = induknya dikosongkan (anchor POP-nya yang berlaku lagi).
+        // Melepas ODP dari PON = induknya dikosongkan (anchor Region-nya yang berlaku lagi).
         $this->odpA->update(['parent_id' => null]);
 
         $this->assertSame(0, $service->assetsAt($fopTask, $this->technician, 'port', $this->ponA11->id)['descendant_count']);
@@ -570,7 +570,7 @@ class InfrastructureLocationOptionsTest extends TestCase
         $this->assertSame(3, $service->assetsAt($fopTask, $this->technician, 'mini_pop', $this->miniA1->id)['descendant_count']);
         $this->assertSame(0, $service->assetsAt($fopTask, $this->technician, 'mini_pop', $this->miniA2->id)['descendant_count']);
 
-        // Melepas ODP dari PON = induknya dikosongkan (anchor POP-nya yang berlaku lagi).
+        // Melepas ODP dari PON = induknya dikosongkan (anchor Region-nya yang berlaku lagi).
         $this->odpA->update(['parent_id' => null]);
 
         $this->assertSame(2, $service->assetsAt($fopTask, $this->technician, 'mini_pop', $this->miniA1->id)['descendant_count']);

@@ -25,7 +25,7 @@ use Tests\TestCase;
 /**
  * Regresi buat docs/plan/analisa-celah-scope-pop.md — tiap kasus di sini
  * membuktikan satu temuan yang sebelumnya bocor/IDOR sekarang ke-tutup.
- * Actor selalu punya scope `selected_pop` yang cuma nyakup POP A — POP B
+ * Actor selalu punya scope `selected_pop` yang cuma nyakup Region A — Region B
  * harus di luar jangkauan di SEMUA endpoint yang diuji.
  */
 class PopScopeGapFixesTest extends TestCase
@@ -47,11 +47,11 @@ class PopScopeGapFixesTest extends TestCase
 
         $this->popA = Pop::create([
             'code' => 'PSG-A', 'pop_code' => 'PGA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Scope Gap A', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Scope Gap A', 'type' => 'cabang', 'status' => 'active',
         ]);
         $this->popB = Pop::create([
             'code' => 'PSG-B', 'pop_code' => 'PGB', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Scope Gap B', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Scope Gap B', 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 
@@ -106,20 +106,20 @@ class PopScopeGapFixesTest extends TestCase
 
         FopTask::create([
             'task_number' => 'TFOP-PSG-0001', 'task_date' => now(), 'category' => TaskType::MAINTENANCE->value,
-            'tugas' => 'Task POP A', 'pop_id' => $this->popA->id, 'status' => TaskStatus::DRAFT->value,
+            'tugas' => 'Task Region A', 'pop_id' => $this->popA->id, 'status' => TaskStatus::DRAFT->value,
             'priority' => 'Medium',
         ]);
         FopTask::create([
             'task_number' => 'TFOP-PSG-0002', 'task_date' => now(), 'category' => TaskType::MAINTENANCE->value,
-            'tugas' => 'Task POP B', 'pop_id' => $this->popB->id, 'status' => TaskStatus::DRAFT->value,
+            'tugas' => 'Task Region B', 'pop_id' => $this->popB->id, 'status' => TaskStatus::DRAFT->value,
             'priority' => 'Medium',
         ]);
 
         $response = $this->actingAs($fop)->get(route('fop-tasks.index'));
 
         $response->assertOk();
-        $response->assertSee('Task POP A');
-        $response->assertDontSee('Task POP B');
+        $response->assertSee('Task Region A');
+        $response->assertDontSee('Task Region B');
     }
 
     // ── Temuan #12: FopTaskController per-record (update/destroy/showHistory) ──
@@ -130,7 +130,7 @@ class PopScopeGapFixesTest extends TestCase
 
         $taskB = FopTask::create([
             'task_number' => 'TFOP-PSG-0003', 'task_date' => now(), 'category' => TaskType::MAINTENANCE->value,
-            'tugas' => 'Task POP B', 'pop_id' => $this->popB->id, 'status' => TaskStatus::DRAFT->value,
+            'tugas' => 'Task Region B', 'pop_id' => $this->popB->id, 'status' => TaskStatus::DRAFT->value,
             'priority' => 'Medium',
         ]);
 
@@ -175,9 +175,9 @@ class PopScopeGapFixesTest extends TestCase
 
     public function test_teknisi_dropdown_on_edit_form_excludes_technicians_outside_actor_scope(): void
     {
-        // Aktor discope selected_pop ke POP A saja (lewat makeScopedUser()) —
+        // Aktor discope selected_pop ke Region A saja (lewat makeScopedUser()) —
         // TaskPolicy::edit() (temuan #9) sekarang JUGA menuntut task-nya
-        // sendiri ada di POP yang sama, jadi task dibuat di POP A biar
+        // sendiri ada di Region yang sama, jadi task dibuat di Region A biar
         // authorize('edit') lolos dan getTeknisiForUser() beneran kepanggil.
         $fopRole = Role::where('code', 'fop')->firstOrFail();
         $this->grantTaskPermission($fopRole, 'task.manage');
@@ -185,11 +185,11 @@ class PopScopeGapFixesTest extends TestCase
         $fop = $this->makeScopedUser('fop');
 
         $teknisiRole = Role::where('code', 'teknisi')->firstOrFail();
-        $teknisiPopA = User::factory()->create(['role_id' => $teknisiRole->id, 'status' => 'active', 'name' => 'Teknisi POP A']);
+        $teknisiPopA = User::factory()->create(['role_id' => $teknisiRole->id, 'status' => 'active', 'name' => 'Teknisi Region A']);
         $scopeA = UserRoleScope::create(['user_id' => $teknisiPopA->id, 'role_id' => $teknisiRole->id, 'scope_type' => ScopeType::SELECTED_POP]);
         UserRoleScopeTarget::create(['user_role_scope_id' => $scopeA->id, 'pop_id' => $this->popA->id]);
 
-        $teknisiPopB = User::factory()->create(['role_id' => $teknisiRole->id, 'status' => 'active', 'name' => 'Teknisi POP B']);
+        $teknisiPopB = User::factory()->create(['role_id' => $teknisiRole->id, 'status' => 'active', 'name' => 'Teknisi Region B']);
         $scopeB = UserRoleScope::create(['user_id' => $teknisiPopB->id, 'role_id' => $teknisiRole->id, 'scope_type' => ScopeType::SELECTED_POP]);
         UserRoleScopeTarget::create(['user_role_scope_id' => $scopeB->id, 'pop_id' => $this->popB->id]);
 
@@ -203,8 +203,8 @@ class PopScopeGapFixesTest extends TestCase
         $response = $this->actingAs($fop)->get(route('tasks.edit', $task));
 
         $response->assertOk();
-        $response->assertSee('Teknisi POP A');
-        $response->assertDontSee('Teknisi POP B');
+        $response->assertSee('Teknisi Region A');
+        $response->assertDontSee('Teknisi Region B');
     }
 
     // ── Temuan #8: CustomerController show/edit/update/destroy IDOR ────
@@ -212,7 +212,7 @@ class PopScopeGapFixesTest extends TestCase
     public function test_customer_show_rejects_actor_outside_scope(): void
     {
         $helpdesk = $this->makeScopedUser('helpdesk');
-        $customerB = $this->makeCustomer($this->popB, 'Pelanggan POP B');
+        $customerB = $this->makeCustomer($this->popB, 'Pelanggan Region B');
 
         $response = $this->actingAs($helpdesk)->get(route('customers.show', $customerB));
 
@@ -222,7 +222,7 @@ class PopScopeGapFixesTest extends TestCase
     public function test_customer_show_allows_actor_within_scope(): void
     {
         $helpdesk = $this->makeScopedUser('helpdesk');
-        $customerA = $this->makeCustomer($this->popA, 'Pelanggan POP A');
+        $customerA = $this->makeCustomer($this->popA, 'Pelanggan Region A');
 
         $response = $this->actingAs($helpdesk)->get(route('customers.show', $customerA));
 

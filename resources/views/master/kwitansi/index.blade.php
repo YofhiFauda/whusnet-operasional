@@ -32,7 +32,7 @@
 <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 mb-6 shadow-sm">
     <h3 class="{{ $titleCls }}">Pengaturan Kwitansi</h3>
     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-        Atur kop, alamat, teks, urutan blok, ukuran huruf dan ukuran kertas kwitansi. Berlaku untuk <b>semua cabang</b> dan semua titik cetak:
+        Atur kop, alamat, teks, urutan blok, ukuran huruf dan ukuran kertas kwitansi. Berlaku untuk <b>semua region</b> dan semua titik cetak:
         cetak kwitansi staf, Detail Pembayaran, cetak borongan kolektor, dan kwitansi PDF di Portal pelanggan. Cetak ulang kwitansi lama ikut memakai pengaturan terbaru — nominal & data pembayarannya tidak berubah.
         Data pelanggan, tanggal dan nominal selalu diambil dari sistem dan tidak bisa diedit di sini.
     </p>

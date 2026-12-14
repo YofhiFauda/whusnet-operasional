@@ -1,9 +1,9 @@
 {{--
-    Panel Pusat/Cabang/Mini POP di Master Node: info yang sama dengan Master POP
+    Panel Pusat/Region/POP di Master Node: info yang sama dengan Master Region
     + barang terpasang di lokasi itu. Disisipkan via innerHTML — tanpa atribut
     Alpine. Variabel: $pop (parent ter-load), $childPops, $assetGroups.
 --}}
-@php($typeLabel = match ($pop->type) { 'pusat' => 'Pusat', 'cabang' => 'Cabang', default => 'Mini POP' })
+@php($typeLabel = match ($pop->type) { 'pusat' => 'Pusat', 'cabang' => 'Region', default => 'POP' })
 <div class="space-y-5 p-4 sm:p-6" data-node-panel="pop">
     <span hidden data-create-context="{{ json_encode(\App\Support\MasterNodeInspector::popCreateContext($pop)) }}"></span>
 
@@ -17,7 +17,7 @@
             <p class="font-mono text-xs text-text-muted">Kode: {{ $pop->code }}</p>
         </div>
         @can('pops.view')
-        <a href="{{ route('master.pop.show', $pop) }}" class="inline-flex items-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:bg-surface-muted shadow-2xs">Buka di Master POP &rarr;</a>
+        <a href="{{ route('master.pop.show', $pop) }}" class="inline-flex items-center rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:bg-surface-muted shadow-2xs">Buka di Master Region &rarr;</a>
         @endcan
     </div>
 
@@ -28,7 +28,7 @@
             'Koordinat' => $pop->latitude !== null && $pop->longitude !== null ? "{$pop->latitude}, {$pop->longitude}" : 'Belum diset',
             'Alamat' => $pop->address ?: 'Belum diisi',
             'Wilayah' => collect([$pop->village, $pop->district, $pop->city])->filter()->implode(', ') ?: 'Belum diisi',
-            'Kode Identifier POP' => $pop->pop_code ?: '-',
+            'Kode Identifier Region' => $pop->pop_code ?: '-',
             'Format ID Request' => $pop->registration_prefix && $pop->pop_code ? "{$pop->registration_prefix}-{$pop->pop_code}-000001" : '-',
             'Format CID' => $pop->cid_prefix && $pop->pop_code ? "{$pop->cid_prefix}-{$pop->pop_code}-000001" : '-',
             'Induk' => $pop->parent?->name ?: 'Tingkat teratas',

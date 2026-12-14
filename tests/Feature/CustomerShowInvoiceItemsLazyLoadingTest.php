@@ -35,7 +35,7 @@ class CustomerShowInvoiceItemsLazyLoadingTest extends TestCase
 
         $pop = Pop::create([
             'code' => 'CUST-LL', 'pop_code' => 'CUSTLL', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Customer Lazy Load', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Customer Lazy Load', 'type' => 'cabang', 'status' => 'active',
         ]);
         $package = InternetPackage::create([
             'package_code' => 'CUST-LL', 'name' => 'Paket Lazy Load', 'category' => 'Home', 'package_group' => 'Net',

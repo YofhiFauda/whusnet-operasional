@@ -84,7 +84,7 @@ Sudah dikerjakan pada sesi sebelumnya: modal "Bayar Cepat" di tab Tagihan custom
 **Setengah jalan.** Endpoint `PaymentController::bulkStore` sudah bisa membayar banyak invoice sekaligus (checkbox multi-select + floating bar di `/invoices`). Tapi dicek di kode: **tidak ada konsep "kolektor" sama sekali**.
 
 - `Payment.received_by` adalah FK ke `users` — itu **admin yang menginput data** di kantor, bukan orang lapangan yang benar-benar mengumpulkan uang dari pelanggan.
-- Role yang ada di sistem (`Admin, Atasan, FOP, Helpdesk, NOC, Owner, POP Admin, Sales, Teknisi`) tidak ada "Kolektor".
+- Role yang ada di sistem (`Admin, Atasan, FOP, Helpdesk, NOC, Owner, Region Admin, Sales, Teknisi`) tidak ada "Kolektor".
 - Field legacy `received_by_old`/`deposited_by_old` (dari migrasi data lama) memang berupa label teks bebas, bukan akun sistem — mengindikasikan kolektor di lapangan memang tidak login ke sistem, mereka hanya setor fisik/hasil ke admin.
 
 ### Rekomendasi

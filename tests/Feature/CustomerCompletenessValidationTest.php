@@ -47,7 +47,7 @@ class CustomerCompletenessValidationTest extends TestCase
             'pop_code' => 'TEST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -142,7 +142,7 @@ class CustomerCompletenessValidationTest extends TestCase
             'pop_code' => 'TEST2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test 2',
+            'name' => 'Region Test 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -64,7 +64,7 @@ class CustomerShowLokasiJaringanDariPohonNodeTest extends TestCase
         $owner = $this->loginAsAdmin();
         $cabang = Pop::factory()->create(['type' => 'cabang']);
 
-        // ODP legacy yang masih menempel langsung di POP (belum dipindah ke PON).
+        // ODP legacy yang masih menempel langsung di Region (belum dipindah ke PON).
         $odp = NetworkNode::factory()->create([
             'node_type_id' => NetworkNodeType::where('code', 'odp')->firstOrFail()->id,
             'parent_id' => null,

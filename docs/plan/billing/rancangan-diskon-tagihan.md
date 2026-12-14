@@ -120,7 +120,7 @@ Contoh: tagihan Rp 150.000, diskon Rp 20.000, dibayar Rp 130.000 → kode: Tagih
 - Jejak audit: siapa, kapan, dari berapa ke berapa, alasan, lewat pembayaran mana.
 
 **Tidak masuk (sengaja):**
-- Diskon persen / kode promo / diskon massal per POP.
+- Diskon persen / kode promo / diskon massal per Region.
 - Diskon pada Tagihan Aktivasi (AWAL) & Tagihan Manual (K3).
 - Diskon di jalur batch kolektor, teknisi, portal staf, portal pelanggan.
 - Mengubah diskon di Edit Pembayaran (ADHOC-108) — lihat K10.

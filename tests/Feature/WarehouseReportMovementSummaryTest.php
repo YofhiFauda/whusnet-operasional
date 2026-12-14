@@ -27,7 +27,7 @@ use Tests\TestCase;
 /**
  * Fase 2 Gudang, Prioritas 2 — Laporan Gudang, tab Pergerakan Barang
  * (fase-2-adaptasi-wms.md P2). Agregat RECEIVE/TRANSFER/ISSUE per gudang
- * per periode — data mentahnya dari `inventory_transactions`, atribusi POP
+ * per periode — data mentahnya dari `inventory_transactions`, atribusi Region
  * penuh akurat (beda dari tab Kerugian, lihat `WarehouseReportAdjustmentSummaryTest`).
  */
 class WarehouseReportMovementSummaryTest extends TestCase
@@ -58,7 +58,7 @@ class WarehouseReportMovementSummaryTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'RPT-PUSAT', 'pop_code' => 'RPTP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Report Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'RPT-CABANG', 'pop_code' => 'RPTC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Report Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'RPT-CABANG', 'pop_code' => 'RPTC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Report Test', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'RPT-KABEL', 'name' => 'Kabel Report Test', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
@@ -88,7 +88,7 @@ class WarehouseReportMovementSummaryTest extends TestCase
 
         $this->assertEquals(40.0, $cabangRow['transfer_in']);
         $this->assertEquals(10.0, $cabangRow['issue']);
-        $this->assertEquals(0.0, $cabangRow['receive'], 'Cabang gak pernah RECEIVE langsung dari distributor');
+        $this->assertEquals(0.0, $cabangRow['receive'], 'Region gak pernah RECEIVE langsung dari distributor');
         $pusatItem = $pusatRow['items']->firstWhere('item_id', $this->kabel->id);
         $cabangItem = $cabangRow['items']->firstWhere('item_id', $this->kabel->id);
         $this->assertEquals(60.0, $pusatItem['stok_akhir_qty']);

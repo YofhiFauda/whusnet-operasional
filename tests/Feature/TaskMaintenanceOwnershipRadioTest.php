@@ -36,7 +36,7 @@ use Tests\TestCase;
  * sewa/beli, 2026-10-09 (task 3). `TaskMaintenanceModemInstallTest` &
  * `TaskCreqBillingReportTest` menutupi regresi "sewa_gudang" (perilaku
  * lama); file ini fokus ke field `modem_ownership_choice` baru dan
- * cabang "beli_sendiri"/"beli_gudang".
+ * region "beli_sendiri"/"beli_gudang".
  */
 class TaskMaintenanceOwnershipRadioTest extends TestCase
 {
@@ -65,7 +65,7 @@ class TaskMaintenanceOwnershipRadioTest extends TestCase
         $this->seed(WorkflowTransitionPermissionSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'MTN-OWN', 'pop_code' => 'OWN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Ownership Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'MTN-OWN', 'pop_code' => 'OWN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Ownership Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-MTN-OWN-001',

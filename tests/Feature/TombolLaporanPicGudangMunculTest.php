@@ -159,7 +159,7 @@ class TombolLaporanPicGudangMunculTest extends TestCase
             'pop_code' => 'TLP',
             'registration_prefix' => 'T',
             'cid_prefix' => 'T',
-            'name' => 'POP Tombol Laporan',
+            'name' => 'Region Tombol Laporan',
             'type' => 'cabang',
             'status' => 'active',
         ]);

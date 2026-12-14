@@ -39,7 +39,7 @@ class AdvancePaymentOverpayCreditsBalanceWithSourceTest extends TestCase
             'pop_code' => 'ADV1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Advance Test',
+            'name' => 'Region Advance Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

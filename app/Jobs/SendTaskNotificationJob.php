@@ -57,7 +57,7 @@ class SendTaskNotificationJob implements ShouldQueue
             "🔖 <b>Task:</b> [{$task->task_number}] {$task->title}",
             "📌 <b>Tipe:</b> {$task->task_type->label()}",
             "🗓 <b>Jadwal:</b> {$scheduledAt} WIB",
-            '🏢 <b>POP:</b> '.($task->pop->name ?? '-'),
+            '🏢 <b>Region:</b> '.($task->pop->name ?? '-'),
             '👤 <b>Pelanggan:</b> '.($task->customer?->full_name ?? 'Tidak terkait pelanggan'),
             '🔑 <b>CID:</b> '.($task->customer?->display_id ?? '-'),
         ]);

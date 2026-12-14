@@ -49,7 +49,7 @@ Jika project ini ingin ditingkatkan dari sekadar MVP menjadi **Sistem Billing IS
 *Di sistem Enterprise, pelanggan bukanlah entitas tunggal dengan layanannya. Pelanggan adalah "Akun Penagihan" (Billing Account).*
 
 - **Kelemahan Data Saat Ini:** Relasi Customer ke CustomerService adalah `1-to-1` (`hasOne`). Artinya 1 pelanggan hanya bisa punya 1 titik koneksi/layanan internet.
-- **Kebutuhan Enterprise:** Relasi harus **1-to-Many**. Satu entitas Pelanggan (misal: PT ABC) bisa memiliki banyak Layanan (Cabang A, Cabang B). Sistem tagihan harus bisa mengakumulasi semua layanan ke dalam 1 *Invoice* gabungan, atau memisahkannya sesuai instruksi.
+- **Kebutuhan Enterprise:** Relasi harus **1-to-Many**. Satu entitas Pelanggan (misal: PT ABC) bisa memiliki banyak Layanan (Region A, Region B). Sistem tagihan harus bisa mengakumulasi semua layanan ke dalam 1 *Invoice* gabungan, atau memisahkannya sesuai instruksi.
 - **Deposit & Saldo Akun (Wallet):** Sistem Enterprise membutuhkan entitas saldo (*wallet*) pelanggan. Jika pelanggan membayar lebih (*overpayment*), sisanya masuk ke deposit untuk memotong tagihan bulan depan.
 - **Customer Portal / Self-Service App:** Pelanggan memiliki akses *dashboard* mandiri untuk mengecek tagihan, bayar *online*, dan membuat tiket gangguan tanpa harus menghubungi CS.
 

@@ -46,7 +46,7 @@ class SurveyInstallationScheduleGuardTest extends TestCase
             'pop_code' => 'GRD',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Guard Test',
+            'name' => 'Region Guard Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

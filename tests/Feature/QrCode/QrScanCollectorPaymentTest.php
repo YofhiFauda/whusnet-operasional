@@ -21,9 +21,9 @@ use Tests\TestCase;
 
 /**
  * Kolektor scan QR pelanggan (2026-08-27, keputusan eksplisit user) —
- * cabang baru `QrScanController::dispatch()`. Pelanggan di worklist SENDIRI
+ * region baru `QrScanController::dispatch()`. Pelanggan di worklist SENDIRI
  * → worklist tersaring (`?search=customer_code`) di Portal.
- * Pelanggan DI LUAR worklist-nya → 403 tegas, TIDAK jatuh ke cabang lain.
+ * Pelanggan DI LUAR worklist-nya → 403 tegas, TIDAK jatuh ke region lain.
  *
  * Koreksi 2026-08-29 (docs/plan/qr-code/analisa-unifikasi-qr-staff-portal.md)
  * — tujuannya sekarang Portal (bawa `StaffPortalToken`), bukan lagi
@@ -35,8 +35,8 @@ use Tests\TestCase;
  * (1) pelanggan di worklist sendiri → dual-eligible → chooser, BUKAN
  * langsung ke worklist; (2) pelanggan DI LUAR worklist (bukan tanggung
  * jawabnya buat DITAGIH) TETAP bisa dilaporin tiket — 403 "bukan tanggung
- * jawab Anda" cuma berlaku buat cabang PEMBAYARAN, ticketing gak pernah
- * dibatasi per-kepemilikan pelanggan (sama kayak Helpdesk, cuma POP scope).
+ * jawab Anda" cuma berlaku buat region PEMBAYARAN, ticketing gak pernah
+ * dibatasi per-kepemilikan pelanggan (sama kayak Helpdesk, cuma Region scope).
  */
 class QrScanCollectorPaymentTest extends TestCase
 {
@@ -57,7 +57,7 @@ class QrScanCollectorPaymentTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'POP-QR-KOL', 'pop_code' => 'QKL', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP QR Kolektor Test', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region QR Kolektor Test', 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 
@@ -191,7 +191,7 @@ class QrScanCollectorPaymentTest extends TestCase
     /**
      * Staf NON-kolektor yang scan pelanggan yang KEBETULAN punya
      * `collector_id` terisi TETAP jalan normal (ticketing/detail) —
-     * cabang kolektor cuma aktif kalau PEMINDAI-nya kolektor, bukan
+     * region kolektor cuma aktif kalau PEMINDAI-nya kolektor, bukan
      * gara-gara pelanggannya punya kolektor.
      */
     #[Test]
@@ -206,7 +206,7 @@ class QrScanCollectorPaymentTest extends TestCase
 
         $response = $this->actingAs($helpdesk)->get('/q1/'.$this->scanCode($customer));
 
-        // helpdesk punya tickets.qr.create — jatuh ke cabang ticketing (Portal), BUKAN 403.
+        // helpdesk punya tickets.qr.create — jatuh ke region ticketing (Portal), BUKAN 403.
         $response->assertRedirect();
         $this->assertStringStartsWith('https://portal.test/staff/tickets?code=', $response->headers->get('Location'));
     }

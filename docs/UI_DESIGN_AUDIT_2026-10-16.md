@@ -13,7 +13,7 @@ Audit statis pada 190 halaman Blade utama (tanpa components, partials, tabs, lay
 | Prioritas | Halaman | Bukti | Perbaikan yang direncanakan |
 |---|---|---|---|
 | P0 | Daftar Pembayaran | resources/views/payments/index.blade.php:64-100 — 4 KPI card pada halaman daftar | Summary strip datar dengan divider; satu panel tabel. |
-| P0 | Master POP/Cabang | resources/views/master/pop/index.blade.php:8-47 — header/stat dan filter dibungkus dua kartu | Header dan filter tanpa kartu; summary strip datar. |
+| P0 | Master Region | resources/views/master/pop/index.blade.php:8-47 — header/stat dan filter dibungkus dua kartu | Header dan filter tanpa kartu; summary strip datar. |
 | P0 | Master Barang | resources/views/master/items/index.blade.php:9-14 — filter panel rounded-2xl bershadow | Filter jadi baris di dalam table panel (atau naked); panel 12px (`rounded-xl`), kontrol 8px. |
 | P0 | Daftar Node Jaringan | resources/views/network/nodes/index.blade.php:25,65-106 — header gradien dan kartu ringkasan | Header polos, summary strip, warna solid. |
 | P0 | Detail Invoice | resources/views/invoices/show.blade.php:196,326 — header kartu dan blok status berwarna | Header polos; satu panel detail (12px); status hanya badge/teks; label section sentence case. Area cetak dikecualikan. |
@@ -48,7 +48,7 @@ Audit statis pada 190 halaman Blade utama (tanpa components, partials, tabs, lay
 - Tidak ada shadow tebal atau gradien dekoratif pada konten; modal tetap memiliki batas visual.
 - Padding tidak membuat data operasional terpencar; layout berfungsi pada 375px, 768px, desktop.
 - Light/dark, keyboard focus, empty/error/loading, dan print tetap berfungsi.
-- Permission, POP scope, perhitungan billing, dan alur simpan tidak berubah.
+- Permission, Region scope, perhitungan billing, dan alur simpan tidak berubah.
 
 ## Risiko dan status
 Audit masih berbasis markup, belum validasi visual. Redesign belum dimulai. docs/TASKS.md tidak dipindah karena task aktif belum selesai. Berkas kerja pengguna yang sudah berubah tidak disentuh.

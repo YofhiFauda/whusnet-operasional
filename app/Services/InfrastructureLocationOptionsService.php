@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  * Sumber opsi dropdown lokasi bertingkat (§10.2) — server yang menurunkan
  * anak induk terpilih, dibatasi irisan scope yang SAMA dengan validasi
  * simpan (`InfrastructureReportLocationParser`). Browser tidak pernah
- * menerima seluruh topologi Cabang untuk disaring sendiri.
+ * menerima seluruh topologi Region untuk disaring sendiri.
  */
 class InfrastructureLocationOptionsService
 {
@@ -63,8 +63,8 @@ class InfrastructureLocationOptionsService
     }
 
     /**
-     * Opsi form pembuatan/edit Task FOP: belum ada akar — dibatasi Cabang
-     * task dan POP scope aktor; semua tingkat di bawah Cabang opsional.
+     * Opsi form pembuatan/edit Task FOP: belum ada akar — dibatasi Region
+     * task dan Region scope aktor; semua tingkat di bawah Region opsional.
      *
      * @return array{options: list<array{id: int, label: string, type: ?string, breadcrumb: string}>, allow_none: bool, disabled: bool}
      */
@@ -73,7 +73,7 @@ class InfrastructureLocationOptionsService
         $cabangId = Pop::resolveCabangId($taskPop->id);
         $parent = $this->parentLocation($level, $parentId);
         if ($parent->cabangId !== $cabangId || ! $this->reachable($parent, $actor, allowAncestor: true)) {
-            throw ValidationException::withMessages(['parent' => 'Induk berada di luar Cabang task atau POP scope Anda.']);
+            throw ValidationException::withMessages(['parent' => 'Induk berada di luar Region task atau Region scope Anda.']);
         }
 
         [$children, $disabled] = $this->children($level, $parent);
@@ -124,8 +124,8 @@ class InfrastructureLocationOptionsService
     /**
      * Port node (`network_node_ports`) + node anak langsung beserta port-nya
      * — bahan "Port pada lokasi ini" dan "Node tujuan" sambung port (L3).
-     * Dulu SELURUH node & port Cabang ditanam sebagai JSON di halaman
-     * laporan; kini hanya lokasi terpilih, dua query berapa pun besar Cabang.
+     * Dulu SELURUH node & port Region ditanam sebagai JSON di halaman
+     * laporan; kini hanya lokasi terpilih, dua query berapa pun besar Region.
      *
      * @return array{ports: list<array{id: int, label: string, used: bool}>, children: list<array{id: int, label: string, type: ?string, ports: list<array{id: int, label: string, used: bool}>}>}
      */
@@ -186,7 +186,7 @@ class InfrastructureLocationOptionsService
     }
 
     /**
-     * Jalur tetap dari Cabang sampai akar scope task — tingkat ini terkunci di
+     * Jalur tetap dari Region sampai akar scope task — tingkat ini terkunci di
      * form (akar tidak bisa «Dikosongkan»).
      *
      * @return array{depth: int, breadcrumb: string, path: array<string, array{id: int, label: string}>}
@@ -218,12 +218,12 @@ class InfrastructureLocationOptionsService
      *
      * Dua lapis saring, sama dengan validasi simpan:
      *   1) SQL: hanya node di dalam akar scope task (prefix `path` kalau akar
-     *      node, `root_pop_id` kalau akar POP) — tidak pernah memuat seluruh
-     *      Cabang;
+     *      node, `root_pop_id` kalau akar Region) — tidak pernah memuat seluruh
+     *      Region;
      *   2) PHP: `contains()` + `reachable()` per kandidat (maks 20).
      *
      * Juga dipakai mode "Titik jaringan lama" dan target koreksi material
-     * (`hierarchy_only = false`) — pengganti JSON seluruh node Cabang yang
+     * (`hierarchy_only = false`) — pengganti JSON seluruh node Region yang
      * dulu ditanam di halaman.
      *
      * @return list<array{id: int, label: string, kind: string, type: ?string, type_id: ?int, parent_id: ?int, path: ?array<string, array{id: int, label: string, type: ?string}>}>
@@ -279,7 +279,7 @@ class InfrastructureLocationOptionsService
             $query->inPops($popIds);
         }
 
-        // Scope POP aktor HARUS di SQL, sebelum LIMIT: dulu cuma dicek di
+        // Scope Region aktor HARUS di SQL, sebelum LIMIT: dulu cuma dicek di
         // PHP (`reachable()`) sesudah 20 baris diambil — teknisi ber-scope
         // sempit bisa dapat hasil kosong walau titik miliknya cocok (review
         // ADHOC-318). `reachable()` di bawah tetap jadi penjaga kedua.
@@ -299,7 +299,7 @@ class InfrastructureLocationOptionsService
             }
 
             $path = in_array($node->nodeType?->code, self::HIERARCHY_TYPE_CODES, true) ? $this->levelPath($location) : null;
-            // Jalur bolong (mis. OLT lama langsung di Cabang tanpa Mini POP)
+            // Jalur bolong (mis. OLT lama langsung di Region tanpa POP)
             // ditolak parser simpan — jangan ditawarkan sebagai lokasi hierarki.
             if ($path !== null && array_keys($path) !== array_slice(array_keys(self::LEVEL_DEPTH), 0, count($path))) {
                 $path = null;
@@ -332,8 +332,8 @@ class InfrastructureLocationOptionsService
      * mengetik "ODP I1-1"/"OLT4"/"I1" lalu kelima dropdown terisi sekaligus
      * dari `path`. Dulu FOP harus hafal ODP itu di bawah OLT/Slot/PON mana
      * dan sering salah pilih (temuan user 2026-11-24). Memakai
-     * `searchForTask()` dengan FopTask sementara ber-akar Cabang — saringan
-     * scope POP aktor & `contains()` sama persis dengan laporan.
+     * `searchForTask()` dengan FopTask sementara ber-akar Region — saringan
+     * scope Region aktor & `contains()` sama persis dengan laporan.
      *
      * @return list<array{id: int, label: string, type: ?string, path: array<string, array{id: int, label: string, type: ?string}>}>
      */
@@ -357,7 +357,7 @@ class InfrastructureLocationOptionsService
 
         $anchor = new FopTask(['pop_id' => $cabangId, 'category' => TaskType::INFR->value]);
         $nodes = collect($this->searchForTask($anchor, $actor, $term))
-            // Tingkat `pop` (Cabang) bukan dropdown di form FOP — Cabang dipilih di field Cabang.
+            // Tingkat `pop` (Region) bukan dropdown di form FOP — Region dipilih di field Region.
             ->filter(fn (array $row): bool => $row['path'] !== null && isset($row['path']['mini_pop']))
             ->map(fn (array $row): array => [
                 'id' => $row['id'], 'label' => $row['label'], 'type' => $row['type'],
@@ -409,8 +409,8 @@ class InfrastructureLocationOptionsService
     }
 
     /**
-     * Transaksi DEPLOY qty (bukan SN) di Cabang task — acuan "Koreksi / cabut
-     * material". Dulu SELURUH riwayat DEPLOY Cabang tanpa batas tanggal
+     * Transaksi DEPLOY qty (bukan SN) di Region task — acuan "Koreksi / cabut
+     * material". Dulu SELURUH riwayat DEPLOY Region tanpa batas tanggal
      * ditanam di halaman; kini dicari (nomor referensi / nama barang / kode
      * node), terbaru dulu, maksimal 20.
      *
@@ -597,8 +597,8 @@ class InfrastructureLocationOptionsService
             return true;
         }
 
-        // POP Cabang tetap boleh jadi induk navigasi untuk aktor yang hanya
-        // punya scope Mini POP di bawahnya.
+        // Region tetap boleh jadi induk navigasi untuk aktor yang hanya
+        // punya scope POP di bawahnya.
         return $allowAncestor && Pop::query()->whereIn('id', $allowed)->where('parent_id', $location->id)->exists();
     }
 

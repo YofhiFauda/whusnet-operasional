@@ -119,7 +119,7 @@
             </template>
 
             <!-- Roll Kabel Mode — Receive (generate roll baru, jumlah+vendor)
-                 vs Issue (pilih roll EXISTING yang udah AVAILABLE di cabang,
+                 vs Issue (pilih roll EXISTING yang udah AVAILABLE di region,
                  tempel Roll ID hasil scan/cetak, textarea sejalan SERIALIZED).
                  Transfer roll BELUM dibangun (fase 7), tracking_type=roll gak
                  akan muncul di form itu sampai fase itu digarap. -->

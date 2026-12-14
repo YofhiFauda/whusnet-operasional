@@ -98,7 +98,7 @@ class CustomerHubModalReceiptAndDocumentTest extends TestCase
             'code' => 'POP-HUB-1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Hub Modal',
+            'name' => 'Region Hub Modal',
             'type' => 'cabang',
             'status' => 'active',
         ]);

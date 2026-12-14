@@ -71,10 +71,10 @@
                 </div>
             </div>
 
-            <!-- Gudang POP Selector -->
+            <!-- Gudang Region Selector -->
             <div class="w-full sm:flex-1 sm:min-w-[200px] lg:max-w-xs">
                 <label for="pop_id" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">
-                    Gudang / Cabang
+                    Gudang / Region
                 </label>
                 <div class="relative">
                     <select name="pop_id" id="pop_id"
@@ -125,7 +125,7 @@
                     <span class="truncate">Pergerakan Barang</span>
                     <span class="hidden xs:inline-flex px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold"
                           :class="activeTab === 'movement' ? 'bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300' : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'">
-                        {{ count($movementRows) }} POP
+                        {{ count($movementRows) }} Region
                     </span>
                 </button>
 
@@ -299,7 +299,7 @@
                 <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
             </div>
             <h4 class="text-sm font-bold text-slate-800 dark:text-slate-200">Tidak ada pergerakan barang pada periode ini</h4>
-            <p class="text-xs text-slate-400 mt-1">Coba ganti filter bulan atau pilih gudang cabang lain di atas.</p>
+            <p class="text-xs text-slate-400 mt-1">Coba ganti filter bulan atau pilih gudang region lain di atas.</p>
         </div>
         @else
         
@@ -309,7 +309,7 @@
                 <table class="min-w-full divide-y divide-slate-200 dark:divide-slate-700 text-xs">
                     <thead class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
                         <tr>
-                            <th class="px-4 py-3.5 text-left">Gudang / Cabang</th>
+                            <th class="px-4 py-3.5 text-left">Gudang / Region</th>
                             <th class="px-4 py-3.5 text-left">Nama Barang</th>
                             <th class="px-4 py-3.5 text-right text-amber-700 dark:text-amber-400 bg-amber-50/60 dark:bg-amber-950/20">Stok Awal</th>
                             <th class="px-4 py-3.5 text-right text-emerald-700 dark:text-emerald-400 bg-emerald-50/40 dark:bg-emerald-950/10">Masuk</th>
@@ -512,7 +512,7 @@
                 Dikeluarkan untuk Diri Sendiri ({{ count($selfIssueRows) }})
             </h3>
             <p class="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5 mb-3">
-                PIC Gudang mengambil barang untuk dirinya sendiri tanpa POP Admin. Periksa kewajarannya terhadap task yang dikerjakan.
+                PIC Gudang mengambil barang untuk dirinya sendiri tanpa Region Admin. Periksa kewajarannya terhadap task yang dikerjakan.
             </p>
             <ul class="divide-y divide-amber-200/70 dark:divide-amber-800/50">
                 @foreach($selfIssueRows as $row)
@@ -619,7 +619,7 @@
             
             <div class="px-5 py-3 bg-slate-50/50 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-700/60 text-[11px] text-slate-400 dark:text-slate-500 flex items-start gap-2">
                 <svg class="w-4 h-4 text-slate-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span><strong>Catatan:</strong> "— (Custody Teknisi)" menandakan kerugian terjadi saat barang di tangan teknisi (bukan di gudang fisik cabang). Nilai rugi mencakup Rusak, Hilang, dan sisa roll yang dimusnahkan. Pemulihan barang rusak mengurangi rugi; nilai unit SN/roll mengikuti harga perolehannya.</span>
+                <span><strong>Catatan:</strong> "— (Custody Teknisi)" menandakan kerugian terjadi saat barang di tangan teknisi (bukan di gudang fisik region). Nilai rugi mencakup Rusak, Hilang, dan sisa roll yang dimusnahkan. Pemulihan barang rusak mengurangi rugi; nilai unit SN/roll mengikuti harga perolehannya.</span>
             </div>
         </div>
 

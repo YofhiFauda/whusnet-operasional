@@ -68,7 +68,7 @@ Pembawa lewat snapshot dipilih agar jalur BD tidak perlu query ulang SN saat `ve
 | Tanpa modem | Kartu tidak tampil (pelanggan sewa / beli sendiri) |
 | Ubah alur/data | Tidak. Read-only, tanpa migrasi |
 | Izin lihat harga | Ikut izin halaman BD yang sudah ada; tidak menambah permission |
-| POP scope | Sudah ditegakkan `BusinessDevelopmentVerificationQueue`; tidak dilonggarkan |
+| Region scope | Sudah ditegakkan `BusinessDevelopmentVerificationQueue`; tidak dilonggarkan |
 
 ## 5. Poin 2 — Laporan "SN Terjual Belum Ditagih"
 
@@ -110,13 +110,13 @@ Untuk sale tanpa penaut yang pelanggannya sudah `active`: cocokkan ke Invoice Aw
 | Hal | Keputusan |
 |---|---|
 | Permission | Fitur baru di matrix RBAC, misal `reports.modem_sale_reconciliation.view` — di-generate dari `features` × `actions`, bukan hardcode. **Perlu keputusan user (K1)** |
-| POP scope | Wajib lewat `EffectiveAccessService`; query tanpa scope dilarang |
+| Region scope | Wajib lewat `EffectiveAccessService`; query tanpa scope dilarang |
 | Role awal | owner, atasan, admin; role lain via Role Matrix |
 | Kolom nominal | Mengikuti izin lihat harga yang sudah ada |
 
 ### 5.6 Lokasi UI
 
-Halaman laporan tersendiri (pola 2: bukan modal), dengan filter Cabang, status, rentang tanggal sale. Ekspor CSV mengikuti pola laporan lain. **Perlu keputusan user (K2):** menu di grup mana (Gudang atau Laporan Keuangan).
+Halaman laporan tersendiri (pola 2: bukan modal), dengan filter Region, status, rentang tanggal sale. Ekspor CSV mengikuti pola laporan lain. **Perlu keputusan user (K2):** menu di grup mana (Gudang atau Laporan Keuangan).
 
 ## 6. Urutan Implementasi
 
@@ -133,14 +133,14 @@ Tiap langkah punya test sendiri, dijalankan per file (bukan full suite).
 | 1 | Invoice Awal non-Bisnis memuat deskripsi modem (merek/model/SN) |
 | 2 | Jalur BD: deskripsi dari snapshot tetap muncul di invoice hasil `verify()` |
 | 3 | Pelanggan tanpa modem jual: tidak ada baris dan tidak ada kartu |
-| 4 | Kartu BD tampil nominal + SN; tidak tampil untuk pelanggan di luar POP scope |
+| 4 | Kartu BD tampil nominal + SN; tidak tampil untuk pelanggan di luar Region scope |
 | 5 | `issue()` mengisi `invoice_items.inventory_serial_sale_id` |
 | 6 | Laporan: pelanggan menunggu BD → status "Menunggu BD", bukan Anomali |
 | 7 | Laporan: sale tanpa penaut, tanpa pending → Anomali |
 | 8 | Laporan: sale sudah punya penaut → tidak tampil |
 | 9 | Pelanggan beli modem dua kali: tiap sale dicocokkan terpisah |
 | 10 | Data lama: dicocokkan via pelanggan dan diberi tanda |
-| 11 | POP scope & permission (user tanpa izin ditolak; kolom harga tersembunyi tanpa izin) |
+| 11 | Region scope & permission (user tanpa izin ditolak; kolom harga tersembunyi tanpa izin) |
 | 12 | Ekspor CSV memuat kolom sesuai izin |
 
 ## 8. Risiko

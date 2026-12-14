@@ -10,7 +10,7 @@ use Tests\TestCase;
 /**
  * Pencarian di List Review Penarikan Alat menyaring baris (nama / CID /
  * no. HP) tanpa mengubah hitungan tab — hitungan = beban kerja antrian,
- * bukan hasil filter — dan tetap di dalam POP scope.
+ * bukan hasil filter — dan tetap di dalam Region scope.
  */
 class DeviceRetrievalReviewListSearchTest extends TestCase
 {
@@ -62,11 +62,11 @@ class DeviceRetrievalReviewListSearchTest extends TestCase
     public function pencarian_tidak_menembus_pop_scope(): void
     {
         $outside = $this->makeTerminatedCustomer($this->popB);
-        $outside->update(['full_name' => 'Pelanggan Cabang Lain']);
+        $outside->update(['full_name' => 'Pelanggan Region Lain']);
         $this->makeAttempts($outside, 1);
 
-        $this->actingAs($this->fop)->get(route('device-retrieval-reviews.index', ['q' => 'Cabang Lain']))
+        $this->actingAs($this->fop)->get(route('device-retrieval-reviews.index', ['q' => 'Region Lain']))
             ->assertOk()
-            ->assertDontSee('Pelanggan Cabang Lain');
+            ->assertDontSee('Pelanggan Region Lain');
     }
 }

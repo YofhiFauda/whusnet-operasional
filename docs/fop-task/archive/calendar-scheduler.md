@@ -127,7 +127,7 @@ Private helper to extract initials:
 - **Detail panel (col-span-3 on md):**
   - Hidden by default ("Pilih task untuk melihat detail")
   - Visible when task selected
-  - Shows: checklist progress bar, team names, schedule time, POP, customer
+  - Shows: checklist progress bar, team names, schedule time, Region, customer
   - Close button
 
 **Legend:**

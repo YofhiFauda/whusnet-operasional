@@ -18,7 +18,7 @@ Lima halaman, tiga aktor. Peta cepat:
 2. Pilih **Tipe Ticket** (MTN atau C-REQ) dan **Prioritas**.
 3. Pilih **Kategori Issue** dari Master Issue (opsional — boleh "Lainnya (isi manual)"). Prioritas otomatis terisi dari `default_priority` kategori itu.
 4. Ketik CID atau nama pelanggan di kolom **CID / Pelanggan** → hasil pencarian muncul (debounce 300ms, lewat `/api/tickets/lookup-customer`).
-5. Klik salah satu hasil → panel **Data Pelanggan** otomatis terisi: Nama, Alamat, No. HP, POP/Cabang, ODP, Paket, Perangkat, Koordinat (link Google Maps kalau ada).
+5. Klik salah satu hasil → panel **Data Pelanggan** otomatis terisi: Nama, Alamat, No. HP, Region, ODP, Paket, Perangkat, Koordinat (link Google Maps kalau ada).
    - Kalau pelanggan itu masih punya tiket aktif, muncul **peringatan kuning duplikat** (dicek server-side lewat `/api/tickets/duplicates`, jadi tiket lama yang sudah tergeser dari cap 30 panel tetap terdeteksi).
 6. Isi **Detail Keluhan** (wajib) dan **Catatan Teknis** (opsional).
 7. Opsional: lampirkan bukti foto/PDF (maks 5 file, 5 MB/file).
@@ -65,7 +65,7 @@ Tiap baris nampilin badge **Target SLA** (mis. "Sisa 3j 12m" / "TERLAMBAT 1j 05m
 
 ### Sort Kolom & Navigasi Keyboard (mode tabel & kartu)
 
-Klik header **Ticket ID & Time**, **Status / Issue**, atau **Lokasi / POP / ODP** buat sort ASC/DESC (klik lagi = toggle arah, klik header lain = pindah kolom). Kolom **Pelanggan** sengaja gak sortable.
+Klik header **Ticket ID & Time**, **Status / Issue**, atau **Lokasi / Region / ODP** buat sort ASC/DESC (klik lagi = toggle arah, klik header lain = pindah kolom). Kolom **Pelanggan** sengaja gak sortable.
 
 Navigasi tanpa mouse (nonaktif kalau lagi ngetik di field manapun, atau drawer detail kebuka):
 
@@ -94,9 +94,9 @@ Sidebar **Ticketing** → **Worksheet NOC** (`/noc/worksheet`). Satu halaman ber
 
 ### Kolom & filter
 
-Kolom: Masuk · Tiket · Nama/CID · HP · Desa · POP · Aduan · Kategori · Prioritas, ditutup **Umur** (lama menunggu di meja NOC; ≥8 jam kuning, ≥24 jam merah) di tab Tiket Masuk, atau **Status / Diserahkan / Dikirim Oleh** di tab Assign FOP.
+Kolom: Masuk · Tiket · Nama/CID · HP · Desa · Region · Aduan · Kategori · Prioritas, ditutup **Umur** (lama menunggu di meja NOC; ≥8 jam kuning, ≥24 jam merah) di tab Tiket Masuk, atau **Status / Diserahkan / Dikirim Oleh** di tab Assign FOP.
 
-Filter (GET, ikut kebawa di URL & paginasi): **Cari** (nomor tiket, nama, CID, desa, keluhan), rentang tanggal, POP, Kategori Issue, Prioritas, Tipe Tiket, Dikirim Oleh. Angka di badge tab ikut filter yang aktif.
+Filter (GET, ikut kebawa di URL & paginasi): **Cari** (nomor tiket, nama, CID, desa, keluhan), rentang tanggal, Region, Kategori Issue, Prioritas, Tipe Tiket, Dikirim Oleh. Angka di badge tab ikut filter yang aktif.
 
 ### Aksi — klik baris
 
@@ -134,7 +134,7 @@ Sidebar **Ticketing** → **Dashboard NOC** (`/noc/dashboard`). Isinya:
 | **Statistik per Issue** | 10 kategori keluhan terbanyak |
 | **Statistik per Daerah** | 10 kecamatan dengan komplain terbanyak |
 
-Semua di-scope POP user. Auto-refresh lewat Reverb; ada tombol **Refresh** manual.
+Semua di-scope Region user. Auto-refresh lewat Reverb; ada tombol **Refresh** manual.
 
 ---
 
@@ -163,14 +163,14 @@ Butuh permission `tickets.cancel` dan harus jadi pemegang tiket saat itu.
 
 **Dari sisi Ticketing** (`/tickets/{id}`):
 
-- Header: nomor tiket, tipe, **Kategori Issue**, status (mis. *Diproses NOC*, *Selesai (NOC)*), prioritas, nama pelanggan, POP, **Assigned by**, **Created**.
+- Header: nomor tiket, tipe, **Kategori Issue**, status (mis. *Diproses NOC*, *Selesai (NOC)*), prioritas, nama pelanggan, Region, **Assigned by**, **Created**.
 - **Target SLA** — countdown live (jam:menit:detik) selama tiket masih jalan & belum di FOP; badge statis on-time/lewat-SLA begitu tiket resolved atau sudah diserahkan ke FOP (business-logic.md § 16).
 - Panel **Aksi Tiket** — tombol yang muncul mengikuti state & role (lihat flowchart.md § 7). Semua tombol membuka dialog konfirmasi + kolom alasan.
 - Info box link ke Task FOP terkait (kalau ada).
 - Panel snapshot data pelanggan (kondisi saat tiket dibuat).
 - Detail Keluhan & Catatan Teknis versi utuh.
 - Dua kolom riwayat berdampingan: **Riwayat Ticketing** & **Riwayat Task FOP**.
-- Lampiran — tombol Unduh per file (disk privat, dicek permission + POP scope).
+- Lampiran — tombol Unduh per file (disk privat, dicek permission + Region scope).
 
 **Dari sisi Task FOP** (`/fop-tasks/history/{id}`, khusus MTN/C-REQ yang nyambung ke tiket):
 

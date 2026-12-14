@@ -78,7 +78,7 @@ class AssignAgentWajibAnakKolektorPelangganTest extends TestCase
     public function pelanggan_di_luar_pop_agent_ditolak(): void
     {
         $popLain = $this->makePop('ASG2');
-        // Kolektor menjangkau dua cabang, agentnya cuma satu.
+        // Kolektor menjangkau dua region, agentnya cuma satu.
         $kolektorDuaCabang = $this->makeUser('kolektor', $this->pop);
         UserRoleScopeTarget::create([
             'user_role_scope_id' => $kolektorDuaCabang->roleScopes()->first()->id,
@@ -88,9 +88,9 @@ class AssignAgentWajibAnakKolektorPelangganTest extends TestCase
         $customer = $this->makeCustomer($popLain, 'ASG2-A', $kolektorDuaCabang);
 
         try {
-            // Owner = akses penuh, jadi yang menolak pasti guard POP agent.
+            // Owner = akses penuh, jadi yang menolak pasti guard Region agent.
             $this->service->assign($agent, [$customer->id], $this->makeUser('owner', null));
-            $this->fail('Pelanggan di luar cabang agent seharusnya ditolak.');
+            $this->fail('Pelanggan di luar region agent seharusnya ditolak.');
         } catch (ValidationException $e) {
             $this->assertStringContainsString('di luar akses agent', $e->errors()['customer_ids'][0]);
         }

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * TERPISAH dari `inventory_balances` (yang khusus gudang `pusat`/`cabang` —
  * lihat `Pop::WAREHOUSE_TYPES`) karena `network_node_id` di sini tidak punya
- * batasan tipe POP sama sekali; mencampur keduanya berarti melonggarkan
+ * batasan tipe Region sama sekali; mencampur keduanya berarti melonggarkan
  * guard gudang yang sudah ada, di luar cakupan ini (§3.6 design spec).
  *
  * TIDAK ADA konsep low-stock-alert di sini (beda dari `InventoryBalance`) —
@@ -70,7 +70,7 @@ class InfrastructureBalance extends Model
     }
 
     /**
-     * POP Cabang atau Mini POP tempat saldo qty non-kabel terpasang langsung.
+     * Region atau POP tempat saldo qty non-kabel terpasang langsung.
      */
     public function pop(): BelongsTo
     {

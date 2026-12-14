@@ -65,7 +65,7 @@ class InventoryRoll extends Model
      * Sinyal "sudah lewat waktu, belum dikembalikan" (auto-expire custody
      * teknisi, laporan user 2026-11-05/06) — sama pola `InventorySerial::isExpired()`.
      * BUKAN status terminal, murni visibilitas sampai
-     * `TechnicianCustodyExpiryService` auto-return roll ini ke Gudang Cabang.
+     * `TechnicianCustodyExpiryService` auto-return roll ini ke Gudang Region.
      */
     public function isExpired(): bool
     {

@@ -24,7 +24,7 @@ use Tests\TestCase;
  * Cakupan: baris kebentuk otomatis sekali per pelanggan saat status jadi
  * ACTIVE (CustomerObserver), reset "tanggal 1" via filter periode (bukan
  * job/cron), "Harga Dikurangi PPN" dihitung live (bukan input manual), dan
- * POP scope wajib.
+ * Region scope wajib.
  */
 class CustomerAcquisitionModuleTest extends TestCase
 {

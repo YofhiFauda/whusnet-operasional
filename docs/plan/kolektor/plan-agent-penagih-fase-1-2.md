@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Bahasa kode/komentar/commit: Indonesia. Komentar menjelaskan *kenapa*.
-- Role global `agent`, dibatasi POP scope. Dilarang role per cabang.
+- Role global `agent`, dibatasi Region scope. Dilarang role per region.
 - Kolom agent penagih di pelanggan = `customers.collecting_agent_id`. **Jangan** sentuh `customers.agent_id` (referral BD).
 - Saldo = angka turunan. Dilarang kolom saldo.
 - Setor = seluruh saldo. `declared_amount` diisi penerima. `note` wajib bila `difference ≠ 0`. Verifikator ≠ penyetor.
@@ -28,10 +28,10 @@
 
 ## Review Focus
 
-1. **Kolektor merangkap admin cabang (user ber-role `pop_admin` yang juga memverifikasi setoran agent).** Setoran agent tidak boleh masuk kas admin. → test di Task 9 (`setoran_agent_tidak_masuk_kas_admin`).
+1. **Kolektor merangkap admin region (user ber-role `pop_admin` yang juga memverifikasi setoran agent).** Setoran agent tidak boleh masuk kas admin. → test di Task 9 (`setoran_agent_tidak_masuk_kas_admin`).
 2. **Agent dipindah induk saat masih memegang uang.** Perpindahan harus ditolak, karena uangnya bisa mendarat di kolektor yang salah. → test di Task 5.
 3. **Kolektor membuka Worksheet Agent milik kolektor lain dengan mengganti id di URL.** → 403/404. Test di Task 7.
-4. **Pelanggan pindah kolektor lewat jalur assign admin** (bukan hanya lewat pindah POP). Agent harus ikut lepas. → test di Task 3.
+4. **Pelanggan pindah kolektor lewat jalur assign admin** (bukan hanya lewat pindah Region). Agent harus ikut lepas. → test di Task 3.
 5. **Setoran kolektor dengan saldo tagihan sendiri = 0, tapi masih membawa setoran agent terverifikasi.** Harus tetap bisa disetor dan tidak ditolak "saldo kosong". → test di Task 9.
 
 ---
@@ -78,7 +78,7 @@
 - [ ] **Step 4:** Jalankan → PASS. Jalankan juga `tests/Feature/KolektorViewTidakIkutAutoGrantTest.php` → PASS.
 - [ ] **Step 5:** Commit `feat: role agent dan permission agent_worksheet`.
 
-### Task 3: Pelanggan lepas dari agent saat kolektor/POP berubah
+### Task 3: Pelanggan lepas dari agent saat kolektor/Region berubah
 
 **Files:**
 - Modify: `app/Observers/CustomerObserver.php` (blok langkah 3, sekitar baris 75–83)
@@ -89,7 +89,7 @@
 
 - [ ] **Step 1:** Tulis test: `ganti_kolektor_melepas_agent` (update `collector_id` ke kolektor lain → `collecting_agent_id` null), `lepas_kolektor_melepas_agent`, `pindah_pop_melepas_agent` (ikuti setup `KolektorSelaluDilepasSaatPindahPopTest`), `update_field_lain_tidak_melepas_agent` (ubah `full_name` → agent tetap).
 - [ ] **Step 2:** Jalankan → FAIL (3 pertama).
-- [ ] **Step 3:** Di `updating()`: `if ($customer->isDirty('collector_id') || $popChanging) { $customer->collecting_agent_id = null; }`. Tempatkan **sesudah** blok yang meng-NULL-kan `collector_id` saat pindah POP. Komentar: agent hanya sah selama dia anak kolektor pemegang pelanggan.
+- [ ] **Step 3:** Di `updating()`: `if ($customer->isDirty('collector_id') || $popChanging) { $customer->collecting_agent_id = null; }`. Tempatkan **sesudah** blok yang meng-NULL-kan `collector_id` saat pindah Region. Komentar: agent hanya sah selama dia anak kolektor pemegang pelanggan.
 - [ ] **Step 4:** Jalankan test ini + `KolektorSelaluDilepasSaatPindahPopTest` → PASS.
 - [ ] **Step 5:** Commit `feat: pelanggan lepas dari agent saat kolektor atau cabang berubah`.
 
@@ -106,7 +106,7 @@
   - Guard (semua di `assign`):
     1. `$agent->isAgent()` dan `parent_collector_id` terisi.
     2. Tiap pelanggan: `collector_id === $agent->parent_collector_id`.
-    3. Tiap pelanggan: POP masuk scope agent (`EffectiveAccessService::hasAllPopAccess` / `getAllowedPopIds`, pola `CollectorWorksheetController::assign()` baris 660–672).
+    3. Tiap pelanggan: Region masuk scope agent (`EffectiveAccessService::hasAllPopAccess` / `getAllowedPopIds`, pola `CollectorWorksheetController::assign()` baris 660–672).
     4. Tiap pelanggan: dalam scope `$actor` (`Customer::applyUserScope($actor)`).
     5. Kalau `$actor` berperan kolektor (bukan admin): `$actor->id === $agent->parent_collector_id`.
   - Notifikasi ke agent sesudah commit, kegagalannya ditelan dan dicatat lewat `report()`: "N pelanggan di-assign / dilepas".

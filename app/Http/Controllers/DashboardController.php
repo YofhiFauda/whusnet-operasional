@@ -226,9 +226,9 @@ class DashboardController extends Controller
                     $baseStats
                 );
 
-                // Rapor & insight cabang SENGAJA mengabaikan filter POP:
-                // gunanya membandingkan cabang satu sama lain, jadi selalu
-                // seluruh cabang dalam scope user (cabang terpilih di-highlight
+                // Rapor & insight region SENGAJA mengabaikan filter Region:
+                // gunanya membandingkan region satu sama lain, jadi selalu
+                // seluruh region dalam scope user (region terpilih di-highlight
                 // di view). Hasilnya array skalar → aman ikut cache ini.
                 $baseStats['branch_insight'] = app(DashboardBranchInsightService::class)->build(
                     Pop::forUser()->get(['id', 'name', 'type', 'parent_id']),
@@ -258,7 +258,7 @@ class DashboardController extends Controller
             ->get();
 
         $customersByPopChartData = [
-            'labels' => $customersByPop->map(fn ($r) => $r->pop?->name ?? 'Tanpa Cabang')->values()->toArray(),
+            'labels' => $customersByPop->map(fn ($r) => $r->pop?->name ?? 'Tanpa Region')->values()->toArray(),
             'data' => $customersByPop->map(fn ($r) => (int) $r->total)->values()->toArray(),
         ];
 
@@ -311,7 +311,7 @@ class DashboardController extends Controller
                 ->get()
             : collect();
 
-        // Alert Stok Kritis POP (Pilar 6) — Collection, TIDAK ikut cache (sama
+        // Alert Stok Kritis Region (Pilar 6) — Collection, TIDAK ikut cache (sama
         // alasan koleksi lain di atas). Limit 10 baris item paling kritis
         // (rasio qty/minimum_stock terkecil), bukan sekadar "10 pertama".
         $lowStockItems = $canViewWarehouse && $warehousePopIds->isNotEmpty()
@@ -522,7 +522,7 @@ class DashboardController extends Controller
      * di Ticket↔FopTask, CLAUDE.md).
      *
      * `customer_status_logs` tidak punya kolom `pop_id` sendiri (lihat
-     * migration-nya) — scope POP & filter POP dropdown diterapkan lewat
+     * migration-nya) — scope Region & filter Region dropdown diterapkan lewat
      * `whereHas('customer', ...)`.
      *
      * @return array{new_active_customers: int, terminated_customers: int, net_customer_growth: int}
@@ -554,7 +554,7 @@ class DashboardController extends Controller
      * satu titik gerbang saja).
      *
      * Tiga posisi uang, tiga query terpisah, JANGAN digabung jadi satu sum:
-     * - Kas Kasir POP     : pembayaran manual kantor (`collected_by` NULL,
+     * - Kas Kasir Region     : pembayaran manual kantor (`collected_by` NULL,
      *                       lihat docblock `Payment::cashDeposit()`) yang
      *                       belum ikut sesi setoran kas admin manapun
      *                       (`cash_deposit_id` NULL).
@@ -721,7 +721,7 @@ class DashboardController extends Controller
         // ->orWhere() dipanggil langsung di root builder, dia OR terhadap
         // SELURUH klausa sebelumnya (termasuk applyUserScope()/pop_id), bukan
         // cuma terhadap syarat "resolved telat"-nya saja. Itu jebakan klasik
-        // orWhere setelah where majemuk — bisa bocor lintas POP scope.
+        // orWhere setelah where majemuk — bisa bocor lintas Region scope.
         $breachCount = $ticketQuery()
             ->whereNotNull('sla_deadline_at')
             ->where(function ($q) {
@@ -790,7 +790,7 @@ class DashboardController extends Controller
         // (bukan whereNotIn selesai/dibatalkan) biar kalau `TaskStatus` nambah
         // case baru, developer WAJIB mutuskan sadar dia masuk antrean atau
         // enggak — bukan ke-include diam-diam lewat NOT IN.
-        // Satu sumber dengan rapor cabang — lihat konstanta itu (LAPOR_NANTI
+        // Satu sumber dengan rapor region — lihat konstanta itu (LAPOR_NANTI
         // ikut: laporan belum masuk = pekerjaan belum tuntas).
         $queuedStatuses = DashboardBranchInsightService::QUEUED_TASK_STATUSES;
 
@@ -828,9 +828,9 @@ class DashboardController extends Controller
     }
 
     /**
-     * POP gudang (`pusat`/`cabang`, TIDAK PERNAH `mini_pop` — lihat
+     * Region gudang (`pusat`/`cabang`, TIDAK PERNAH `mini_pop` — lihat
      * `Pop::scopeWarehouse()`) yang boleh dibaca user, disilangkan dengan
-     * filter dropdown POP dashboard. Pola query PERSIS `WarehouseController::index()`
+     * filter dropdown Region dashboard. Pola query PERSIS `WarehouseController::index()`
      * — pakai `EffectiveAccessService` langsung (bukan `applyUserScope()`
      * generik / `$user->pops()`), karena `InventoryBalance` TIDAK punya trait
      * `HasPopScope` dan gudang butuh gabung scope user DENGAN `scopeWarehouse()`.
@@ -940,7 +940,7 @@ class DashboardController extends Controller
 
     /**
      * Tren Aktif Baru vs Putus 6 Bulan Terakhir (seluruh jaringan, mengikuti
-     * filter POP dashboard). Sumber sama dengan `growthStats()` — aktif baru
+     * filter Region dashboard). Sumber sama dengan `growthStats()` — aktif baru
      * dari `customer_status_logs` (bukan `created_at`), putus dari
      * `customers.terminated_at`. Dibucket di PHP (bukan `SUBSTR`/`strftime`
      * di SQL) karena kolomnya timestamp, bukan kolom DATE teks seperti
@@ -991,12 +991,12 @@ class DashboardController extends Controller
     }
 
     /**
-     * Cabang penyumbang pelanggan baru & putus terbanyak, periode filter
+     * Region penyumbang pelanggan baru & putus terbanyak, periode filter
      * dashboard (bukan 6 bulan tetap seperti `monthlyCustomerGrowthTrend()`
-     * — ini jawab "cabang mana", bukan "bulan mana"). Dikelompokkan per
+     * — ini jawab "region mana", bukan "bulan mana"). Dikelompokkan per
      * `pop_id` mentah (sama seperti `customersByPopChartData` di `index()`),
-     * SENGAJA tanpa menggulung Mini POP ke induknya — beda dengan Rapor
-     * Cabang yang menilai performa cabang, di sini sekadar "siapa penyumbang
+     * SENGAJA tanpa menggulung POP ke induknya — beda dengan Rapor
+     * Region yang menilai performa region, di sini sekadar "siapa penyumbang
      * terbanyak", jadi titik distribusi kecil pun boleh tampil sendiri.
      *
      * @return array{
@@ -1018,7 +1018,7 @@ class DashboardController extends Controller
             ->orderByDesc('total')
             ->limit(5)
             ->get()
-            ->map(fn ($row) => ['name' => $names[$row->pop_id] ?? 'Tanpa Cabang', 'total' => (int) $row->total])
+            ->map(fn ($row) => ['name' => $names[$row->pop_id] ?? 'Tanpa Region', 'total' => (int) $row->total])
             ->all();
 
         $terminated = (clone $this->scopedCustomerQuery($popId))
@@ -1028,7 +1028,7 @@ class DashboardController extends Controller
             ->orderByDesc('total')
             ->limit(5)
             ->get()
-            ->map(fn ($row) => ['name' => $names[$row->pop_id] ?? 'Tanpa Cabang', 'total' => (int) $row->total])
+            ->map(fn ($row) => ['name' => $names[$row->pop_id] ?? 'Tanpa Region', 'total' => (int) $row->total])
             ->all();
 
         return [

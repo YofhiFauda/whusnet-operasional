@@ -66,11 +66,11 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-                {{-- POP Scope Filter --}}
+                {{-- Region Scope Filter --}}
                 <div>
-                    <label class="block text-[11px] font-bold text-text-muted uppercase mb-1">POP / Cabang</label>
+                    <label class="block text-[11px] font-bold text-text-muted uppercase mb-1">Region</label>
                     <select name="pop_id" class="w-full text-xs font-semibold bg-background border border-border rounded-lg px-3 py-2 text-text-main focus:ring-2 focus:ring-sky-500 focus:outline-none">
-                        <option value="">Semua POP Cabang</option>
+                        <option value="">Semua Region</option>
                         @foreach($allowedPops as $pop)
                             <option value="{{ $pop->id }}" {{ (string)$filters['pop_id'] === (string)$pop->id ? 'selected' : '' }}>
                                 {{ $pop->name }} ({{ $pop->code }})
@@ -451,7 +451,7 @@
                 );
             }
 
-            // Card per-POP: combo Bar (Jumlah Komplain) + Line (Total
+            // Card per-Region: combo Bar (Jumlah Komplain) + Line (Total
             // Pelanggan) dual-axis — skalanya beda jauh (komplain puluhan,
             // pelanggan ribuan), jadi WAJIB sumbu Y terpisah kiri/kanan,
             // bukan satu sumbu (garis pelanggan bakal keliatan flat kalau

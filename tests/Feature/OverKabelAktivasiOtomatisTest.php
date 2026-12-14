@@ -73,7 +73,7 @@ class OverKabelAktivasiOtomatisTest extends TestCase
             'pop_code' => 'TST'.random_int(1000, 9999),
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

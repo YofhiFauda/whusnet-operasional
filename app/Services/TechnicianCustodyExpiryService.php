@@ -22,7 +22,7 @@ use Throwable;
  * ganti hari") — custody QUANTITY (`technician_custody`), unit SERIALIZED
  * (`inventory_serials` status ISSUED), dan Roll kabel (`inventory_rolls`
  * status ISSUED/IN_USE) yang sudah GANTI HARI sejak diambil AUTO-DIKREDIT ke
- * stok Gudang Cabang asal, TANPA konfirmasi admin/teknisi (keputusan user
+ * stok Gudang Region asal, TANPA konfirmasi admin/teknisi (keputusan user
  * 2026-11-06 — opsi "auto presumptif", menolak opsi "tunggu konfirmasi" yang
  * dipertimbangkan sebelumnya karena gak masuk akal minta PIC/teknisi tap
  * tombol tengah malam).
@@ -45,7 +45,7 @@ use Throwable;
  *
  * KONSEKUENSI YANG DITERIMA SADAR (bukan auto-kredit SEMBARANGAN): beda dari
  * jalur RETURN manual (resign/cuti/DEAC) yang selalu ada manusia yang
- * menyaksikan fisik barang, baris ini TIDAK — stok Cabang bisa SEMENTARA
+ * menyaksikan fisik barang, baris ini TIDAK — stok Region bisa SEMENTARA
  * meleset dari fisik sampai ketauan Stock Opname berikutnya. Mitigasi:
  *   1. Ledger ditandai jelas (`reason` = `auto_expired_presumptive`, BUKAN
  *      `resign`/`cuti`/dll manual) — gampang dibedakan & diaudit terpisah,
@@ -54,7 +54,7 @@ use Throwable;
  *      `returnSerialToWarehouse()`/`returnRollToWarehouse()` yang SUDAH ADA
  *      (bukan nulis ledger sendiri) — satu jalur kredit stok, bukan jalur
  *      ketiga yang gampang menyimpang dari yang sudah ada.
- *   3. Satu baris gagal (mis. cabang bukan warehouse) TIDAK boleh
+ *   3. Satu baris gagal (mis. region bukan warehouse) TIDAK boleh
  *      menggagalkan baris lain di batch yang sama — tiap baris diproses
  *      dalam transaksi SENDIRI, kegagalan dicatat `Log::warning()` dan
  *      dilewati, bukan melempar exception yang menghentikan seluruh job.
@@ -70,7 +70,7 @@ class TechnicianCustodyExpiryService
 {
     private const REASON = 'auto_expired_presumptive';
 
-    private const NOTES = 'Otomatis: lewat 24 jam/ganti hari, belum dikembalikan/dipakai teknisi. Dikreditkan presumptif ke stok Cabang tanpa konfirmasi fisik — verifikasi lewat Stock Opname kalau ada selisih.';
+    private const NOTES = 'Otomatis: lewat 24 jam/ganti hari, belum dikembalikan/dipakai teknisi. Dikreditkan presumptif ke stok Region tanpa konfirmasi fisik — verifikasi lewat Stock Opname kalau ada selisih.';
 
     /**
      * @return array{custody: int, serial: int, roll: int} jumlah baris yang berhasil di-auto-return

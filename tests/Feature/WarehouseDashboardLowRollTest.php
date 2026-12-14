@@ -24,7 +24,7 @@ use Tests\TestCase;
  * Dashboard Gudang — kartu "Roll Kabel Sisa Kecil"
  * (docs/plan/warehouse/analisa-gap-roll-kabel.md §8). Jawaban langsung buat
  * "2 roll sisa 30m numpuk nganggur, gimana sistem nanganin" — tetap
- * tercatat stok, cuma di-flag, POP-scoped sama seperti Peringatan Stok
+ * tercatat stok, cuma di-flag, Region-scoped sama seperti Peringatan Stok
  * Rendah.
  */
 class WarehouseDashboardLowRollTest extends TestCase
@@ -53,7 +53,7 @@ class WarehouseDashboardLowRollTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'WDR-PUSAT', 'pop_code' => 'WDRP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Dashboard Roll Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'WDR-CABANG', 'pop_code' => 'WDRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Dashboard Roll Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'WDR-CABANG', 'pop_code' => 'WDRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Dashboard Roll Test', 'type' => 'cabang', 'status' => 'active']);
     }
 
     #[Test]

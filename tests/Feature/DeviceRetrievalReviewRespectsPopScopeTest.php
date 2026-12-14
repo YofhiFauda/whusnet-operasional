@@ -10,7 +10,7 @@ use Tests\Concerns\BuildsDeviceRetrievalReviewScenario;
 use Tests\TestCase;
 
 /**
- * Larangan keras #3 CLAUDE.md: pelanggan luar POP scope tidak tampil, tidak
+ * Larangan keras #3 CLAUDE.md: pelanggan luar Region scope tidak tampil, tidak
  * bisa dibuka, tidak bisa diputuskan, dan tidak ikut dihitung badge.
  */
 class DeviceRetrievalReviewRespectsPopScopeTest extends TestCase

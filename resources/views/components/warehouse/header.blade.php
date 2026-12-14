@@ -43,8 +43,8 @@
         'transfers' => 'Daftar Transfer',
         'transfers-pending' => 'Konfirmasi',
         'branch-sales' => 'Jual Beli',
-        'transfers-create' => 'Pusat → Cabang',
-        'transfers-reverse' => 'Cabang → Pusat',
+        'transfers-create' => 'Pusat → Region',
+        'transfers-reverse' => 'Region → Pusat',
         default => null,
     };
 
@@ -123,7 +123,7 @@
      1. DESKTOP VIEW (lg+) — Compact 7-Tab Toolbar dengan Vertical Hover Dropdown
      ========================================================================= --}}
 <div class="hidden lg:block space-y-3.5 mb-6">
-    {{-- Baris 1: Judul + Cabang Switcher + Universal Search + Quick Actions --}}
+    {{-- Baris 1: Judul + Region Switcher + Universal Search + Quick Actions --}}
     <div class="flex items-center justify-between gap-4 pb-3 border-b border-slate-200/80 dark:border-slate-800">
         <div class="flex items-center gap-3 min-w-0">
             @if($backUrl)
@@ -146,16 +146,16 @@
         </div>
 
         <div class="flex items-center gap-2.5 shrink-0" x-data="{ openQuickMenu: false }">
-            {{-- Konteks cabang global (analisa-ui-ux-warehouse.md §S1) --}}
+            {{-- Konteks region global (analisa-ui-ux-warehouse.md §S1) --}}
             @if(($warehousePops ?? collect())->count() > 1)
             <form action="{{ route('warehouse.switch-pop') }}" method="POST" class="flex items-center gap-1.5">
                 @csrf
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0">Cabang:</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 shrink-0">Region:</span>
                 <div class="relative">
                     <select name="pop_id" onchange="this.form.submit()"
-                            aria-label="Pilih cabang gudang — berlaku di semua halaman Gudang"
+                            aria-label="Pilih region gudang — berlaku di semua halaman Gudang"
                             class="appearance-none bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg pl-2.5 pr-7 py-1.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-sky-500/30 cursor-pointer hover:bg-sky-100 dark:hover:bg-sky-900/50 transition-colors">
-                        <option value="" {{ $warehouseSelectedPopId === null ? 'selected' : '' }}>Semua Cabang Saya</option>
+                        <option value="" {{ $warehouseSelectedPopId === null ? 'selected' : '' }}>Semua Region Saya</option>
                         @foreach($warehousePops as $pop)
                         <option value="{{ $pop->id }}" {{ $warehouseSelectedPopId === $pop->id ? 'selected' : '' }}>{{ $pop->name }} ({{ strtoupper($pop->type) }})</option>
                         @endforeach
@@ -237,14 +237,14 @@
                     <a href="{{ route('warehouse.transfers.create') }}"
                        class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-sky-950/30 hover:text-sky-700 dark:hover:text-sky-400 transition-colors">
                         <svg class="w-4 h-4 text-sky-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                        <div><p class="font-semibold">Transfer ke Cabang</p><p class="text-[11px] text-slate-500 dark:text-slate-400">Pusat → Gudang Cabang</p></div>
+                        <div><p class="font-semibold">Transfer ke Region</p><p class="text-[11px] text-slate-500 dark:text-slate-400">Pusat → Gudang Region</p></div>
                     </a>
                     @endif
                     @if($canIssue)
                     <a href="{{ route('warehouse.issues.create') }}"
                        class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 hover:text-indigo-700 dark:hover:text-indigo-400 transition-colors">
                         <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-                        <div><p class="font-semibold">Serah ke Teknisi</p><p class="text-[11px] text-slate-500 dark:text-slate-400">Cabang → Teknisi Lapangan</p></div>
+                        <div><p class="font-semibold">Serah ke Teknisi</p><p class="text-[11px] text-slate-500 dark:text-slate-400">Region → Teknisi Lapangan</p></div>
                     </a>
                     @endif
                     @endif
@@ -294,7 +294,7 @@
             </a>
             @endif
 
-            {{-- 3. Daftar Transaksi (Vertical Hover Dropdown: Daftar Transfer, Konfirmasi, Jual Beli Barang, Pusat -> Cabang, Cabang -> Pusat) --}}
+            {{-- 3. Daftar Transaksi (Vertical Hover Dropdown: Daftar Transfer, Konfirmasi, Jual Beli Barang, Pusat -> Region, Region -> Pusat) --}}
             @if($canViewTransfer || $canViewBranchSale || $canTransfer)
             <div class="relative"
                  @mouseenter="openMenu = 'transfers'"
@@ -369,7 +369,7 @@
                                     </div>
                                     <div class="min-w-0">
                                         <p class="truncate">Jual Beli Barang</p>
-                                        <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Jual beli SN antar cabang</p>
+                                        <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Jual beli SN antar region</p>
                                     </div>
                                 </div>
                             </a>
@@ -385,8 +385,8 @@
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                                     </div>
                                     <div class="min-w-0">
-                                        <p class="truncate">Transfer Pusat → Cabang</p>
-                                        <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Distribusi stok ke cabang</p>
+                                        <p class="truncate">Transfer Pusat → Region</p>
+                                        <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Distribusi stok ke region</p>
                                     </div>
                                 </div>
                             </a>
@@ -396,7 +396,7 @@
                                         <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
                                     </div>
                                     <div class="min-w-0">
-                                        <p class="truncate">Transfer Cabang → Pusat</p>
+                                        <p class="truncate">Transfer Region → Pusat</p>
                                         <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Kirim balik stok ke pusat</p>
                                     </div>
                                 </div>
@@ -469,7 +469,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     <p class="truncate">Terima Modem dari Pelanggan</p>
-                                    <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Pelanggan antar langsung ke cabang</p>
+                                    <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Pelanggan antar langsung ke region</p>
                                 </div>
                             </div>
                         </a>
@@ -480,7 +480,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     <p class="truncate">Kirim ke Pusat</p>
-                                    <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Kirim modem retur cabang ke Pusat</p>
+                                    <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Kirim modem retur region ke Pusat</p>
                                 </div>
                             </div>
                         </a>
@@ -825,13 +825,13 @@
                         @if($canTransfer)
                         <a href="{{ route('warehouse.transfers.create') }}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-sky-50 dark:hover:bg-sky-950/30">
                             <svg class="w-4 h-4 text-sky-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
-                            <div><p class="font-semibold text-xs">Transfer ke Cabang</p><p class="text-[11px] text-slate-500 dark:text-slate-400">Pusat → Gudang Cabang</p></div>
+                            <div><p class="font-semibold text-xs">Transfer ke Region</p><p class="text-[11px] text-slate-500 dark:text-slate-400">Pusat → Gudang Region</p></div>
                         </a>
                         @endif
                         @if($canIssue)
                         <a href="{{ route('warehouse.issues.create') }}" class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-indigo-50 dark:hover:bg-indigo-950/30">
                             <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                            <div><p class="font-semibold text-xs">Serah ke Teknisi</p><p class="text-[11px] text-slate-500 dark:text-slate-400">Cabang → Teknisi Lapangan</p></div>
+                            <div><p class="font-semibold text-xs">Serah ke Teknisi</p><p class="text-[11px] text-slate-500 dark:text-slate-400">Region → Teknisi Lapangan</p></div>
                         </a>
                         @endif
                     </div>
@@ -850,15 +850,15 @@
         </div>
     </div>
 
-    {{-- Baris 2: Cabang Switcher + Pencarian Universal dalam 1 Baris Kompak --}}
+    {{-- Baris 2: Region Switcher + Pencarian Universal dalam 1 Baris Kompak --}}
     <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
         @if(($warehousePops ?? collect())->count() > 1)
         <form action="{{ route('warehouse.switch-pop') }}" method="POST" class="relative shrink-0 sm:w-48">
             @csrf
             <select name="pop_id" onchange="this.form.submit()"
-                    aria-label="Pilih cabang gudang — berlaku di semua halaman Gudang"
+                    aria-label="Pilih region gudang — berlaku di semua halaman Gudang"
                     class="w-full appearance-none bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 rounded-lg pl-2.5 pr-7 py-1.5 text-[11px] font-bold focus:outline-none focus:ring-2 focus:ring-sky-500/30">
-                <option value="" {{ $warehouseSelectedPopId === null ? 'selected' : '' }}>Cabang: Semua Cabang</option>
+                <option value="" {{ $warehouseSelectedPopId === null ? 'selected' : '' }}>Region: Semua Region</option>
                 @foreach($warehousePops as $pop)
                 <option value="{{ $pop->id }}" {{ $warehouseSelectedPopId === $pop->id ? 'selected' : '' }}>{{ $pop->name }} ({{ strtoupper($pop->type) }})</option>
                 @endforeach
@@ -1057,7 +1057,7 @@
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate">Jual Beli Barang</p>
-                                <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Jual beli SN antar cabang</p>
+                                <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Jual beli SN antar region</p>
                             </div>
                         </div>
                     </a>
@@ -1072,8 +1072,8 @@
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                             </div>
                             <div class="min-w-0">
-                                <p class="truncate">Transfer Pusat → Cabang</p>
-                                <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Distribusi stok ke cabang</p>
+                                <p class="truncate">Transfer Pusat → Region</p>
+                                <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Distribusi stok ke region</p>
                             </div>
                         </div>
                     </a>
@@ -1083,7 +1083,7 @@
                                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
                             </div>
                             <div class="min-w-0">
-                                <p class="truncate">Transfer Cabang → Pusat</p>
+                                <p class="truncate">Transfer Region → Pusat</p>
                                 <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Kirim balik stok ke pusat</p>
                             </div>
                         </div>
@@ -1121,7 +1121,7 @@
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate">Terima Modem dari Pelanggan</p>
-                                <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Pelanggan antar langsung ke cabang</p>
+                                <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Pelanggan antar langsung ke region</p>
                             </div>
                         </div>
                     </a>
@@ -1132,7 +1132,7 @@
                             </div>
                             <div class="min-w-0">
                                 <p class="truncate">Kirim ke Pusat</p>
-                                <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Kirim modem retur cabang ke Pusat</p>
+                                <p class="text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">Kirim modem retur region ke Pusat</p>
                             </div>
                         </div>
                     </a>

@@ -1,9 +1,9 @@
-{{-- Perilaku modal "Atur Jaringan & Mini POP". SENGAJA tanpa tag <script>:
+{{-- Perilaku modal "Atur Jaringan & POP". SENGAJA tanpa tag <script>:
      partial ini disisipkan ke DALAM blok <script> milik halaman pemanggil
      (List Pelanggan, Antrean Verifikasi & Pemasangan). Pasangannya WAJIB
      customers.partials._network_assignment_modal — fungsi di sini mencari
      elemen #network-modal-wrapper dkk dari markup itu. --}}
-    /* ── Modal Atur Mini POP & Jaringan ──
+    /* ── Modal Atur POP & Jaringan ──
        @param {string} updateUrl PUT target (customers.network-assignment.update)
        @param {string} dataUrl   GET sumber isi dropdown (customers.network-assignment.data)
        Keduanya dirender server-side lewat route() di tombol pemanggil. JANGAN
@@ -19,7 +19,7 @@
         }
         const wrapper = document.getElementById('network-modal-wrapper');
         const form = document.getElementById('network-assignment-form');
-        const miniPopSelect = document.getElementById('na-mini-pop-select');
+        const miniPopSelect = document.getElementById('na-POP-select');
         const distSelect = document.getElementById('na-distribution-select');
         const warning = document.getElementById('na-blocked-warning');
         const submitBtn = document.getElementById('na-submit-btn');
@@ -87,10 +87,10 @@
         document.body.classList.remove('overflow-hidden');
     }
 
-    // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312) — pilihan sudah
-    // di-scope ke Cabang pelanggan ini oleh server (lihat
+    // Distribusi anak Region, BUKAN anak POP (ADHOC-312) — pilihan sudah
+    // di-scope ke Region pelanggan ini oleh server (lihat
     // CustomerNetworkAssignmentController::data()), jadi tidak perlu disaring
-    // ulang lagi saat Mini POP dipilih/diganti.
+    // ulang lagi saat POP dipilih/diganti.
     function renderDistributionOptions() {
         const distSelect = document.getElementById('na-distribution-select');
         if (!distSelect) return;

@@ -43,7 +43,7 @@ class CustomerSurveyController extends Controller
 
         // orWhere() dibungkus closure — sebelumnya orWhere() nempel di level
         // top query, jadi filter search() di bawah kena presedensi SQL
-        // "AND lebih erat dari OR" (jadi search cuma efektif buat cabang
+        // "AND lebih erat dari OR" (jadi search cuma efektif buat region
         // survey_in_progress, bukan waiting_survey). Sekalian jadi tempat aman
         // buat nambah scope teknisi di bawah tanpa kena bug presedensi yang sama.
         $query = Customer::with(['pop', 'village.district', 'latestSurvey.technician'])
@@ -58,10 +58,15 @@ class CustomerSurveyController extends Controller
         // Sengaja dicek pakai role, bukan permission kayak task.view.own/all —
         // customers.detail.survey belum punya split permission serupa (lihat
         // config/rbac.php), dan bikin split baru buat 1 kasus ini overkill.
+        // Teknisi yang menginput pelanggan (created_by) ikut melihatnya di antrean
+        // supaya bisa memantau progres. Ini cuma visibilitas: aksi survey tetap
+        // hanya bisa dijalankan tim yang dijadwalkan FOP (lihat start()).
         if (! auth()->user()->hasFullAccess() && auth()->user()->isTechnician()) {
-            $query->whereHas('tasks', function ($q) {
-                $q->where('task_type', TaskType::SURVEY->value)
-                    ->whereHas('teamMembers', fn ($tm) => $tm->where('user_id', auth()->id()));
+            $query->where(function ($q) {
+                $q->whereHas('tasks', function ($t) {
+                    $t->where('task_type', TaskType::SURVEY->value)
+                        ->whereHas('teamMembers', fn ($tm) => $tm->where('user_id', auth()->id()));
+                })->orWhere('created_by', auth()->id());
             });
         }
 

@@ -14,15 +14,15 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Demo PIC Gudang per cabang (ADHOC-120,
+ * Demo PIC Gudang per region (ADHOC-120,
  * docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md). Role GLOBAL
  * `pic_gudang` dipakai apa adanya — "Jetis"/"Sandya" di nama variabel cuma
- * label pengelompokan seeder, BUKAN role per cabang (dilarang CLAUDE.md RBAC).
+ * label pengelompokan seeder, BUKAN role per region (dilarang CLAUDE.md RBAC).
  *
  * Tiap user di sini diberi DUA hal terpisah (§5.3):
- *   - Scope POP (`user_role_scopes`)   = data pelanggan/task yang boleh dia lihat.
- *   - Penunjukan PIC (`warehouse_pop_pics`) = gudang cabang yang dia urus.
- * Kebetulan sama-sama cabang masing-masing di sini (kasus dasar skenario 1,
+ *   - Scope Region (`user_role_scopes`)   = data pelanggan/task yang boleh dia lihat.
+ *   - Penunjukan PIC (`warehouse_pop_pics`) = gudang region yang dia urus.
+ * Kebetulan sama-sama region masing-masing di sini (kasus dasar skenario 1,
  * §5.3.4) — bukan kasus teknisi keliling scope `all_pop` (skenario 2).
  */
 class PicGudangSeeder extends Seeder
@@ -46,7 +46,7 @@ class PicGudangSeeder extends Seeder
             $pop = Pop::where('name', $popName)->where('type', 'cabang')->first();
 
             if (! $pop) {
-                $this->command->error("POP Cabang '{$popName}' tidak ditemukan — lewati pic_gudang_{$slug}.");
+                $this->command->error("Region '{$popName}' tidak ditemukan — lewati pic_gudang_{$slug}.");
 
                 continue;
             }
@@ -64,7 +64,7 @@ class PicGudangSeeder extends Seeder
                     ]
                 );
 
-                // Scope — selected_pop ke cabangnya sendiri (kasus dasar).
+                // Scope — selected_pop ke regionnya sendiri (kasus dasar).
                 $scope = UserRoleScope::updateOrCreate(
                     ['user_id' => $user->id, 'role_id' => $role->id],
                     ['scope_type' => ScopeType::SELECTED_POP->value]
@@ -75,9 +75,9 @@ class PicGudangSeeder extends Seeder
                     'pop_id' => $pop->id,
                 ]);
 
-                // Penunjukan PIC — TERPISAH dari scope di atas (§5.3). 1 cabang
+                // Penunjukan PIC — TERPISAH dari scope di atas (§5.3). 1 region
                 // boleh py >1 PIC (keputusan user 2026-09-30) — makanya 2 user
-                // di sini bisa dua-duanya ditunjuk PIC cabang yang sama.
+                // di sini bisa dua-duanya ditunjuk PIC region yang sama.
                 WarehousePopPic::firstOrCreate([
                     'pop_id' => $pop->id,
                     'user_id' => $user->id,

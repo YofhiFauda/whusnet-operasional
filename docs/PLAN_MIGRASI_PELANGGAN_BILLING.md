@@ -257,7 +257,7 @@ Aturan pembentukan invoice:
 4. Invoice harus tetap terhubung ke:
    - customer
    - customer service jika ada
-   - POP/cabang jika customer punya POP
+   - Region/region jika customer punya Region
 5. Jika relasi tidak ditemukan, simpan ke import error/review.
 
 Status invoice:
@@ -336,7 +336,7 @@ Tampilan minimal:
   - cari nomor HP
   - filter status pelanggan
   - filter paket
-  - filter POP/cabang
+  - filter Region/region
 - Detail pelanggan:
   - identitas
   - alamat

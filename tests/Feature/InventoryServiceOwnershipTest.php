@@ -48,7 +48,7 @@ class InventoryServiceOwnershipTest extends TestCase
     {
         parent::setUp();
 
-        $this->pop = Pop::create(['code' => 'OWN-TEST', 'pop_code' => 'OWT', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Ownership Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'OWN-TEST', 'pop_code' => 'OWT', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Ownership Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-OWN-001',

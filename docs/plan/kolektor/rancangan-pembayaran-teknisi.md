@@ -27,7 +27,7 @@ Kebutuhan:
 |---|---|---|
 | K1 | Aturan "Teknisi tak boleh catat pembayaran" **diubah** menjadi "teknisi boleh catat pembayaran terbatas". CLAUDE.md (Larangan keras #4) dan `docs/rbac/` ikut diubah. | user, 2026-10-05 |
 | K2 | **Tidak ada hardcode baru.** Teknisi tetap satu role; kemampuan mencatat pembayaran diberikan lewat **matrix role** (permission), bukan kode `where('code','teknisi')`. Pakai `Role::TECHNICIAN_CODES` / `User::isTechnician()` bila perlu pengecekan role teknisi. | user, 2026-10-05 |
-| K3 | Batas: hanya pelanggan **dalam POP scope** teknisi (`EffectiveAccessService`). Tidak ada batas nominal per hari. | user, 2026-10-05 |
+| K3 | Batas: hanya pelanggan **dalam Region scope** teknisi (`EffectiveAccessService`). Tidak ada batas nominal per hari. | user, 2026-10-05 |
 | K4 | **Wajib setor sebelum tutup hari.** Saldo teknisi yang belum disetor saat tutup hari ditandai dan muncul di Worksheet Admin. | user, 2026-10-05 (default usulan) |
 
 K4 belum punya definisi "tutup hari" yang pasti — lihat §7.1 dan §9 (pertanyaan terbuka).
@@ -41,7 +41,7 @@ Diambil dari aturan kolektor yang sudah ada (`docs/kolektor/business-logic.md`):
 - **Saldo = angka turunan.** `saldo(X) = Σ payment(collected_by = X, VALID, collector_deposit_id IS NULL)`. Dilarang membuat kolom `saldo` yang di-`+=`/`-=`.
 - **Satu jalur pencatatan.** Pembayaran teknisi memakai `CollectorPaymentService::record()` — tidak menulis logika pembayaran sendiri.
 - **Idempotensi dan transaksi all-or-nothing** tetap berlaku (sudah ada di `record()`).
-- **POP scope wajib** di setiap query pelanggan/invoice (aturan Larangan #3).
+- **Region scope wajib** di setiap query pelanggan/invoice (aturan Larangan #3).
 - **Teknisi tidak mengubah `customers.collector_id`.** Pencatatan oleh teknisi tidak mengubah penugasan kolektor pelanggan.
 - **Tidak ada kolom saldo, tidak ada `payments.update` untuk teknisi.** Koreksi mengikuti jalur ADHOC-108 (edit pembayaran oleh admin).
 
@@ -62,7 +62,7 @@ Alasan A: user menyebut teknisi "merangkap" kolektor; memakai permission yang sa
 
 ### 4.2 Perubahan aturan tertulis
 
-- `CLAUDE.md` → Larangan keras #4: ganti "Teknisi tak boleh catat pembayaran" dengan "Teknisi boleh catat pembayaran hanya untuk pelanggan dalam POP scope-nya dan wajib menyetor saldo (lihat `docs/plan/kolektor/rancangan-pembayaran-teknisi.md`)".
+- `CLAUDE.md` → Larangan keras #4: ganti "Teknisi tak boleh catat pembayaran" dengan "Teknisi boleh catat pembayaran hanya untuk pelanggan dalam Region scope-nya dan wajib menyetor saldo (lihat `docs/plan/kolektor/rancangan-pembayaran-teknisi.md`)".
 - `docs/rbac/business-logic.md` & `docs/rbac/README.md` → tambah baris matrix role `teknisi`.
 - `docs/kolektor/business-logic.md` → tambah bagian "Teknisi sebagai pencatat".
 
@@ -81,9 +81,9 @@ Ini satu-satunya perubahan kode besar.
 - Worklist kolektor (`CollectorWorklistService::dueInvoices()`) hanya menampilkan pelanggan dengan `customers.collector_id = dia`. Teknisi **tidak** boleh lewat worklist ini untuk pelanggan lain.
 - Teknisi mencatat lewat **pencarian pelanggan**:
   - Scan QR pelanggan (Portal, `StaffPortalToken` purpose baru `teknisi_bayar`, TTL 15 menit, sama polanya dengan `kolektor`), atau
-  - Cari CID / nama dalam POP scope.
+  - Cari CID / nama dalam Region scope.
 - Setelah pelanggan dipilih, tampil daftar invoice belum lunas (periode berjalan + piutang). Submit memakai `CollectorPaymentService::record()` dengan `$collector = teknisi` dan `$actor = teknisi`.
-- Validasi POP scope ditegakkan di **server** (`validateRows()`), bukan hanya di UI: invoice di luar POP scope teknisi ditolak per baris.
+- Validasi Region scope ditegakkan di **server** (`validateRows()`), bukan hanya di UI: invoice di luar Region scope teknisi ditolak per baris.
 
 Pola URL: rute baru tanpa parameter `{collector}`, identitas dari `auth()->user()` (sama seperti `collector-worklist/pay`).
 
@@ -130,7 +130,7 @@ Worksheet Admin tab "Teknisi" (tab terpisah dari "Kolektor"):
 
 | Kolom | Sumber |
 |---|---|
-| Nama teknisi, POP | `users`, `Pop` |
+| Nama teknisi, Region | `users`, `Pop` |
 | Saldo Belum Disetor | `CollectorBalanceService::balance` |
 | Selisih terbuka (kurang setor) | `CollectorBalanceService::openShortfallDeposits` |
 | Terakhir setor | `collector_deposits` |
@@ -146,7 +146,7 @@ Rincian per teknisi (halaman detail): daftar pembayaran belum disetor + daftar s
 |---|---|
 | `AdminCashBalanceService::isVisibleTo()` & `representativePopId()` | Teknisi harus dikenali sebagai pemegang uang. Teknisi hanya melihat saldo/setoran miliknya. |
 | `PaymentObserver` | Jalur masuk pembayaran teknisi tetap lewat observer (audit + nominal > 0). |
-| `CustomerRelocationService` | Kolektor selalu dilepas saat pindah POP; teknisi tidak punya penugasan, jadi tidak ada yang dilepas. Pembayaran teknisi yang belum disetor tetap milik teknisi, tidak ikut pindah. |
+| `CustomerRelocationService` | Kolektor selalu dilepas saat pindah Region; teknisi tidak punya penugasan, jadi tidak ada yang dilepas. Pembayaran teknisi yang belum disetor tetap milik teknisi, tidak ikut pindah. |
 | `PaymentService::revise()` (ADHOC-108) | Pembayaran yang tertaut setoran membeku metode & pencatat. Berlaku sama untuk `collected_by_role = teknisi`. |
 | Laporan pendapatan (`CashReports`, `PaymentReportService`) | Harus memisahkan sumber: admin, kolektor, teknisi. Pembayaran saldo otomatis (`PaymentMethod::SALDO`) tetap dikecualikan. |
 | `DashboardController` | Statistik pembayaran per sumber. |
@@ -171,12 +171,12 @@ Rincian per teknisi (halaman detail): daftar pembayaran belum disetor + daftar s
 1. **Dokumen & aturan** — ubah CLAUDE.md (Larangan #4), `docs/rbac/`, `docs/kolektor/business-logic.md`.
 2. **Enum & kolom** — `CollectorRole`, migrasi `payments.collected_by_role` + backfill `kolektor` untuk data lama yang `collected_by` terisi.
 3. **Permission** — matrix role `teknisi` (`RolePermissionSeeder`), uji `RolePermissionMatrixTest`.
-4. **Worklist pencarian** — endpoint pencarian pelanggan dalam POP scope + pembayaran oleh teknisi lewat `record()`; `collected_by_role = teknisi`.
+4. **Worklist pencarian** — endpoint pencarian pelanggan dalam Region scope + pembayaran oleh teknisi lewat `record()`; `collected_by_role = teknisi`.
 5. **Portal QR** — `StaffPortalToken` purpose `teknisi_bayar` + endpoint paralel.
 6. **Saldo & setoran** — tab Teknisi di Worksheet Admin, status "Belum Setor Hari Ini" (§7.1), notifikasi.
 7. **Tampilan** — badge Sumber di detail invoice, tabel pembayaran, kuitansi, laporan (filter sumber).
 8. **Test** — minimal:
-   - Teknisi di luar POP scope ditolak per baris.
+   - Teknisi di luar Region scope ditolak per baris.
    - Teknisi tidak bisa melihat pelanggan lain lewat worklist kolektor.
    - `collected_by_role` benar untuk jalur kolektor vs teknisi.
    - Saldo teknisi turun saat setoran terverifikasi; pembayaran ditolak menurunkan saldo sendiri.

@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-warehouse.header active="dispatch" title="Kirim Retur ke Pusat" subtitle="Modem hasil retur yang sudah diterima Cabang dari teknisi/pelanggan (Tahap 1), menunggu dikirim ke Gudang Pusat untuk verifikasi final." />
+<x-warehouse.header active="dispatch" title="Kirim Retur ke Pusat" subtitle="Modem hasil retur yang sudah diterima Region dari teknisi/pelanggan (Tahap 1), menunggu dikirim ke Gudang Pusat untuk verifikasi final." />
 
 <x-warehouse.returns-nav active="dispatch" />
 
@@ -17,7 +17,7 @@
 
 <form method="GET" action="{{ route('warehouse.returns.dispatch.index') }}" class="mb-4 flex items-center gap-2">
     <select name="pop_id" onchange="this.form.submit()" class="text-xs font-semibold px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200">
-        <option value="">Semua Cabang Saya</option>
+        <option value="">Semua Region Saya</option>
         @foreach($popOptions as $pop)
         <option value="{{ $pop->id }}" @selected((string) $popFilter === (string) $pop->id)>{{ $pop->name }}</option>
         @endforeach
@@ -39,7 +39,7 @@
                         <th class="px-4 py-3.5"><input type="checkbox" onclick="document.querySelectorAll('.dispatch-sn-check').forEach(c => c.checked = this.checked)"></th>
                         <th class="text-left px-4 py-3.5">SN & Model</th>
                         <th class="text-left px-4 py-3.5">Asal</th>
-                        <th class="text-left px-4 py-3.5">Ada di Cabang</th>
+                        <th class="text-left px-4 py-3.5">Ada di Region</th>
                         <th class="text-left px-4 py-3.5">Kondisi Observasi</th>
                     </tr>
                 </thead>

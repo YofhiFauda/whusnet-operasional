@@ -92,7 +92,7 @@ class DeviceRetrievalExtraDeviceTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
         $this->owner->roleScopes()->create(['role_id' => $ownerRole->id, 'scope_type' => ScopeType::ALL_POP->value]);
 
-        $this->cabang = Pop::create(['code' => 'DRX-CABANG', 'pop_code' => 'DRX', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Retur Extra Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'DRX-CABANG', 'pop_code' => 'DRX', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Retur Extra Test', 'type' => 'cabang', 'status' => 'active']);
 
         $modemCategory = ItemCategory::create(['code' => 'modem_extra_test', 'name' => 'Modem Extra Test', 'default_unit' => 'unit', 'is_active' => true]);
         $this->modem = Item::create(['code' => 'DRX-MODEM', 'name' => 'Modem Retur Extra Test', 'item_category_id' => $modemCategory->id, 'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => OwnershipMode::INSTALLABLE->value]);

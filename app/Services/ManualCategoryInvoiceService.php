@@ -33,7 +33,7 @@ class ManualCategoryInvoiceService
      * `InvoiceNumberGenerator` (mis. `nextForPackageChange()` untuk selisih
      * upgrade paket ber-prefix `TAG`). Null = prefix default per kategori.
      *
-     * @throws ValidationException pelanggan belum punya layanan (POP & paket
+     * @throws ValidationException pelanggan belum punya layanan (Region & paket
      *                             tagihan diambil dari layanan).
      */
     public function issue(
@@ -49,7 +49,7 @@ class ManualCategoryInvoiceService
 
         if (! $service) {
             throw ValidationException::withMessages([
-                'customer_id' => 'Pelanggan ini belum memiliki layanan aktif — Tagihan Manual butuh layanan aktif untuk menentukan POP & paket.',
+                'customer_id' => 'Pelanggan ini belum memiliki layanan aktif — Tagihan Manual butuh layanan aktif untuk menentukan Region & paket.',
             ]);
         }
 

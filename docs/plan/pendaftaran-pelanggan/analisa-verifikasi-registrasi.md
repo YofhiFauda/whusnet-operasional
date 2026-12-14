@@ -85,7 +85,7 @@ Logic `Task::create(TaskType::SURVEY)` + `FopTaskProvisioningService::ensureForC
 
 Controller baru `CustomerRegistrationVerificationController`, pola identik `BusinessDevelopmentVerificationController`:
 
-- `index()` — daftar `Customer::where('status', WorkflowTransition::REGISTERED->value)`, POP-scoped (`EffectiveAccessService`), **kecuali** yang sudah kadung Skip Survey (tidak masalah — Skip Survey sama sekali tidak transit lewat `registered` lama-lama, langsung `waiting_installation` dalam transaksi `store()` yang sama, jadi otomatis tidak pernah muncul di query ini).
+- `index()` — daftar `Customer::where('status', WorkflowTransition::REGISTERED->value)`, Region-scoped (`EffectiveAccessService`), **kecuali** yang sudah kadung Skip Survey (tidak masalah — Skip Survey sama sekali tidak transit lewat `registered` lama-lama, langsung `waiting_installation` dalam transaksi `store()` yang sama, jadi otomatis tidak pernah muncul di query ini).
 - `show()` — detail satu pelanggan: identitas, alamat, paket+harga, dokumen (Foto Rumah kalau diupload, FAB kalau paket Bisnis — lihat ADHOC-72), buat Admin/CS menilai kelengkapan/kewajaran data sebelum approve.
 - `approve()` (PUT) — dalam transaksi:
   1. Buat `Task` (SURVEY) — logic dipindah dari `store()` (§3.2).
@@ -167,7 +167,7 @@ View: `resources/views/customer-registration-verifications/index.blade.php` (lis
 | `app/Http/Controllers/CustomerRegistrationVerificationController.php` (baru) | Index/show/approve/reject. |
 | `docs/pendaftaran-pelanggan/README.md`, `docs/customer-lifecycle/business-logic.md` | Update alur: Registrasi → **Verifikasi Registrasi (Admin/CS)** → Antrean Survey → ... Tandai eksplisit Skip Survey sebagai jalur yang MELOMPATI gerbang ini. |
 | `docs/fop-task/analisa-sync-execution-task.md` | Update titik provisioning FopTask SURVEY — sekarang di `CustomerRegistrationVerificationController::approve()`, bukan lagi `CustomerController::store()`. |
-| Test | Tidak ada test existing yang menaruh assertion "FopTask/Task langsung ada setelah `customers.store`" (sudah dicek — nihil), jadi risiko regresi test lama rendah. Test baru wajib: (1) submit Registrasi non-Skip-Survey → **tidak** ada Task/FopTask, status tetap `registered`; (2) approve → Task+FopTask+`waiting_survey` muncul; (3) reject → status `rejected`, tidak ada Task/FopTask; (4) Skip Survey **tidak terpengaruh** (Task PEMASANGAN tetap langsung ada seperti sekarang); (5) RBAC — actor tanpa permission ditolak 403; (6) POP scope — actor cuma lihat pelanggan di POP-nya. |
+| Test | Tidak ada test existing yang menaruh assertion "FopTask/Task langsung ada setelah `customers.store`" (sudah dicek — nihil), jadi risiko regresi test lama rendah. Test baru wajib: (1) submit Registrasi non-Skip-Survey → **tidak** ada Task/FopTask, status tetap `registered`; (2) approve → Task+FopTask+`waiting_survey` muncul; (3) reject → status `rejected`, tidak ada Task/FopTask; (4) Skip Survey **tidak terpengaruh** (Task PEMASANGAN tetap langsung ada seperti sekarang); (5) RBAC — actor tanpa permission ditolak 403; (6) Region scope — actor cuma lihat pelanggan di Region-nya. |
 
 ---
 

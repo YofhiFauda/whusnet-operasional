@@ -99,7 +99,7 @@
                             <svg class="h-4 w-4 text-violet-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                             </svg>
-                            <span>Wilayah POP: <strong class="text-text-main">{{ $ticket->pop->name ?? '—' }}</strong></span>
+                            <span>Wilayah Region: <strong class="text-text-main">{{ $ticket->pop->name ?? '—' }}</strong></span>
                         </div>
                         <span>•</span>
                         <div class="flex items-center gap-1.5 font-semibold text-text-main">
@@ -204,17 +204,17 @@
                 <p class="text-[11px] text-text-muted">Tergabung dalam insiden ini</p>
             </div>
 
-            {{-- Card 2: POP & Lokasi --}}
+            {{-- Card 2: Region & Lokasi --}}
             <div class="p-4 rounded-lg border border-border bg-surface shadow-2xs space-y-1">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-text-muted flex items-center justify-between">
-                    <span>Wilayah & POP</span>
+                    <span>Wilayah & Region</span>
                     <span class="w-2 h-2 rounded-full bg-sky-500"></span>
                 </span>
                 <div class="text-base font-bold text-text-main truncate">
                     {{ $ticket->pop->name ?? '—' }}
                 </div>
                 <p class="text-[11px] text-text-muted truncate">
-                    {{ $ticket->customer_odp ? 'ODP: ' . $ticket->customer_odp : ($ticket->batchMembers->first()?->customer?->odp_code ? 'ODP: ' . $ticket->batchMembers->first()->customer->odp_code : 'Distribusi POP') }}
+                    {{ $ticket->customer_odp ? 'ODP: ' . $ticket->customer_odp : ($ticket->batchMembers->first()?->customer?->odp_code ? 'ODP: ' . $ticket->batchMembers->first()->customer->odp_code : 'Distribusi Region') }}
                 </p>
             </div>
 
@@ -737,9 +737,9 @@
                             <div class="text-xs text-text-main line-clamp-2">{{ $ticket->customer_address ?: '—' }}</div>
                         </div>
 
-                        {{-- Cell 6: POP / Cabang --}}
+                        {{-- Cell 6: Region --}}
                         <div class="bg-surface p-3 space-y-1">
-                            <span class="block text-[10px] font-bold text-text-muted uppercase tracking-wider">POP / Cabang</span>
+                            <span class="block text-[10px] font-bold text-text-muted uppercase tracking-wider">Region</span>
                             <div class="text-xs font-semibold text-text-main">{{ $ticket->pop->name ?? '—' }}</div>
                         </div>
 
@@ -1215,7 +1215,7 @@
      * Live-refresh status+handler panel tanpa reload — dengar event
      * TicketQueueUpdated (channel sudah ada, dipakai worksheet NOC/Helpdesk).
      * Event ini SENGAJA gak bawa payload ticket id (lihat komentar
-     * App\Events\TicketQueueUpdated), jadi setiap event di POP ini langsung
+     * App\Events\TicketQueueUpdated), jadi setiap event di Region ini langsung
      * fetch ulang panel tiket yang sedang dibuka — murah (1 partial kecil),
      * bukan reload seluruh halaman.
      */

@@ -23,9 +23,9 @@ enum InfrastructureLocationKind: string
     public function label(): string
     {
         return match ($this) {
-            self::POP => 'Langsung di POP/Cabang',
+            self::POP => 'Langsung di Region',
             self::NODE => 'Node/perangkat (OLT, Switch, ODP, …)',
-            self::MINI_POP => 'Langsung di Mini POP',
+            self::MINI_POP => 'Langsung di POP',
             self::SLOT => 'Slot perangkat (kartu/modul)',
             self::PORT => 'PON/Port (SFP/transceiver)',
         };

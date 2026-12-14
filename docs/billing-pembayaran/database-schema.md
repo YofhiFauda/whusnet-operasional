@@ -16,7 +16,7 @@ users (created_by) ───────────┘                  └─�
 customers.collector_id ──▶ users (role kolektor)
 ```
 
-- `invoices.customer_id/pop_id/customer_service_id/internet_package_id` → cascade delete dari parent (hapus customer/POP/service/package ikut hapus invoice terkait).
+- `invoices.customer_id/pop_id/customer_service_id/internet_package_id` → cascade delete dari parent (hapus customer/Region/service/package ikut hapus invoice terkait).
 - `payments.invoice_id/customer_id/pop_id` → cascade delete dari parent.
 - `payments.payment_batch_id` → `nullOnDelete` (batch dihapus, payment tetap ada, kolom jadi null).
 - `payments.bank_account_id` → `bank_accounts.id`, `nullOnDelete` (ADHOC-95). Master rekening tak punya aksi hapus (cuma nonaktif); `payments.bank_name`/`account_number` = SNAPSHOT dari master saat dicatat, jadi riwayat tetap utuh walau rekening diedit. `payments.sender_name` (nullable, ≤150) = nama pengirim faktual, cuma diisi untuk Transfer/Kolektor.
@@ -102,7 +102,7 @@ Snapshot beku Laporan Bulanan Admin Collector. Tanpa baris = periode masih terbu
 |---|---|---|---|
 | `id` | bigint PK | | |
 | `period` | char(7) | | `YYYY-MM` |
-| `pop_id` | FK → `pops.id` | | POP pusat/cabang (mini-POP sudah dilipat ke induk) |
+| `pop_id` | FK → `pops.id` | | Region pusat/region (POP sudah dilipat ke induk) |
 | `figures` | json | | 4 blok angka (`tagihan`, `piutang_lalu`, `pelanggan`, `uang_diterima`) |
 | `closed_by` | FK → `users.id`, null on delete | ✔ | |
 | `closed_at` | timestamp | | |
@@ -206,7 +206,7 @@ Migrasi sumber: `2026_08_03_120001_add_collector_id_to_customers_table`.
 
 | Kolom | Tipe | Nullable | Keterangan |
 |-------|------|----------|------------|
-| `collector_id` | FK → `users.id`, null on delete | ✔ | Rute permanen: pelanggan ini rutin ditagih kolektor siapa. Reassignable, TIDAK terkunci mati. Tiga guard di layer aplikasi (bukan di migration): (1) target wajib ber-role `kolektor`, (2) POP pelanggan wajib masuk scope kolektor, (3) kolektor yang masih memegang pelanggan tak boleh dinonaktifkan — `CollectorController` & `UserController::update()` |
+| `collector_id` | FK → `users.id`, null on delete | ✔ | Rute permanen: pelanggan ini rutin ditagih kolektor siapa. Reassignable, TIDAK terkunci mati. Tiga guard di layer aplikasi (bukan di migration): (1) target wajib ber-role `kolektor`, (2) Region pelanggan wajib masuk scope kolektor, (3) kolektor yang masih memegang pelanggan tak boleh dinonaktifkan — `CollectorController` & `UserController::update()` |
 
 ## Model relations (ringkas)
 
@@ -245,4 +245,4 @@ assignedCustomers(): HasMany(Customer::class, 'collector_id')
 
 ## Traits Bersama
 
-- `HasPopScope` — dipakai `Invoice` & `Payment`, nyediain `applyUserScope()` query scope buat filter data sesuai POP yang di-assign ke user (kecuali owner/full-access).
+- `HasPopScope` — dipakai `Invoice` & `Payment`, nyediain `applyUserScope()` query scope buat filter data sesuai Region yang di-assign ke user (kecuali owner/full-access).

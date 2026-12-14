@@ -11,9 +11,9 @@ use Illuminate\Console\Command;
  * absen QR masih tahap uji, angka radius/GPS-nya belum pasti akurat, jadi
  * pembacanya developer dulu — bukan owner/atasan/FOP lewat UI.
  *
- * Sengaja TANPA POP scope: artisan cuma bisa dijalankan orang yang punya
+ * Sengaja TANPA Region scope: artisan cuma bisa dijalankan orang yang punya
  * akses server, yang memang sudah melihat seluruh database. Kalau nanti
- * dibangun ulang sebagai halaman, POP scope WAJIB kembali (CLAUDE.md RBAC
+ * dibangun ulang sebagai halaman, Region scope WAJIB kembali (CLAUDE.md RBAC
  * larangan #3) — lihat versi lama QrScanLogController di git history.
  *
  * Scan gagal (out_of_radius, bad_signature, dst) SENGAJA ikut tampil — itu

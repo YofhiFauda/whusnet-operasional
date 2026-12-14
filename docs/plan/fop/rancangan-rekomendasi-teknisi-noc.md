@@ -73,7 +73,7 @@ Rekomendasi = **saran**, keputusan akhir tetap di FOP.
   di `syncToFopTask()` dalam transaksi yang sama. FopTask tetap `DRAFT`, pivot `technicians` tetap kosong.
 - Validasi (di service, supaya semua jalur kena):
   - aktor wajib `tickets.recommend`, kalau tidak → 403/ValidationException (bukan diam-diam dibuang);
-  - teknisi = user aktif ber-role teknisi dan masuk POP scope FopTask (pakai kriteria yang sama dengan
+  - teknisi = user aktif ber-role teknisi dan masuk Region scope FopTask (pakai kriteria yang sama dengan
     `techniciansAvailability()`, lewat `EffectiveAccessService`, bukan `$user->pops()`);
   - tanggal ≥ hari ini; teknisi & tanggal wajib diisi berpasangan.
 - UI: field tambahan di dialog "Assign FOP" yang sudah ada — **hanya dirender** kalau user punya
@@ -93,7 +93,7 @@ Rekomendasi = **saran**, keputusan akhir tetap di FOP.
   - **Tolak** — `POST …/recommendation/reject` dengan `reason` wajib (`ReasonValidationRule`).
   - URL dari `route()` server-side (aturan `PostTargetRenderedServerSideTest`). PRG → redirect ke
     halaman Detail/riwayat FopTask (lihat `docs/PRG_REDIRECT_CONVENTION.md`).
-- Syarat keduanya: `fop_tasks.review`, POP scope FopTask, `recommendation_status=menunggu`,
+- Syarat keduanya: `fop_tasks.review`, Region scope FopTask, `recommendation_status=menunggu`,
   FopTask masih `DRAFT` tanpa teknisi. Selain itu → 422 dengan pesan jelas. Kunci baris (`lockForUpdate`)
   untuk cegah dua FOP menyetujui bersamaan.
 
@@ -143,7 +143,7 @@ menunggu, rekomendasi dibiarkan (tak relevan lagi, badge hanya untuk Draft).
   non-teknisi / tanggal lampau → error; tanpa rekomendasi → perilaku lama utuh.
 - `FopRecommendationApproveSchedulesTaskTest`: setujui → TERJADWAL, Task terbentuk, tim harian rebuild,
   satu baris status history (tidak dobel); koreksi tanggal dipakai; teknisi nonaktif → gagal; status bukan
-  menunggu / bukan Draft → 422; tanpa `fop_tasks.review` → 403; luar POP scope → 403.
+  menunggu / bukan Draft → 422; tanpa `fop_tasks.review` → 403; luar Region scope → 403.
 - `FopRecommendationRejectTest`: alasan wajib, FopTask tetap Draft, notif ke NOC.
 - `FopManualAssignClosesPendingRecommendationTest`.
 - Regresi assign manual `/fop-tasks` tetap lulus setelah ekstraksi service (file test FopTask yang sudah ada).

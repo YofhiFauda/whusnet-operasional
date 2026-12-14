@@ -31,7 +31,7 @@ class CustomerShowRendersWithBillingWaiverSectionsTest extends TestCase
     {
         $pop = Pop::create([
             'code' => 'POP-SHOW', 'pop_code' => 'SHW', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Show Test', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Show Test', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $customer = Customer::create([

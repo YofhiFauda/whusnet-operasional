@@ -88,8 +88,8 @@
             <span class="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
             <span class="inline-flex items-center gap-1.5">
                 <i class="fa-solid fa-network-wired text-indigo-500 text-[11px]"></i>
-                <span>{{ $customer->pop->name ?? 'POP Belum Set' }}</span>
-                <span class="text-slate-500 dark:text-slate-400">({{ $customer->miniPop->name ?? 'Mini POP Belum Set' }})</span>
+                <span>{{ $customer->pop->name ?? 'Region Belum Set' }}</span>
+                <span class="text-slate-500 dark:text-slate-400">({{ $customer->miniPop->name ?? 'POP Belum Set' }})</span>
             </span>
             <span class="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
             <span class="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
@@ -151,7 +151,7 @@
         @can('customers.detail.installation.validate')
             <button type="button" x-data @click="$dispatch('open-modal', 'network-assignment')" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition-all active:scale-[0.98] text-xs font-semibold shadow-xs cursor-pointer">
                 <i class="fa-solid fa-diagram-project"></i>
-                <span>Atur Mini POP</span>
+                <span>Atur POP</span>
             </button>
         @endcan
 
@@ -250,7 +250,7 @@
             @if(auth()->user()->hasPermission('customers.detail.address.view'))
             <button type="button" onclick="switchTab('alamat')" id="tab-btn-alamat" class="tab-button px-3.5 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap cursor-pointer transition-colors" role="tab" aria-selected="false" aria-controls="tab-content-alamat">Alamat</button>
             @endif
-            <button type="button" onclick="switchTab('pop')" id="tab-btn-pop" class="tab-button px-3.5 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap cursor-pointer transition-colors" role="tab" aria-selected="false" aria-controls="tab-content-pop">POP/Cabang</button>
+            <button type="button" onclick="switchTab('pop')" id="tab-btn-pop" class="tab-button px-3.5 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap cursor-pointer transition-colors" role="tab" aria-selected="false" aria-controls="tab-content-pop">Region</button>
             @if(auth()->user()->hasPermission('customers.detail.survey.view'))
             <button type="button" onclick="switchTab('survey')" id="tab-btn-survey" class="tab-button px-3.5 py-3 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 whitespace-nowrap cursor-pointer transition-colors" role="tab" aria-selected="false" aria-controls="tab-content-survey">Survey</button>
             @endif
@@ -437,7 +437,7 @@
                         <div>
                             <label for="timeline_reason" class="block mb-1 font-bold text-[11px] text-slate-600 dark:text-slate-300">Alasan Koreksi <span class="text-rose-500">*</span></label>
                             <textarea name="reason" id="timeline_reason" rows="2" required maxlength="500"
-                                      placeholder="Mis. disamakan dengan Excel data resmi cabang"
+                                      placeholder="Mis. disamakan dengan Excel data resmi region"
                                       class="w-full text-xs px-3 py-2 border @error('reason') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20">{{ old('reason') }}</textarea>
                             @error('reason')
                                 <p class="mt-1 text-[11px] text-rose-600">{{ $message }}</p>
@@ -551,11 +551,11 @@
                         <span class="font-mono font-bold text-sky-600 dark:text-sky-400 searchable-text">{{ $displayId }}</span>
                     </div>
                     <div>
-                        <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">POP cabang</span>
+                        <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Region region</span>
                         <span class="font-semibold text-slate-800 dark:text-slate-200 searchable-text">{{ $customer->pop->name ?? '-' }}</span>
                     </div>
                     <div>
-                        <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Mini POP (OLT)</span>
+                        <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">POP (OLT)</span>
                         <span class="font-semibold text-slate-800 dark:text-slate-200 searchable-text">{{ $customer->miniPop->name ?? 'Belum di-assign' }}</span>
                     </div>
                     <div>
@@ -657,7 +657,7 @@
                     </div>
                     <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
                         <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Agent</span>
-                        <span class="font-mono font-medium text-slate-900 dark:text-slate-100 mt-1 block searchable-text">{{ $customer->agent?->name ?? $customer->agent_code ?? '-' }}</span>
+                        <span class="font-mono font-medium text-slate-900 dark:text-slate-100 mt-1 block searchable-text">{{ $customer->referralAgent?->name ?? $customer->agent_code ?? '-' }}</span>
                     </div>
                     <div class="border border-slate-200 dark:border-slate-700 rounded-lg p-4 bg-slate-50/50 dark:bg-slate-900/30">
                         <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Referral pelanggan</span>
@@ -722,39 +722,39 @@
         </div>
         @endif
 
-        <!-- TAB 4: POP/CABANG -->
+        <!-- TAB 4: REGION -->
         <div id="tab-content-pop" class="tab-content hidden" role="tabpanel" aria-labelledby="tab-btn-pop">
         <template x-if="$store.tabState.mounted.includes('pop') || $store.tabState.searchActive">
         <div class="space-y-6 searchable-section">
             <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
                 <div class="px-5 py-3.5 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
-                    <span class="text-xs font-bold text-slate-900 dark:text-slate-100">Data POP / Cabang Terkoneksi</span>
+                    <span class="text-xs font-bold text-slate-900 dark:text-slate-100">Data Region Terkoneksi</span>
                     @can('customers.detail.installation.validate')
-                    <button type="button" x-data @click="$dispatch('open-modal', 'network-assignment')" class="text-xs text-sky-600 font-semibold hover:underline cursor-pointer">Ubah Penugasan POP →</button>
+                    <button type="button" x-data @click="$dispatch('open-modal', 'network-assignment')" class="text-xs text-sky-600 font-semibold hover:underline cursor-pointer">Ubah Penugasan Region →</button>
                     @endcan
                 </div>
                 @if($customer->pop)
                 <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-xs">
                     <div class="py-1.5 border-b border-slate-100 dark:border-slate-700/50 flex justify-between">
-                        <span class="text-slate-500 dark:text-slate-400">Nama POP / Cabang</span>
+                        <span class="text-slate-500 dark:text-slate-400">Nama Region</span>
                         <span class="font-semibold text-slate-900 dark:text-slate-100 searchable-text">{{ $customer->pop->name }}</span>
                     </div>
                     <div class="py-1.5 border-b border-slate-100 dark:border-slate-700/50 flex justify-between">
-                        <span class="text-slate-500 dark:text-slate-400">Kode Cabang</span>
+                        <span class="text-slate-500 dark:text-slate-400">Kode Region</span>
                         <span class="font-mono font-semibold text-slate-900 dark:text-slate-100 searchable-text">{{ $customer->pop->code }}</span>
                     </div>
                     <div class="py-1.5 border-b border-slate-100 dark:border-slate-700/50 flex justify-between">
-                        <span class="text-slate-500 dark:text-slate-400">Tipe Cabang</span>
+                        <span class="text-slate-500 dark:text-slate-400">Tipe Region</span>
                         <span class="font-semibold text-slate-900 dark:text-slate-100 text-[11px] searchable-text">{{ $customer->pop->type }}</span>
                     </div>
                     <div class="py-1.5 border-b border-slate-100 dark:border-slate-700/50 flex justify-between">
-                        <span class="text-slate-500 dark:text-slate-400">Status POP</span>
+                        <span class="text-slate-500 dark:text-slate-400">Status Region</span>
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-600 border border-emerald-200">
                             {{ $customer->pop->status ? 'Aktif' : 'Nonaktif' }}
                         </span>
                     </div>
                     <div class="py-1.5 border-b border-slate-100 dark:border-slate-700/50 flex justify-between md:col-span-2">
-                        <span class="text-slate-500 dark:text-slate-400">Alamat Kantor POP</span>
+                        <span class="text-slate-500 dark:text-slate-400">Alamat Kantor Region</span>
                         <span class="font-semibold text-slate-900 dark:text-slate-100 text-right searchable-text">
                             {{ $customer->pop->address }}, Kel. {{ $customer->pop->village }}, Kec. {{ $customer->pop->district }}, {{ $customer->pop->city }}
                         </span>
@@ -770,13 +770,13 @@
                 </div>
                 @else
                 <div class="p-8 text-center text-slate-500 dark:text-slate-400 text-xs">
-                    Belum ada POP/Cabang yang di-assign untuk pelanggan ini.
+                    Belum ada Region yang di-assign untuk pelanggan ini.
                 </div>
                 @endif
             </div>
 
             {{-- Lokasi jaringan tepat (temuan user 22-10-2026: drill-down manual
-                 OLT->Slot->PON->ODP gak kepraktisan kalau satu Cabang punya
+                 OLT->Slot->PON->ODP gak kepraktisan kalau satu Region punya
                  puluhan ODP) — satu baris jawab "pelanggan ini nempel di mana". --}}
             @can('network_nodes.view')
             <div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">
@@ -2048,7 +2048,7 @@
             }
         });
 
-        // Aksi user lain di POP yang sama, lewat Reverb.
+        // Aksi user lain di Region yang sama, lewat Reverb.
         // onPageReady, bukan DOMContentLoaded: event itu cuma nyala sekali per
         // tab — buka halaman ini lewat navigasi boost ⇒ listener tak pernah
         // terpasang dan update realtime mati diam-diam (ADHOC-297 P4).
@@ -2071,7 +2071,7 @@
 
 <!-- MODAL: Network Assignment -->
 @if(auth()->user()->hasPermission('customers.detail.installation.validate'))
-<x-ui.modal name="network-assignment" title="Atur Mini POP & Distribusi" maxWidth="sm">
+<x-ui.modal name="network-assignment" title="Atur POP & Distribusi" maxWidth="sm">
     <div x-data="{ miniPopId: '{{ old('mini_pop_id', $customer->mini_pop_id) }}' }">
         <div class="pb-3 mb-4 border-b border-slate-200 dark:border-slate-700 space-y-1">
             <div class="flex justify-between items-start">
@@ -2085,7 +2085,7 @@
                 </div>
             </div>
             <div class="text-xs text-slate-500 pt-1 flex items-center gap-1">
-                <span>Cabang: <strong class="text-slate-700 dark:text-slate-300 font-semibold">{{ $customer->pop->name ?? '-' }} ({{ $customer->pop->pop_code ?? '' }})</strong></span>
+                <span>Region: <strong class="text-slate-700 dark:text-slate-300 font-semibold">{{ $customer->pop->name ?? '-' }} ({{ $customer->pop->pop_code ?? '' }})</strong></span>
             </div>
         </div>
 
@@ -2094,7 +2094,7 @@
             @method('PUT')
 
             <div class="space-y-1.5">
-                <label class="block text-xs font-semibold text-slate-500">Mini POP (OLT)</label>
+                <label class="block text-xs font-semibold text-slate-500">POP (OLT)</label>
                 <select name="mini_pop_id" x-model="miniPopId" class="w-full text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 outline-none cursor-pointer">
                     <option value="">— Belum di-assign —</option>
                     @foreach($availableMiniPops as $miniPop)
@@ -2103,7 +2103,7 @@
                 </select>
                 @if($availableMiniPops->isEmpty())
                     <div class="text-[11px] text-amber-600 mt-1">
-                        Belum ada Mini POP terdaftar di bawah Cabang POP ini.
+                        Belum ada POP terdaftar di bawah Region ini.
                     </div>
                 @endif
             </div>
@@ -2120,7 +2120,7 @@
                         </option>
                     @endforeach
                 </select>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Daftar Distribusi otomatis mengikuti Mini POP yang dipilih di atas.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Daftar Distribusi otomatis mengikuti POP yang dipilih di atas.</p>
             </div>
 
             <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 mt-4">

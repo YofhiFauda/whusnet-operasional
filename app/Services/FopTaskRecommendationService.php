@@ -219,7 +219,7 @@ class FopTaskRecommendationService
     {
         $technicians = User::technicians()->where('status', 'active')->orderBy('name')->get(['users.id', 'users.name']);
 
-        // applyUserScope(): nomor task cabang lain tidak boleh bocor ke picker
+        // applyUserScope(): nomor task region lain tidak boleh bocor ke picker
         // (sama dengan techniciansAvailability()).
         $tasks = FopTask::with('technicians:id')
             ->applyUserScope()

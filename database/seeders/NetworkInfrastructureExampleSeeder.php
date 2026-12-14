@@ -7,12 +7,12 @@ use RuntimeException;
 
 /**
  * @deprecated The old example wrote aggregation_switch and pon_port nodes.
- * Use WhusnetTopologySeeder after verifying real POP and Mini POP locations.
+ * Use WhusnetTopologySeeder after verifying real Region and POP locations.
  */
 class NetworkInfrastructureExampleSeeder extends Seeder
 {
     public function run(): void
     {
-        throw new RuntimeException('Seeder contoh infrastruktur lama sudah dinonaktifkan; gunakan WhusnetTopologySeeder setelah verifikasi POP/Mini POP.');
+        throw new RuntimeException('Seeder contoh infrastruktur lama sudah dinonaktifkan; gunakan WhusnetTopologySeeder setelah verifikasi Region/POP.');
     }
 }

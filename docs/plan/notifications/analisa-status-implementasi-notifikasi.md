@@ -15,7 +15,7 @@
 
 Komponen yang sudah ada:
 - Dropdown lonceng navbar — real-time push (unread badge + list), listen langsung dari Echo tanpa polling.
-- Halaman `/notifications` (`NotificationController@index`) — list lengkap + filter tanggal/type/user_id, dibatasi POP scope (`EffectiveAccessService`).
+- Halaman `/notifications` (`NotificationController@index`) — list lengkap + filter tanggal/type/user_id, dibatasi Region scope (`EffectiveAccessService`).
 - Mark as read / unread / read-all (`NotificationController::markAsRead/markAsUnread/markAllAsRead`).
 - `NotificationType` enum (`info`/`error`/`warning`/`success`) — type-safe sejak fix di `ANALISA_REDUNDANSI_LOGIC.md` §9, sebelumnya string literal bebas.
 
@@ -27,7 +27,7 @@ Semua ada di modul **Task Teknisi / FOP** — belum menyentuh modul lain:
 
 | Call site | Trigger | Penerima |
 |---|---|---|
-| `TaskService::complete()` (`app/Services/TaskService.php:217`) | Task selesai, laporan diunggah | Semua user role FOP di POP task tsb |
+| `TaskService::complete()` (`app/Services/TaskService.php:217`) | Task selesai, laporan diunggah | Semua user role FOP di Region task tsb |
 | `TaskService::notifyTeam()` (`:506`, dipanggil dari `:73,108,307`) | Task dibuat / direschedule / dibatalkan | Anggota tim task |
 | `TaskService::reassignTeam()` (`:405,416,431`) | Assign teknisi baru / unassign lama / jadwal berubah utk anggota lain | Teknisi terkait |
 | `TaskController::notifyTeamMembers()` (`:609`, dipanggil dari `:415,441,488,511,524`) | FOP reject survey/instalasi, set pending, approve survey | Anggota tim task |
@@ -62,7 +62,7 @@ Berdasarkan sudah adanya rencana lengkap di `analisa-in-app-dan-push-notifikasi.
 |---|---|---|
 | **Ticketing** | `TicketService::escalateToNoc()`, `escalateToFop()`, `close()`, `cancel()`, `returnToHelpdesk()` | ✅ **Selesai 2026-08-06** — lihat §8.1. |
 | **Verifikasi Pelanggan** | `CustomerVerificationController` (`reject()`, `revisi()`) | ✅ **Selesai 2026-08-06** — lihat §8.2. `processToTeam()`/`finalVerify()` juga sudah kebagian notif SUCCESS (bukan dari §5 asli, ekstra sekalian). `processToTeam()` juga sudah notif role `fop` soal Task Pemasangan baru (gap dilaporkan user 2026-08-07, fix di §8.2). |
-| **Billing & Pembayaran** | `PaymentController::reject()`, `CollectorBatchController::store()` | ✅ **Selesai 2026-08-06 (reject) + 2026-08-07 (setoran kolektor)** — lihat §8.3. "Finance Pusat" gak ada di RBAC sistem ini (dikonfirmasi user) — penerima setoran kolektor dialihkan ke role `pop_admin` (pemegang `payments.validate`/`reject` per POP, fungsinya paling dekat). |
+| **Billing & Pembayaran** | `PaymentController::reject()`, `CollectorBatchController::store()` | ✅ **Selesai 2026-08-06 (reject) + 2026-08-07 (setoran kolektor)** — lihat §8.3. "Finance Pusat" gak ada di RBAC sistem ini (dikonfirmasi user) — penerima setoran kolektor dialihkan ke role `pop_admin` (pemegang `payments.validate`/`reject` per Region, fungsinya paling dekat). |
 | **NOC Dashboard / SLA Breach** | Handling SLA FOP (`handling_sla_hours`) kelewat | ✅ **Selesai 2026-08-07** — lihat §8.4, scheduled command baru `fop-tasks:check-sla-breach`. |
 | **Customer Lifecycle** | Transisi besar `WorkflowTransition` (mis. jadi `active`, `suspended`, `terminated`) | ✅ **Selesai (sebagian) 2026-08-07** — `active` (`finalVerify()`) & `terminated` (`CustomerTerminationController`) notif `customers.created_by`, lihat §8.5. `suspended` **sengaja diskip** — gak ada action controller khusus (cuma generic `CustomerController::update()`), lihat §8.5 buat alasannya. |
 | **Import Data Massal** | `CustomerController::confirmImport()` (bukan class `CustomersImport` terpisah — itu gak pernah ada, importnya inline pakai `SimpleExcelReader`) | ✅ **Selesai 2026-08-07** — lihat §8.6. |
@@ -84,7 +84,7 @@ Penelusuran lanjutan nemu nuansa yang bikin gambaran §5 kurang lengkap kalau di
 3. ✅ **DONE 2026-08-07 — Ketergantungan diam-diam ke queue worker, DIHILANGKAN (bukan cuma dimonitor).**
    `AppNotification` sebelumnya `implements ShouldQueue`. Daripada nambahin monitoring proaktif ke queue (opsi yang disebut di analisa awal — cek `horizon:snapshot`/LongWaitDetected), dicabut interface-nya sekalian: notif sekarang kirim **sinkron** di request/command yang manggil. Volume per panggilan kecil (1 insert DB + 1 broadcast event per penerima, bukan API eksternal lambat), jadi ketergantungan ke availability queue worker buat fitur yang butuh nyampe SEKARANG (lonceng), bukan nanti, lebih mahal ketimbang manfaatnya. Lihat §8.7.
 
-4. ✅ **DONE 2026-08-06 — Channel `fop.{pop_id}` diseragamkan ke `EffectiveAccessService`.** `routes/channels.php` — otorisasi channel `fop.{pop_id}` (dipakai `/fop/dashboard`) sekarang pakai `hasAllPopAccess()`/`getAllowedPopIds()`, sama pola dengan 4 channel lain di file yang sama. Sebelumnya `$user->pops()->where(...)->exists()` (jalur legacy, gak paham `pop_tree` — CLAUDE.md § POP Scope).
+4. ✅ **DONE 2026-08-06 — Channel `fop.{pop_id}` diseragamkan ke `EffectiveAccessService`.** `routes/channels.php` — otorisasi channel `fop.{pop_id}` (dipakai `/fop/dashboard`) sekarang pakai `hasAllPopAccess()`/`getAllowedPopIds()`, sama pola dengan 4 channel lain di file yang sama. Sebelumnya `$user->pops()->where(...)->exists()` (jalur legacy, gak paham `pop_tree` — CLAUDE.md § Region Scope).
 
 ---
 
@@ -100,13 +100,13 @@ Full suite (`php artisan test`) di akhir Batch #2: **1021 passed, 0 failed.**
 
 | Method | Penerima | Type | Catatan |
 |---|---|---|---|
-| `escalateToNoc()` | Semua user role `noc` di POP tiket | INFO | Role-wide — gak ada langkah "terima" (ADHOC-06), lonceng ini satu-satunya sinyal personal NOC. |
-| `escalateToFop()` | Semua user role `fop` di POP FopTask | INFO | Titik terminal Ticketing — FOP baru tau ada kerjaan lewat sini. |
+| `escalateToNoc()` | Semua user role `noc` di Region tiket | INFO | Role-wide — gak ada langkah "terima" (ADHOC-06), lonceng ini satu-satunya sinyal personal NOC. |
+| `escalateToFop()` | Semua user role `fop` di Region FopTask | INFO | Titik terminal Ticketing — FOP baru tau ada kerjaan lewat sini. |
 | `close()` | Pembuat tiket (`created_by`), skip kalau sama dgn actor | SUCCESS | |
 | `cancel()` | Pembuat tiket, skip kalau sama dgn actor | ERROR | |
 | `returnToHelpdesk()` | Pembuat tiket, skip kalau sama dgn actor | WARNING | |
 
-Helper baru: `notifyCreatorIfDifferentActor()` (notif personal, skip self-notify) dan `usersWithRoleInPop()`/`notifyRoleUsersInPop()` (notif role-wide per POP, pola disalin dari `TaskService::complete()`). Test: `tests/Feature/TicketNotificationTest.php` (6 test).
+Helper baru: `notifyCreatorIfDifferentActor()` (notif personal, skip self-notify) dan `usersWithRoleInPop()`/`notifyRoleUsersInPop()` (notif role-wide per Region, pola disalin dari `TaskService::complete()`). Test: `tests/Feature/TicketNotificationTest.php` (6 test).
 
 **Efek samping yang ketahuan pas implementasi:** notifikasi baru ini bikin 2 test lama (`NocWorksheetTest::test_closed_ticket_leaves_the_worksheet`, `TicketHistoryTest::test_ticket_returned_to_helpdesk_leaves_history`) gagal — bukan karena state tiket salah, tapi karena teks notifikasi (berisi `ticket_number`) ikut ke-embed di `<script>` dropdown navbar (`notification-dropdown.blade.php`, tampil di **semua** halaman), dan `assertDontSee($ticket->ticket_number)` polos menangkap itu juga. Diperbaiki dengan strip `<script>` sebelum assert (test sekarang beneran cuma ngecek tabel worksheet/history, bukan seluruh halaman) — regresi test, bukan regresi behavior.
 
@@ -140,9 +140,9 @@ Test: `tests/Feature/CustomerVerificationNotificationTest.php::test_process_to_t
 `PaymentController::reject()` (Batch #1) notif ke pencatat pembayaran (`collected_by` kalau ada / fallback `received_by`), skip kalau actor = pencatat sendiri. Type ERROR. Test: `tests/Feature/PaymentRejectNotificationTest.php` (2 test).
 
 ✅ **Setoran kolektor (Batch #2) — `CollectorBatchController::store()` notif role `pop_admin`.**
-Sebelumnya sengaja ditunda karena RBAC sistem ini (`owner`, `atasan`, `admin`, `noc`, `helpdesk`, `fop`, `teknisi`, `sales`, `pop_admin`, `kolektor`) gak punya role "Finance Pusat". **User mengkonfirmasi role itu memang gak ada di sistem ini** — jadi penerima dialihkan ke `pop_admin`: satu-satunya role yang pegang `payments.validate`/`payments.reject` per POP (`database/seeders/RolePermissionSeeder.php`), fungsinya paling dekat. Detail:
-- Sukses batch → di-grup per `pop_id` invoice yang kena (satu batch kolektor secara teknis bisa nyentuh invoice lintas POP walau jarang), notif ke SEMUA user `pop_admin` di tiap POP itu (role-wide, sama pola `escalateToNoc`/`escalateToFop` §8.1 — gak skip-self, siapa pun `pop_admin` yang submit tetap dapet biar konsisten kalau di real world ada >1 `pop_admin` per POP).
-- Pesan: jumlah pembayaran + total nominal per POP, actionUrl ke `collectors.show`. **Redaksi sengaja murni informatif** ("dicatat"), BUKAN "perlu direkonsiliasi" — dikoreksi setelah ketauan `docs/billing-pembayaran/README.md` eksplisit bilang `PaymentBatch` **BUKAN** rekonsiliasi kas, fitur Setoran Kolektor formal di-drop dari scope produk. Notif ini murni informasi "ada setoran baru", bukan nyiratin ada langkah lanjutan yang wajib dikerjakan `pop_admin`.
+Sebelumnya sengaja ditunda karena RBAC sistem ini (`owner`, `atasan`, `admin`, `noc`, `helpdesk`, `fop`, `teknisi`, `sales`, `pop_admin`, `kolektor`) gak punya role "Finance Pusat". **User mengkonfirmasi role itu memang gak ada di sistem ini** — jadi penerima dialihkan ke `pop_admin`: satu-satunya role yang pegang `payments.validate`/`payments.reject` per Region (`database/seeders/RolePermissionSeeder.php`), fungsinya paling dekat. Detail:
+- Sukses batch → di-grup per `pop_id` invoice yang kena (satu batch kolektor secara teknis bisa nyentuh invoice lintas Region walau jarang), notif ke SEMUA user `pop_admin` di tiap Region itu (role-wide, sama pola `escalateToNoc`/`escalateToFop` §8.1 — gak skip-self, siapa pun `pop_admin` yang submit tetap dapet biar konsisten kalau di real world ada >1 `pop_admin` per Region).
+- Pesan: jumlah pembayaran + total nominal per Region, actionUrl ke `collectors.show`. **Redaksi sengaja murni informatif** ("dicatat"), BUKAN "perlu direkonsiliasi" — dikoreksi setelah ketauan `docs/billing-pembayaran/README.md` eksplisit bilang `PaymentBatch` **BUKAN** rekonsiliasi kas, fitur Setoran Kolektor formal di-drop dari scope produk. Notif ini murni informasi "ada setoran baru", bukan nyiratin ada langkah lanjutan yang wajib dikerjakan `pop_admin`.
 - Batch gagal (validasi/exception) → gak ada notif.
 - Resubmit idempotent (`idempotency_key` sama) → gak renotif.
 
@@ -153,7 +153,7 @@ Helper baru `notifyRoleUsersInPop()` + `usersWithRoleInPop()` di controller ini 
 Sebelumnya nol alert — dashboard NOC/FOP murni pull. Sekarang:
 - Command baru `app/Console/Commands/CheckFopTaskSlaBreach.php`, dijadwalkan `everyThirtyMinutes()` di `routes/console.php`.
 - Reuse `FopTask::slaDeadline()` (bukan hitung ulang dari `handling_sla_hours`) — itu SATU-SATUNYA sumber kebenaran deadline yang sama dipakai badge countdown FOP dashboard.
-- Kandidat: FopTask status bukan `selesai`/`dibatalkan`, `sla_breach_notified_at` masih null, `now() > slaDeadline()`. Notif ke semua user role `fop` di POP FopTask itu, type WARNING.
+- Kandidat: FopTask status bukan `selesai`/`dibatalkan`, `sla_breach_notified_at` masih null, `now() > slaDeadline()`. Notif ke semua user role `fop` di Region FopTask itu, type WARNING.
 - **Dedup via kolom baru `fop_tasks.sla_breach_notified_at`** (migration `2026_08_07_102131_add_sla_breach_notified_at_to_fop_tasks_table.php`) — sekali notif per breach, bukan diulang tiap command jalan. Direset ke `null` otomatis (`FopTask::booted()` → `updating`) begitu `task_date` berubah (reschedule) — deadline baru, layak breach-check ulang.
 
 Test: `tests/Feature/FopTaskSlaBreachNotificationTest.php` (5 test — breach ke-notif, dedup, belum breach, task selesai dikecualikan, reschedule reset flag).
@@ -184,7 +184,7 @@ Keempat poin §4 sekaligus, saling terkait (satu perubahan blade + satu model + 
 1. **`AppNotification` gak lagi `ShouldQueue`** (§6.3) — kirim sinkron. Dampak diverifikasi lewat full suite (1021 test, termasuk semua notif yang ditambahkan sesi ini yang tadinya diasumsikan queued).
 2. **Cache unread count** — `User::unreadNotificationsCountCached()` (TTL 20 detik, `Cache::remember`, pola sama `EffectiveAccessService`) dipakai di `notification-dropdown.blade.php` gantiin `unreadNotifications()->count()` polos yang jalan tiap page load. Sengaja gak di-invalidate tiap notif baru masuk (staleness window pendek, badge di klien udah nambah realtime lewat Echo `.notification()` duluan) — cuma di-clear pas mark-read/mark-all-read (`User::clearUnreadNotificationsCountCache()`, dipanggil `NotificationController`).
 3. **Sinkron unread count antar tab** — event baru `App\Events\NotificationsMarkedRead` (`ShouldBroadcastNow`, konsisten sama keputusan poin 1 — event UI-sync kecil gak boleh nunggu queue), dibroadcast ke channel `App.Models.User.{id}` yang SAMA dipakai notifikasi (gak ada channel baru), `->toOthers()` biar tab yang barusan aksi gak kena balik event sendiri. Klien `.listen('.NotificationsMarkedRead', ...)` di object channel yang sama dengan `.notification()`. Fetch call di blade ditambah header `X-Socket-ID` manual (skill `echo-development` — pitfall umum: `fetch()` beda dari axios, gak otomatis nempelin header itu, tanpa ini `toOthers()` gak bisa nyaring tab pengirim).
-4. **`NotificationController::index()` scope logic diringkas** — dari 4 kombinasi (`scopeType !== ALL_POP` × `hasPermission`) jadi 2 kasus nyata (`hasPermission('task.view.all')` → filter POP kalau bukan `hasAllPopAccess()`; kalau gak punya → langsung batasi ke diri sendiri, scope POP jadi gak relevan). Query fragment "user ini punya akses ke salah satu POP" yang tadinya diduplikasi 2x disatukan jadi `scopedToAllowedPops()`.
+4. **`NotificationController::index()` scope logic diringkas** — dari 4 kombinasi (`scopeType !== ALL_POP` × `hasPermission`) jadi 2 kasus nyata (`hasPermission('task.view.all')` → filter Region kalau bukan `hasAllPopAccess()`; kalau gak punya → langsung batasi ke diri sendiri, scope Region jadi gak relevan). Query fragment "user ini punya akses ke salah satu Region" yang tadinya diduplikasi 2x disatukan jadi `scopedToAllowedPops()`.
 
 Test: `tests/Feature/NotificationUnreadCountSyncTest.php` (3 test — cache kepakai, mark-read clear+broadcast, mark-all clear+broadcast). Regresi `NotificationDashboardTest`/`NotificationTypeColumnTest` tetap hijau.
 

@@ -9,16 +9,16 @@ use App\Services\EffectiveAccessService;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Gerbang POP-scope buat controller Gudang (ADHOC-54).
+ * Gerbang Region-scope buat controller Gudang (ADHOC-54).
  *
  * Ketauan pas audit mendalam 2026-09-02: controller LIST (`WarehouseController`,
  * `WarehouseCustodyController`, `WarehouseTraceabilityController`) udah benar
  * scope-nya, tapi HAMPIR SEMUA controller detail/mutasi (Transfer::show/receive,
  * Issue::show/availableStock/store, Adjustment & Reassign semua method) gak
- * pernah re-check scope — dropdown POP di halaman create cuma penyaring
- * TAMPILAN, `store()`/route-model-binding gak nolak POP di luar scope aktor
+ * pernah re-check scope — dropdown Region di halaman create cuma penyaring
+ * TAMPILAN, `store()`/route-model-binding gak nolak Region di luar scope aktor
  * kalau id-nya dikirim langsung. Pelanggaran hard rule CLAUDE.md ("Setiap
- * query pelanggan/task/invoice/laporan wajib lewat POP scope").
+ * query pelanggan/task/invoice/laporan wajib lewat Region scope").
  *
  * SATU-SATUNYA titik penegakan scope buat 4 controller ini — jangan duplikasi
  * pengecekan `hasAllPopAccess()`/`getAllowedPopIds()` inline di tempat lain,
@@ -43,7 +43,7 @@ trait AuthorizesWarehousePop
     /**
      * Varian buat kolom `*_pop_id` nullable (mis. `InventorySerial::current_pop_id`
      * kosong begitu SN lagi di custody teknisi, bukan lagi di gudang manapun).
-     * Null dianggap "gak ada POP buat dicek" — biarkan lolos, caller yang
+     * Null dianggap "gak ada Region buat dicek" — biarkan lolos, caller yang
      * putuskan fallback kolom lain kalau perlu (lihat `issued_from_pop_id`
      * dipakai sebagai fallback di titik-titik yang manggil ini).
      */
@@ -58,8 +58,8 @@ trait AuthorizesWarehousePop
 
     /**
      * Kelompok H5, docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md
-     * §7.2: begitu cabang sudah punya PIC Gudang aktif, konfirmasi terima
-     * kiriman Pusat→Cabang jadi tugas PIC — `pop_admin` TIDAK LAGI boleh
+     * §7.2: begitu region sudah punya PIC Gudang aktif, konfirmasi terima
+     * kiriman Pusat→Region jadi tugas PIC — `pop_admin` TIDAK LAGI boleh
      * konfirmasi sendiri (beda dari issue, yang pop_admin tetap boleh asal
      * ditujukan ke PIC — lihat InventoryIssueService::assertIssueAllowed()).
      *
@@ -68,15 +68,15 @@ trait AuthorizesWarehousePop
     protected function assertPopAdminNotBlockedByActivePicGudang(Pop $pop, User $user): void
     {
         if ($user->role?->code === 'pop_admin' && $pop->hasActivePicGudang()) {
-            abort(403, "Gudang {$pop->name} sudah punya PIC Gudang — konfirmasi terima kiriman dilakukan oleh PIC Gudang cabang ini, bukan POP Admin.");
+            abort(403, "Gudang {$pop->name} sudah punya PIC Gudang — konfirmasi terima kiriman dilakukan oleh PIC Gudang region ini, bukan Region Admin.");
         }
     }
 
     /**
-     * Kelompok H5/H2c: `pic_gudang` cuma boleh bertindak di cabang yang jadi
+     * Kelompok H5/H2c: `pic_gudang` cuma boleh bertindak di region yang jadi
      * penunjukannya (`warehouse_pop_pics`) — PENTING buat PIC yang scope-nya
      * `all_pop` (teknisi keliling), scope mengizinkan dia MELIHAT semua
-     * cabang tapi hak TULIS gudang tetap dibatasi ke cabang penunjukannya
+     * region tapi hak TULIS gudang tetap dibatasi ke region penunjukannya
      * (§5.3.6).
      *
      * @throws HttpException 403
@@ -84,14 +84,14 @@ trait AuthorizesWarehousePop
     protected function assertPicGudangCanActOnPop(Pop $pop, User $user): void
     {
         if ($user->role?->code === 'pic_gudang' && ! $user->isPicGudangOf($pop)) {
-            abort(403, "Cabang {$pop->name} bukan gudang yang Anda kelola sebagai PIC Gudang.");
+            abort(403, "Region {$pop->name} bukan gudang yang Anda kelola sebagai PIC Gudang.");
         }
     }
 
     /**
-     * Gerbang scope POP buat `NetworkNode` — resolve dulu ke Cabang
+     * Gerbang scope Region buat `NetworkNode` — resolve dulu ke Region
      * pemiliknya (`NetworkNode::resolvePop()`, naik rantai `parent` sampai
-     * node puncak lalu ke Cabang), baru didelegasikan ke
+     * node puncak lalu ke Region), baru didelegasikan ke
      * `assertPopIdInScope()`. Beda dari v2 (`root_pop_id` sekali lookup
      * langsung di kolom) — sekarang topologi node bisa berlapis
      * (ODC → ODP → splitter), jadi wajib lewat resolver berjalan-rantai
@@ -109,7 +109,7 @@ trait AuthorizesWarehousePop
     protected function assertNetworkNodeInScope(NetworkNode $node, User $user, EffectiveAccessService $access): void
     {
         $pop = $node->resolvePop();
-        abort_unless($pop !== null, 403, 'Node jaringan ini belum ditambatkan ke POP manapun.');
+        abort_unless($pop !== null, 403, 'Node jaringan ini belum ditambatkan ke Region manapun.');
         $this->assertPopIdInScope($pop->id, $user, $access);
     }
 }

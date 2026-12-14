@@ -54,7 +54,7 @@ Jadi bukan dua permission terpisah `delete` vs `nonaktif` yang dicentang manual 
 
 | Fitur | Cek dependency ke |
 |---|---|
-| `pops` | `customers.pop_id`, `tasks`/`fop_tasks` di POP itu, `users` dengan scope POP itu, `pop_sequences`/CID |
+| `pops` | `customers.pop_id`, `tasks`/`fop_tasks` di Region itu, `users` dengan scope Region itu, `pop_sequences`/CID |
 | `packages` | `customer_services.package_id`, `invoices` (histori tagihan refer ke package) |
 | `item_categories` | `items.item_category_id` |
 | `items` | `inventory_serials`, baris stok gudang (`warehouse_stock` / sejenis), riwayat transaksi gudang |
@@ -91,7 +91,7 @@ Koreksi temuan awal: `warehouse`, `warehouse_transfer`, `warehouse_issue`, `ware
 
 Diimplementasi:
 - `App\Services\MasterRecordRemovalService` — `remove()` cek dependensi lewat **FK introspection** (`information_schema.KEY_COLUMN_USAGE` di MySQL, `PRAGMA foreign_key_list` di SQLite), bukan daftar relasi manual. Ada referensi (apa pun, termasuk `nullOnDelete`/`cascadeOnDelete`) → nonaktifkan; tidak ada → hard delete.
-- `destroy()` + route `DELETE` di `PopController`, `ItemController`, `ItemCategoryController`, `WorkToolController`, `TicketIssueCategoryController`, `InternetPackageController`; gate `{fitur}.delete`. POP wajib lewat `authorizePopScope`. `ItemCategory::CODE_LAINNYA` tidak bisa dihapus.
+- `destroy()` + route `DELETE` di `PopController`, `ItemController`, `ItemCategoryController`, `WorkToolController`, `TicketIssueCategoryController`, `InternetPackageController`; gate `{fitur}.delete`. Region wajib lewat `authorizePopScope`. `ItemCategory::CODE_LAINNYA` tidak bisa dihapus.
 - Tombol Hapus di 6 view index (hanya tampil bila punya `{fitur}.delete`). Label tombol generik "Hapus" — label state (Hapus/Nonaktifkan) tidak dihitung per baris karena cek dependensi per baris = N+1 query; hasil akhir dijelaskan lewat flash message & teks konfirmasi.
 - Deskripsi `[Belum aktif]` untuk 6 kode `*.delete` di Matrix sudah diperbarui.
 - Test: `tests/Feature/MasterRecordRemovalTest.php` (9 test, lolos).

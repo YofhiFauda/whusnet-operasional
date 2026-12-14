@@ -20,7 +20,7 @@ use Tests\TestCase;
 
 /**
  * Kwitansi editable (ADHOC-335) — kop, alamat, teks, tata letak & ukuran
- * kertas diatur lewat Pengaturan Kwitansi, global untuk semua cabang.
+ * kertas diatur lewat Pengaturan Kwitansi, global untuk semua region.
  *
  * Gejala yang dijaga: (1) tanpa pengaturan kwitansi tetap identik dengan
  * template lama; (2) pengaturan tersimpan benar-benar sampai ke cetakan &
@@ -284,7 +284,7 @@ class KwitansiEditableTest extends TestCase
             'pop_code' => 'KWE',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Kwitansi Editable',
+            'name' => 'Region Kwitansi Editable',
             'type' => 'cabang',
             'status' => 'active',
         ]);

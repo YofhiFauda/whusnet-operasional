@@ -13,14 +13,14 @@
 
         <div>
             <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Nama Kegiatan <span class="text-rose-500">*</span></label>
-            <input type="text" name="nama_kegiatan" value="{{ old('nama_kegiatan') }}" required placeholder="mis. Penambahan POP Bandar, Pacitan (Baru)"
+            <input type="text" name="nama_kegiatan" value="{{ old('nama_kegiatan') }}" required placeholder="mis. Penambahan Region Bandar, Pacitan (Baru)"
                    class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
         </div>
 
         <div>
-            <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">OLT / Cabang / POP <span class="text-rose-500">*</span></label>
+            <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">OLT / Region <span class="text-rose-500">*</span></label>
             <select name="pop_id" required class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
-                <option value="">— Pilih Cabang/POP —</option>
+                <option value="">— Pilih Region —</option>
                 @foreach($pops as $pop)
                 <option value="{{ $pop->id }}" {{ old('pop_id') == $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                 @endforeach

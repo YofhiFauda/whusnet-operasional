@@ -15,10 +15,10 @@ use Illuminate\View\View;
 use InvalidArgumentException;
 
 /**
- * TAHAP 2 (ADHOC-108) — Cabang kirim modem hasil retur (sudah lewat Tahap 1,
+ * TAHAP 2 (ADHOC-108) — Region kirim modem hasil retur (sudah lewat Tahap 1,
  * `WarehouseReturnReceiveController`) ke Gudang Pusat untuk verifikasi final.
  * SN di sini `status=RETURNED`, `current_technician_id` NULL,
- * `current_pop_id` terisi (ada di Cabang, bukan lagi di tangan teknisi).
+ * `current_pop_id` terisi (ada di Region, bukan lagi di tangan teknisi).
  *
  * Permission REUSE `warehouse_reassign.create`, satu payung dengan Terima
  * Retur — konsisten pola reuse yang sudah ada di modul ini.
@@ -71,9 +71,9 @@ class WarehouseReturnDispatchController extends Controller
         $pusat = Pop::findOrFail($validated['pusat_id']);
         $serials = InventorySerial::query()->whereIn('id', $validated['serial_ids'])->get();
 
-        // Dikelompokkan per Cabang asal — satu pengiriman (`InventoryTransfer`)
-        // per Cabang, biar `from_pop_id` header-nya konsisten satu nilai
-        // (bukan dipaksa campur kalau SN kebetulan ada di Cabang berbeda).
+        // Dikelompokkan per Region asal — satu pengiriman (`InventoryTransfer`)
+        // per Region, biar `from_pop_id` header-nya konsisten satu nilai
+        // (bukan dipaksa campur kalau SN kebetulan ada di Region berbeda).
         $byCabang = $serials->groupBy('current_pop_id');
 
         try {

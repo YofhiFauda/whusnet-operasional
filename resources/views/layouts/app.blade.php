@@ -594,7 +594,7 @@
                                 <a href="{{ route('business-development.agents.index') }}"
                                    aria-current="{{ Request::is('business-development/agents*') ? 'page' : 'false' }}"
                                    class="sidebar-subitem {{ Request::is('business-development/agents*') ? 'sidebar-subitem-active' : '' }}">
-                                    <span class="truncate">Master Agent</span>
+                                    <span class="truncate">Daftar Agent</span>
                                 </a>
                                 @endif
                                 @if(auth()->user()->hasPermission('package_restrictions.view'))
@@ -719,7 +719,7 @@
                     @endif
 
                     {{-- Worksheet Agent: kolektor atas agent-agentnya; admin/owner/pop_admin
-                         melihat semua agent dalam scope POP-nya. Syarat admin sama dengan
+                         melihat semua agent dalam scope Region-nya. Syarat admin sama dengan
                          gerbang AgentWorksheetController (collector_worksheet.view) —
                          menu yang tampil tapi halamannya 403 lebih buruk dari tak ada menu. --}}
                     @if(auth()->user()->hasPermission('agent_worksheet.view') && (auth()->user()->hasRole('kolektor') || auth()->user()->hasPermission('collector_worksheet.view')))
@@ -1375,7 +1375,7 @@
                                 <a href="/master/wilayah" aria-current="{{ Request::is('master/wilayah') ? 'page' : 'false' }}" class="sidebar-subitem {{ Request::is('master/wilayah') ? 'sidebar-subitem-active' : '' }}"><span class="truncate">Master Data Wilayah</span></a>
                                 @endif
                                 @if(auth()->user()->hasPermission('pops.view'))
-                                <a href="/master/pop" aria-current="{{ Request::is('master/pop*') ? 'page' : 'false' }}" class="sidebar-subitem {{ Request::is('master/pop*') ? 'sidebar-subitem-active' : '' }}"><span class="truncate">Master POP/Cabang</span></a>
+                                <a href="/master/pop" aria-current="{{ Request::is('master/pop*') ? 'page' : 'false' }}" class="sidebar-subitem {{ Request::is('master/pop*') ? 'sidebar-subitem-active' : '' }}"><span class="truncate">Master Region</span></a>
                                 @endif
                                 @if(auth()->user()->hasPermission('master_distribusi.view'))
                                 <a href="/master/distribusi" aria-current="{{ Request::is('master/distribusi*') ? 'page' : 'false' }}" class="sidebar-subitem {{ Request::is('master/distribusi*') ? 'sidebar-subitem-active' : '' }}"><span class="truncate">Master Distribusi</span></a>
@@ -1461,7 +1461,7 @@
                              class="submenu-container {{ $isUsersActive ? 'is-open' : '' }}">
                             <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                                 @if(auth()->user()->hasPermission('users.view'))
-                                <a href="/users" aria-current="{{ Request::is('users*') ? 'page' : 'false' }}" class="sidebar-subitem {{ Request::is('users*') ? 'sidebar-subitem-active' : '' }}"><span class="truncate">Manajemen User &amp; POP</span></a>
+                                <a href="/users" aria-current="{{ Request::is('users*') ? 'page' : 'false' }}" class="sidebar-subitem {{ Request::is('users*') ? 'sidebar-subitem-active' : '' }}"><span class="truncate">Manajemen User &amp; Region</span></a>
                                 @endif
                                 @if(auth()->user()->hasPermission('roles.view'))
                                 <a href="{{ route('roles.index') }}" aria-current="{{ Request::is('roles*') ? 'page' : 'false' }}" class="sidebar-subitem {{ Request::is('roles*') ? 'sidebar-subitem-active' : '' }}"><span class="truncate">Role &amp; Permission</span></a>
@@ -1476,7 +1476,7 @@
 
         </nav>
 
-        {{-- Sidebar Footer — User Profile (Design.md §3.1: Nama User + Role · POP Scope, 8px radius, solid Sky Blue) --}}
+        {{-- Sidebar Footer — User Profile (Design.md §3.1: Nama User + Role · Region Scope, 8px radius, solid Sky Blue) --}}
         @php
             $sidebarUser = Auth::user();
             $sidebarRoleLabel = $sidebarUser?->role?->name ?? 'User';
@@ -1484,10 +1484,10 @@
             if ($sidebarUser) {
                 $sidebarAccess = app(\App\Services\EffectiveAccessService::class);
                 if ($sidebarAccess->hasAllPopAccess($sidebarUser)) {
-                    $sidebarScopeLabel = 'Semua POP';
+                    $sidebarScopeLabel = 'Semua Region';
                 } else {
                     $popCount = count($sidebarAccess->getAllowedPopIds($sidebarUser));
-                    $sidebarScopeLabel = $popCount > 0 ? "{$popCount} POP" : 'POP Terbatas';
+                    $sidebarScopeLabel = $popCount > 0 ? "{$popCount} Region" : 'Region Terbatas';
                 }
             }
         @endphp
@@ -2631,9 +2631,9 @@
     /*
      * Badge "Verifikasi Registrasi" realtime. Dulu angkanya cuma dihitung View
      * Composer saat render, jadi registrasi baru baru kelihatan setelah user
-     * pindah halaman. Sekarang tiap RegistrationVerificationQueueChanged di POP
+     * pindah halaman. Sekarang tiap RegistrationVerificationQueueChanged di Region
      * yang kelihatan user ⇒ ambil ulang angkanya dari server (lolos permission
-     * + POP scope) lalu tulis ke badge menu & badge induk "Pelanggan".
+     * + Region scope) lalu tulis ke badge menu & badge induk "Pelanggan".
      *
      * Subscribe SEKALI per tab (pola sama lonceng notifikasi): script ini
      * dieksekusi ulang tiap navigasi hx-boost, sedangkan channel Echo hidup
@@ -2659,7 +2659,7 @@
 
         let timer = null;
         const refresh = () => {
-            // Debounce: beberapa event berdekatan (approve beruntun, pindah POP
+            // Debounce: beberapa event berdekatan (approve beruntun, pindah Region
             // = 2 event) cukup satu fetch.
             clearTimeout(timer);
             timer = setTimeout(async () => {
@@ -2737,7 +2737,7 @@
         const popIds = JSON.parse(el.dataset.popIds || '[]');
         // Hanya channel yang izinnya dipegang user (App\Support\
         // IsolirQueueRealtimeChannels) — dulu ketiganya selalu di-subscribe
-        // ⇒ 403 per POP di setiap halaman untuk role tanpa invoices.view.
+        // ⇒ 403 per Region di setiap halaman untuk role tanpa invoices.view.
         const channels = JSON.parse(el.dataset.channels || '{}');
         if (popIds.length === 0 || Object.keys(channels).length === 0) {
             return;

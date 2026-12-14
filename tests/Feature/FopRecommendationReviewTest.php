@@ -64,7 +64,7 @@ class FopRecommendationReviewTest extends TestCase
         $district = District::create(['city_id' => $city->id, 'name' => 'Babadan']);
         $village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo', 'code' => 'POP-PLR', 'type' => 'branch',
+            'name' => 'Region Polorejo', 'code' => 'POP-PLR', 'type' => 'branch',
             'address' => 'Polorejo', 'status' => 'active', 'city_id' => $city->id,
         ]);
 
@@ -210,7 +210,7 @@ class FopRecommendationReviewTest extends TestCase
     {
         $fopTask = $this->recommendedFopTask();
         $otherPop = Pop::create([
-            'name' => 'POP Lain', 'code' => 'POP-LN', 'type' => 'branch',
+            'name' => 'Region Lain', 'code' => 'POP-LN', 'type' => 'branch',
             'address' => 'Lain', 'status' => 'active', 'city_id' => $this->pop->city_id,
         ]);
         $outsider = $this->makeUser('fop', $otherPop->id);

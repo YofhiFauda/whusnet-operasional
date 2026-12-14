@@ -74,7 +74,7 @@ class WarehouseAdjustmentController extends Controller
     /**
      * Data bersama dua form Koreksi Stok. Prefill dari query (link "Sesuaikan"
      * papan stok) cuma dipakai kalau gudangnya dalam scope — tanpa cek ini,
-     * pop_id gudang lain di URL bocorin saldo cabang lain.
+     * pop_id gudang lain di URL bocorin saldo region lain.
      *
      * @return array{pops: Collection<int, Pop>, prefill: array{pop_id: ?int, q: ?string, lot_no: string}, resolveUrl: string}
      */

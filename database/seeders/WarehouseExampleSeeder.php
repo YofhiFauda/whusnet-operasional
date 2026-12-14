@@ -19,12 +19,12 @@ use Illuminate\Support\Facades\Hash;
 /**
  * Contoh data Gudang/Inventory (ADHOC-54) — jalankan MANUAL, jangan
  * didaftarkan ke `DatabaseSeeder::run()`. Ini demo buat lihat modul jalan
- * end-to-end (Receive → Transfer → Cabang terima → Issue → custody teknisi),
+ * end-to-end (Receive → Transfer → Region terima → Issue → custody teknisi),
  * bukan data produksi.
  *
  * Jalankan: php artisan db:seed --class=WarehouseExampleSeeder
  *
- * Idempotent buat item/user/POP (updateOrCreate/firstOrCreate by kode/email
+ * Idempotent buat item/user/Region (updateOrCreate/firstOrCreate by kode/email
  * unik). Receive/Transfer/Issue-nya SENGAJA cuma jalan sekali — SN demo
  * (`ZTEDEMO0001` dst) py unique constraint asli (SN fisik gak boleh dobel),
  * jadi re-run bakal nabrak, bukan "ledger nambah baris baru" yang wajar.
@@ -76,8 +76,8 @@ class WarehouseExampleSeeder extends Seeder
             ]
         );
 
-        // ── 2. Gudang Pusat & Cabang — reuse yang udah ada, jangan bikin
-        //      dobel kalau POP asli udah pernah dibuat lewat Master Data.
+        // ── 2. Gudang Pusat & Region — reuse yang udah ada, jangan bikin
+        //      dobel kalau Region asli udah pernah dibuat lewat Master Data.
         $pusat = Pop::where('type', 'pusat')->first();
         if (! $pusat) {
             $pusat = Pop::create([
@@ -90,11 +90,11 @@ class WarehouseExampleSeeder extends Seeder
         if (! $cabang) {
             $cabang = Pop::create([
                 'code' => 'DEMO-CABANG', 'pop_code' => 'DCB', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-                'name' => 'Cabang Ponorogo (Contoh)', 'type' => 'cabang', 'status' => 'active',
+                'name' => 'Region Ponorogo (Contoh)', 'type' => 'cabang', 'status' => 'active',
             ]);
         }
 
-        // ── 3. Teknisi contoh, scope ke Cabang di atas ──────────────────
+        // ── 3. Teknisi contoh, scope ke Region di atas ──────────────────
         $teknisiRole = Role::where('code', 'teknisi')->first();
         $teknisi = User::firstOrCreate(
             ['email' => 'teknisi.demo@whusnet.test'],
@@ -116,7 +116,7 @@ class WarehouseExampleSeeder extends Seeder
 
         // ── 4. Barang Masuk — 10 SN modem + 200m kabel ke Pusat ─────────
         if (InventorySerial::where('serial_number', 'like', 'ZTEDEMO%')->exists()) {
-            $this->command?->info('Contoh Gudang udah pernah dijalankan sebelumnya — skip Receive/Transfer/Issue (SN demo gak boleh dobel). Item/POP/Teknisi Demo tetap disinkron di atas.');
+            $this->command?->info('Contoh Gudang udah pernah dijalankan sebelumnya — skip Receive/Transfer/Issue (SN demo gak boleh dobel). Item/Region/Teknisi Demo tetap disinkron di atas.');
 
             return;
         }
@@ -128,7 +128,7 @@ class WarehouseExampleSeeder extends Seeder
             ['item_id' => $kabel->id, 'qty' => 200, 'unit_price' => 4500],
         ], $owner, 'Contoh data Gudang (WarehouseExampleSeeder)');
 
-        // ── 5. Transfer separuh ke Cabang, langsung dikonfirmasi terima ─
+        // ── 5. Transfer separuh ke Region, langsung dikonfirmasi terima ─
         $transferSvc = app(InventoryTransferService::class);
         $transferredSerials = array_slice($serials, 0, 5);
 
@@ -148,6 +148,6 @@ class WarehouseExampleSeeder extends Seeder
 
         $this->command?->info("Contoh Gudang siap — Barang Masuk {$receiveRef}, Transfer {$transfer->reference_number}.");
         $this->command?->info("Teknisi Demo pegang 2 SN ({$transferredSerials[0]}, {$transferredSerials[1]}) + 20m kabel — login teknisi.demo@whusnet.test / password buat lihat dropdown SN di Laporan Pemasangan.");
-        $this->command?->info("Sisa 3 SN + 100m kabel masih di Cabang '{$cabang->name}' (belum di-issue) — 5 SN + 100m kabel masih di Pusat (belum ditransfer) — buat coba /warehouse/issues/create & /warehouse/transfers/create manual.");
+        $this->command?->info("Sisa 3 SN + 100m kabel masih di Region '{$cabang->name}' (belum di-issue) — 5 SN + 100m kabel masih di Pusat (belum ditransfer) — buat coba /warehouse/issues/create & /warehouse/transfers/create manual.");
     }
 }

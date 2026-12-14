@@ -99,7 +99,7 @@ class WorksheetTicketingDummySeeder extends Seeder
                 $this->open('MTN', 'Internet mati total, modem sudah direstart', 'Urgent');
                 $this->open('C-REQ', 'Minta ganti password wifi', 'low');
                 $this->open('MTN', 'Sering putus-putus tiap 10 menit', 'High');
-                $this->openNetwork('O-REQ', 'Router kantor cabang perlu dicek', 'Medium');
+                $this->openNetwork('O-REQ', 'Router kantor region perlu dicek', 'Medium');
                 $this->openNetwork('INFR REQ', 'Tiang ODP miring kena truk', 'High');
                 $this->openBatch('ODP LOS, beberapa pelanggan sekitar terdampak');
 
@@ -160,7 +160,7 @@ class WorksheetTicketingDummySeeder extends Seeder
         $this->batchCategory = TicketIssueCategory::query()->where('is_batch', true)->where('is_active', true)->first();
 
         if ($this->customers->isEmpty() || ! $this->cabang) {
-            $this->command?->error('Butuh minimal 1 pelanggan aktif ber-POP dan 1 POP Cabang.');
+            $this->command?->error('Butuh minimal 1 pelanggan aktif ber-Region dan 1 Region.');
 
             return false;
         }
@@ -211,7 +211,7 @@ class WorksheetTicketingDummySeeder extends Seeder
         }
     }
 
-    /** O-REQ/INFR tanpa pelanggan: label bebas + POP Cabang manual. */
+    /** O-REQ/INFR tanpa pelanggan: label bebas + Region manual. */
     private function openNetwork(string $type, string $detail, string $priority): void
     {
         $ticket = $this->make($type, $detail, $priority, [

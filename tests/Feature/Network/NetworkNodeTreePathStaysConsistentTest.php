@@ -17,7 +17,7 @@ use Tests\TestCase;
  * Fase 0 analisa skala 10k node (F1/F2/F5): kolom turunan pohon
  * `path`/`depth`/`root_pop_id`/`path_label` harus selalu sama dengan hasil
  * jalan-jalan `parent_id`, dari jalur mana pun node ditulis. Kalau basi,
- * scope POP (`inPops()`) ikut salah → data bocor/hilang lintas Cabang.
+ * scope Region (`inPops()`) ikut salah → data bocor/hilang lintas Region.
  */
 class NetworkNodeTreePathStaysConsistentTest extends TestCase
 {
@@ -26,7 +26,7 @@ class NetworkNodeTreePathStaysConsistentTest extends TestCase
     #[Test]
     public function node_baru_langsung_punya_jalur_lengkap_dari_node_puncak(): void
     {
-        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Siman']);
+        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Siman']);
         $miniPop = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $cabang->id, 'name' => 'Mini Jetis']);
 
         $olt = NetworkNode::factory()->create(['anchor_pop_id' => $miniPop->id, 'name' => 'OLT A']);
@@ -42,7 +42,7 @@ class NetworkNodeTreePathStaysConsistentTest extends TestCase
         // Instance segar dari DB sama dengan instance yang baru dibuat.
         $fresh = NetworkNode::find($odp->id);
         $this->assertSame($odp->path, $fresh->path);
-        $this->assertSame('Cabang Siman → Mini Jetis → OLT A → ODC 1 → ODP 7', $fresh->breadcrumbLabel());
+        $this->assertSame('Region Siman → Mini Jetis → OLT A → ODC 1 → ODP 7', $fresh->breadcrumbLabel());
         $this->assertSame($cabang->id, $fresh->resolvePop()?->id);
     }
 
@@ -137,7 +137,7 @@ class NetworkNodeTreePathStaysConsistentTest extends TestCase
         $this->assertSame("/{$olt->id}/{$odp->id}/", $odp->path);
         $this->assertSame('OLT A → ODP 1', $odp->path_label);
         $this->assertSame($cabang->id, $odp->root_pop_id);
-        // Node tanpa parent & tanpa anchor (XOR dilanggar) dikosongkan, bukan memakai POP lama.
+        // Node tanpa parent & tanpa anchor (XOR dilanggar) dikosongkan, bukan memakai Region lama.
         $this->assertNull(NetworkNode::find($orphan->id)->root_pop_id);
     }
 }

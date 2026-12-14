@@ -25,7 +25,7 @@ use Tests\TestCase;
 /**
  * Auto-expire barang di tangan teknisi (laporan user 2026-11-05, gap #1 dari
  * 3 feature report) — custody qty, SN & Roll yang sudah GANTI HARI sejak
- * diambil AUTO-DIKREDIT ke stok Gudang Cabang, TANPA konfirmasi admin/teknisi
+ * diambil AUTO-DIKREDIT ke stok Gudang Region, TANPA konfirmasi admin/teknisi
  * (keputusan user 2026-11-06 — gak masuk akal minta PIC/teknisi tap tombol
  * tengah malam). SN/Roll di sini TIDAK dipaksa "belum dicek fisik" — beda
  * dari barang balik DEACT/ganti modem yang genuinely sudah dipakai di
@@ -139,7 +139,7 @@ class TechnicianCustodyAutoExpireTest extends TestCase
         return $roll;
     }
 
-    // --- POSITIF: ganti hari -> auto-return ke stok Cabang --------------
+    // --- POSITIF: ganti hari -> auto-return ke stok Region --------------
 
     #[Test]
     public function custody_qty_diambil_kemarin_otomatis_balik_ke_stok_cabang(): void
@@ -385,7 +385,7 @@ class TechnicianCustodyAutoExpireTest extends TestCase
 
         app(TechnicianCustodyExpiryService::class)->expireOverdue();
 
-        // Gagal (cabang bukan warehouse) — transaksi di-rollback utuh,
+        // Gagal (region bukan warehouse) — transaksi di-rollback utuh,
         // expired_at IKUT balik null, bukan nyangkut separuh jalan.
         $gagal->refresh();
         $this->assertNull($gagal->expired_at);

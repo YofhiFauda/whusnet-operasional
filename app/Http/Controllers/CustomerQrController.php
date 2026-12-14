@@ -21,7 +21,7 @@ use RuntimeException;
  * (docs/plan/qr-code/rancangan-qr-pelanggan-final.md §5, §10 Fase 1 & 2).
  *
  * BUKAN dispatcher scan (itu QrScanController, publik & tanpa permission
- * granular) — controller ini murni sisi manajemen token oleh staf ber-POP-
+ * granular) — controller ini murni sisi manajemen token oleh staf ber-Region-
  * scope, digerbangi permission `customers.qr.*`.
  */
 class CustomerQrController extends Controller
@@ -332,7 +332,7 @@ class CustomerQrController extends Controller
         abort_unless(
             in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke pelanggan di POP ini.'
+            'Anda tidak memiliki akses ke pelanggan di Region ini.'
         );
     }
 }

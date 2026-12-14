@@ -27,20 +27,20 @@ Daftar skenario untuk menemukan celah di sistem internal ini. Setiap skenario ad
 
 - [ ] B1 · `helpdesk` ubah nominal tagihan terbit → 403
 - [ ] B2 · `sales` buka laporan keuangan → 403
-- [ ] B3 · `pop_admin` buka detail pelanggan POP lain → 403/404
-- [ ] B4 · `teknisi` catat pembayaran di luar POP scope → 403
+- [ ] B3 · `pop_admin` buka detail pelanggan Region lain → 403/404
+- [ ] B4 · `teknisi` catat pembayaran di luar Region scope → 403
 - [ ] B5 · `teknisi` akses worklist kolektor → 403
 - [ ] B6 · `teknisi` batch tunai melebihi sisa tagihan → ditolak (`CollectorPaymentService::validateRows()`)
 - [ ] B7 · `fop` ubah task `lapor_nanti` → ditolak (`isLockedFromFop()`)
 - [ ] B8 · `helpdesk` sentuh tiket `handler=fop` → ditolak (`assertActorOwnsTicket()`)
 - [ ] B9 · Tidak ada jalur memberi permission langsung ke user
-- [ ] B10 · Tidak ada jalur membuat role per cabang
+- [ ] B10 · Tidak ada jalur membuat role per region
 - [ ] B11 · Matriks: tiap route `permission:` ditolak untuk user tanpa hak
 - [ ] B12 · Wildcard `customers.*` tidak memberi `roles.*` atau `*`
 
-## C. POP Scope & IDOR
+## C. Region Scope & IDOR
 
-- [ ] C1 · User POP A buka `/customers/{id}` milik POP B → 403/404
+- [ ] C1 · User Region A buka `/customers/{id}` milik Region B → 403/404
 - [ ] C2 · Sama untuk `invoices/{id}`, `payments/{id}`
 - [ ] C3 · Sama untuk `tasks/{id}`, `fop-tasks/{id}`
 - [ ] C4 · Sama untuk `tickets/{id}` dan `tickets/{id}/download`
@@ -58,7 +58,7 @@ Daftar skenario untuk menemukan celah di sistem internal ini. Setiap skenario ad
 - [ ] D3 · Batch: tunai + saldo > sisa tagihan → ditolak
 - [ ] D4 · Hapus invoice lunas → ditolak / tidak ada route
 - [ ] D5 · Hapus pelanggan punya tagihan → ditolak (`restrictOnDelete`)
-- [ ] D6 · Pindah cabang saat ada piutang → ditolak (`CustomerRelocationService`)
+- [ ] D6 · Pindah region saat ada piutang → ditolak (`CustomerRelocationService`)
 - [ ] D7 · Generate invoice bulanan dua kali → unique index menolak
 - [ ] D8 · Status `lunas` tidak bisa di-set langsung dari form
 - [ ] D9 · Harga dari klien diabaikan, harga dari `customer_services`
@@ -80,13 +80,13 @@ Daftar skenario untuk menemukan celah di sistem internal ini. Setiap skenario ad
 
 - [ ] F1 · Tebak URL lampiran / `/storage/...` → 404 (disk `local`)
 - [ ] F2 · Download lampiran tanpa `tickets.view` → 403
-- [ ] F3 · Download lampiran POP lain → 403/404
+- [ ] F3 · Download lampiran Region lain → 403/404
 - [ ] F4 · Foto BAP & dokumen pelanggan → sama seperti F1–F3
 - [ ] F5 · `public/storage` tidak mengekspos folder privat
 
 ## G. Realtime (Reverb / Channel)
 
-- [ ] G1 · Auth channel private POP lain → ditolak (`routes/channels.php`)
+- [ ] G1 · Auth channel private Region lain → ditolak (`routes/channels.php`)
 - [ ] G2 · Channel `pop_tree` mengikuti pohon, bukan hanya `$user->pops()`
 - [ ] G3 · Payload event minimal (tanpa nomor HP, KTP, nominal yang tidak perlu)
 - [ ] G4 · Subscribe tanpa token → ditolak
@@ -155,7 +155,7 @@ Daftar skenario untuk menemukan celah di sistem internal ini. Setiap skenario ad
 ### K5. API staf & tiket (`portal_staff_token:tickets`)
 
 - [ ] K5.1 · Token staf hanya bisa route yang di-whitelist
-- [ ] K5.2 · Token staf POP A buat tiket untuk pelanggan POP B → ditolak
+- [ ] K5.2 · Token staf Region A buat tiket untuk pelanggan Region B → ditolak
 - [ ] K5.3 · Token staf dicabut → langsung tidak berlaku
 
 ### K6. QR resolve
@@ -187,8 +187,8 @@ Jawaban pemilik sistem. Harapan di dokumen ini mengikuti keputusan ini, kecuali 
 
 **Hak akses per role**
 1. `sales`: boleh lihat daftar pelanggan, tanpa data sensitif (KTP, nominal detail).
-2. `teknisi`: hanya pelanggan di POP-nya (POP scope).
-3. `pop_admin`: read-only. Tidak boleh pindah cabang.
+2. `teknisi`: hanya pelanggan di Region-nya (Region scope).
+3. `pop_admin`: read-only. Tidak boleh pindah region.
 4. `helpdesk`: hanya tiket.
 
 **Portal pelanggan & QR**
@@ -216,7 +216,7 @@ Jawaban pemilik sistem. Harapan di dokumen ini mengikuti keputusan ini, kecuali 
 
 | ID | Area | Skenario | Metode | Harapan |
 |---|---|---|---|---|
-| L1 | Warehouse | Issue/adjust/opname/reassign stok dari POP di luar scope | D | 403 |
+| L1 | Warehouse | Issue/adjust/opname/reassign stok dari Region di luar scope | D | 403 |
 | L2 | Warehouse | Semua controller `Warehouse/*` memakai `AuthorizesWarehousePop` | S | Tidak ada controller tanpa pemanggilan |
 | L3 | Warehouse | Qty negatif atau stok jadi minus lewat request | D | Ditolak |
 | L4 | Setoran kolektor | Deposit/setoran mengubah saldo orang lain | D | 403 |
@@ -224,7 +224,7 @@ Jawaban pemilik sistem. Harapan di dokumen ini mengikuti keputusan ini, kecuali 
 | L6 | Akun portal | Reset akun portal (`customers.qr.portal-account.reset`) hanya untuk staf berwenang, dan mencabut sesi lama | D | 403 untuk non-berwenang; sesi lama tidak berlaku |
 | L7 | Lupa password portal | Respons sama untuk akun ada dan tidak ada (anti-enumerasi) | D | Respons dan waktu seragam |
 | L8 | Password portal | Disimpan dalam bentuk hash, tidak plaintext | S | Tidak ada penyimpanan plaintext |
-| L9 | Dashboard | Angka agregat (total pelanggan, piutang, tiket) hanya dari POP scope | D | Tidak ada angka lintas cabang |
+| L9 | Dashboard | Angka agregat (total pelanggan, piutang, tiket) hanya dari Region scope | D | Tidak ada angka lintas region |
 | L10 | Telegram | Chat/ID yang tidak terdaftar tidak menerima notifikasi atau data | D | Ditolak |
 | L11 | Telegram | Isi notifikasi tidak memuat data sensitif (KTP, password, token). Nama, nomor tiket, dan nominal **boleh** (lihat keputusan 12) | S | Tanpa KTP, password, token |
 | L12 | Audit log | Aksi keuangan dan perubahan status tercatat dengan user dan waktu | D | Ada baris audit |
@@ -233,8 +233,8 @@ Jawaban pemilik sistem. Harapan di dokumen ini mengikuti keputusan ini, kecuali 
 | L15 | Docker | Container aplikasi tidak berjalan sebagai root (CLAUDE.md menyebut `app` = root) | S/K | Non-root, atau risiko diterima tertulis |
 | L16 | Backup | Backup DB terenkripsi, salinan di luar NAS, akses terbatas. **Status:** belum ada rencana, hanya NAS internal | K | Risiko tercatat (NAS satu lokasi) |
 | L17 | Sesi | Idle timeout session web dan token portal | D/M | Kedaluwarsa setelah idle |
-| L18 | Import legacy | Import `jetis_db`/`sand_db` tidak menimpa ID cabang lain (namespace per cabang) | D | Tidak ada tabrakan |
-| L19 | CID | CID tidak bisa diset manual lintas cabang (hanya `CustomerCidService`) | D | Ditolak |
+| L18 | Import legacy | Import `jetis_db`/`sand_db` tidak menimpa ID region lain (namespace per region) | D | Tidak ada tabrakan |
+| L19 | CID | CID tidak bisa diset manual lintas region (hanya `CustomerCidService`) | D | Ditolak |
 | L20 | Antrean (Horizon) | Payload job tidak memuat data sensitif penuh; job tidak bisa dipicu ulang oleh user biasa | S/D | Minimal dan 403 |
 
 ## Pembagian Metode

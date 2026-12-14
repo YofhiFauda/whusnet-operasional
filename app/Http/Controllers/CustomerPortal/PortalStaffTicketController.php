@@ -94,7 +94,7 @@ class PortalStaffTicketController extends Controller
         'data' => ['ticket_number' => 'TKT-2026-0123', 'status' => 'open'],
     ]])]
     #[ScrambleResponse(401, description: 'Token staf tidak ada/tidak valid/kedaluwarsa/sudah dipakai, atau purpose token salah.')]
-    #[ScrambleResponse(403, description: 'Staf tidak punya permission tickets.qr.create, atau pelanggan di luar POP scope-nya.')]
+    #[ScrambleResponse(403, description: 'Staf tidak punya permission tickets.qr.create, atau pelanggan di luar Region scope-nya.')]
     #[ScrambleResponse(409, description: 'Pelanggan masih punya tiket terbuka — kirim ulang dengan confirmed_duplicate=true kalau tetap mau bikin baru.', examples: [[
         'message' => 'Pelanggan ini masih punya tiket terbuka: TKT-2026-0099.',
         'existing_ticket_number' => 'TKT-2026-0099',
@@ -113,13 +113,13 @@ class PortalStaffTicketController extends Controller
 
         $customer = Customer::findOrFail($token->customer_id);
 
-        // POP scope dicek ULANG di sini — keputusan QrScanController cuma
+        // Region scope dicek ULANG di sini — keputusan QrScanController cuma
         // menentukan arah redirect, BUKAN otorisasi final (§1.3/§2 dokumen
         // di atas). Token bisa saja ditukar belakangan setelah scope staf
         // berubah di antara scan & submit.
         if (! $this->access->hasAllPopAccess($staff)
             && ! in_array((int) $customer->pop_id, $this->access->getAllowedPopIds($staff), true)) {
-            abort(403, 'Anda tidak memiliki akses ke pelanggan di POP ini.');
+            abort(403, 'Anda tidak memiliki akses ke pelanggan di Region ini.');
         }
 
         $data = $request->validate([

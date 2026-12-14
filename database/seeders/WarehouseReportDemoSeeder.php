@@ -31,8 +31,8 @@ use Illuminate\Support\Facades\Hash;
  * kebetulan cocok sama kolom laporan.
  *
  * Beda dari `WarehouseExampleSeeder` (demo umum modul Gudang, 1 Pusat + 1
- * Cabang, ringkas) — seeder ini SENGAJA dirancang buat "menyalakan" semua
- * kolom Laporan Gudang sekaligus: 1 Pusat + 2 Cabang (biar laporan ke-plot
+ * Region, ringkas) — seeder ini SENGAJA dirancang buat "menyalakan" semua
+ * kolom Laporan Gudang sekaligus: 1 Pusat + 2 Region (biar laporan ke-plot
  * lebih dari 1 sheet), 3 tracking type (serialized/quantity/roll — biar
  * kelakuan Stok Awal/Akhir beda-beda ikut kelihatan), transaksi dipecah 2
  * PERIODE (bulan lalu vs bulan ini, lewat backdate `created_at` SETELAH
@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\Hash;
  *   php artisan db:seed --class=WarehouseReportDemoSeeder
  *
  * Abis jalan, buka /warehouse/reports lalu pilih periode BULAN INI —
- * download Excel-nya buat lihat laporan per-POP lengkap (Stok Beli/
+ * download Excel-nya buat lihat laporan per-Region lengkap (Stok Beli/
  * Transfer/Terpakai/Rusak/Hilang/Stok Awal/Stok Akhir).
  *
  * Idempotent guard: dicek dari SN demo (`LAPDEMO-MODEM-%`) — sama pola
@@ -92,21 +92,21 @@ class WarehouseReportDemoSeeder extends Seeder
             ['name' => 'Kabel Fiber Optic Roll (Demo Laporan)', 'item_category_id' => $catPasif->id, 'unit' => 'meter', 'tracking_type' => 'roll', 'ownership_mode' => 'installable', 'is_active' => true, 'meter_per_roll' => 1000]
         );
 
-        // ── 2. 1 Pusat + 2 Cabang — dedicated, gak numpang POP asli ─────
+        // ── 2. 1 Pusat + 2 Region — dedicated, gak numpang Region asli ─────
         $pusat = Pop::firstOrCreate(
             ['code' => 'LAPDEMO-PUSAT'],
             ['pop_code' => 'LDP', 'registration_prefix' => 'L', 'cid_prefix' => 'M', 'name' => 'Gudang Pusat (Demo Laporan)', 'type' => 'pusat', 'status' => 'active']
         );
         $cabangA = Pop::firstOrCreate(
             ['code' => 'LAPDEMO-CABANG-A'],
-            ['pop_code' => 'LDCA', 'registration_prefix' => 'L', 'cid_prefix' => 'M', 'name' => 'Cabang Ponorogo (Demo Laporan)', 'type' => 'cabang', 'status' => 'active']
+            ['pop_code' => 'LDCA', 'registration_prefix' => 'L', 'cid_prefix' => 'M', 'name' => 'Region Ponorogo (Demo Laporan)', 'type' => 'cabang', 'status' => 'active']
         );
         $cabangB = Pop::firstOrCreate(
             ['code' => 'LAPDEMO-CABANG-B'],
-            ['pop_code' => 'LDCB', 'registration_prefix' => 'L', 'cid_prefix' => 'M', 'name' => 'Cabang Pacitan (Demo Laporan)', 'type' => 'cabang', 'status' => 'active']
+            ['pop_code' => 'LDCB', 'registration_prefix' => 'L', 'cid_prefix' => 'M', 'name' => 'Region Pacitan (Demo Laporan)', 'type' => 'cabang', 'status' => 'active']
         );
 
-        // ── 3. 2 Teknisi, masing-masing scope ke Cabang-nya ─────────────
+        // ── 3. 2 Teknisi, masing-masing scope ke Region-nya ─────────────
         $teknisiRole = Role::where('code', 'teknisi')->first();
         $teknisiA = User::firstOrCreate(
             ['email' => 'teknisi.lapdemo.a@whusnet.test'],
@@ -222,8 +222,8 @@ class WarehouseReportDemoSeeder extends Seeder
             array_slice($rollCodesSisaPusat, 2, 1)
         );
 
-        // SN 0004/0005 (dari yang udah di Cabang A sejak bulan lalu) diambil
-        // teknisi A bulan ini — SN 0006 SENGAJA disisain di gudang Cabang A
+        // SN 0004/0005 (dari yang udah di Region A sejak bulan lalu) diambil
+        // teknisi A bulan ini — SN 0006 SENGAJA disisain di gudang Region A
         // (bukan diambil) biar ada yang bisa di-Adjustment RUSAK di bawah.
         $issueSvc->issue($cabangA, $teknisiA, [
             ['item_id' => $modem->id, 'serial_numbers' => array_slice($snModemAwal, 3, 2)],
@@ -236,11 +236,11 @@ class WarehouseReportDemoSeeder extends Seeder
         ], $owner);
 
         // ── RUSAK ────────────────────────────────────────────────────────
-        // (a) QUANTITY di gudang Cabang A — reason literal 'damaged' (bukan
+        // (a) QUANTITY di gudang Region A — reason literal 'damaged' (bukan
         //     teks bebas) biar kehitung Nilai Rugi di Laporan Gudang.
-        $adjustSvc->adjustPopBalance($cabangA, $kabel->id, -15, 'damaged', $owner, null, 'Kabel digigit tikus di gudang cabang.');
+        $adjustSvc->adjustPopBalance($cabangA, $kabel->id, -15, 'damaged', $owner, null, 'Kabel digigit tikus di gudang region.');
 
-        // (b) SERIALIZED — SN 0006 yang sengaja disisain di Cabang A.
+        // (b) SERIALIZED — SN 0006 yang sengaja disisain di Region A.
         $serial0006 = InventorySerial::where('serial_number', 'LAPDEMO-MODEM-0006')->firstOrFail();
         $adjustSvc->adjustSerialStatus($serial0006, SerialStatus::DAMAGED, 'Jatuh saat proses instalasi, lensa optik retak.', $owner, null, 'warehouse/evidence/demo/damaged-modem-0006.jpg');
 
@@ -249,7 +249,7 @@ class WarehouseReportDemoSeeder extends Seeder
         $custodyKabelA = TechnicianCustody::where('technician_id', $teknisiA->id)->where('item_id', $kabel->id)->latest('id')->firstOrFail();
         $adjustSvc->adjustCustody($custodyKabelA, -10, 'lost', $owner, 'Kabel hilang pas kerja lapangan, gak ketemu.', 'warehouse/evidence/demo/lost-kabel-teknisi-a.jpg');
 
-        // (d) ROLL di gudang Cabang B.
+        // (d) ROLL di gudang Region B.
         $rollDiCabangB = InventoryRoll::where('item_id', $roll->id)->where('current_pop_id', $cabangB->id)->first();
         if ($rollDiCabangB) {
             $adjustSvc->adjustRollStatus($rollDiCabangB, RollStatus::LOST, 'Roll gak ketemu pas stock opname mendadak.', $owner, null, 'warehouse/evidence/demo/lost-roll-cabang-b.jpg');
@@ -258,15 +258,15 @@ class WarehouseReportDemoSeeder extends Seeder
         // ── QUARANTINE (BUKAN nilai rugi, cuma buat nunjukin kategori lain
         //    tetap tercatat & tampil di tab Kerugian, gak ikut ke Nilai Rugi).
         //    SN 0015 SENGAJA dipilih — bukan 0013/0014 (udah keburu di-issue
-        //    ke teknisiB di atas, gak AVAILABLE lagi di gudang Cabang B).
+        //    ke teknisiB di atas, gak AVAILABLE lagi di gudang Region B).
         $serial0015 = InventorySerial::where('serial_number', 'LAPDEMO-MODEM-0015')->first();
         if ($serial0015 && $serial0015->status === SerialStatus::AVAILABLE) {
             $adjustSvc->adjustSerialStatus($serial0015, SerialStatus::QUARANTINE, 'Dicurigai cacat produksi, ditahan buat dicek ulang dulu.', $owner);
         }
 
         $this->command?->info('WarehouseReportDemoSeeder siap.');
-        $this->command?->info("POP: {$pusat->name} / {$cabangA->name} / {$cabangB->name}.");
-        $this->command?->info('Buka /warehouse/reports, pilih periode bulan ini, klik Download Excel — laporan ke-plot per POP lengkap (Stok Beli/Transfer/Terpakai/Rusak/Hilang/Stok Awal/Stok Akhir).');
+        $this->command?->info("Region: {$pusat->name} / {$cabangA->name} / {$cabangB->name}.");
+        $this->command?->info('Buka /warehouse/reports, pilih periode bulan ini, klik Download Excel — laporan ke-plot per Region lengkap (Stok Beli/Transfer/Terpakai/Rusak/Hilang/Stok Awal/Stok Akhir).');
         $this->command?->info('Login teknisi demo: teknisi.lapdemo.a@whusnet.test / teknisi.lapdemo.b@whusnet.test, password: password.');
     }
 }

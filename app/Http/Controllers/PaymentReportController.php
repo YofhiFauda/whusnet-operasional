@@ -44,15 +44,15 @@ class PaymentReportController extends Controller
         // BUKAN kolom tersimpan.
         $classification = $request->query('classification', '');
 
-        // POP yang bisa diakses user. Pop::forUser() lewat EffectiveAccessService
+        // Region yang bisa diakses user. Pop::forUser() lewat EffectiveAccessService
         // (paham pop_tree + deny-by-default) — BUKAN whereHas('users') pivot
         // user_pops, yang buta pop_tree dan bikin user ber-scope pop_tree
-        // kehilangan POP turunan di dropdown/laporan tanpa error apa pun
+        // kehilangan Region turunan di dropdown/laporan tanpa error apa pun
         // (docs/plan/analisa-billing-tagihan-pembayaran-kolektor.md §D-2 no. 3).
         $pops = Pop::forUser()->orderBy('name')->get();
         $allowedPopIds = $pops->pluck('id')->toArray();
 
-        // Jika user memfilter POP tertentu, pastikan POP itu ada di dalam POP yang diizinkan untuknya
+        // Jika user memfilter Region tertentu, pastikan Region itu ada di dalam Region yang diizinkan untuknya
         if ($popId !== '') {
             if (! in_array((int) $popId, $allowedPopIds)) {
                 $popId = '';
@@ -210,7 +210,7 @@ class PaymentReportController extends Controller
         $endDate = $request->query('end_date', '');
         $classification = $request->query('classification', '');
 
-        // Pastikan input pop_id divalidasi dengan POP yang diizinkan untuk user
+        // Pastikan input pop_id divalidasi dengan Region yang diizinkan untuk user
         // ini — Pop::forUser(), sama seperti index() di atas, bukan whereHas('users').
         $allowedPopIds = Pop::forUser()->pluck('id')->toArray();
         if ($popId !== '') {
@@ -276,7 +276,7 @@ class PaymentReportController extends Controller
      * SENGAJA tidak `join`/`leftJoin` ke `invoices`: query ini sudah lewat
      * `applyUserScope()` (HasPopScope) yang menulis `where('pop_id', ...)`
      * TANPA prefix tabel — `invoices` juga punya kolom `pop_id`, jadi sebuah
-     * join di sini akan membuat filter POP scope error "ambiguous column"
+     * join di sini akan membuat filter Region scope error "ambiguous column"
      * (atau, lebih parah, diam-diam salah tabel). `whereHas`/subquery
      * korelasi TIDAK menambah tabel ke FROM utama, jadi aman dipakai
      * berdampingan dengan scope manapun.
@@ -323,7 +323,7 @@ class PaymentReportController extends Controller
             'No. Invoice',
             'Kode Pelanggan',
             'Nama Pelanggan',
-            'POP/Cabang',
+            'Region',
             'Tanggal Bayar',
             'Metode Pembayaran',
             'Kolektor',

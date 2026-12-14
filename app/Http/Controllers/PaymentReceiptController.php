@@ -66,7 +66,7 @@ class PaymentReceiptController extends Controller
         ]);
 
         // Dua penyaring, dua alasan berbeda:
-        //   applyUserScope  → admin cuma mencetak kwitansi POP-nya sendiri;
+        //   applyUserScope  → admin cuma mencetak kwitansi Region-nya sendiri;
         //   payment_status  → pembayaran DITOLAK (uang tak pernah sampai
         //                     kantor) tak boleh punya kwitansi. Daftar kandidat
         //                     di Worksheet sudah menyaringnya, tapi id-nya
@@ -161,7 +161,7 @@ class PaymentReceiptController extends Controller
      * Aturan aksesnya SAMA persis dengan daftar berkasnya
      * (`PaymentReceipt::scopeForWorksheet()`), bukan query kedua yang ditulis
      * ulang — penghitung yang menyimpang dari daftarnya adalah cara tercepat
-     * membocorkan keberadaan berkas milik cabang lain lewat angka.
+     * membocorkan keberadaan berkas milik region lain lewat angka.
      */
     public function progress(Request $request, User $collector): JsonResponse
     {
@@ -192,7 +192,7 @@ class PaymentReceiptController extends Controller
 
     /**
      * Berkas TIDAK pernah dilayani lewat URL publik. Disk `local` + gerbang
-     * POP scope di sini adalah satu-satunya jalan masuk (aturan repo untuk
+     * Region scope di sini adalah satu-satunya jalan masuk (aturan repo untuk
      * lampiran berisi data pelanggan).
      */
     public function download(PaymentReceipt $receipt): StreamedResponse
@@ -218,7 +218,7 @@ class PaymentReceiptController extends Controller
             ->first();
 
         if (! $payment) {
-            return back()->withErrors(['receipt' => 'Pembayaran tidak ditemukan atau di luar scope POP Anda.']);
+            return back()->withErrors(['receipt' => 'Pembayaran tidak ditemukan atau di luar scope Region Anda.']);
         }
 
         try {
@@ -240,13 +240,13 @@ class PaymentReceiptController extends Controller
     }
 
     /**
-     * Berkas ber-`pop_id` → POP scope berlaku penuh, termasuk sesudah kaitannya
+     * Berkas ber-`pop_id` → Region scope berlaku penuh, termasuk sesudah kaitannya
      * dilepas (`pop_id` sengaja dipertahankan saat detach — melepasnya akan
-     * melebarkan akses ke dokumen yang POP-nya sudah pernah diketahui).
+     * melebarkan akses ke dokumen yang Region-nya sudah pernah diketahui).
      *
      * Berkas TANPA `pop_id` belum pernah diketahui miliknya sehingga tak bisa
      * di-scope. Yang menjaganya: hanya pengunggahnya sendiri, atau pemegang
-     * akses seluruh POP. Sebelumnya siapa pun ber-permission halaman bisa
+     * akses seluruh Region. Sebelumnya siapa pun ber-permission halaman bisa
      * membukanya.
      */
     private function authorizeReceipt(PaymentReceipt $receipt): void
@@ -268,7 +268,7 @@ class PaymentReceiptController extends Controller
         abort_unless(
             PaymentReceipt::query()->applyUserScope()->whereKey($receipt->id)->exists(),
             403,
-            'Kwitansi ini milik POP di luar scope Anda.'
+            'Kwitansi ini milik Region di luar scope Anda.'
         );
     }
 }

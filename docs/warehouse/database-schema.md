@@ -12,9 +12,9 @@ erDiagram
     ITEMS ||--o{ TECHNICIAN_CUSTODY : custody
     ITEM_CATEGORIES ||--o{ ITEMS : kategori
 
-    POPS ||--o{ INVENTORY_BALANCES : "gudang pusat/cabang"
+    POPS ||--o{ INVENTORY_BALANCES : "gudang pusat/region"
     POPS ||--o{ INVENTORY_TRANSFERS : "from/to"
-    POPS ||--o{ STOCK_REQUESTS : "cabang pengaju"
+    POPS ||--o{ STOCK_REQUESTS : "region pengaju"
 
     INVENTORY_TRANSFERS ||--o{ INVENTORY_TRANSACTIONS : "dispatch+confirm"
     INVENTORY_SERIALS ||--o{ INVENTORY_TRANSACTIONS : "per-SN"
@@ -78,7 +78,7 @@ Proyeksi stok saat ini — **diturunkan** dari ledger, bukan sumber kebenaran se
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
-| `pop_id` | FK `pops`, restrict | Gudang (tipe pusat/cabang saja — ditegakkan di Service, bukan DB) |
+| `pop_id` | FK `pops`, restrict | Gudang (tipe pusat/region saja — ditegakkan di Service, bukan DB) |
 | `item_id` | FK `items`, restrict | |
 | `lot_no` | `string(50)` default `''` | **Tidak nullable** — sentinel `''` dipakai sebagai lot pertama/default (NULL dianggap "beda" oleh sebagian besar DB engine). Barang QUANTITY yang harga belinya berubah otomatis pecah jadi lot ke-2 (`lot_no` digenerate sistem, maksimal 2 lot aktif — ADHOC-75) |
 | `qty` | `decimal(12,2)` default 0 | |
@@ -101,7 +101,7 @@ Satu baris per unit fisik barang SERIALIZED.
 | `condition_checked_by` | FK `users` nullable, null-on-delete | Diisi lewat aksi "Sudah Dicek" (`InventoryReassignService::markSerialConditionChecked()`) |
 | `current_pop_id` | FK `pops` nullable, restrict | Diisi kalau lagi di gudang |
 | `current_technician_id` | FK `users` nullable, null-on-delete | Diisi kalau lagi di custody teknisi |
-| `issued_from_pop_id` | FK `pops` nullable, null-on-delete | Gudang cabang asal ISSUE terakhir — diisi sekali saat ISSUE, tidak pernah berubah lagi (dipakai fallback POP-scope & tujuan retrieve dari pelanggan) |
+| `issued_from_pop_id` | FK `pops` nullable, null-on-delete | Gudang region asal ISSUE terakhir — diisi sekali saat ISSUE, tidak pernah berubah lagi (dipakai fallback Region-scope & tujuan retrieve dari pelanggan) |
 | `customer_id` | FK `customers` nullable, null-on-delete | Diisi kalau `status=INSTALLED` |
 | `fop_task_id` | FK `fop_tasks` nullable, null-on-delete | |
 | `installed_at` | `timestamp` nullable | |
@@ -111,11 +111,11 @@ Konsistensi "cuma satu lokasi yang keisi sesuai status" ditegakkan Service/Obser
 
 Index: `status`, `current_pop_id`, `current_technician_id`, `customer_id`.
 
-**`status = returned` sebagai transit pengambilan alat (ADHOC-86):** case `SerialStatus::RETURNED` yang sebelumnya tidak pernah ditulis dipakai untuk modem yang baru dicabut dari pelanggan oleh teknisi (task Ambil Modem/DEAC) dan **belum diterima gudang**. Selama transit: `current_technician_id` = teknisi, `current_pop_id` NULL, dan `customer_id`/`fop_task_id`/`installed_at` **sengaja dipertahankan** (jejak "modem ini dari pelanggan siapa" tidak putus); `issued_from_pop_id` = gudang tujuan (untuk SN legacy ditelusuri naik lewat `parent_id` dari POP task). Begitu gudang menerima (`confirmReturnedSerial()`): `available`, `current_pop_id` = gudang, teknisi/pelanggan/task dikosongkan, dan `condition_checked_*` terisi (melepas gate Issue). SN `returned` **tidak muncul di dropdown Issue** dan tampil di tab "Return dari Pelanggan" (Custody). SN yang belum pernah tercatat di sistem (modem legacy) dibuat langsung berstatus `returned` oleh `pickupSerialFromCustomer()`. `serial_number` unik global dan di MySQL dibandingkan **tanpa membedakan huruf besar-kecil** (collation `utf8mb4_0900_ai_ci`; SQLite membedakan).
+**`status = returned` sebagai transit pengambilan alat (ADHOC-86):** case `SerialStatus::RETURNED` yang sebelumnya tidak pernah ditulis dipakai untuk modem yang baru dicabut dari pelanggan oleh teknisi (task Ambil Modem/DEAC) dan **belum diterima gudang**. Selama transit: `current_technician_id` = teknisi, `current_pop_id` NULL, dan `customer_id`/`fop_task_id`/`installed_at` **sengaja dipertahankan** (jejak "modem ini dari pelanggan siapa" tidak putus); `issued_from_pop_id` = gudang tujuan (untuk SN legacy ditelusuri naik lewat `parent_id` dari Region task). Begitu gudang menerima (`confirmReturnedSerial()`): `available`, `current_pop_id` = gudang, teknisi/pelanggan/task dikosongkan, dan `condition_checked_*` terisi (melepas gate Issue). SN `returned` **tidak muncul di dropdown Issue** dan tampil di tab "Return dari Pelanggan" (Custody). SN yang belum pernah tercatat di sistem (modem legacy) dibuat langsung berstatus `returned` oleh `pickupSerialFromCustomer()`. `serial_number` unik global dan di MySQL dibandingkan **tanpa membedakan huruf besar-kecil** (collation `utf8mb4_0900_ai_ci`; SQLite membedakan).
 
 ## `inventory_transfers` (`2026_09_02_100005`)
 
-Header **mutable** Transfer Pusat→Cabang — berbeda dari ledger append-only, mengikuti pola `Ticket` (mutable) berdampingan `ticket_histories` (append-only).
+Header **mutable** Transfer Pusat→Region — berbeda dari ledger append-only, mengikuti pola `Ticket` (mutable) berdampingan `ticket_histories` (append-only).
 
 | Kolom | Tipe | Keterangan |
 |---|---|---|
@@ -163,7 +163,7 @@ Custody barang QUANTITY yang dipegang teknisi (SERIALIZED/ROLL dipick langsung l
 | Kolom | Tipe | Keterangan |
 |---|---|---|
 | `technician_id` | FK `users`, restrict | |
-| `issued_from_pop_id` | FK `pops` nullable, null-on-delete | Diisi sekali saat ISSUE — dibutuhkan untuk POP-scope halaman Custody (`pop_admin` hanya boleh lihat custody dari cabangnya) |
+| `issued_from_pop_id` | FK `pops` nullable, null-on-delete | Diisi sekali saat ISSUE — dibutuhkan untuk Region-scope halaman Custody (`pop_admin` hanya boleh lihat custody dari regionnya) |
 | `item_id` | FK `items`, restrict | |
 | `lot_no` | `string(50)` nullable | |
 | `qty_remaining` | `decimal(12,2)` | |
@@ -177,7 +177,7 @@ Index: `(technician_id, status)`, `item_id`.
 
 ## `stock_requests` (`2026_09_03_100002`) & `stock_request_items` (`2026_09_03_100003`, `+qty_fulfilled` di `2026_09_07_110420`)
 
-**Bukan ledger** — tiket komunikasi Cabang→Pusat.
+**Bukan ledger** — tiket komunikasi Region→Pusat.
 
 **`stock_requests`**
 
@@ -218,7 +218,7 @@ Jejak pengambilan modem dari pelanggan — **satu baris per SN**. Tabel sendiri 
 | `task_id` | FK `tasks` nullable, null-on-delete | Hanya `deac` |
 | `retrieved_by` | FK `users` nullable, null-on-delete | Teknisi **pengirim laporan** (bukan seluruh tim task) atau petugas gudang (`walk_in`) |
 | `received_by` / `received_at` | FK `users` nullable / `timestamp` nullable | NULL = masih transit di teknisi |
-| `warehouse_pop_id` | FK `pops` nullable, null-on-delete | Gudang tujuan — dasar scope POP halaman Riwayat |
+| `warehouse_pop_id` | FK `pops` nullable, null-on-delete | Gudang tujuan — dasar scope Region halaman Riwayat |
 | `condition` | `string(20)` nullable | `ItemCondition` hasil penilaian gudang |
 | `estimated_value` | `decimal(15,2)` nullable | Nilai taksiran opsional |
 | `condition_photo` | `string(255)` nullable | Hanya `walk_in`; `deac` membaca foto dari `task_device_retrievals` (`DeviceRetrievalLog::photoPath()`) |
@@ -244,7 +244,7 @@ Ledger penjualan satu unit SN ke pelanggan (Beli dari Gudang). Ditulis hanya lew
 | `created_by` | FK `users`, restrict | |
 | timestamps | | |
 
-Sumber Laporan Barang Terjual ke Pelanggan (`warehouse.reports.sold-to-customer`, POP-scoped lewat `customer.pop_id`). Baris rincian tagihan ada di `task_billing_items.inventory_serial_sale_id` (modul task teknisi).
+Sumber Laporan Barang Terjual ke Pelanggan (`warehouse.reports.sold-to-customer`, Region-scoped lewat `customer.pop_id`). Baris rincian tagihan ada di `task_billing_items.inventory_serial_sale_id` (modul task teknisi).
 ## Relasi Model Penting
 
 - `InventoryBalance` — `belongsTo(Pop)`, `belongsTo(Item)`; `scopeLowStock()`, `isLowStock()`.
