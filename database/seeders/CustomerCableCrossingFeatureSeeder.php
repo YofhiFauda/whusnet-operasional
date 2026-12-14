@@ -13,7 +13,7 @@ use Illuminate\Database\Seeder;
  * Menanamkan root Feature 'customer_cable_crossings' (Kabel Melintang Jalan) —
  * cuma `view` untuk daftar pemantauan. Permission-nya digenerate dari
  * config/rbac.php. Owner dapat lewat `*`; admin & pop_admin dapat lewat
- * RolePermissionSeeder (dibatasi POP scope).
+ * RolePermissionSeeder (dibatasi Region scope).
  *
  * Idempotent — aman dijalankan ulang.
  * Jalankan: php artisan db:seed --class=CustomerCableCrossingFeatureSeeder

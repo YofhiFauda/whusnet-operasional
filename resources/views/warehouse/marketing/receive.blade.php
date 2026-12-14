@@ -47,7 +47,7 @@
         <div role="note" class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-sm dark:bg-slate-900/60">
             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Setelah disimpan:</span>
             <span class="text-slate-700 dark:text-slate-200">Stok Pusat <strong class="font-mono tabular-nums text-emerald-700 dark:text-emerald-400" x-text="'+' + (qty || '0')">+0</strong></span>
-            <span class="text-slate-500 dark:text-slate-400">Stok Cabang belum berubah</span>
+            <span class="text-slate-500 dark:text-slate-400">Stok Region belum berubah</span>
         </div>
 
         <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">

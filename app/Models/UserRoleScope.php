@@ -42,7 +42,7 @@ class UserRoleScope extends Model
     }
 
     /**
-     * Get target POP IDs as array
+     * Get target Region IDs as array
      */
     public function getTargetPopIds(): array
     {

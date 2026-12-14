@@ -78,7 +78,7 @@ class ReceiptLayoutService
     /**
      * Tampilan bawaan — SAMA PERSIS dengan template kwitansi sebelum
      * editable (ADHOC-94): kertas NCR 9,5×5,5 inci, kop WHUSNET, 4 poin
-     * Perhatian. Mengubah nilai di sini mengubah kwitansi semua cabang yang
+     * Perhatian. Mengubah nilai di sini mengubah kwitansi semua region yang
      * belum pernah menyimpan pengaturan.
      *
      * @return ReceiptLayout

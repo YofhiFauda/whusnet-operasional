@@ -48,7 +48,7 @@ class PortalStaffKolektorTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'POP-SK', 'pop_code' => 'PSK', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Staff Kolektor Test', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Staff Kolektor Test', 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 

@@ -56,7 +56,7 @@ class CashReportsExcludeSaldoPaymentsTest extends TestCase
             'pop_code' => 'CSH1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Cash Test',
+            'name' => 'Region Cash Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

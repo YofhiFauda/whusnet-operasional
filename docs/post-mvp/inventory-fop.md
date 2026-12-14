@@ -29,7 +29,7 @@ harus dibangun dari nol, bukan modifikasi dashboard yang ada.
 - Card total pengeluaran material hari ini/bulan ini, breakdown per kategori task
   (SRV/PSB/MTN/O-REQ/C-REQ/INFR).
 - Chart tren pengeluaran per kategori per bulan — deteksi MTN mahal terus-menerus
-  jadi sinyal masalah infrastruktur di POP tertentu.
+  jadi sinyal masalah infrastruktur di Region tertentu.
 - Rata-rata cost per task per kategori (cost efficiency antar teknisi/tim).
 - Stock alert kalau item di bawah ambang minimum.
 - Pemakaian material per teknisi (audit, cegah pemakaian gak wajar).
@@ -38,7 +38,7 @@ harus dibangun dari nol, bukan modifikasi dashboard yang ada.
 
 - SLA compliance rate per kategori — persentase on-time vs overdue. Data mentah
   sudah ada lewat `FopTask::slaDeadline()`, tinggal agregasi.
-- Recurring MTN per pelanggan/POP dalam rentang waktu N hari — sinyal instalasi/
+- Recurring MTN per pelanggan/Region dalam rentang waktu N hari — sinyal instalasi/
   infrastruktur bermasalah, bukan insiden acak.
 - Rata-rata waktu penyelesaian per kategori vs SLA target (`TaskType::slaMinutes()`)
   — evaluasi kapasitas tim.

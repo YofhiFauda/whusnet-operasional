@@ -13,7 +13,7 @@ return new class extends Migration
      * kalau suatu saat meragukan, hitung ulang dari SUM(inventory_transactions),
      * bukan percaya angka di sini begitu saja.
      *
-     * Gudang = `pops` yang `type` pusat/cabang — SENGAJA TIDAK ADA tabel
+     * Gudang = `pops` yang `type` pusat/region — SENGAJA TIDAK ADA tabel
      * `warehouses` terpisah (reuse `pops.id`, sesuai §29.9 analisa pertama).
      * mini_pop TIDAK PERNAH muncul sebagai `pop_id` di sini (ditegakkan
      * Service, bukan constraint DB — migration gak bisa cek `pops.type` di

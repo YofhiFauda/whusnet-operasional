@@ -57,7 +57,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popA = Pop::create([
-            'name' => 'POP Sidoarjo',
+            'name' => 'Region Sidoarjo',
             'code' => 'SDA',
             'pop_code' => 'SDA',
             'registration_prefix' => 'C',
@@ -67,7 +67,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popB = Pop::create([
-            'name' => 'POP Surabaya',
+            'name' => 'Region Surabaya',
             'code' => 'SBY',
             'pop_code' => 'SBY',
             'registration_prefix' => 'C',
@@ -78,20 +78,20 @@ class ReportCustomerTest extends TestCase
 
         $response = $this->actingAs($user)->get('/reports/customers');
         $response->assertStatus(200);
-        $response->assertSee('POP Sidoarjo');
-        $response->assertSee('POP Surabaya');
+        $response->assertSee('Region Sidoarjo');
+        $response->assertSee('Region Surabaya');
     }
 
     public function test_admin_cabang_only_sees_assigned_pop_in_filters_and_data(): void
     {
-        $adminCabangRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminCabangRole = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
         $popA = Pop::create([
-            'name' => 'POP Sidoarjo',
+            'name' => 'Region Sidoarjo',
             'code' => 'SDA',
             'pop_code' => 'SDA',
             'registration_prefix' => 'C',
@@ -101,7 +101,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popB = Pop::create([
-            'name' => 'POP Surabaya',
+            'name' => 'Region Surabaya',
             'code' => 'SBY',
             'pop_code' => 'SBY',
             'registration_prefix' => 'C',
@@ -148,8 +148,8 @@ class ReportCustomerTest extends TestCase
         $response->assertStatus(200);
 
         // Should see popA but not popB in filters/tables
-        $response->assertSee('POP Sidoarjo');
-        $response->assertDontSee('POP Surabaya');
+        $response->assertSee('Region Sidoarjo');
+        $response->assertDontSee('Region Surabaya');
         $response->assertSee('Pelanggan SDA');
         $response->assertDontSee('Pelanggan SBY');
     }
@@ -163,7 +163,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $pop = Pop::create([
-            'name' => 'POP Sidoarjo',
+            'name' => 'Region Sidoarjo',
             'code' => 'SDA',
             'pop_code' => 'SDA',
             'registration_prefix' => 'C',
@@ -217,14 +217,14 @@ class ReportCustomerTest extends TestCase
 
     public function test_export_csv_enforces_pop_boundaries_for_admin_cabang(): void
     {
-        $adminCabangRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminCabangRole = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
         $popA = Pop::create([
-            'name' => 'POP Sidoarjo',
+            'name' => 'Region Sidoarjo',
             'code' => 'SDA',
             'pop_code' => 'SDA',
             'registration_prefix' => 'C',
@@ -234,7 +234,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popB = Pop::create([
-            'name' => 'POP Surabaya',
+            'name' => 'Region Surabaya',
             'code' => 'SBY',
             'pop_code' => 'SBY',
             'registration_prefix' => 'C',
@@ -252,7 +252,7 @@ class ReportCustomerTest extends TestCase
 
         Customer::query()->delete();
 
-        // Customer in POP A
+        // Customer in Region A
         Customer::create([
             'full_name' => 'Export Pelanggan SDA',
             'customer_code' => 'C-SDA-000001',
@@ -264,7 +264,7 @@ class ReportCustomerTest extends TestCase
             'registration_date' => '2026-06-01',
         ]);
 
-        // Customer in POP B
+        // Customer in Region B
         Customer::create([
             'full_name' => 'Export Pelanggan SBY',
             'customer_code' => 'C-SBY-000001',
@@ -276,7 +276,7 @@ class ReportCustomerTest extends TestCase
             'registration_date' => '2026-06-01',
         ]);
 
-        // Export without specific pop_id parameter (should only return POP A data)
+        // Export without specific pop_id parameter (should only return Region A data)
         $response = $this->actingAs($user)->get('/reports/customers/export');
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
@@ -285,7 +285,7 @@ class ReportCustomerTest extends TestCase
         $this->assertStringContainsString('Export Pelanggan SDA', $content);
         $this->assertStringNotContainsString('Export Pelanggan SBY', $content);
 
-        // Export specifically POP B (which they don't have access to) -> should return 403
+        // Export specifically Region B (which they don't have access to) -> should return 403
         $responseUnauthorizedExport = $this->actingAs($user)->get('/reports/customers/export?pop_id='.$popB->id);
         $responseUnauthorizedExport->assertStatus(403);
     }
@@ -299,7 +299,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popA = Pop::create([
-            'name' => 'POP Sidoarjo',
+            'name' => 'Region Sidoarjo',
             'code' => 'SDA',
             'pop_code' => 'SDA',
             'registration_prefix' => 'C',
@@ -309,7 +309,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popB = Pop::create([
-            'name' => 'POP Surabaya',
+            'name' => 'Region Surabaya',
             'code' => 'SBY',
             'pop_code' => 'SBY',
             'registration_prefix' => 'C',
@@ -345,7 +345,7 @@ class ReportCustomerTest extends TestCase
             $names('?status=terminated'),
         );
 
-        // Status putus + POP A + rentang tanggal Juni.
+        // Status putus + Region A + rentang tanggal Juni.
         $this->assertSame(
             ['Putus SDA Juni'],
             $names('?status=terminated&pop_id='.$popA->id.'&start_date=2026-06-01&end_date=2026-06-30'),
@@ -361,7 +361,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popWithPrefix = Pop::create([
-            'name' => 'POP Sidoarjo',
+            'name' => 'Region Sidoarjo',
             'code' => 'SDA',
             'pop_code' => 'SDA',
             'registration_prefix' => 'C',
@@ -371,7 +371,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popWithoutPrefix = Pop::create([
-            'name' => 'POP Tanpa Prefix',
+            'name' => 'Region Tanpa Prefix',
             'code' => 'TNP',
             'pop_code' => 'TNP',
             'registration_prefix' => 'C',
@@ -432,14 +432,14 @@ class ReportCustomerTest extends TestCase
 
     public function test_export_xlsx_enforces_pop_boundaries_and_writes_requested_columns(): void
     {
-        $adminCabangRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminCabangRole = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
         $popA = Pop::create([
-            'name' => 'POP Sidoarjo',
+            'name' => 'Region Sidoarjo',
             'code' => 'SDA',
             'pop_code' => 'SDA',
             'registration_prefix' => 'C',
@@ -449,7 +449,7 @@ class ReportCustomerTest extends TestCase
         ]);
 
         $popB = Pop::create([
-            'name' => 'POP Surabaya',
+            'name' => 'Region Surabaya',
             'code' => 'SBY',
             'pop_code' => 'SBY',
             'registration_prefix' => 'C',
@@ -503,12 +503,12 @@ class ReportCustomerTest extends TestCase
             ->toArray();
 
         $this->assertCount(1, $rows);
-        // Belum ada CID → fallback POP + REQ ID ({cid_prefix}00{RQ######}).
+        // Belum ada CID → fallback Region + REQ ID ({cid_prefix}00{RQ######}).
         $this->assertSame('D00RQ000010', $rows[0]['ID Pelanggan']);
         $this->assertSame('Excel Pelanggan SDA', $rows[0]['Nama Lengkap']);
         $this->assertSame('3502180101900010', (string) $rows[0]['Nomor Identitas (NIK KTP)']);
         $this->assertSame('Jl. Merdeka No. 10', $rows[0]['Alamat Instalasi Lengkap']);
-        $this->assertSame('POP Sidoarjo', $rows[0]['POP Cabang']);
+        $this->assertSame('Region Sidoarjo', $rows[0]['Region']);
         $this->assertArrayHasKey('Masa Kontrak (Bulan)', $rows[0]);
         $this->assertArrayHasKey('ID Sales/ID Agent', $rows[0]);
 

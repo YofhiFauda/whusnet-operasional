@@ -59,11 +59,11 @@ class CollectorVisitLogTest extends TestCase
     private function createPop(string $code): Pop
     {
         return Pop::create([
-            'code' => 'POP-'.$code,
+            'code' => 'Region-'.$code,
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -458,7 +458,7 @@ class CollectorVisitLogTest extends TestCase
     }
 
     /**
-     * Sejak perbaikan review #1, admin luar POP ditolak DI GERBANG (403), bukan
+     * Sejak perbaikan review #1, admin luar Region ditolak DI GERBANG (403), bukan
      * dibiarkan masuk lalu datanya disaring. Lebih benar: halaman ini
      * menyajikan angka total, dan total yang diam-diam disaring berbohong.
      */
@@ -469,7 +469,7 @@ class CollectorVisitLogTest extends TestCase
         $this->actingAs($this->kolektor)->post(route('collector-worklist.visits.store'), [
             'customer_id' => $customer->id,
             'result' => VisitResult::TIDAK_ADA_ORANG->value,
-            'note' => 'Catatan rahasia cabang lain.',
+            'note' => 'Catatan rahasia region lain.',
         ]);
 
         $popLuar = $this->createPop('VIS3');

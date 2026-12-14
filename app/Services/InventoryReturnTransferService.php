@@ -21,21 +21,21 @@ use InvalidArgumentException;
  * TAHAP 2 & 3 dari alur retur modem (ADHOC-108) — menyusul TAHAP 1
  * (`InventoryReassignService::confirmReturnedSerial()` /
  * `receiveSerialFromCustomerAtWarehouse()`). SEMUA retur (DEAC/Ganti Modem/
- * Migrasi/walk-in) wajib dikirim Cabang → Pusat dan dikonfirmasi Pusat
+ * Migrasi/walk-in) wajib dikirim Region → Pusat dan dikonfirmasi Pusat
  * sebelum jadi stok — keputusan user 2026-10-08. Rancangan:
  * docs/plan/warehouse/rancangan-retur-ke-pusat-dan-modem-rusak.md.
  *
  * Header `InventoryTransfer` DIPAKAI ULANG (bukan tabel baru) — arahnya
- * BUKAN lewat kolom, cukup karena Cabang CUMA PERNAH kirim transfer ke Pusat
- * lewat jalur ini (stok Pusat→Cabang biasa SELALU dari `InventoryTransferService`,
+ * BUKAN lewat kolom, cukup karena Region CUMA PERNAH kirim transfer ke Pusat
+ * lewat jalur ini (stok Pusat→Region biasa SELALU dari `InventoryTransferService`,
  * searah, gak pernah dibalik) — tidak ambigu membedakan dua jenis transfer
  * di tabel yang sama.
  */
 class InventoryReturnTransferService
 {
     /**
-     * Cabang kirim SN hasil retur (sudah lewat Tahap 1, status `RETURNED`
-     * + `current_pop_id` = Cabang ini) ke Pusat. Satu header `InventoryTransfer`
+     * Region kirim SN hasil retur (sudah lewat Tahap 1, status `RETURNED`
+     * + `current_pop_id` = Region ini) ke Pusat. Satu header `InventoryTransfer`
      * per pengiriman, bisa banyak SN.
      *
      * @param  list<int>  $serialIds
@@ -43,7 +43,7 @@ class InventoryReturnTransferService
     public function dispatchToPusat(Pop $cabang, Pop $pusat, array $serialIds, User $actor): InventoryTransfer
     {
         if (! $cabang->isCabang()) {
-            throw new InvalidArgumentException("Kirim retur cuma boleh DARI Gudang Cabang — {$cabang->name} bertipe '{$cabang->type}'.");
+            throw new InvalidArgumentException("Kirim retur cuma boleh DARI Gudang Region — {$cabang->name} bertipe '{$cabang->type}'.");
         }
 
         if (! $pusat->isPusat()) {
@@ -69,7 +69,7 @@ class InventoryReturnTransferService
                 ->get();
 
             if ($serials->count() !== count($serialIds)) {
-                throw new InvalidArgumentException('Ada SN yang tidak valid, sudah dikirim, atau bukan berada di Cabang ini — muat ulang halaman dan coba lagi.');
+                throw new InvalidArgumentException('Ada SN yang tidak valid, sudah dikirim, atau bukan berada di Region ini — muat ulang halaman dan coba lagi.');
             }
 
             $transfer = InventoryTransfer::create([
@@ -106,7 +106,7 @@ class InventoryReturnTransferService
     /**
      * TAHAP 3 — Pusat konfirmasi SATU SN (per-SN, bukan batch — staf
      * memeriksa fisik satu per satu, pola sama `confirmReturnedSerial()`).
-     * Kondisi FINAL ditentukan di sini (boleh menimpa observasi awal Cabang),
+     * Kondisi FINAL ditentukan di sini (boleh menimpa observasi awal Region),
      * gate `isClearedForIssue()` dilepas, dan stok Pusat baru bertambah
      * (`to_pop_id` ledger terisi SEKARANG, bukan pas dispatch).
      *

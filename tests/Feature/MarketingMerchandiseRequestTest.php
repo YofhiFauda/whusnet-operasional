@@ -49,7 +49,7 @@ class MarketingMerchandiseRequestTest extends TestCase
 
         $this->owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
         $this->pusat = Pop::create(['code' => 'MKT-P', 'pop_code' => 'MKTP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Marketing', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'MKT-A', 'pop_code' => 'MKTA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang A', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'MKT-A', 'pop_code' => 'MKTA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region A', 'type' => 'cabang', 'status' => 'active']);
         $this->mug = Item::create(['code' => 'MKT-MUG', 'name' => 'Mug Branding', 'item_category_id' => ItemCategory::where('code', 'merchandise_marketing')->firstOrFail()->id, 'unit' => 'pcs', 'tracking_type' => 'quantity'])->refresh();
         app(MarketingMerchandiseService::class)->receive($this->pusat, $this->mug, 100, $this->owner);
     }
@@ -167,7 +167,7 @@ class MarketingMerchandiseRequestTest extends TestCase
         $this->assertEquals(70, InventoryBalance::where('pop_id', $this->pusat->id)->where('item_id', $this->mug->id)->sum('qty'));
         $this->assertEquals(30, InventoryBalance::where('pop_id', $this->cabang->id)->where('item_id', $this->mug->id)->sum('qty'));
         $this->assertSame(TransferStatus::RECEIVED, InventoryTransfer::firstOrFail()->status);
-        $this->actingAs($this->owner)->get(route('warehouse.marketing.index'))->assertOk()->assertSee('Mug Branding')->assertSee('Cabang A');
+        $this->actingAs($this->owner)->get(route('warehouse.marketing.index'))->assertOk()->assertSee('Mug Branding')->assertSee('Region A');
     }
 
     #[Test]
@@ -195,7 +195,7 @@ class MarketingMerchandiseRequestTest extends TestCase
         $admin = User::factory()->create(['role_id' => $role->id]);
         $scope = UserRoleScope::create(['user_id' => $admin->id, 'role_id' => $role->id, 'scope_type' => 'selected_pop']);
         $scope->targets()->create(['pop_id' => $this->cabang->id]);
-        $cabangB = Pop::create(['code' => 'MKT-B', 'pop_code' => 'MKTB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang B', 'type' => 'cabang', 'status' => 'active']);
+        $cabangB = Pop::create(['code' => 'MKT-B', 'pop_code' => 'MKTB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region B', 'type' => 'cabang', 'status' => 'active']);
 
         $this->actingAs($admin)->post(route('warehouse.marketing.store'), [
             'from_pop_id' => $this->pusat->id, 'cabang_pop_id' => $cabangB->id,
@@ -242,7 +242,7 @@ class MarketingMerchandiseRequestTest extends TestCase
 
         $this->actingAs($admin)->get(route('warehouse.marketing.index'))
             ->assertOk()
-            ->assertSee('Cabang A')
+            ->assertSee('Region A')
             ->assertSee('Mutasi stok')
             ->assertDontSee('Pusat Marketing');
     }
@@ -259,7 +259,7 @@ class MarketingMerchandiseRequestTest extends TestCase
             ->assertOk()
             ->assertViewHas('receipts', fn ($receipts) => $receipts->total() === 1)
             ->assertSee('Pusat Marketing')
-            ->assertDontSee('Cabang A</td>', false);
+            ->assertDontSee('Region A</td>', false);
     }
 
     #[Test]
@@ -452,7 +452,7 @@ class MarketingMerchandiseRequestTest extends TestCase
     #[Test]
     public function laporan_dapat_disaring_ke_satu_cabang(): void
     {
-        $cabangB = Pop::create(['code' => 'MKT-FB', 'pop_code' => 'MKTFB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang B Filter', 'type' => 'cabang', 'status' => 'active']);
+        $cabangB = Pop::create(['code' => 'MKT-FB', 'pop_code' => 'MKTFB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region B Filter', 'type' => 'cabang', 'status' => 'active']);
         $payload = [
             'from_pop_id' => $this->pusat->id,
             'item_id' => $this->mug->id,
@@ -463,7 +463,7 @@ class MarketingMerchandiseRequestTest extends TestCase
 
         $this->actingAs($this->owner)->get(route('warehouse.marketing.index', ['cabang_pop_id' => $this->cabang->id]))
             ->assertOk()
-            ->assertDontSee('Cabang B Filter</td>', false);
+            ->assertDontSee('Region B Filter</td>', false);
     }
 
     #[Test]
@@ -479,7 +479,7 @@ class MarketingMerchandiseRequestTest extends TestCase
 
         $response = $this->actingAs($this->owner)->get(route('warehouse.marketing.export'));
         $response->assertOk();
-        $this->assertStringContainsString('Cabang A', $response->streamedContent());
+        $this->assertStringContainsString('Region A', $response->streamedContent());
         $this->assertStringNotContainsString('Harga', $response->streamedContent());
     }
 
@@ -542,22 +542,22 @@ class MarketingMerchandiseRequestTest extends TestCase
             ->assertSee('Posisi Stok')
             ->assertSee('Aktivitas')
             ->assertSee('Laporan Mutasi')
-            ->assertSee('Pindahkan ke Cabang')
+            ->assertSee('Pindahkan ke Region')
             ->assertSee('Permintaan Stok Operasional');
 
         $this->actingAs($this->owner)->get(route('warehouse.marketing.create'))
             ->assertOk()
             ->assertSee('Mug Branding')
-            ->assertSee('Cabang A')
+            ->assertSee('Region A')
             ->assertSee('Setelah disimpan:')
             ->assertSee('Stok Pusat')
-            ->assertSee('Stok Cabang');
+            ->assertSee('Stok Region');
 
         $this->actingAs($this->owner)->get(route('warehouse.marketing.receive.create'))
             ->assertOk()
             ->assertSee('Mug Branding')
             ->assertSee('Pusat Marketing')
-            ->assertSee('Stok Cabang belum berubah');
+            ->assertSee('Stok Region belum berubah');
     }
 
     #[Test]
@@ -567,7 +567,7 @@ class MarketingMerchandiseRequestTest extends TestCase
         $admin = User::factory()->create(['role_id' => $role->id]);
         $scope = UserRoleScope::create(['user_id' => $admin->id, 'role_id' => $role->id, 'scope_type' => 'selected_pop']);
         $scope->targets()->create(['pop_id' => $this->cabang->id]);
-        $cabangB = Pop::create(['code' => 'MKT-SB', 'pop_code' => 'MKTSB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang B Rahasia', 'type' => 'cabang', 'status' => 'active']);
+        $cabangB = Pop::create(['code' => 'MKT-SB', 'pop_code' => 'MKTSB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region B Rahasia', 'type' => 'cabang', 'status' => 'active']);
 
         $this->actingAs($admin)->get(route('warehouse.marketing.index', ['cabang_pop_id' => $cabangB->id]))->assertForbidden();
         $this->actingAs($admin)->get(route('warehouse.marketing.export', ['cabang_pop_id' => $cabangB->id]))->assertForbidden();
@@ -611,7 +611,7 @@ class MarketingMerchandiseRequestTest extends TestCase
         $response->assertOk()
             ->assertSee("showFilter ? 'grid' : 'hidden lg:grid'", false)
             ->assertSee('hidden md:table-header-group', false)
-            ->assertDontSee('Barang masuk menambah stok Pusat. Perpindahan ke Cabang')
+            ->assertDontSee('Barang masuk menambah stok Pusat. Perpindahan ke Region')
             ->assertDontSee('Periksa stok &amp; laporan', false)
             ->assertDontSee('Tanggal filter tidak mengubah saldo saat ini')
             ->assertDontSee('Setiap baris sudah mengurangi Pusat')

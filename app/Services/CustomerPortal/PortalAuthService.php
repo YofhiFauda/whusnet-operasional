@@ -50,7 +50,7 @@ class PortalAuthService
      * satu-satunya jalur pembuatan akun.
      *
      * No-op diam-diam (bukan exception) kalau `portal_login_id` belum bisa
-     * dihitung (POP belum punya `cid_prefix`) — sama seperti perilaku skip
+     * dihitung (Region belum punya `cid_prefix`) — sama seperti perilaku skip
      * command backfill, dan caller (workflow transition) tidak boleh gagal
      * gara-gara ini.
      */

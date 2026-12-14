@@ -25,7 +25,7 @@ Bentuk: halaman baru (card KPI + chart statistik), bukan section tambahan di `/f
 
 ## Sumber data per section
 
-Semua query **wajib** lewat `EffectiveAccessService::getAllowedPopIds()` (bukan `$user->pops()` — lihat CLAUDE.md § POP Scope), sama seperti `FopDashboardController`.
+Semua query **wajib** lewat `EffectiveAccessService::getAllowedPopIds()` (bukan `$user->pops()` — lihat CLAUDE.md § Region Scope), sama seperti `FopDashboardController`.
 
 ### 1. Alat kerja
 
@@ -72,7 +72,7 @@ Belum diputuskan: agregasi per `district` (kecamatan) atau `village` (desa) — 
 ## Filter & UI
 
 - Toggle periode: Harian / Mingguan / Bulanan / Tahunan — mengubah granularitas agregasi tren & rentang default (bukan cuma label).
-- Filter POP: dropdown, ikut `EffectiveAccessService`.
+- Filter Region: dropdown, ikut `EffectiveAccessService`.
 - Layout: KPI strip (card) di atas, lalu grid chart (bar ranking alat, line tren alat, tabel ranked wilayah, dua leaderboard teknisi, tabel backlog, bar ranking durasi terlama).
 
 ## Open questions (perlu diputuskan sebelum masuk sprint)
@@ -87,4 +87,4 @@ Belum diputuskan: agregasi per `district` (kecamatan) atau `village` (desa) — 
 
 - [fop-dashboard.md](../fop-task/fop-dashboard.md) — dashboard operasional `/fop` (harian), beda audiens dari dashboard analitik ini
 - [database-schema.md](../fop-task/database-schema.md) — skema `fop_tasks`, `tasks`, `task_work_tools`
-- CLAUDE.md § POP Scope, § SLA — aturan yang wajib diikuti query baru
+- CLAUDE.md § Region Scope, § SLA — aturan yang wajib diikuti query baru

@@ -31,7 +31,7 @@ use Tests\TestCase;
  * docs/plan/kolektor/rancangan-pembayaran-teknisi.md.
  *
  * Yang dikunci: pelanggan TIDAK perlu di-assign ke teknisi (beda dari
- * kolektor), tapi tetap dibatasi POP scope; sumber tercatat `teknisi`;
+ * kolektor), tapi tetap dibatasi Region scope; sumber tercatat `teknisi`;
  * buku kunjungan kolektor tidak tersentuh; saldo teknisi bisa disetor
  * lewat jalur setoran yang sama; "belum setor" hanya peringatan.
  */
@@ -63,11 +63,11 @@ class TechnicianPaymentTest extends TestCase
     private function createPop(string $code): Pop
     {
         return Pop::create([
-            'code' => 'POP-'.$code,
+            'code' => 'Region-'.$code,
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -413,7 +413,7 @@ class TechnicianPaymentTest extends TestCase
         $this->actingAs($this->teknisi)
             ->get(route('technician-payments.index'))
             ->assertOk()
-            ->assertSee('Cari pelanggan atau tagihan dalam POP Anda');
+            ->assertSee('Cari pelanggan atau tagihan dalam Region Anda');
 
         $kolektor = $this->createUserWithRole('kolektor', $this->pop);
 

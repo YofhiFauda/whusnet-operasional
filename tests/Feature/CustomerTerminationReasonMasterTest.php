@@ -38,7 +38,7 @@ class CustomerTerminationReasonMasterTest extends TestCase
             'pop_code' => 'MST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Master Test',
+            'name' => 'Region Master Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Gate;
 use Tests\TestCase;
 
 /**
- * S8.4-T011: sebelum teknisi klik "Mulai X", info pelanggan (nama/alamat/POP)
+ * S8.4-T011: sebelum teknisi klik "Mulai X", info pelanggan (nama/alamat/Region)
  * dan link "Buka Detail" (yang berisi koordinat/Maps) harus digate — jangan
  * tampil selama status task masih `terjadwal`. Begitu status berubah (in_progress
  * dst), info + Buka Detail muncul. Berlaku di own.blade.php DAN partial AJAX
@@ -59,7 +59,7 @@ class TaskOwnCardStageTest extends TestCase
             'pop_code' => 'SMN9',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 9',
+            'name' => 'Region Sooko 9',
             'type' => 'cabang',
             'status' => 'active',
         ]);

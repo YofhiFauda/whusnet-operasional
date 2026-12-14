@@ -13,12 +13,12 @@ ODP sekarang = salah satu **tipe** di pohon generik `network_nodes` (tipe `odp` 
 
 ## Model
 
-- **`NetworkNode`** (`app/Models/NetworkNode.php`) — `code` (unique global), `name`, `node_type_id`. Tidak punya kolom `pop_id`: node puncak ditambatkan ke POP lewat `anchor_pop_id`, node anak lewat `parent_id` (XOR, ditegakkan `NetworkNodeService`); cabang di-resolve dari pohon (`resolvePop()`), listing discope lewat `scopeInPops()`. ODP hasil reshape = node puncak dengan `anchor_pop_id = odps.pop_id` lama.
+- **`NetworkNode`** (`app/Models/NetworkNode.php`) — `code` (unique global), `name`, `node_type_id`. Tidak punya kolom `pop_id`: node puncak ditambatkan ke Region lewat `anchor_pop_id`, node anak lewat `parent_id` (XOR, ditegakkan `NetworkNodeService`); region di-resolve dari pohon (`resolvePop()`), listing discope lewat `scopeInPops()`. ODP hasil reshape = node puncak dengan `anchor_pop_id = odps.pop_id` lama.
 - **`NetworkNodePort`** (`app/Models/NetworkNodePort.php`) — `network_node_id`, `number`, `is_used` (boolean). Unique `(network_node_id, number)`. Status terpakai/kosong ditandai **manual** oleh petugas berizin — tidak ada pemetaan otomatis ke pelanggan/task pada implementasi ini.
 
 ## Kapasitas & Red Zone
 
-Kapasitas = `COUNT(network_node_ports)`. Menambah kapasitas = menambah baris port baru (nomor lanjut dari port terakhir), **tidak menghapus status port lama**; batas total dari `network_node_types.max_ports` (null = tanpa batas). Red Zone = port terpakai ≥ `network_node_types.red_zone_threshold` persen (per tipe; null = tidak pernah Red Zone), hanya untuk tipe `has_ports` + `monitors_capacity` — dihitung di `FopUnifiedDashboardService::getOdpSummary()`, discope POP (`hasAllPopAccess()`/`getAllowedPopIds()`), ditampilkan di Dashboard FOP (`fop.partials._distribution_glance`).
+Kapasitas = `COUNT(network_node_ports)`. Menambah kapasitas = menambah baris port baru (nomor lanjut dari port terakhir), **tidak menghapus status port lama**; batas total dari `network_node_types.max_ports` (null = tanpa batas). Red Zone = port terpakai ≥ `network_node_types.red_zone_threshold` persen (per tipe; null = tidak pernah Red Zone), hanya untuk tipe `has_ports` + `monitors_capacity` — dihitung di `FopUnifiedDashboardService::getOdpSummary()`, discope Region (`hasAllPopAccess()`/`getAllowedPopIds()`), ditampilkan di Dashboard FOP (`fop.partials._distribution_glance`).
 
 ## Permission
 
@@ -33,7 +33,7 @@ POST /network/nodes/{node}/ports       network_nodes.update  → NetworkNodeCont
 PUT  /network/node-ports/{port}        network_nodes.update  → NetworkNodeController@updatePort
 ```
 
-`NetworkNodeController::store()` memvalidasi `anchor_pop_id` terhadap scope POP actor (`Rule::in($allowedPopIds)` kalau bukan `hasAllPopAccess()`); `addPorts()`/`updatePort()` lewat `authorizeNodeScope()` (`inPops()` yang sama dengan listing) — jangan hapus, mencegah user scoped menambah/ubah port node milik POP lain lewat tebak ID.
+`NetworkNodeController::store()` memvalidasi `anchor_pop_id` terhadap scope Region actor (`Rule::in($allowedPopIds)` kalau bukan `hasAllPopAccess()`); `addPorts()`/`updatePort()` lewat `authorizeNodeScope()` (`inPops()` yang sama dengan listing) — jangan hapus, mencegah user scoped menambah/ubah port node milik Region lain lewat tebak ID.
 
 ## Related
 

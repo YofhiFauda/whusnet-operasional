@@ -26,7 +26,7 @@ use Tests\TestCase;
  * "Tambah Titik" memfilter `kind === 'port'` yang sudah tidak ada sehingga
  * pilihan "PON induk" SELALU kosong, dan halaman Detail PON kehilangan form
  * "Hubungkan ODP" — tidak ada satu pun jalur UI untuk membuat ODP. Tes ini
- * memastikan kedua jalur ada lagi, ter-scope POP, dan targetnya dari server.
+ * memastikan kedua jalur ada lagi, ter-scope Region, dan targetnya dari server.
  */
 class OdpCreationPathFromUiTest extends TestCase
 {
@@ -51,8 +51,8 @@ class OdpCreationPathFromUiTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class,
             PermissionSeeder::class, NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
 
-        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Satu']);
-        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Dua']);
+        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Satu']);
+        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Dua']);
         $positions = app(InfrastructurePositionService::class);
         $this->oltA = $this->olt($this->cabangA, 'OLT-SATU');
         $this->oltB = $this->olt($this->cabangB, 'OLT-DUA');
@@ -87,7 +87,7 @@ class OdpCreationPathFromUiTest extends TestCase
         $user = $this->cabangUser($this->cabangA);
 
         // URL dirender server (route()) di payload item perangkat — Alpine
-        // tinggal memilih, tidak merakit path. OLT cabang lain tidak ada.
+        // tinggal memilih, tidak merakit path. OLT region lain tidak ada.
         $response = $this->actingAs($user)->get(route('network.nodes.index'))->assertOk()
             ->assertDontSee('OLT-DUA');
         // Payload x-data di-encode @js (garis miring jadi "\/" / "\\/");
@@ -150,7 +150,7 @@ class OdpCreationPathFromUiTest extends TestCase
             ->assertOk()->json('options');
         $this->assertSame([['id' => $this->ponA->id, 'label' => 'OLT-SATU / Slot 2 / PON 3']], $options);
 
-        // PON cabang lain tidak bisa diminta sama sekali (403), bukan cuma disaring.
+        // PON region lain tidak bisa diminta sama sekali (403), bukan cuma disaring.
         $this->actingAs($user)->getJson(route('network.nodes.pon-options', $this->oltB))->assertForbidden();
         // Bukan OLT → 404 (PON hanya milik OLT).
         $this->actingAs($user)->getJson(route('network.nodes.pon-options', $this->ponA))->assertNotFound();

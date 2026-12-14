@@ -22,14 +22,14 @@ use Illuminate\Support\Collection;
  * Kenapa service terpisah, bukan tambah method di DashboardController: metrik
  * Fase 1/2 menjawab "berapa" untuk SATU filter. Service ini menjawab "siapa
  * yang lemah & apa yang berubah" — butuh angka yang sama tapi DIPECAH per
- * cabang dan dibandingkan dengan periode lalu. Definisi tiap angka sengaja
+ * region dan dibandingkan dengan periode lalu. Definisi tiap angka sengaja
  * disalin persis dari controller (collection rate, growth via
  * customer_status_logs, breach SLA, lead time PSB) supaya total jaringan di
  * sini gak pernah cerita beda dengan kartu di atasnya.
  *
- * Semua query lewat `applyUserScope()` — rapor cabang TIDAK PERNAH membuka
- * cabang di luar scope user. Mini POP digulung ke Cabang induknya: owner
- * menilai cabang, bukan titik distribusi.
+ * Semua query lewat `applyUserScope()` — rapor region TIDAK PERNAH membuka
+ * region di luar scope user. POP digulung ke Region induknya: owner
+ * menilai region, bukan titik distribusi.
  *
  * Output murni array skalar — aman di-cache (lihat catatan korupsi
  * Collection lewat cache store di DashboardController::index()).
@@ -50,7 +50,7 @@ class DashboardBranchInsightService
     ];
 
     /**
-     * Definisi + ambang tiap metrik rapor cabang. SATU tempat — view merender
+     * Definisi + ambang tiap metrik rapor region. SATU tempat — view merender
      * tabel "Cara membaca" langsung dari sini, jadi angka ambang yang dilihat
      * owner = angka yang dipakai menilai. Ubah ambang cukup di sini.
      *
@@ -67,7 +67,7 @@ class DashboardBranchInsightService
             'label' => 'Tertagih',
             // SENGAJA beda dari kartu "Uang Masuk" (uang masuk periode ÷
             // tagihan periode): di sana pembayaran tunggakan lama ikut
-            // menggelembungkan persentase. Untuk membandingkan cabang, yang
+            // menggelembungkan persentase. Untuk membandingkan region, yang
             // jujur = berapa bagian tagihan periode ITU yang sudah dibayar.
             'hint' => 'Bagian tagihan periode ini yang sudah dibayar sampai akhir periode. Tidak termasuk bayar tunggakan — beda dari kartu Uang Masuk. Bulan berjalan: tanpa warna, lihat panah vs hari yang sama bulan lalu',
             'direction' => 'higher', 'good' => 90, 'warn' => 75, 'format' => 'pct', 'requires' => null,
@@ -79,7 +79,7 @@ class DashboardBranchInsightService
         ],
         'net_growth' => [
             'label' => 'Tumbuh/bln',
-            'hint' => '(Aktif baru − putus) per bulan ÷ pelanggan aktif. Kosong bila cabang belum punya riwayat status (data impor)',
+            'hint' => '(Aktif baru − putus) per bulan ÷ pelanggan aktif. Kosong bila region belum punya riwayat status (data impor)',
             'direction' => 'higher', 'good' => 0.5, 'warn' => 0, 'format' => 'pct', 'requires' => null,
         ],
         'churn_rate' => [
@@ -94,7 +94,7 @@ class DashboardBranchInsightService
         ],
         'tickets_per_100' => [
             'label' => 'Gangguan/100',
-            'hint' => 'Tiket baru (tanpa yang dibatalkan) per bulan per 100 pelanggan aktif. Kosong bila cabang belum pernah pakai Ticketing',
+            'hint' => 'Tiket baru (tanpa yang dibatalkan) per bulan per 100 pelanggan aktif. Kosong bila region belum pernah pakai Ticketing',
             'direction' => 'lower', 'good' => 5, 'warn' => 10, 'format' => 'num', 'requires' => 'tickets',
         ],
         'sla_rate' => [
@@ -126,12 +126,12 @@ class DashboardBranchInsightService
      * Metrik yang ambangnya baru bermakna setelah periode TUTUP. Selama
      * periode berjalan nilainya tetap ditampilkan (+ delta vs hari yang sama
      * periode lalu) tapi tidak diberi warna & tidak ikut skor — kalau tidak,
-     * tanggal 1 semua cabang "Tertagih 0% merah" karena tagihan baru terbit.
+     * tanggal 1 semua region "Tertagih 0% merah" karena tagihan baru terbit.
      */
     private const CLOSED_PERIOD_ONLY = ['collection_rate'];
 
     /**
-     * @param  Collection<int, Pop>  $pops  POP yang boleh dilihat user (Pop::forUser()).
+     * @param  Collection<int, Pop>  $pops  Region yang boleh dilihat user (Pop::forUser()).
      * @return array{
      *     metrics: array<string, array<string, mixed>>,
      *     branches: list<array<string, mixed>>,
@@ -149,7 +149,7 @@ class DashboardBranchInsightService
         $periodEnd = Carbon::createFromFormat('Y-m', $periodTo)->endOfMonth();
 
         // Periode yang memuat HARI INI belum selesai. Membandingkannya dengan
-        // periode lalu yang sudah penuh = tiap awal bulan semua cabang dicap
+        // periode lalu yang sudah penuh = tiap awal bulan semua region dicap
         // "penagihan anjlok" (tagihan sudah terbit, bayarnya belum sempat).
         // Jadi: periode berjalan dipotong s/d sekarang, dan periode lalu
         // dipotong di hari yang SAMA pada bulan terakhirnya (2 Jun ↔ 2 Mei).
@@ -184,15 +184,15 @@ class DashboardBranchInsightService
 
         $branches = [];
         foreach ($current as $branchId => $raw) {
-            // Cabang tanpa pelanggan aktif & tanpa tagihan = belum beroperasi
-            // (Pusat administratif, cabang baru). Ditampilkan malah jadi
-            // "cabang terburuk" palsu karena semua rasionya kosong.
+            // Region tanpa pelanggan aktif & tanpa tagihan = belum beroperasi
+            // (Pusat administratif, region baru). Ditampilkan malah jadi
+            // "region terburuk" palsu karena semua rasionya kosong.
             if (($raw['active'] ?? 0) === 0 && ($raw['invoiced'] ?? 0) == 0) {
                 continue;
             }
             $branches[] = $this->buildRow(
                 $branchId,
-                $names[$branchId] ?? 'Tanpa Cabang',
+                $names[$branchId] ?? 'Tanpa Region',
                 $raw,
                 $previous[$branchId] ?? [],
                 $months,
@@ -204,7 +204,7 @@ class DashboardBranchInsightService
 
         $network = $this->buildRow(
             null,
-            'Seluruh Cabang',
+            'Seluruh Region',
             $this->sumRaw($current),
             $this->sumRaw($previous),
             $months,
@@ -221,13 +221,13 @@ class DashboardBranchInsightService
         ];
     }
 
-    /** Panjang tren per cabang (bulan tutup). */
+    /** Panjang tren per region (bulan tutup). */
     public const TREND_MONTHS = 6;
 
     /**
-     * Tren Tertagih & Churn per cabang, {@see TREND_MONTHS} bulan TUTUP
+     * Tren Tertagih & Churn per region, {@see TREND_MONTHS} bulan TUTUP
      * terakhir s/d `$periodTo`. Panah rapor cuma membandingkan satu periode
-     * lalu — tidak membedakan cabang yang turun pelan berbulan-bulan dari
+     * lalu — tidak membedakan region yang turun pelan berbulan-bulan dari
      * yang sekali jelek lalu pulih. Itu yang dijawab tren ini.
      *
      * Bulan berjalan SENGAJA dikeluarkan: tanggal 15 Tertagih baru setengah
@@ -238,7 +238,7 @@ class DashboardBranchInsightService
      * tidak tersimpan (butuh snapshot bulanan).
      *
      * @param  array<int, int>  $branchOf
-     * @param  list<array<string, mixed>>  $branches  baris rapor (urutan & cabang yang tampil)
+     * @param  list<array<string, mixed>>  $branches  baris rapor (urutan & region yang tampil)
      * @param  array<int, array<string, float|int>>  $current  angka mentah periode berjalan (penyebut aktif)
      * @return array{months: list<string>, branches: list<array{id: int|null, name: string, collection_rate: list<float|null>, churn_rate: list<float|null>}>}
      */
@@ -287,9 +287,9 @@ class DashboardBranchInsightService
 
         // Penyebut churn bulan M = aktif sekarang + yang putus SEJAK awal M
         // (mereka masih aktif waktu itu). Pakai "aktif sekarang" polos =
-        // cabang yang menyusut tampak churn bulan lamanya lebih tinggi.
+        // region yang menyusut tampak churn bulan lamanya lebih tinggi.
         // Aktivasi baru sesudah M tidak dikurangkan (riwayat aktivasi data
-        // impor kosong) → penyebut sedikit kebesaran di cabang yang tumbuh.
+        // impor kosong) → penyebut sedikit kebesaran di region yang tumbuh.
         $terminatedSince = [];
         foreach (Customer::query()->applyUserScope()
             ->where('terminated_at', '>=', $windowStart)
@@ -335,7 +335,7 @@ class DashboardBranchInsightService
         return [
             'months' => $months,
             'branches' => $rows,
-            'network' => ['id' => null, 'name' => 'Seluruh Cabang'] + $series(
+            'network' => ['id' => null, 'name' => 'Seluruh Region'] + $series(
                 $networkByMonth,
                 (int) array_sum(array_column($current, 'active')),
                 array_merge([], ...array_values($terminatedSince))
@@ -345,7 +345,7 @@ class DashboardBranchInsightService
 
     /**
      * Angka mentah per pop_id — hanya angka yang bisa DIJUMLAH (count/sum),
-     * rasio dihitung belakangan setelah digulung ke cabang. Rasio yang
+     * rasio dihitung belakangan setelah digulung ke region. Rasio yang
      * dijumlah/dirata-rata langsung = salah (rata-rata dari rata-rata).
      *
      * `$withSnapshot` = false untuk periode pembanding: angka posisi saat ini
@@ -386,7 +386,7 @@ class DashboardBranchInsightService
             );
 
             // "Pernah pakai modulnya?" — sepanjang masa, bukan per periode.
-            // Cabang yang memang belum memakai Ticketing/Task/riwayat status
+            // Region yang memang belum memakai Ticketing/Task/riwayat status
             // (mis. data impor legacy) harus tampil "-" & tidak ikut skor.
             // Tanpa ini "0 tiket" & "0 antrean" terbaca prestasi → skor
             // menggelembung (terbukti di dev DB: skor 90 tanpa data apa pun).
@@ -450,7 +450,7 @@ class DashboardBranchInsightService
 
         // Tertagih = pembayaran ATAS tagihan periode ini, yang masuk s/d batas
         // periode. Bukan "semua uang masuk periode ini" (rumus kartu Uang
-        // Masuk) — itu ikut menghitung bayar tunggakan lama, sehingga cabang
+        // Masuk) — itu ikut menghitung bayar tunggakan lama, sehingga region
         // yang tagihan bulan ini belum dibayar bisa tampil 100%. Bayar di muka
         // (sebelum $start) tetap dihitung: tagihannya memang sudah lunas.
         // whereIn subquery, bukan join: applyUserScope() memakai `pop_id`
@@ -519,10 +519,10 @@ class DashboardBranchInsightService
     }
 
     /**
-     * pop_id → id cabang penilaian. Mini POP naik ke induknya HANYA kalau
-     * induknya juga dalam scope user — kalau tidak, mini POP itu berdiri
+     * pop_id → id region penilaian. POP naik ke induknya HANYA kalau
+     * induknya juga dalam scope user — kalau tidak, POP itu berdiri
      * sendiri (user pop_tree yang cuma pegang satu distribusi tetap lihat
-     * barisnya sendiri, tanpa membocorkan nama cabang induk).
+     * barisnya sendiri, tanpa membocorkan nama region induk).
      *
      * @param  Collection<int, Pop>  $pops
      * @return array<int, int>
@@ -549,7 +549,7 @@ class DashboardBranchInsightService
     {
         $rolled = [];
         foreach ($raw as $popId => $values) {
-            // pop_id di luar daftar POP user (mis. data lama tanpa POP) tidak
+            // pop_id di luar daftar Region user (mis. data lama tanpa Region) tidak
             // punya nama untuk ditampilkan — tetap dihitung di total jaringan
             // lewat baris sendiri, bukan dibuang diam-diam.
             $branchId = $branchOf[$popId] ?? $popId;
@@ -601,8 +601,8 @@ class DashboardBranchInsightService
             // Tagihan belum terbit ≠ penagihan 0% → null, bukan 0.
             'collection_rate' => $invoiced > 0 ? round(($raw['collected'] ?? 0) / $invoiced * 100, 1) : null,
             'piutang_months' => $invoiced > 0 ? round(($raw['piutang'] ?? 0) / ($invoiced / ceil($months)), 2) : null,
-            // Relatif ke pelanggan aktif: +1 di cabang 20 pelanggan ≠ +1 di
-            // cabang 1.500. Tanpa riwayat status (impor legacy) "aktif baru"
+            // Relatif ke pelanggan aktif: +1 di region 20 pelanggan ≠ +1 di
+            // region 1.500. Tanpa riwayat status (impor legacy) "aktif baru"
             // selalu 0 → angka negatif palsu, jadi dikosongkan.
             'net_growth' => $hasStatusLogs && $active > 0
                 ? round((($raw['new_active'] ?? 0) - ($raw['terminated'] ?? 0)) / $months / $active * 100, 2)

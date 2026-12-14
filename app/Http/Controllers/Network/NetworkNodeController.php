@@ -42,7 +42,7 @@ use InvalidArgumentException;
  * Generalisasi `OdpController` lama: tipe node tidak lagi hardcode "ODP",
  * batas port & ambang Red Zone datang dari flag `network_node_types`.
  *
- * Scope POP: `NetworkNode` tidak punya kolom `pop_id` (cabang di-resolve
+ * Scope Region: `NetworkNode` tidak punya kolom `pop_id` (region di-resolve
  * dari pohon), jadi `HasPopScope` tidak berlaku — listing lewat
  * `scopeInPops()`, otorisasi per-record lewat `authorizeNodeScope()` yang
  * memakai `inPops()` yang sama (bukan `resolvePop()` — alasannya di docblock
@@ -104,7 +104,7 @@ class NetworkNodeController extends Controller
                 $loaded->setRelation('parent', $loadedById->get($loaded->parent_id));
             }
         }
-        // Cabang tiap node dihitung SEKALI per anchor POP (memo), bukan
+        // Region tiap node dihitung SEKALI per anchor Region (memo), bukan
         // `Pop::resolveCabangId($node->resolvePop()?->id)` per node — itu
         // 2-3 query per node.
         $cabangIdByAnchor = [];
@@ -125,7 +125,7 @@ class NetworkNodeController extends Controller
     }
 
     /**
-     * Label breadcrumb tiap perangkat ("Cabang / Mini POP / OLT / ..."),
+     * Label breadcrumb tiap perangkat ("Region / POP / OLT / ..."),
      * dihitung di memori dari `$nodes` yang sudah dimuat.
      *
      * @param  \Illuminate\Database\Eloquent\Collection<int, NetworkNode>  $nodes
@@ -235,7 +235,7 @@ class NetworkNodeController extends Controller
         // parameter ini ke URL (history.replaceState) saat node dipilih, jadi
         // form di panel perangkat yang gagal validasi lalu `back()` mendarat
         // di node yang sama, bukan selalu node pertama. Hanya dipakai bila
-        // node itu memang ada di `$nodes` (sudah ter-scope POP) — id di luar
+        // node itu memang ada di `$nodes` (sudah ter-scope Region) — id di luar
         // scope diabaikan diam-diam, tidak 403 dan tidak membocorkan apa pun.
         $requestedNodeId = request()->integer('node');
         $selectedPosition = $requestedNodeId > 0 && ! $nodes->contains('id', $requestedNodeId)
@@ -273,8 +273,8 @@ class NetworkNodeController extends Controller
             $cabangByNodeId->put($selectedOdp->id, $device !== null && $cabangByNodeId->has($device->id)
                 ? $cabangByNodeId->get($device->id)
                 : Pop::resolveCabangId($selectedOdp->resolvePop()?->id));
-            // ODP anak PON tidak punya anchor sendiri — header "POP:" memakai
-            // cabang hasil resolusi rantai induk, bukan "—".
+            // ODP anak PON tidak punya anchor sendiri — header "Region:" memakai
+            // region hasil resolusi rantai induk, bukan "—".
             $inspectorPopLabels[$selectedOdp->id] = $selectedOdp->resolvePop()?->name;
             $inspectorNodes = collect([$selectedOdp]);
             $treeOpenIds = array_values(array_filter([$slot?->parent_id, $slot?->id, $pon->id]));
@@ -306,7 +306,7 @@ class NetworkNodeController extends Controller
     }
 
     /**
-     * Panel Pusat/Cabang/Mini POP. POP di luar scope user → 403.
+     * Panel Pusat/Region/POP. Region di luar scope user → 403.
      */
     public function popPanel(Pop $pop, PopInstalledAssetService $assets): View
     {
@@ -363,7 +363,7 @@ class NetworkNodeController extends Controller
     /**
      * ODP anak PON yang diminta `?node=`, dimuat dengan eager-load yang sama
      * dengan `$nodes` di `index()` (port + penghuni, aset, anchor) supaya blok
-     * inspector ODP-nya dirender tanpa query per port. Scope POP = `inPops()`
+     * inspector ODP-nya dirender tanpa query per port. Scope Region = `inPops()`
      * yang sama dengan listing; di luar scope / bukan ODP / induknya bukan
      * PON → null, diabaikan diam-diam seperti `?node=` lain (tidak 403, tidak
      * membocorkan keberadaannya).
@@ -603,7 +603,7 @@ class NetworkNodeController extends Controller
      * lewat `data-children-url` yang dirender server-side (`route()`),
      * BUKAN dirakit dari id/type di klien (konvensi CLAUDE.md).
      *
-     * Scope POP sama dengan `show()`/`markSeen()` — `authorizeNodeScope()`,
+     * Scope Region sama dengan `show()`/`markSeen()` — `authorizeNodeScope()`,
      * jadi node di luar scope dapat 403, bukan bocor lewat endpoint lain.
      */
     public function children(NetworkNode $node, PonCapacityService $ponCapacity): JsonResponse
@@ -683,8 +683,8 @@ class NetworkNodeController extends Controller
      * Daftar PON milik satu OLT, berlabel jalur "OLT / Slot n / PON m" —
      * sumber pilihan "PON induk" di modal Tambah ODP dan relokasi ODP di
      * Master Node. Dimuat per OLT (bukan semua PON sekaligus di halaman):
-     * satu deploy bisa punya ribuan PON. Scope POP sama dengan `children()`
-     * lewat `authorizeNodeScope()` — OLT cabang lain 403, jadi PON-nya tidak
+     * satu deploy bisa punya ribuan PON. Scope Region sama dengan `children()`
+     * lewat `authorizeNodeScope()` — OLT region lain 403, jadi PON-nya tidak
      * pernah bocor ke pilihan.
      */
     public function ponOptions(NetworkNode $node): JsonResponse
@@ -715,16 +715,16 @@ class NetworkNodeController extends Controller
      * review C2. Slot & perangkat diambil lewat JOIN (bukan eager-load per
      * PON), jadi jumlah query konstan berapa pun PON-nya.
      *
-     * Scope POP = `inPops()` yang SAMA dengan `authorizeNodeScope()`/listing:
-     * PON cabang lain tidak muncul walau kodenya diketik persis, dan scope
+     * Scope Region = `inPops()` yang SAMA dengan `authorizeNodeScope()`/listing:
+     * PON region lain tidak muncul walau kodenya diketik persis, dan scope
      * kosong = deny-by-default (`inPops([])` → 1 = 0), bukan "semua".
      */
     public function ponSearch(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
-            // Batas dari node/POP yang sedang dipilih di Master Node. Hanya
-            // mempersempit: scope POP user di bawah tetap berlaku.
+            // Batas dari node/Region yang sedang dipilih di Master Node. Hanya
+            // mempersempit: scope Region user di bawah tetap berlaku.
             'within' => ['nullable', 'integer'],
             'pop' => ['nullable', 'integer'],
         ]);
@@ -779,7 +779,7 @@ class NetworkNodeController extends Controller
      * "Cari Titik" (F3 analisa skala 10k): pencarian node lintas tipe dan
      * kedalaman, dibatasi 20 baris. Logic di `NetworkNodeSearchService`.
      * `within` di luar scope user → 403 lewat `authorizeNodeScope()`, sama
-     * dengan endpoint node lain, supaya keberadaan node cabang lain tidak
+     * dengan endpoint node lain, supaya keberadaan node region lain tidak
      * bisa ditebak dari hasil kosong vs error.
      */
     public function search(Request $request, NetworkNodeSearchService $nodeSearch): JsonResponse
@@ -830,7 +830,7 @@ class NetworkNodeController extends Controller
      * di dalamnya form biasa ber-@csrf dengan target `route()` dan membawa
      * `master_node` supaya PRG kembali ke Master Node dengan node yang sama
      * terpilih. Scope dicek dulu (403) baru tipe (404), sama urutannya
-     * dengan `ponOptions()` — node cabang lain tidak bisa ditebak tipenya.
+     * dengan `ponOptions()` — node region lain tidak bisa ditebak tipenya.
      */
     public function panel(NetworkNode $node, PonCapacityService $ponCapacity, InfrastructureConnectionService $connections): View
     {
@@ -1014,13 +1014,13 @@ class NetworkNodeController extends Controller
     }
 
     /**
-     * Puncak hirarki datang dari Master POP (Pusat → Cabang → Mini POP), bukan
+     * Puncak hirarki datang dari Master Region (Pusat → Region → POP), bukan
      * node "Server Utama" tambahan. Baris server lama tetap bisa diedit.
      */
     private function assertNotServerType(NetworkNodeType $nodeType): void
     {
         if ($nodeType->code === 'server') {
-            throw ValidationException::withMessages(['node_type_id' => 'Server Utama tidak ditambahkan sebagai node. Pusat, Cabang, dan Mini POP diatur di Master POP.']);
+            throw ValidationException::withMessages(['node_type_id' => 'Server Utama tidak ditambahkan sebagai node. Pusat, Region, dan POP diatur di Master Region.']);
         }
     }
 
@@ -1191,12 +1191,12 @@ class NetworkNodeController extends Controller
     }
 
     /**
-     * 403 kalau node di luar scope POP user. Sengaja memakai `scopeInPops()`
+     * 403 kalau node di luar scope Region user. Sengaja memakai `scopeInPops()`
      * yang SAMA dengan listing `index()`, bukan membandingkan
-     * `resolvePop()` (yang selalu naik ke Cabang): user ber-scope
-     * SELECTED_POP satu Mini POP saja bakal melihat node yang ditambatkan di
-     * Mini POP itu di listing, tapi 403 saat mengubah port-nya kalau yang
-     * dibandingkan id Cabang induknya. Satu definisi "node dalam scope" untuk
+     * `resolvePop()` (yang selalu naik ke Region): user ber-scope
+     * SELECTED_POP satu POP saja bakal melihat node yang ditambatkan di
+     * POP itu di listing, tapi 403 saat mengubah port-nya kalau yang
+     * dibandingkan id Region induknya. Satu definisi "node dalam scope" untuk
      * lihat dan ubah. Node tanpa anchor terselesaikan otomatis tidak lolos
      * (deny-by-default).
      */

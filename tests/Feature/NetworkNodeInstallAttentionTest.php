@@ -34,7 +34,7 @@ use Tests\TestCase;
 /**
  * Perangkat baru terpasang lewat laporan O-REQ/INFR-REQ: badge per node dan di
  * sidebar hilang per user saat node dibuka, notifikasi hanya ke user yang punya
- * POP scope atas node itu, dan riwayat pemasangan tampil di Detail node.
+ * Region scope atas node itu, dan riwayat pemasangan tampil di Detail node.
  */
 class NetworkNodeInstallAttentionTest extends TestCase
 {
@@ -65,8 +65,8 @@ class NetworkNodeInstallAttentionTest extends TestCase
         $this->seed(NetworkNodeTypeSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->popA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Attention A']);
-        $this->popB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Attention B']);
+        $this->popA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Attention A']);
+        $this->popB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Attention B']);
 
         $teknisi = Role::where('code', 'teknisi')->firstOrFail();
         $this->technician = User::factory()->create(['role_id' => $teknisi->id]);

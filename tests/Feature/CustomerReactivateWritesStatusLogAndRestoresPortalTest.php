@@ -143,7 +143,7 @@ class CustomerReactivateWritesStatusLogAndRestoresPortalTest extends TestCase
     }
 
     /**
-     * Cabang baru (lihat CustomerController::reactivate()): alat sudah
+     * Region baru (lihat CustomerController::reactivate()): alat sudah
      * diambil = tidak ada modem terpasang di lokasi, jadi tidak bisa
      * langsung active — pelanggan diproses ulang dari survey seperti
      * pemasangan baru, bukan lompat balik ke active tanpa alat.

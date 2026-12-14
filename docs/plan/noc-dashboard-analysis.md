@@ -10,7 +10,7 @@ Berdasarkan kode aktif di `NocDashboardController.php` dan `resources/views/noc/
 
 1. **Toolbar & Filter**:
    - Filter preset waktu (*1 Bulan Berjalan, 7 Hari, 30 Hari, Bulan Ini, Bulan Lalu, Semua Waktu, Custom*).
-   - Filter cakupan POP/Cabang (dengan `applyUserScope()`).
+   - Filter cakupan Region (dengan `applyUserScope()`).
    - Tombol manual refresh & listener realtime via Laravel Echo (`tickets.{pop_id}`).
 2. **Stat Cards Eksekutif**:
    - Total Tiket, Tiket Selesai, Tiket Assign FOP, Tiket Dibatalkan (lengkap dengan delta % MoM/PoP).
@@ -21,7 +21,7 @@ Berdasarkan kode aktif di `NocDashboardController.php` dan `resources/views/noc/
    - SLA Compliance (Donut chart: On-time vs Breach pada tiket resolved ber-SLA).
    - Distribusi Aging Tiket Aktif (Horizontal bar: 0-8 jam, 8-24 jam, >24 jam).
    - Tren Bulanan Komplain Pelanggan 12 Bulan (Grouped bar: breakdown per daerah & breakdown per issue).
-   - Performa & Analisa per POP (Dual-axis chart: Bar Komplain vs Line Total Pelanggan + narasi insight rule-based).
+   - Performa & Analisa per Region (Dual-axis chart: Bar Komplain vs Line Total Pelanggan + narasi insight rule-based).
 4. **Operasional & Antrean**:
    - Leaderboard performa individu (Helpdesk vs NOC: Jumlah Selesai, Eskalasi, Avg Durasi, SLA Breach).
    - Antrean Tiket Aktif NOC (Urut aging paling lama di atas + drawer detail interaktif).
@@ -76,11 +76,11 @@ Meskipun metrik dasar dan analitik bulanan sudah lengkap, terdapat beberapa cela
 
 ### D. Interaktivitas & Tata Letak UI/UX
 1. **Hierarki Halaman Terlalu Panjang (*Dashboard Fatigue*)**:
-   - Dashboard saat ini memiliki 13 kontainer (stat cards, region, issue, trend matrix, tren harian, SLA compliance, aging buckets, tren komplain per-daerah, tren komplain per-issue, analisa per-POP, leaderboard, antrean tiket aktif, activity feed) dalam 1 halaman panjang. Antrean **Tiket Aktif** dan **Live Activity Feed** berada di bagian paling bawah. Padahal untuk operasional harian monitor NOC, antrean kerja aktif adalah hal pertama yang harus dipantau.
+   - Dashboard saat ini memiliki 13 kontainer (stat cards, region, issue, trend matrix, tren harian, SLA compliance, aging buckets, tren komplain per-daerah, tren komplain per-issue, analisa per-Region, leaderboard, antrean tiket aktif, activity feed) dalam 1 halaman panjang. Antrean **Tiket Aktif** dan **Live Activity Feed** berada di bagian paling bawah. Padahal untuk operasional harian monitor NOC, antrean kerja aktif adalah hal pertama yang harus dipantau.
 2. **Grafik Bersifat Statis (*No Drill-Down*)**:
    - Mengeklik bar daerah atau kategori issue tidak memfilter daftar tiket aktif secara dinamis.
 3. **Filter Terbatas**:
-   - Toolbar hanya memiliki filter POP dan tanggal; belum ada filter instan untuk Prioritas (P1/P2/P3), Status Tiket, atau Kategori Issue.
+   - Toolbar hanya memiliki filter Region dan tanggal; belum ada filter instan untuk Prioritas (P1/P2/P3), Status Tiket, atau Kategori Issue.
 4. **Ketiadaan Alert Suara / Visual Flash untuk Tiket P1**:
    - Saat tiket P1 baru masuk via WebSocket, update terjadi secara pasif tanpa penanda visual kontras / bunyi alarm.
 5. **Ketiadaan Rekapitulasi Handover Shift**:
@@ -94,7 +94,7 @@ Meskipun metrik dasar dan analitik bulanan sudah lengkap, terdapat beberapa cela
 | :--- | :--- | :--- | :--- |
 | **SLA At-Risk Alert** | Donut tiket resolved | Tambahkan badge/box counter **"SLA < 1 Jam (At-Risk)"** & **"Lewat SLA (Aktif)"** pada baris paling atas | Proaktif mencegah breach SLA |
 | **Deteksi Outage** | Tidak ada | Banner deteksi otomatis jika ada > N tiket pada ODP/wilayah yang sama dalam 1 jam | Deteksi cepat kabel putus / OLT mati |
-| **Pemisahan Mode Tampilan** | 1 halaman panjang 11 container | Dua tab: **"Live Command Center"** (antrean, alarm, tren harian) vs **"Analitik & Laporan"** (tren 12 bulan, analisa POP, leaderboard) | Monitor NOC lebih fokus dan ringkas |
+| **Pemisahan Mode Tampilan** | 1 halaman panjang 11 container | Dua tab: **"Live Command Center"** (antrean, alarm, tren harian) vs **"Analitik & Laporan"** (tren 12 bulan, analisa Region, leaderboard) | Monitor NOC lebih fokus dan ringkas |
 | **Chronic / Repeat Tickets** | Tidak ada | Widget **Top 5 Pelanggan Komplain Berulang (30 Hari Terakhir)** | Identifikasi titik redaman/dropcore bermasalah |
 | **Severity Breakdown** | Total flat | Counter badge prioritas: Critical (P1), High (P2), Medium (P3), Low (P4) | Triage cepat tiket jalur vital/korporat |
 | **Interaktivitas Grafik** | Display only | Klik pada bar grafik langsung memfilter list antrean tiket aktif | Mempercepat investigasi isu per area |

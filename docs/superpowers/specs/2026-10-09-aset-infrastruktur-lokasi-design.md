@@ -1,7 +1,7 @@
 # Rancangan: Pohon Infrastruktur Jaringan Dinamis + Aset Gudang per Lokasi
 
 Status: **v3 diimplementasikan; perluasan operasional 2026-10-13 di §10; revisi
-Fase 0 (Mini POP = lokasi, bukan 1 OLT) di §11, 2026-10-14.**
+Fase 0 (POP = lokasi, bukan 1 OLT) di §11, 2026-10-14.**
 
 > **Koreksi 2026-10-23 (ADHOC-202, tidak berlaku lagi — biarkan di bawah
 > sebagai riwayat):** §10 dan §11 menyebut `olt_chassis` dan `olt_card`
@@ -16,13 +16,13 @@ Fase 0 (Mini POP = lokasi, bukan 1 OLT) di §11, 2026-10-14.**
 > (`InventorySerial::current_infrastructure_slot_id`) — **bukan node**.
 > Tipe `olt_card` (anak chassis) jadi representasi lama, masuk daftar
 > `InfrastructureCutover::LEGACY_NODE_TYPES`, jalur tulisnya sudah ditutup.
-> Rujukan utuh: `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md`
+> Rujukan utuh: `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md`
 > §17 dan `docs/plan/infrastruktur/audit-transisi-hierarki-infrastruktur.md`.
 > Jangan baca §10/§11 di bawah sebagai desain aktif untuk chassis/kartu.
-Dibuat: 2026-10-09. Revisi v2: 2026-10-12. Revisi v3: 2026-10-12 — OLT = Mini POP,
-penempatan model folder-di-drive (`anchor_pop_id` hanya di node puncak), cabang
-diturunkan (tidak disimpan), snapshot cabang di ledger, aturan tipe-di-bawah-tipe
-ditunda. Revisi v4 (§11, 2026-10-14): Mini POP = lokasi fisik yang bisa menaungi
+Dibuat: 2026-10-09. Revisi v2: 2026-10-12. Revisi v3: 2026-10-12 — OLT = POP,
+penempatan model folder-di-drive (`anchor_pop_id` hanya di node puncak), region
+diturunkan (tidak disimpan), snapshot region di ledger, aturan tipe-di-bawah-tipe
+ditunda. Revisi v4 (§11, 2026-10-14): POP = lokasi fisik yang bisa menaungi
 N chassis OLT, bukan identitas 1 OLT. Riwayat keputusan v1 & v2 di §8, bukan
 desain aktif.
 
@@ -32,8 +32,8 @@ Rantai infrastruktur jaringan riil **jauh lebih dalam dan tidak tetap**
 jumlah levelnya (disediakan user, 2026-10-12):
 
 ```
-Pusat (NOC) → Core Router/Switch → Backbone/Transport → Cabang (POP)
-  → Router/Switch Agregasi POP → OLT (= Mini POP, OLT ke-2/3/dst di POP yang sama)
+Pusat (NOC) → Core Router/Switch → Backbone/Transport → Region
+  → Router/Switch Agregasi Region → OLT (= POP, OLT ke-2/3/dst di Region yang sama)
     → PON Port/Card → Kabel Feeder → ODC (+splitter) →
       Kabel Distribusi → ODP (+splitter) → Kabel Drop → ONT/ONU pelanggan
 ```
@@ -51,7 +51,7 @@ yang netap terpasang di titik X" — dan levelnya **tidak boleh fix**.
    merusak data historis.
 
 > **Open item, bukan blocker:** chassis OLT belum bisa dicatat sebagai aset
-> terpasang, karena Mini POP bukan `network_node`. Lihat §7 nomor 1. Implementasi
+> terpasang, karena POP bukan `network_node`. Lihat §7 nomor 1. Implementasi
 > v3 tetap jalan tanpa ini.
 
 ## 2. Keputusan Inti (v3, jangan ditinjau ulang tanpa alasan baru)
@@ -62,20 +62,20 @@ yang netap terpasang di titik X" — dan levelnya **tidak boleh fix**.
    (Master Data, CRUD). Bukan PHP enum. Seed awal **enam tipe**: `core_router`,
    `backbone`, `aggregation_switch`, `pon_port`, `odc`, `odp`. Tipe `olt` **tidak
    ada** (lihat poin 3).
-3. **OLT = Mini POP.** Mini POP (`pops.type=mini_pop`) tetap merepresentasikan
-   OLT ke-2/3/dst di sebuah Cabang. Tidak dipindah dan tidak diduplikasi ke
+3. **OLT = POP.** POP (`pops.type=mini_pop`) tetap merepresentasikan
+   OLT ke-2/3/dst di sebuah Region. Tidak dipindah dan tidak diduplikasi ke
    `network_nodes`, karena CID, RBAC, dan billing sudah memakainya.
 4. **Penempatan model folder-di-drive.** Setiap node berada di **tepat satu
    tempat**:
    - di dalam node lain: `parent_id` terisi, `anchor_pop_id` null; atau
-   - langsung di sebuah POP: `anchor_pop_id` terisi, `parent_id` null.
+   - langsung di sebuah Region: `anchor_pop_id` terisi, `parent_id` null.
 
    Hanya node puncak yang punya `anchor_pop_id`. Turunannya tidak menyimpan
-   cabang sama sekali. Akibatnya, memindahkan subtree selalu satu baris: pindah
+   region sama sekali. Akibatnya, memindahkan subtree selalu satu baris: pindah
    ODC-1 ke OLT lain = ganti `anchor_pop_id` atau `parent_id` satu node.
-5. **Cabang tidak disimpan, diturunkan.** Cabang sebuah node didapat dengan naik
+5. **Region tidak disimpan, diturunkan.** Region sebuah node didapat dengan naik
    rantai `parent_id` sampai node puncak, lalu mengambil `anchor_pop_id`. Kalau
-   anchor-nya Mini POP, cabangnya adalah `parent` Pop tersebut (relasi `pops`
+   anchor-nya POP, regionnya adalah `parent` Pop tersebut (relasi `pops`
    yang sudah ada).
 6. **Kapasitas dua bentuk, node pilih yang relevan:**
    - `capacity` (int di `network_nodes`): ringkasan angka, untuk node tanpa slot
@@ -90,9 +90,9 @@ yang netap terpasang di titik X" — dan levelnya **tidak boleh fix**.
 9. **Dua data berbeda di satu node, jangan dicampur:** kapasitas/port (berapa
    slot, berapa kosong) dan aset terpasang (SN/qty dari ledger). Satu node bisa
    punya keduanya.
-10. **Ledger menyimpan snapshot cabang saat kejadian.** Saat `deploy` dan
-    `retrieve_infra`, kolom `to_pop_id`/`from_pop_id` diisi dengan cabang yang
-    diturunkan **pada saat itu**. Laporan "terpasang di cabang X bulan lalu"
+10. **Ledger menyimpan snapshot region saat kejadian.** Saat `deploy` dan
+    `retrieve_infra`, kolom `to_pop_id`/`from_pop_id` diisi dengan region yang
+    diturunkan **pada saat itu**. Laporan "terpasang di region X bulan lalu"
     tidak berubah walau node dipindah kemudian.
 11. **Aturan tipe-di-bawah-tipe DITUNDA.** Semua kombinasi parent-child
     dibolehkan dulu. Tabel aturan ditambah hanya kalau salah input susunan
@@ -133,7 +133,7 @@ Admin boleh menambah tipe kapan pun lewat UI, tanpa deploy.
 |---|---|---|
 | `id` | PK | |
 | `parent_id` | FK `network_nodes` nullable, restrict | Terisi kalau node berada di dalam node lain |
-| `anchor_pop_id` | FK `pops` nullable, restrict | Terisi kalau node puncak, langsung di Cabang atau Mini POP |
+| `anchor_pop_id` | FK `pops` nullable, restrict | Terisi kalau node puncak, langsung di Region atau POP |
 | `node_type_id` | FK `network_node_types`, restrict | |
 | `code` | `string(50)` unique | Manual diisi admin |
 | `name` | `string(150)` | |
@@ -153,7 +153,7 @@ Ditegakkan `NetworkNodeService` dan dites. Index: `parent_id`, `anchor_pop_id`,
 
 **Kenapa bukan reuse `pops`:** `pops` menentukan RBAC-tree, CID pelanggan, dan
 billing. Mencampur node topologi fisik ke tabel itu berisiko salah pakai. Tabel
-terpisah, tersambung ke POP lewat `anchor_pop_id`.
+terpisah, tersambung ke Region lewat `anchor_pop_id`.
 
 ### 3.3 `network_node_ports` (generalisasi `odp_ports`)
 
@@ -182,7 +182,7 @@ Unique `(network_node_id, number)`. Bentuk identik dengan `odp_ports`.
 |---|---|---|
 | `current_network_node_id` | FK `network_nodes` nullable, null-on-delete | Diisi kalau `status=DEPLOYED` |
 
-`current_pop_id` yang sudah ada tetap berarti "ada di gudang Pusat/Cabang,
+`current_pop_id` yang sudah ada tetap berarti "ada di gudang Pusat/Region,
 masih stok". Tidak dipakai untuk kasus deploy.
 
 ### 3.6 `infrastructure_balances`: proyeksi saldo QUANTITY/ROLL yang di-deploy
@@ -218,7 +218,7 @@ Tiga pembaca proyeksi tergantung `tracking_type`:
 | `from_network_node_id` | FK `network_nodes` nullable, null-on-delete | Dipakai `retrieve_infra` |
 
 **Wajib juga mengisi `to_pop_id` / `from_pop_id`** (kolom sudah ada) dengan
-cabang yang diturunkan pada saat transaksi. Ini snapshot untuk laporan historis
+region yang diturunkan pada saat transaksi. Ini snapshot untuk laporan historis
 (lihat keputusan §2 poin 10).
 
 ### 3.8 Pindah node (`NetworkNodeService::move()`)
@@ -231,11 +231,11 @@ NetworkNodeService::move(NetworkNode $node, ?NetworkNode $newParent, ?Pop $newPo
 - Efek: ubah `parent_id` atau `anchor_pop_id` **satu baris**. Turunan ikut
   otomatis tanpa di-rewrite.
 - Ditolak: siklus; `$newParent` dan `$newPop` sama-sama terisi atau sama-sama kosong.
-- Scope: aktor harus punya scope di **cabang asal dan cabang tujuan**.
+- Scope: aktor harus punya scope di **region asal dan region tujuan**.
 - Jejak: dicatat lewat `App\Models\AuditLog::log()` yang sudah ada (user, IP,
   waktu, nilai lama/baru). Nilai lama/baru memuat `parent_id`, `anchor_pop_id`,
   `from_pop_id`, `to_pop_id`. Tidak ada tabel `network_node_moves`. Laporan
-  "semua pindah ke cabang X" belum bisa di-query langsung (nilai JSON), diterima
+  "semua pindah ke region X" belum bisa di-query langsung (nilai JSON), diterima
   untuk sekarang.
 - Ledger tidak ikut berubah. Riwayat "terpasang di mana" dijaga snapshot §3.7.
 
@@ -245,27 +245,27 @@ NetworkNodeService::move(NetworkNode $node, ?NetworkNode $newParent, ?Pop $newPo
 - `network_nodes.{view,create,update,delete}`: menggantikan `network_odps`
   (rename lewat `PermissionGeneratorService` + update seeder).
 - Pindah node: pakai `network_nodes.update` + scope asal dan tujuan. Permission
-  terpisah untuk lintas cabang belum diputuskan (§7 nomor 4).
+  terpisah untuk lintas region belum diputuskan (§7 nomor 4).
 - Tidak ada permission baru untuk `deploy`/`retrieve_infra`. Reuse
   `warehouse_issue.create` / `warehouse_reassign.create`.
-- **Scope cabang dihitung dari anchor, lewat dua API di model:**
-  - `NetworkNode::resolvePop()`: naik ke node puncak, ambil cabang. Dipakai
+- **Scope region dihitung dari anchor, lewat dua API di model:**
+  - `NetworkNode::resolvePop()`: naik ke node puncak, ambil region. Dipakai
     untuk cek satu node (`assertNetworkNodeInScope()`), dengan cache per request.
   - `NetworkNode::scopeInPops(array $popIds)`: turun dari anchor, ambil semua
-    node di cabang yang boleh diakses. Dipakai untuk daftar, Red Zone, dan tree
+    node di region yang boleh diakses. Dipakai untuk daftar, Red Zone, dan tree
     picker. Satu query recursive CTE, bukan resolver per baris (hindari N+1).
-- Jangan tambah kolom cache cabang. Itu mengembalikan masalah yang ingin
+- Jangan tambah kolom cache region. Itu mengembalikan masalah yang ingin
   dihilangkan.
 - Scope tetap lewat `EffectiveAccessService` / `AuthorizesWarehousePop`.
 
 ## 4. Alur Pasang/Ganti Aset lewat O-REQ/INFR-REQ
 
-Alur tidak berubah: Issue dari Gudang Cabang → custody → submit laporan
+Alur tidak berubah: Issue dari Gudang Region → custody → submit laporan
 O-REQ/INFR REQ (seksi baru di `TaskMaintenanceController`) →
 `InventoryService::deploySerial()` / `deployQuantity()` / `deployRoll()`.
 Parameter lokasi satu: `NetworkNode $node`.
 
-Dropdown lokasi di form laporan: **tree picker**. Mulai dari cabang task, lalu
+Dropdown lokasi di form laporan: **tree picker**. Mulai dari region task, lalu
 turun lewat `parent_id` sampai node yang dimaksud. Kedalaman bebas.
 
 Mutasi/ganti aset (OLT lama diganti baru): `retrieveSerialFromLocation()`
@@ -286,7 +286,7 @@ untuk **node apa pun** di pohon, menyatukan:
 **Link "Riwayat"** per SN tetap ke `warehouse.traceability.index` (SN-centric),
 2 entry point 1 sumber data (ledger).
 
-**Performa:** query daftar lintas cabang belum diukur. Untuk sekarang wajar.
+**Performa:** query daftar lintas region belum diukur. Untuk sekarang wajar.
 Cek ulang saat data node sudah ribuan. Kalau lambat, isi `scopeInPops()` bisa
 diganti ke materialized path atau closure table tanpa mengubah pemanggil.
 
@@ -305,42 +305,42 @@ instance pertama pohon ini:
   `has_ports=true AND monitors_capacity=true`. Ambang dan batas port dari tipe
   node. Output shape tidak berubah, jadi Red Zone tetap jalan.
 - `OdpNetworkManagementTest`: 5 test disesuaikan ke API baru (`network.nodes.*`),
-  assertion inti (capacity, Red Zone, scope POP) dipertahankan.
+  assertion inti (capacity, Red Zone, scope Region) dipertahankan.
 
 Tidak ada data produksi yang hilang: semuanya masih uncommitted di working tree.
 
 ## 7. Open Item
 
-1. **Chassis OLT belum bisa jadi tujuan deploy (bukan blocker).** Mini POP bukan
+1. **Chassis OLT belum bisa jadi tujuan deploy (bukan blocker).** POP bukan
    `network_node`, jadi `deploySerial()` tidak bisa menaruh SN chassis OLT di
    sana. Arah solusi: **node pembungkus**, yaitu tipe baru (misal `olt_chassis`)
-   dengan `anchor_pop_id` ke Mini POP. Dikerjakan setelah v3. Node di bawah Mini
+   dengan `anchor_pop_id` ke POP. Dikerjakan setelah v3. Node di bawah
    POP (ODC, ODP, PON port, dll.) tetap bisa menerima deploy di v3.
 2. **Aturan tipe-di-bawah-tipe:** ditunda. Tambah tabel `network_node_type_rules`
    hanya kalau salah input susunan sudah jadi masalah nyata.
 3. **Item mana boleh dipasang di tipe node mana:** ditunda. Sekarang hanya dijaga
    `OwnershipMode`.
-4. **Pindah lintas cabang: permission terpisah atau cukup scope?** Belum diputuskan.
+4. **Pindah lintas region: permission terpisah atau cukup scope?** Belum diputuskan.
    Default sementara: scope asal + tujuan. Frekuensi nyata menentukan perlu tidaknya
    permission khusus.
-5. **Task O-REQ/INFR yang masih terbuka saat node pindah cabang:** tetap di cabang
+5. **Task O-REQ/INFR yang masih terbuka saat node pindah region:** tetap di region
    asal, atau ikut pindah? Belum diputuskan.
 6. **Log pindah:** sudah diputuskan pakai `AuditLog` (§3.8). Tabel khusus
    ditunda sampai ada kebutuhan laporan yang tidak bisa dijawab dari JSON.
 7. **Seed data riil** (OLT mana, ODC mana, ODP mana, ratusan/ribuan baris):
    di luar scope coding. Input data operasional admin.
-8. **Performa query lintas cabang** belum diukur (§5).
+8. **Performa query lintas region** belum diukur (§5).
 
 ## 8. Riwayat Keputusan
 
-- **v1 (2026-10-09), dibuang:** `odp` sebagai tabel tunggal wajib anak Mini POP.
+- **v1 (2026-10-09), dibuang:** `odp` sebagai tabel tunggal wajib anak POP.
   Ditolak karena rantai nyata punya banyak level yang tidak tercakup, dan
-  "ODP wajib anak Mini POP" tidak selalu benar secara topologi.
+  "ODP wajib anak POP" tidak selalu benar secara topologi.
 - **v2 (2026-10-12), diubah:** pohon generik `network_nodes` dengan `root_pop_id`
-  dikunci seumur hidup node. Diubah di v3 karena pindah OLT (Mini POP lain) harus
+  dikunci seumur hidup node. Diubah di v3 karena pindah OLT (POP lain) harus
   mengubah anchor, dan klaim "tidak berubah" bertabrakan dengan itu.
-- **v3 (2026-10-12):** OLT = Mini POP, tipe `olt` dicabut dari seed, anchor
-  model folder-di-drive, cabang diturunkan, snapshot cabang di ledger, flag
+- **v3 (2026-10-12):** OLT = POP, tipe `olt` dicabut dari seed, anchor
+  model folder-di-drive, region diturunkan, snapshot region di ledger, flag
   tipe menggantikan hardcode `odp`, aturan tipe ditunda.
 
 ## 9. Dokumen Terkait
@@ -351,7 +351,7 @@ Tidak ada data produksi yang hilang: semuanya masih uncommitted di working tree.
   (perlu disesuaikan ke v3).
 - `docs/warehouse/README.md`, `business-logic.md`, `database-schema.md`:
   konvensi ledger yang diikuti.
-- `docs/master/pop/business-logic.md`: pola hierarki dan scope POP.
+- `docs/master/pop/business-logic.md`: pola hierarki dan scope Region.
 - `docs/superpowers/plans/2026-10-10-redesign-fop-unified-dashboard.md`: asal
   kerja `odps`/`odp_ports` yang direkonsiliasi di §6.
 - `docs/fop-task/rancangan-request-pemasangan-dan-material-task.md`: pola
@@ -361,10 +361,10 @@ Tidak ada data produksi yang hilang: semuanya masih uncommitted di working tree.
 
 Keputusan pada bagian ini menggantikan penundaan aturan tipe, chassis, dan pengelolaan port pada v3:
 
-- Mini POP tetap identitas OLT. Slot OLT bernomor dikelola di Mini POP; node `olt_card` mengisi slot hanya setelah aset serial Gudang benar-benar di-deploy. Node `olt_chassis` menjadi lokasi serial chassis, tanpa menggandakan Mini POP.
-- Alamat, wilayah administratif, dan koordinat dapat dicatat per node dan diwariskan per field dari induk/POP. Perpindahan subtree lintas cabang ditolak jika masih ada assignment port aktif, SN terpasang, atau saldo infrastruktur di subtree.
-- Aturan tipe anak ke tipe induk atau tipe POP dikelola admin melalui `network_node_type_rules`. Tipe baru tanpa aturan tetap fleksibel sampai admin menetapkan aturannya.
-- Port memiliki riwayat assignment ke pelanggan, anak node langsung, atau label manual. Pengelola dapat menghubungkan anak node ke port melalui detail node. Pemasangan pelanggan memakai port ODP yang tersedia; port yang sama tidak dapat dipakai ganda. Port lama `is_used` direkonsiliasi sebagai manual, lalu dicocokkan dengan data teknis pelanggan hanya bila kombinasi ODP, nomor port, cabang, dan pelanggan unik. Kasus ambigu tetap menunggu verifikasi di detail node.
+- POP tetap identitas OLT. Slot OLT bernomor dikelola di POP; node `olt_card` mengisi slot hanya setelah aset serial Gudang benar-benar di-deploy. Node `olt_chassis` menjadi lokasi serial chassis, tanpa menggandakan POP.
+- Alamat, wilayah administratif, dan koordinat dapat dicatat per node dan diwariskan per field dari induk/Region. Perpindahan subtree lintas region ditolak jika masih ada assignment port aktif, SN terpasang, atau saldo infrastruktur di subtree.
+- Aturan tipe anak ke tipe induk atau tipe Region dikelola admin melalui `network_node_type_rules`. Tipe baru tanpa aturan tetap fleksibel sampai admin menetapkan aturannya.
+- Port memiliki riwayat assignment ke pelanggan, anak node langsung, atau label manual. Pengelola dapat menghubungkan anak node ke port melalui detail node. Pemasangan pelanggan memakai port ODP yang tersedia; port yang sama tidak dapat dipakai ganda. Port lama `is_used` direkonsiliasi sebagai manual, lalu dicocokkan dengan data teknis pelanggan hanya bila kombinasi ODP, nomor port, region, dan pelanggan unik. Kasus ambigu tetap menunggu verifikasi di detail node.
 - Pelepasan port dilakukan eksplisit oleh pengguna berizin dengan konfirmasi pelepasan fisik dan catatan alasan. Isolasi atau status putus pelanggan sendiri tidak otomatis mengosongkan port.
 - Dua SKU katalog OLT lama diubah ke `infrastructure_asset` agar bisa mengikuti ledger deploy/retrieve. Komponen chassis atau kartu OLT hanya menerima satu SN aktif dari kategori `olt_module`; SKU harus menunjuk tipe node tujuan melalui `items.infrastructure_node_type_id` yang dapat dikelola di Master Barang.
 
@@ -372,22 +372,22 @@ Batas operasional yang masih perlu keputusan lanjutan: laporan tugas DEAC belum 
 
 ## 11. Revisi 2026-10-14 (Fase 0 — jawaban `analisa-gap-peta-infrastruktur.md` §6)
 
-Alasan baru: user melaporkan kasus nyata **satu Mini POP bisa punya 3-4 chassis
-OLT fisik**, membuktikan premis v3 poin 3 ("Mini POP = 1 OLT, merepresentasikan
-OLT ke-2/3/dst") salah. §10 poin 1 ("Mini POP tetap identitas OLT") ikut
+Alasan baru: user melaporkan kasus nyata **satu POP bisa punya 3-4 chassis
+OLT fisik**, membuktikan premis v3 poin 3 ("POP = 1 OLT, merepresentasikan
+OLT ke-2/3/dst") salah. §10 poin 1 ("POP tetap identitas OLT") ikut
 **digantikan**, bukan dihapus dari riwayat.
 
 1. **Lapisan Pusat: tidak pakai layer "Metro" terpisah.** Node Core/Backbone/
-   Server cukup ditambatkan langsung ke POP `pusat` (WHUSNET), sama seperti
+   Server cukup ditambatkan langsung ke Region `pusat` (WHUSNET), sama seperti
    yang sudah digariskan §3.1 analisa gap — tanpa tipe/istilah tambahan.
-2. **Mini POP = lokasi fisik, bukan identitas satu OLT.** Chassis OLT
-   (`olt_chassis`) jadi node anak — boleh anak **Mini POP** (lokasi lapangan
-   terpisah) atau anak **POP Cabang langsung** (kalau OLT nempel di gedung
-   Cabang, tidak perlu Mini POP tersendiri). **Satu lokasi (Cabang atau Mini
+2. **POP = lokasi fisik, bukan identitas satu OLT.** Chassis OLT
+   (`olt_chassis`) jadi node anak — boleh anak **POP** (lokasi lapangan
+   terpisah) atau anak **Region langsung** (kalau OLT nempel di gedung
+   Region, tidak perlu POP tersendiri). **Satu lokasi (Region atau
    POP) boleh menaungi berapa pun chassis** — nambah unit OLT di titik yang
-   sama = tambah node `olt_chassis`, BUKAN bikin Mini POP baru.
-3. **Mini POP baru dibuat hanya kalau ada lokasi fisik baru** (alamat/
-   koordinat beda dari Cabang induknya), tidak lagi berdasar jumlah OLT.
+   sama = tambah node `olt_chassis`, BUKAN bikin POP baru.
+3. **POP baru dibuat hanya kalau ada lokasi fisik baru** (alamat/
+   koordinat beda dari Region induknya), tidak lagi berdasar jumlah OLT.
 4. **Registrasi aset lama (chassis/kartu OLT): manual satu-satu**, pola sama
    dengan `odp_port` di `CustomerInstallationController` — field teks bebas
    kalau node/slot belum terdaftar sebagai `network_node` resmi, berubah jadi
@@ -396,11 +396,11 @@ OLT ke-2/3/dst") salah. §10 poin 1 ("Mini POP tetap identitas OLT") ikut
    dibuat manual per lokasi nyata lewat `/network/nodes`.
 
 Kalimat yang **tidak berlaku lagi** (biarkan di §2 dan §10 sebagai riwayat,
-jangan dihapus): "Mini POP tetap merepresentasikan OLT ke-2/3/dst di sebuah
-Cabang" dan "Mini POP tetap identitas OLT".
+jangan dihapus): "POP tetap merepresentasikan OLT ke-2/3/dst di sebuah
+Region" dan "POP tetap identitas OLT".
 
 5. **Feeder: ikut lacak stok fisik (Opsi B), bukan sekadar node topologi.**
-   Feeder jadi node (tipe `feeder`, parent OLT/Mini POP, `capacity` = jumlah
+   Feeder jadi node (tipe `feeder`, parent OLT/POP, `capacity` = jumlah
    core, port assignment ke ODC tujuan) **dan** dipasang lewat jalur Gudang
    yang sama dengan kabel Drop: `consumeFromRoll()` saat pemasangan (laporan
    O-REQ/INFR) mengurangi `infrastructure_balances` di lot ROLL asal dan
@@ -410,7 +410,7 @@ Cabang" dan "Mini POP tetap identitas OLT".
 6. **Keterbatasan yang diketahui, SENGAJA tidak diotomasi:** migration
    `2026_10_14_000001_add_feeder_node_type_and_fix_olt_rules.php` menyusulkan
    baris `network_node_type_rules` `olt_chassis`/`olt_card` yang baru (anchor
-   `olt_chassis` → Cabang, parent `olt_card` → `olt_chassis`) secara idempotent
+   `olt_chassis` → Region, parent `olt_card` → `olt_chassis`) secara idempotent
    — ini aman diotomasi karena cuma tambah/hapus baris aturan, bukan data. Yang
    **TIDAK** diotomasi: rename kolom `olt_slots.pop_id` → `chassis_node_id`.
    Database yang sempat menjalankan migration `olt_slots` versi LAMA (ADHOC-166/

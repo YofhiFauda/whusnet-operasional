@@ -13,12 +13,12 @@ use Tests\TestCase;
 /**
  * Field Distribusi di Edit Pelanggan.
  *
- * Disesuaikan 2026-09-29 ke aturan terkunci pindah POP (ADHOC-104/109/107,
- * docs/plan/rancangan-pindah-pop-lanjutan.md): Distribusi wajib anak Mini POP,
- * dan Edit cuma menulis Mini POP/Distribusi kalau Cabang ikut dipindah —
- * penyesuaian jaringan tanpa pindah Cabang lewat modal "Atur Mini POP &
+ * Disesuaikan 2026-09-29 ke aturan terkunci pindah Region (ADHOC-104/109/107,
+ * docs/plan/rancangan-pindah-pop-lanjutan.md): Distribusi wajib anak POP,
+ * dan Edit cuma menulis POP/Distribusi kalau Region ikut dipindah —
+ * penyesuaian jaringan tanpa pindah Region lewat modal "Atur POP &
  * Distribusi". Versi lama test ini mengunci perilaku sebelum aturan itu
- * (Distribusi menempel ke Cabang, diubah dari Edit tanpa pindah Cabang, untuk
+ * (Distribusi menempel ke Region, diubah dari Edit tanpa pindah Region, untuk
  * pelanggan pra-pemasangan) dan sudah gagal sejak commit bb15742.
  */
 class CustomerDistributionEditTest extends TestCase
@@ -38,13 +38,13 @@ class CustomerDistributionEditTest extends TestCase
     {
         $cabang = Pop::create([
             'code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active',
         ]);
         $miniPop = Pop::create([
             'code' => 'SMN1', 'pop_code' => 'D1', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
             'name' => 'Mini Sooko', 'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $cabang->id,
         ]);
-        // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312).
+        // Distribusi anak Region, BUKAN anak POP (ADHOC-312).
         $distribution = Distribution::create(['pop_id' => $cabang->id, 'code' => 'DIST-SOOKO', 'name' => 'Distribution Sooko']);
 
         return [$cabang, $miniPop, $distribution];
@@ -101,7 +101,7 @@ class CustomerDistributionEditTest extends TestCase
         $response->assertRedirect("/customers/{$customer->id}");
         $customer->refresh();
         $this->assertSame('Updated Name', $customer->full_name);
-        // Diabaikan (rule `exclude`): atur lewat modal "Atur Mini POP & Distribusi".
+        // Diabaikan (rule `exclude`): atur lewat modal "Atur POP & Distribusi".
         $this->assertNull($customer->distribution_id);
         $this->assertNull($customer->mini_pop_id);
     }

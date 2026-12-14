@@ -41,9 +41,9 @@ class CollectorMonthlyReportTest extends TestCase
         Carbon::setTestNow('2026-09-15 10:00:00');
         $this->seedBase();
 
-        $this->branchA = $this->makePop('Cabang A');
+        $this->branchA = $this->makePop('Region A');
         $this->miniA = $this->makePop('Mini A', 'mini_pop', $this->branchA);
-        $this->branchB = $this->makePop('Cabang B');
+        $this->branchB = $this->makePop('Region B');
         $this->collector = User::factory()->create(['status' => 'active']);
 
         $this->buildAugustScenarioForBranchA();
@@ -56,8 +56,8 @@ class CollectorMonthlyReportTest extends TestCase
     }
 
     /**
-     * Cabang A, Agustus 2026:
-     *  - inv1 100k dibayar langsung ke admin (dimuka), inv2 (di mini-POP) 100k via kolektor,
+     * Region A, Agustus 2026:
+     *  - inv1 100k dibayar langsung ke admin (dimuka), inv2 (di POP) 100k via kolektor,
      *    inv3 100k belum dibayar.
      *  - piutang Juli cust3: 100k, bayar 30k sebelum 1 Agustus, 20k pada Agustus → sisa 50k.
      *  - aktivasi 50k, tagihan lain 25k + lebih bayar 5k.
@@ -133,7 +133,7 @@ class CollectorMonthlyReportTest extends TestCase
         $this->assertEquals(200000, $f['tagihan']['total_pembayaran']);
         $this->assertEquals(100000, $f['tagihan']['piutang']);
 
-        // inv2 ada di mini-POP tapi terhitung di cabang induknya. Admin &
+        // inv2 ada di POP tapi terhitung di region induknya. Admin &
         // kolektor sama-sama masuk 'bulanan' (tunai) sekarang — tidak lagi
         // dibedakan; 'dimuka' Pelanggan khusus lunas lewat saldo.
         $this->assertSame(['total' => 3, 'dimuka' => 0, 'bayar_dimuka' => 0, 'sudah_bayar' => 2, 'belum_bayar' => 1], $f['pelanggan']);
@@ -142,8 +142,8 @@ class CollectorMonthlyReportTest extends TestCase
     #[Test]
     public function diskon_ikut_menutup_total_pembayaran_walau_invoicenya_belum_lunas(): void
     {
-        // POP terpisah supaya tidak mengganggu total fixture Agustus di atas.
-        $branch = $this->makePop('Cabang Diskon');
+        // Region terpisah supaya tidak mengganggu total fixture Agustus di atas.
+        $branch = $this->makePop('Region Diskon');
         // subtotal 100.000, diskon 20.000 → total_amount 80.000, belum dibayar sama sekali.
         $this->makeInvoice($branch, '2026-08', 80000, discount: 20000);
 
@@ -190,7 +190,7 @@ class CollectorMonthlyReportTest extends TestCase
         $owner = $this->ownerUser();
         $this->actingAs($owner)
             // Tanpa filter pop_id: laporan pembayaran memfilter pop_id PERSIS,
-            // sedangkan Cabang A melipat mini-POP-nya.
+            // sedangkan Region A melipat POP-nya.
             ->get('/reports/payments?start_date=2026-08-01&end_date=2026-08-31')
             ->assertOk()
             ->assertViewHas('totalValidSum', fn ($sum) => (float) $sum === 295000.0);
@@ -270,8 +270,8 @@ class CollectorMonthlyReportTest extends TestCase
             $this->assertArrayHasKey('period', $e->errors());
         }
 
-        // Semua POP pusat/cabang (A & B) dibekukan; mini-POP tidak jadi baris
-        // sendiri. Satu snapshot per segmen (Home & Bisnis) per POP.
+        // Semua Region pusat/region (A & B) dibekukan; POP tidak jadi baris
+        // sendiri. Satu snapshot per segmen (Home & Bisnis) per Region.
         $this->assertSame(2, $this->service()->closePeriod('2026-08'));
         $this->assertEqualsCanonicalizing(
             [
@@ -342,7 +342,7 @@ class CollectorMonthlyReportTest extends TestCase
         $this->actingAs($owner)
             ->post('/reports/collector-monthly/reopen', ['period' => '2026-08', 'pop_id' => $this->branchA->id, 'reason' => 'salah hitung'])
             ->assertNotFound();
-        $this->assertDatabaseCount('period_closings', 4); // 2 POP × 2 segmen
+        $this->assertDatabaseCount('period_closings', 4); // 2 Region × 2 segmen
 
         $this->actingAs($owner)->get('/reports/collector-monthly?period=2026-08')
             ->assertOk()
@@ -358,8 +358,8 @@ class CollectorMonthlyReportTest extends TestCase
 
         $this->actingAs($owner)->get('/reports/collector-monthly?period=2026-08')
             ->assertOk()
-            ->assertSee('Cabang A')
-            ->assertSee('Cabang B')
+            ->assertSee('Region A')
+            ->assertSee('Region B')
             ->assertDontSee('Mini A')
             ->assertSee('Piutang Bulan Lalu')
             ->assertSee('Uang Diterima');
@@ -384,8 +384,8 @@ class CollectorMonthlyReportTest extends TestCase
 
         $this->actingAs($popAdmin)->get('/reports/collector-monthly?period=2026-08')
             ->assertOk()
-            ->assertSee('Cabang A')
-            ->assertDontSee('Cabang B');
+            ->assertSee('Region A')
+            ->assertDontSee('Region B');
 
         $this->actingAs($popAdmin)
             ->get('/reports/collector-monthly/export?period=2026-08&pop_id='.$this->branchB->id)

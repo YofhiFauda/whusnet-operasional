@@ -105,7 +105,7 @@ Migrasi backfill nomor `INV-...` existing ke format baru (keputusan user §6 poi
 
 `app/Services/InstallationFeeInvoiceService.php` berubah di disk selama implementasi — dikonfirmasi user: **perubahan manual user sendiri**, bukan proses lain. Isinya: Biaya Instalasi pelanggan Bisnis tidak lagi lewat `ManualInvoiceService::create()` (jalur lines-based ADHOC-60), langsung `Invoice::create()` dengan `invoice_type=MANUAL` + `manual_category=LAINNYA` eksplisit, dan sudah memanggil `nextFor(InvoiceType::MANUAL, ManualInvoiceCategory::LAINNYA, now())`.
 
-**Keputusan final (menggantikan keputusan ACT sebelumnya di sesi ini):** Biaya Instalasi Bisnis = `ManualInvoiceCategory::LAINNYA` → prefix **OTH**, bukan ACT. Tabel §2 tetap berlaku apa adanya (`MANUAL`+`LAINNYA`→`OTH`); tidak ada perubahan kode di `InvoiceNumberGenerator::resolvePrefix()` — sudah benar menangani kedua cabang (`null`→`ACT`, sekarang tidak ada pemanggil hidup yang pakai cabang ini lagi; `LAINNYA`→`OTH` untuk jalur baru).
+**Keputusan final (menggantikan keputusan ACT sebelumnya di sesi ini):** Biaya Instalasi Bisnis = `ManualInvoiceCategory::LAINNYA` → prefix **OTH**, bukan ACT. Tabel §2 tetap berlaku apa adanya (`MANUAL`+`LAINNYA`→`OTH`); tidak ada perubahan kode di `InvoiceNumberGenerator::resolvePrefix()` — sudah benar menangani kedua cabang (`null`→`ACT`, sekarang tidak ada pemanggil hidup yang pakai region ini lagi; `LAINNYA`→`OTH` untuk jalur baru).
 
 ## 8. Perluasan ke nomor Pembayaran (`payment_number`) — 2026-10-01
 

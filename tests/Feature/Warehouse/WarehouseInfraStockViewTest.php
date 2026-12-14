@@ -58,7 +58,7 @@ class WarehouseInfraStockViewTest extends TestCase
         $this->seed(WarehouseFeatureSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->cabang = Pop::factory()->create(['name' => 'Cabang Siman', 'type' => 'cabang']);
+        $this->cabang = Pop::factory()->create(['name' => 'Region Siman', 'type' => 'cabang']);
         $this->olt = NetworkNode::factory()->create(['anchor_pop_id' => $this->cabang->id, 'name' => 'OLT Siman 01', 'code' => 'OLT-SIMAN-01']);
 
         $this->technician = User::factory()->create();
@@ -240,9 +240,9 @@ class WarehouseInfraStockViewTest extends TestCase
 
     /**
      * Permintaan user 2026-11-05: "kabel tersebut dimana terpasang" — breadcrumb
-     * Roll sebelumnya cuma sampai level Cabang (`to_pop_id`), padahal ledger
+     * Roll sebelumnya cuma sampai level Region (`to_pop_id`), padahal ledger
      * DEPLOY kabel sudah mencatat node persis (`to_network_node_id`) sama seperti
-     * SN/Qty. Sekarang breadcrumb Roll ikut sampai node, bukan berhenti di Cabang.
+     * SN/Qty. Sekarang breadcrumb Roll ikut sampai node, bukan berhenti di Region.
      */
     #[Test]
     public function roll_tab_shows_precise_node_not_just_cabang(): void

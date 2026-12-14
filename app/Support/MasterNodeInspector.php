@@ -41,7 +41,7 @@ final class MasterNodeInspector
 
     /**
      * Isian otomatis modal Tambah Node bila node ini sedang dipilih: rantai
-     * induknya diterjemahkan jadi POP / Rak / OLT / Slot / induk ODP. Dirender
+     * induknya diterjemahkan jadi Region / Rak / OLT / Slot / induk ODP. Dirender
      * di panel (`data-create-context`) supaya klien tidak menebak hirarki.
      *
      * @return array{label: string, popId: ?int, rakId: ?int, deviceId: ?int, slotId: ?int, odpParentId: ?int, odpParentLabel: ?string, within: ?int}

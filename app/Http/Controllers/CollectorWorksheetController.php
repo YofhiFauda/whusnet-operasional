@@ -58,7 +58,7 @@ use Illuminate\View\View;
  *                  `customers.collector_id`, di-scope ke kolektor ini.
  *
  * Tiga guard Â§B-3 tetap berlaku: (1) target wajib ber-role kolektor â€”
- * dijamin authorizeCollector(), (2) POP pelanggan wajib masuk scope kolektor,
+ * dijamin authorizeCollector(), (2) Region pelanggan wajib masuk scope kolektor,
  * (3) larangan nonaktifkan kolektor bermuatan â€” di UserController::update().
  *
  * docs/plan/kolektor/analisa-alur-kolektor-2.0.md Â§3, Â§9.
@@ -77,9 +77,9 @@ class CollectorWorksheetController extends Controller
      * Channel `collector-activity.{popId}` yang boleh didengarkan viewer ini â€”
      * dipakai partial realtime aktivitas kas (setoran + pembayaran + rute).
      *
-     * `getAllowedPopIds()` mengembalikan array KOSONG untuk akses semua POP,
+     * `getAllowedPopIds()` mengembalikan array KOSONG untuk akses semua Region,
      * dan array kosong itu ambigu (bisa berarti "belum di-setup"). Karena itu
-     * `hasAllPopAccess()` diperiksa lebih dulu, sesuai aturan POP scope di
+     * `hasAllPopAccess()` diperiksa lebih dulu, sesuai aturan Region scope di
      * CLAUDE.md â€” kalau dibalik, admin ber-akses penuh justru tidak berlangganan
      * channel apa pun dan diam-diam tak pernah menerima kabar setoran.
      *
@@ -117,7 +117,7 @@ class CollectorWorksheetController extends Controller
             ->orderBy('name')
             ->get();
 
-        // Scope POP diterapkan pada invoice sebelum bergabung dengan customers.
+        // Scope Region diterapkan pada invoice sebelum bergabung dengan customers.
         $scopedOpenInvoices = Invoice::query()
             ->applyUserScope()
             ->whereIn('invoice_status', [InvoiceStatus::BELUM_DIBAYAR->value, InvoiceStatus::SEBAGIAN->value])
@@ -219,7 +219,7 @@ class CollectorWorksheetController extends Controller
             ->withQueryString();
 
         // Saldo & status setor TEKNISI (ADHOC-122) â€” peringatan saja, tidak
-        // memblokir apa pun. Teknisi dalam POP admin tetap tampil sebelum
+        // memblokir apa pun. Teknisi dalam Region admin tetap tampil sebelum
         // transaksi pertama supaya alur pembayarannya dapat dibuka.
         $technicianRows = $this->computeTechnicianRows($request);
 
@@ -338,7 +338,7 @@ class CollectorWorksheetController extends Controller
         abort_unless(
             $this->balance->isVisibleTo($technician, $request->user()),
             403,
-            'Posisi kas teknisi ini memuat POP di luar scope Anda.'
+            'Posisi kas teknisi ini memuat Region di luar scope Anda.'
         );
 
         $tab = in_array($request->query('tab'), ['pembayaran', 'sudah_bayar', 'setor', 'riwayat_pembayaran'], true)
@@ -432,10 +432,10 @@ class CollectorWorksheetController extends Controller
     {
         $this->authorizeCollector($collector);
 
-        // Gerbang POP halaman kas kolektor.
+        // Gerbang Region halaman kas kolektor.
         //
         // `authorizeCollector()` cuma memastikan targetnya memang kolektor â€”
-        // itu tidak menghalangi admin cabang A membuka kolektor cabang B dan
+        // itu tidak menghalangi admin region A membuka kolektor region B dan
         // membaca saldo, riwayat setoran, catatan verifikasi, sampai alasan
         // hapus buku. Semua query lain di halaman ini sudah ber-scope, jadi
         // ketiadaan gerbang di sini adalah kelupaan, bukan desain.
@@ -447,7 +447,7 @@ class CollectorWorksheetController extends Controller
         abort_unless(
             $this->balance->isVisibleTo($collector, $request->user()),
             403,
-            'Kolektor ini menagih di POP di luar scope Anda. Posisi kasnya hanya boleh dibuka admin yang membawahi seluruh POP-nya.'
+            'Kolektor ini menagih di Region di luar scope Anda. Posisi kasnya hanya boleh dibuka admin yang membawahi seluruh Region-nya.'
         );
 
         $tab = in_array($request->query('tab'), ['assign', 'setoran', 'kunjungan', 'kwitansi', 'sudah_bayar'], true)
@@ -458,12 +458,12 @@ class CollectorWorksheetController extends Controller
         // Yang belum tercocokkan sengaja ikut ditampilkan: berkas tanpa pemilik
         // adalah pekerjaan yang tertinggal, bukan sesuatu yang boleh hilang
         // diam-diam dari layar admin.
-        // Berkas TERCOCOKKAN â†’ disaring POP scope seperti query lain.
+        // Berkas TERCOCOKKAN â†’ disaring Region scope seperti query lain.
         // Berkas BELUM tercocokkan â†’ belum punya `pop_id` sehingga tak bisa
         // di-scope; yang dipakai sebagai gantinya adalah kepemilikan unggahan.
         // Tanpa pembatas itu, panel ini membeberkan SELURUH kwitansi yatim di
         // sistem â€” nama berkas, pengunggah, nomor yang terbaca â€” ke tiap admin,
-        // lintas cabang.
+        // lintas region.
         $viewer = $request->user();
 
         // Aturan aksesnya tinggal di PaymentReceipt::scopeForWorksheet() â€”
@@ -640,7 +640,7 @@ class CollectorWorksheetController extends Controller
      * sendiri dan assign diam-diam gagal tanpa pesan apa pun. Target POST aksi
      * yang mengubah data tidak boleh bergantung skrip pihak ketiga.
      *
-     * Yang TIDAK boleh: menyalin guard POP ke method kedua. Dua jalur tulis
+     * Yang TIDAK boleh: menyalin guard Region ke method kedua. Dua jalur tulis
      * dengan dua salinan guard adalah cara tercepat salah satunya ketinggalan.
      */
     public function assign(Request $request, ?User $collector = null): RedirectResponse
@@ -674,7 +674,7 @@ class CollectorWorksheetController extends Controller
                 ->withErrors(['customer_ids' => 'Tidak ada pelanggan valid dalam scope Anda yang dipilih.']);
         }
 
-        // Guard 2: POP tiap pelanggan wajib masuk scope kolektor.
+        // Guard 2: Region tiap pelanggan wajib masuk scope kolektor.
         $accessService = app(EffectiveAccessService::class);
         $hasAllPop = $accessService->hasAllPopAccess($collector);
         $allowedPopIds = $hasAllPop ? [] : $accessService->getAllowedPopIds($collector);
@@ -692,7 +692,7 @@ class CollectorWorksheetController extends Controller
 
             return redirect($redirectTo)
                 ->withErrors([
-                    'customer_ids' => "Kolektor {$collector->name} tak punya akses POP untuk: {$names}. Assign dibatalkan untuk seluruh batch.",
+                    'customer_ids' => "Kolektor {$collector->name} tak punya akses Region untuk: {$names}. Assign dibatalkan untuk seluruh batch.",
                 ]);
         }
 
@@ -722,7 +722,7 @@ class CollectorWorksheetController extends Controller
         abort_unless(
             Customer::query()->applyUserScope()->whereKey($customer->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke pelanggan POP ini.'
+            'Anda tidak memiliki akses ke pelanggan Region ini.'
         );
 
         if ((int) $customer->collector_id !== $collector->id) {

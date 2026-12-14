@@ -69,7 +69,7 @@ Belum ada info di codebase soal merek/jenis perangkat, jadi ini daftar pertanyaa
 
 1. **Jenis akses**: PPPoE (via Mikrotik RouterOS) atau RADIUS (FreeRADIUS/RADIUS server terpisah) atau keduanya?
 2. **API yang tersedia**: Mikrotik punya REST API (RouterOS v7+) atau harus lewat API lama (binary API port 8728)? Ada RouterOS versi berapa yang dipakai di lapangan?
-3. **Topologi**: satu Mikrotik pusat, atau tiap POP (`pops` table sudah ada di sistem) punya router sendiri? Kalau per-POP, perlu `pops.mikrotik_host`/`mikrotik_api_credentials` (terenkripsi) sebagai kolom baru.
+3. **Topologi**: satu Mikrotik pusat, atau tiap Region (`pops` table sudah ada di sistem) punya router sendiri? Kalau per-Region, perlu `pops.mikrotik_host`/`mikrotik_api_credentials` (terenkripsi) sebagai kolom baru.
 4. **Isolir vs disable total**: banyak ISP pakai "isolir" (redirect ke halaman "tagihan belum dibayar" dengan bandwidth kecil) bukan putus total — beda implementasi (ganti profile PPPoE ke profile "isolir" vs `disable=yes` di secret).
 5. **Rate limit API**: Mikrotik API bisa nge-lag kalau dipanggil ratusan sekaligus (misal generate bulanan bikin 1459 invoice, kalau semua nunggak & disuspend bersamaan, itu 1459 API call sekaligus) — perlu queue/job batching, bukan panggil sinkron di request/command yang sama.
 
@@ -85,7 +85,7 @@ Belum ada info di codebase soal merek/jenis perangkat, jadi ini daftar pertanyaa
 ## 6. Yang TIDAK Direkomendasikan
 
 - **Jangan** auto-suspend berdasarkan `invoice_status` doang tanpa grace period — bisa motong pelanggan yang baru telat sehari karena transfer bank belum settle.
-- **Jangan** hardcode kredensial Mikrotik di `.env` polos — kalau nanti per-POP, taruh di DB terenkripsi (Laravel `encrypted` cast), bukan file config.
+- **Jangan** hardcode kredensial Mikrotik di `.env` polos — kalau nanti per-Region, taruh di DB terenkripsi (Laravel `encrypted` cast), bukan file config.
 - **Jangan** panggil API hardware secara sinkron di dalam command `GenerateMonthlyInvoicesCommand` atau `PaymentController::store` — pisahkan ke queued job supaya kalau Mikrotik lambat/timeout, tidak ikut menggagalkan pembuatan invoice atau pencatatan pembayaran itu sendiri.
 
 ## 7. Ringkasan

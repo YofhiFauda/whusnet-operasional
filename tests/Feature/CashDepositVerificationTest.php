@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 /**
  * Pemeriksaan Setoran Kas: dua arah selisih, catatan wajib, pemeriksa ≠
- * penyetor, gerbang POP scope, dan penutupan selisih oleh Owner.
+ * penyetor, gerbang Region scope, dan penutupan selisih oleh Owner.
  *
  * Yang dijaga di sini adalah hal yang bikin cross check punya arti: kalau orang
  * yang sama boleh menyetor sekaligus memeriksa, seluruh modul ini cuma tanda
@@ -136,9 +136,9 @@ class CashDepositVerificationTest extends TestCase
     }
 
     /**
-     * Uang lintas POP: pemeriksa yang tak bisa melihat SELURUH sumber tak boleh
+     * Uang lintas Region: pemeriksa yang tak bisa melihat SELURUH sumber tak boleh
      * menutup setorannya. Kalau cukup mengecek satu kolom `pop_id`, atasan
-     * cabang lain bisa menutup setoran yang isinya sebagian di luar wilayahnya.
+     * region lain bisa menutup setoran yang isinya sebagian di luar wilayahnya.
      */
     public function test_pemeriksa_wajib_bisa_melihat_seluruh_sumber(): void
     {
@@ -148,7 +148,7 @@ class CashDepositVerificationTest extends TestCase
 
         $kas = app(CashDepositService::class)->submit($this->admin->fresh(), ['channel' => 'tunai_brankas']);
 
-        // pop_admin yang cuma membawahi POP pertama.
+        // pop_admin yang cuma membawahi Region pertama.
         $atasanSempit = $this->createUser('pop_admin', $this->pop);
 
         $this->expectExceptionMessage('di luar scope Anda');
@@ -242,7 +242,7 @@ class CashDepositVerificationTest extends TestCase
     {
         $role = Role::create([
             'code' => 'kasir_cabang',
-            'name' => 'Kasir Cabang',
+            'name' => 'Kasir Region',
             'is_system' => false,
         ]);
 

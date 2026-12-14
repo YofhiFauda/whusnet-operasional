@@ -1,22 +1,22 @@
 # User Flow — Master Distribusi
 
-Aktor: **Admin/NOC** (`pops.view`/`create`/`update`/`delete` — reuse permission Master POP).
+Aktor: **Admin/NOC** (`pops.view`/`create`/`update`/`delete` — reuse permission Master Region).
 
 ## 1. Lihat Daftar Distribusi
 
-1. Buka `/master/distribusi` — tabel semua Distribusi + POP induknya.
-2. Filter: search (kode/nama/deskripsi), POP tertentu.
+1. Buka `/master/distribusi` — tabel semua Distribusi + Region induknya.
+2. Filter: search (kode/nama/deskripsi), Region tertentu.
 
 ## 2. Tambah Distribusi Baru
 
-1. Klik "Tambah Distribusi" → pilih POP induk, isi kode (harus **unik di seluruh sistem**, bukan cuma di POP itu), nama, deskripsi.
-2. Submit — kode di-uppercase otomatis. Kalau kode udah dipakai Distribusi lain (POP manapun), ditolak.
+1. Klik "Tambah Distribusi" → pilih Region induk, isi kode (harus **unik di seluruh sistem**, bukan cuma di Region itu), nama, deskripsi.
+2. Submit — kode di-uppercase otomatis. Kalau kode udah dipakai Distribusi lain (Region manapun), ditolak.
 
-**Konvensi penamaan disarankan:** sisipkan identitas POP di kode (misal `X4A` untuk cabang tertentu) supaya gampang dibedakan secara visual walau constraint-nya global, bukan per-POP.
+**Konvensi penamaan disarankan:** sisipkan identitas Region di kode (misal `X4A` untuk region tertentu) supaya gampang dibedakan secara visual walau constraint-nya global, bukan per-Region.
 
 ## 3. Edit Distribusi
 
-1. Ubah POP induk, kode, nama, atau deskripsi — validasi sama seperti create (unique check exclude row sendiri).
+1. Ubah Region induk, kode, nama, atau deskripsi — validasi sama seperti create (unique check exclude row sendiri).
 
 ## 4. Hapus Distribusi
 

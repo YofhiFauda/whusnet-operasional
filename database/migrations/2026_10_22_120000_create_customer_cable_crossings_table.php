@@ -11,9 +11,9 @@ return new class extends Migration
      * lintasan kabel untuk satu pelanggan. Titik koordinat ada di tabel
      * `customer_cable_crossing_points`.
      *
-     * POP TIDAK disimpan di sini — diambil dari `customers.pop_id` supaya ikut
-     * berpindah saat pelanggan pindah Cabang (CustomerRelocationService) dan
-     * tidak ada dua sumber kebenaran POP.
+     * Region TIDAK disimpan di sini — diambil dari `customers.pop_id` supaya ikut
+     * berpindah saat pelanggan pindah Region (CustomerRelocationService) dan
+     * tidak ada dua sumber kebenaran Region.
      *
      * Roll & meter TIDAK dicatat ke stok (penarikan tidak masuk gudang), jadi
      * `inventory_roll_id` murni penanda roll yang dipakai saat pemasangan.

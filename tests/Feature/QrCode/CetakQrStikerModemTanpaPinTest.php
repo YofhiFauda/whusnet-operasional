@@ -47,7 +47,7 @@ class CetakQrStikerModemTanpaPinTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'LBL-A', 'pop_code' => 'LBA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Label', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Label', 'type' => 'cabang', 'status' => 'active',
         ]);
         $this->customer = Customer::factory()->create(['pop_id' => $this->pop->id, 'customer_code' => 'RQ888001']);
 
@@ -100,7 +100,7 @@ class CetakQrStikerModemTanpaPinTest extends TestCase
 
         $otherPop = Pop::create([
             'code' => 'LBL-B', 'pop_code' => 'LBB', 'registration_prefix' => 'E', 'cid_prefix' => 'F',
-            'name' => 'POP Lain', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Lain', 'type' => 'cabang', 'status' => 'active',
         ]);
         $role = Role::where('code', 'admin')->firstOrFail();
         $scopedUser = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);

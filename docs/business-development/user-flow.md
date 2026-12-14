@@ -19,7 +19,7 @@
 
 ## BD — Verifikasi & Aktivasi Pelanggan Bisnis
 
-1. Buka **Menunggu Verifikasi BD** (`/business-development-verifications`) — permission `business_development_verification.view`. Daftar berisi semua pelanggan berstatus "Verifikasi BD" dalam POP scope BD.
+1. Buka **Menunggu Verifikasi BD** (`/business-development-verifications`) — permission `business_development_verification.view`. Daftar berisi semua pelanggan berstatus "Verifikasi BD" dalam Region scope BD.
 2. Klik nama pelanggan → halaman detail (tampilan SAMA seperti halaman Verifikasi CS: tab Registrasi/Survey/Pemasangan/Pengujian/Verifikasi, badge status "Verifikasi BD").
 3. Tab **Verifikasi** menampilkan kartu **"Hasil Verifikasi CS"**:
    - Kalau badge **"Belum Terbit"** (amber) — invoice belum ada, angka yang tampil (Tanggal Aktivasi, Prorata, Biaya Pemasangan CS = 0, Total Tagihan Awal) adalah estimasi dari hitungan CS, bukan tagihan resmi.
@@ -35,13 +35,13 @@
 3. Kolom "Harga Dikurangi PPN" dihitung otomatis (Biaya Langganan × 89%) — tidak ada input manual.
 4. Baris pelanggan yang lewat gate BD di atas otomatis sudah terisi Biaya Instalasi & link invoice-nya — tidak pernah muncul "Menunggu Validasi".
 
-## BD — List Pelanggan Bisnis, Dashboard Omset Sales, Restriksi Paket, Master Agent
+## BD — List Pelanggan Bisnis, Dashboard Omset Sales, Restriksi Paket, Daftar Agent
 
 0. **List Pelanggan Bisnis** (`/business-development/business-customers`) — cari nama/ID/nama alat, filter Tipe Paket & Status. Kolom: Harga Paket (setelah diskon, sebelum PPN), Harga Sesudah PPN (tagihan bulanan, ikut PPN per pelanggan), Status, Alat yang Ditinggalkan (unit gudang berstatus terpasang), Biaya Instalasi (dari baris Pelanggan Aktif < 30 Hari), Tanggal Aktivasi. Hanya pelanggan yang sudah lewat pemasangan (Menunggu Verifikasi BD/Aktif/Suspend/Putus); tidak ada tombol tambah — pelanggan masuk lewat Registrasi biasa.
 
-1. **Dashboard Omset Sales** (`/business-development/sales-omset`) — pilih rentang tanggal/POP, lihat total Omset per Sales, klik nama untuk breakdown per pelanggan.
+1. **Dashboard Omset Sales** (`/business-development/sales-omset`) — pilih rentang tanggal/Region, lihat total Omset per Sales, klik nama untuk breakdown per pelanggan.
 2. **Restriksi Paket per Role** (`/business-development/package-restrictions`) — centang paket yang BOLEH dipilih Sales/Teknisi saat registrasi (daftar berlaku global untuk semua role dengan pembatasan).
-3. **Master Agent** (`/business-development/agents`) — tambah/ubah/nonaktifkan mitra referral.
+3. **Daftar Agent** (`/business-development/agents`) — lihat akun agent penagih, kolektor induk, Region, jumlah pelanggan referral & ditagih (baca-saja). Agent baru dibuat admin di menu Users (role Agent); saat registrasi pelanggan, BD memilih akun itu di field **Agent**.
 
 ## Sales/Teknisi — Registrasi Pelanggan dengan Paket Dibatasi
 

@@ -60,7 +60,7 @@ return new class extends Migration
 
         // Tipe Switch operasional baru (§16.2). insertOrIgnore + cek exists
         // supaya DB lama (tipe sudah ada dari seeder) dan DB baru berakhir
-        // di baris yang sama. Aturan anchor Mini POP ditulis di sini karena
+        // di baris yang sama. Aturan anchor POP ditulis di sini karena
         // NetworkNodeTypeSeeder hanya menulis aturan untuk tipe yang BARU ia
         // buat — tanpa ini DB lama punya tipe tanpa aturan placement.
         if (! DB::table('network_node_types')->where('code', 'switch_mini_pop')->exists()) {

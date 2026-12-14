@@ -21,7 +21,7 @@ use App\Models\InventorySerial;
  * kolom legacy), jadi simpan ulang tanpa menyentuh SN tidak boleh ketahan
  * duplikat lama yang bukan urusan admin saat itu.
  *
- * Pencarian pelanggan lain SENGAJA lintas cabang tanpa POP scope: tujuannya
+ * Pencarian pelanggan lain SENGAJA lintas region tanpa Region scope: tujuannya
  * mendeteksi tabrakan global. Yang bocor ke pesan cuma ID + nama pemegang SN.
  */
 class CustomerDeviceSerialGuard

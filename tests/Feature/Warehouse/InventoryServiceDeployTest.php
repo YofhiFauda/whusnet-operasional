@@ -32,7 +32,7 @@ use Tests\TestCase;
 /**
  * Deploy barang dari custody teknisi ke titik infrastruktur jaringan
  * (ODC/ODP/splitter) + cabut balik. Tiap baris ledger DEPLOY/RETRIEVE_INFRA
- * wajib membawa snapshot Cabang node SAAT transaksi (`to_pop_id`/
+ * wajib membawa snapshot Region node SAAT transaksi (`to_pop_id`/
  * `from_pop_id`) — kalau node dipindah belakangan, histori lama tidak ikut
  * berubah.
  */
@@ -58,8 +58,8 @@ class InventoryServiceDeployTest extends TestCase
     {
         parent::setUp();
 
-        $this->cabangA = Pop::factory()->create(['name' => 'Cabang A', 'type' => 'cabang']);
-        $this->cabangB = Pop::factory()->create(['name' => 'Cabang B', 'type' => 'cabang']);
+        $this->cabangA = Pop::factory()->create(['name' => 'Region A', 'type' => 'cabang']);
+        $this->cabangB = Pop::factory()->create(['name' => 'Region B', 'type' => 'cabang']);
 
         $this->technician = User::factory()->create();
         $this->actor = User::factory()->create();
@@ -315,9 +315,9 @@ class InventoryServiceDeployTest extends TestCase
         $serial = $this->issuedSerial($splitter, 'SN-DPL-004');
 
         $transaction = app(InventoryService::class)->deploySerial($serial, $this->odc, $this->fopTask, [$this->technician], $this->actor);
-        // Node ber-aset aktif tidak boleh pindah lintas cabang
+        // Node ber-aset aktif tidak boleh pindah lintas region
         // (NetworkNodeService::assertCrossBranchSubtreeIsEmpty) — aset dicabut
-        // dulu; yang diuji di sini snapshot ledger lama tetap Cabang A.
+        // dulu; yang diuji di sini snapshot ledger lama tetap Region A.
         app(InventoryService::class)->retrieveSerialFromLocation($serial, $this->fopTask, $this->actor, $this->odc);
 
         $this->seed(RoleSeeder::class);
@@ -339,7 +339,7 @@ class InventoryServiceDeployTest extends TestCase
 
         try {
             $service->deploySerial($serial, $this->odc, $this->fopTask, [$this->technician], $this->actor);
-            $this->fail('deploySerial() seharusnya menolak SN dari cabang lain.');
+            $this->fail('deploySerial() seharusnya menolak SN dari region lain.');
         } catch (InvalidArgumentException) {
             // diharapkan
         }
@@ -357,7 +357,7 @@ class InventoryServiceDeployTest extends TestCase
 
         try {
             $service->deployRoll($roll, 10, $this->odc, [$this->technician], $this->fopTask, $this->actor);
-            $this->fail('deployRoll() seharusnya menolak roll dari cabang lain.');
+            $this->fail('deployRoll() seharusnya menolak roll dari region lain.');
         } catch (InvalidArgumentException) {
             // diharapkan
         }
@@ -374,7 +374,7 @@ class InventoryServiceDeployTest extends TestCase
 
         try {
             $service->deployQuantity([$this->technician], $closure, 1, $this->odc, $this->fopTask, $this->actor);
-            $this->fail('deployQuantity() seharusnya mengabaikan lot dari cabang lain.');
+            $this->fail('deployQuantity() seharusnya mengabaikan lot dari region lain.');
         } catch (InsufficientCustodyException) {
             // diharapkan
         }

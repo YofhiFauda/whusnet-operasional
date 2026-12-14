@@ -8,7 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * Switcher cabang global (analisa-ui-ux-warehouse.md §S1) — satu-satunya
+ * Switcher region global (analisa-ui-ux-warehouse.md §S1) — satu-satunya
  * penulis `session('warehouse.pop_id')`. Dipicu dari chip di header, berlaku
  * di SEMUA halaman gudang (dibaca `ResolvesSelectedPop::resolveSelectedPopId()`),
  * sampai diganti lagi atau logout (session-nya ikut hilang).
@@ -33,7 +33,7 @@ class WarehouseSwitchPopController extends Controller
 
         if ($popId !== null) {
             $inScope = $access->hasAllPopAccess($user) || in_array((int) $popId, $access->getAllowedPopIds($user), true);
-            abort_unless($inScope, 403, 'Cabang di luar cakupan Anda.');
+            abort_unless($inScope, 403, 'Region di luar cakupan Anda.');
             session(['warehouse.pop_id' => (int) $popId]);
         } else {
             session()->forget('warehouse.pop_id');

@@ -62,10 +62,10 @@ class CustomerSeeder extends Seeder
             $this->call(MasterPopSeeder::class);
         }
 
-        // Safe fetch mini POPs
+        // Safe fetch mini Region
         $pops = Pop::query()->where('type', 'mini_pop')->where('status', 'active')->orderBy('code')->get();
         if ($pops->isEmpty()) {
-            // Fallback to any active POP if no mini_pop is seeded
+            // Fallback to any active Region if no mini_pop is seeded
             $pops = Pop::query()->where('status', 'active')->orderBy('code')->get();
         }
         if ($pops->isEmpty()) {
@@ -81,7 +81,7 @@ class CustomerSeeder extends Seeder
             $pops = collect([$defaultPop]);
         }
 
-        // Partition POPs to alternate between Jetis (starts with C) and Siman (starts with D)
+        // Partition Region to alternate between Jetis (starts with C) and Siman (starts with D)
         $jetisPops = $pops->filter(fn ($p) => str_starts_with($p->code, 'C'))->values();
         $simanPops = $pops->filter(fn ($p) => str_starts_with($p->code, 'D'))->values();
 
@@ -615,7 +615,7 @@ class CustomerSeeder extends Seeder
                 'pppoe_password' => 'pass_'.$customer->id,
             ]);
 
-            // Get a real distribution for this mini POP
+            // Get a real distribution for this POP
             $dist = Distribution::where('pop_id', $pop->id)->first();
 
             CustomerTechnicalDetail::create([
@@ -657,7 +657,7 @@ class CustomerSeeder extends Seeder
                 $regDate
             );
 
-            // Get a real distribution for this mini POP
+            // Get a real distribution for this POP
             $dist = Distribution::where('pop_id', $pop->id)->first();
             $customer->distribution_id = $dist?->id;
 

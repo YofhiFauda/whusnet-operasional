@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
  *
  * SENGAJA manual (buat backfill massal di atas), bukan otomatis dari
  * migration — sama alasannya seperti
- * `BackfillCustomerBalanceFromOverpay`: butuh review daftar dulu (POP yang
+ * `BackfillCustomerBalanceFromOverpay`: butuh review daftar dulu (Region yang
  * belum punya `cid_prefix` terisi akan menghasilkan `login_id` cacat, mis.
  * "-RQ000631"), bukan ditulis buta ke ~1.900 baris sekaligus.
  *
@@ -105,7 +105,7 @@ class CustomersBackfillPortalLoginId extends Command
         }
 
         if ($skipped !== []) {
-            $this->warn(count($skipped).' pelanggan DILEWATI — POP-nya belum punya cid_prefix:');
+            $this->warn(count($skipped).' pelanggan DILEWATI — Region-nya belum punya cid_prefix:');
             foreach ($skipped as $customer) {
                 $this->line("  - #{$customer->id} {$customer->full_name} (pop_id={$customer->pop_id})");
             }

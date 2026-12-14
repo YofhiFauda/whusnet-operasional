@@ -57,7 +57,7 @@ class WarehouseSearchController extends Controller
     {
         $like = '%'.$query.'%';
 
-        // Scope POP diterapkan DI QUERY (`scopeSerialQuery`/`scopeRollQuery`,
+        // Scope Region diterapkan DI QUERY (`scopeSerialQuery`/`scopeRollQuery`,
         // 2026-10-08 — sama aturan dengan Traceability, lihat docblock
         // `ChecksAssetScope`), bukan ambil 100 baris mentah lalu difilter di
         // PHP baru dipotong N. `limit(20)` beneran ambil 20 baris yang sudah

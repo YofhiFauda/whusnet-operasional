@@ -70,7 +70,7 @@ class InventorySerial extends Model
     }
 
     /**
-     * Mini POP tempat SN ini DEPLOYED langsung (tanpa OLT/Switch tujuan).
+     * POP tempat SN ini DEPLOYED langsung (tanpa OLT/Switch tujuan).
      * Bukan `currentPop` — itu Gudang (§16.1).
      */
     public function currentMiniPop(): BelongsTo
@@ -134,7 +134,7 @@ class InventorySerial extends Model
     }
 
     /**
-     * Gudang cabang asal ISSUE terakhir — dipakai scoping POP halaman Custody
+     * Gudang region asal ISSUE terakhir — dipakai scoping Region halaman Custody
      * (§2.6 rancangan-ui.md). Beda dari `currentPop` ("lokasi sekarang kalau
      * lagi di gudang") — kolom ini gak pernah null-balik begitu pernah
      * diissue, walau SN-nya sekarang udah pindah ke custody/terpasang.
@@ -180,9 +180,9 @@ class InventorySerial extends Model
     }
 
     /**
-     * Khusus Jual Beli antar Cabang: beda dari isClearedForIssue(), barang
+     * Khusus Jual Beli antar Region: beda dari isClearedForIssue(), barang
      * rusak BOLEH dijual asal sudah diperiksa fisik (condition_checked_at
-     * terisi) — pembeli (Cabang lain) tahu kondisinya lewat badge kondisi.
+     * terisi) — pembeli (Region lain) tahu kondisinya lewat badge kondisi.
      * Jangan dipakai di luar alur Jual Beli (Issue/InventoryService tetap
      * pakai isClearedForIssue() yang menolak barang rusak total).
      */

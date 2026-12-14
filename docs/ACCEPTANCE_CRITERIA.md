@@ -16,8 +16,8 @@ Sistem dianggap sesuai PRD jika:
 - [ ] Billing hanya berjalan untuk pelanggan yang datanya valid.
 - [ ] Tagihan dibuat berdasarkan paket aktif pelanggan.
 - [ ] Pembayaran bisa dicatat dan mengubah status tagihan.
-- [ ] Pelanggan bisa difilter berdasarkan POP/Cabang.
-- [ ] Admin cabang hanya melihat data cabangnya.
+- [ ] Pelanggan bisa difilter berdasarkan Region.
+- [ ] Admin region hanya melihat data regionnya.
 - [ ] Laporan pelanggan, tagihan, dan pembayaran bisa digunakan.
 
 ---
@@ -42,24 +42,24 @@ Acceptance Criteria:
 - [ ] Role dapat memiliki banyak permission.
 - [ ] User hanya melihat menu sesuai hak akses.
 - [ ] User tidak bisa membuka URL fitur yang tidak diizinkan.
-- [ ] Admin cabang tidak bisa melihat data cabang lain.
+- [ ] Admin region tidak bisa melihat data region lain.
 - [ ] Teknisi tidak bisa membuka menu pembayaran.
 - [ ] Finance tidak bisa mengubah data modem.
 - [ ] Customer Service tidak bisa mengubah nominal tagihan.
 
 ---
 
-## Modul POP/Cabang
+## Modul Region
 Acceptance Criteria:
 
-- [ ] POP dapat dibuat.
-- [ ] POP dapat diedit.
-- [ ] POP dapat dinonaktifkan.
-- [ ] POP dapat memiliki parent-child.
-- [ ] Tipe POP tersedia: Pusat, Cabang, Mini POP.
-- [ ] Pelanggan dapat difilter berdasarkan POP.
-- [ ] User dapat di-assign ke POP.
-- [ ] Admin Cabang hanya melihat pelanggan POP yang ditugaskan.
+- [ ] Region dapat dibuat.
+- [ ] Region dapat diedit.
+- [ ] Region dapat dinonaktifkan.
+- [ ] Region dapat memiliki parent-child.
+- [ ] Tipe Region tersedia: Pusat, Region, POP.
+- [ ] Pelanggan dapat difilter berdasarkan Region.
+- [ ] User dapat di-assign ke Region.
+- [ ] Admin Region hanya melihat pelanggan Region yang ditugaskan.
 
 ---
 
@@ -85,7 +85,7 @@ Acceptance Criteria:
 - [ ] Data pelanggan lengkap bisa diubah menjadi siap billing.
 - [ ] Detail pelanggan menampilkan tab data.
 - [ ] Data pelanggan dapat dicari.
-- [ ] Data pelanggan dapat difilter berdasarkan POP.
+- [ ] Data pelanggan dapat difilter berdasarkan Region.
 - [ ] Data pelanggan dapat difilter berdasarkan status kelengkapan.
 - [ ] Data pelanggan dapat difilter berdasarkan status layanan.
 
@@ -125,7 +125,7 @@ Field wajib agar siap billing:
 - [ ] Desa/Kelurahan
 - [ ] Kecamatan
 - [ ] Kota/Kabupaten
-- [ ] POP/Cabang
+- [ ] Region
 - [ ] Paket internet
 - [ ] Harga bulanan
 - [ ] Tanggal aktivasi
@@ -153,7 +153,7 @@ Acceptance Criteria:
 - [ ] Tagihan mengambil harga dari layanan pelanggan.
 - [ ] Tagihan memiliki periode.
 - [ ] Tagihan memiliki status.
-- [ ] Tagihan dapat difilter berdasarkan POP.
+- [ ] Tagihan dapat difilter berdasarkan Region.
 - [ ] Tagihan dapat difilter berdasarkan periode.
 - [ ] Tagihan dapat difilter berdasarkan status.
 - [ ] Tagihan dapat difilter berdasarkan pelanggan.
@@ -170,7 +170,7 @@ Acceptance Criteria:
 - [ ] Status tagihan berubah sesuai nominal pembayaran.
 - [ ] Bukti pembayaran dapat diupload.
 - [ ] Pembayaran dapat difilter berdasarkan tanggal.
-- [ ] Pembayaran dapat difilter berdasarkan POP.
+- [ ] Pembayaran dapat difilter berdasarkan Region.
 - [ ] Pembayaran dapat difilter berdasarkan metode.
 - [ ] Pembayaran dapat difilter berdasarkan status.
 - [ ] Perubahan pembayaran masuk audit log.
@@ -181,9 +181,9 @@ Acceptance Criteria:
 Acceptance Criteria:
 
 - [ ] Owner melihat semua data.
-- [ ] Admin Pusat melihat semua cabang.
-- [ ] Admin Cabang hanya melihat cabangnya.
-- [ ] Dashboard dapat difilter berdasarkan POP.
+- [ ] Admin Pusat melihat semua region.
+- [ ] Admin Region hanya melihat regionnya.
+- [ ] Dashboard dapat difilter berdasarkan Region.
 - [ ] Dashboard dapat difilter berdasarkan periode.
 - [ ] Dashboard menampilkan pelanggan belum lengkap.
 - [ ] Dashboard menampilkan tagihan jatuh tempo.
@@ -194,9 +194,9 @@ Acceptance Criteria:
 Acceptance Criteria:
 
 - [ ] Laporan dapat difilter berdasarkan tanggal.
-- [ ] Laporan dapat difilter berdasarkan POP.
+- [ ] Laporan dapat difilter berdasarkan Region.
 - [ ] Laporan dapat diexport ke Excel/CSV.
-- [ ] Admin cabang hanya bisa export data cabangnya.
+- [ ] Admin region hanya bisa export data regionnya.
 - [ ] Laporan pelanggan tersedia.
 - [ ] Laporan tagihan tersedia.
 - [ ] Laporan pembayaran tersedia.
@@ -212,6 +212,6 @@ Acceptance Criteria:
 - [ ] Perubahan pembayaran tercatat.
 - [ ] Perubahan tagihan tercatat.
 - [ ] Perubahan role tercatat.
-- [ ] Perubahan POP tercatat.
+- [ ] Perubahan Region tercatat.
 - [ ] Perubahan paket tercatat.
 - [ ] Owner/Admin Pusat dapat melihat audit log.

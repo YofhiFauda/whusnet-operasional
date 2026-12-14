@@ -77,7 +77,7 @@ class LaporNantiBukanPendingTest extends TestCase
             'pop_code' => 'LNT',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Lapor Nanti',
+            'name' => 'Region Lapor Nanti',
             'type' => 'cabang',
             'status' => 'active',
         ]);

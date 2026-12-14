@@ -17,7 +17,7 @@ use Illuminate\View\View;
 /**
  * Request Upgrade/Downgrade paket (CS ajukan → List → NOC eksekusi).
  * Controller tipis — aturan di `PackageChangeRequestService`. Pelanggan &
- * request SELALU dicari lewat `applyUserScope()` (POP scope): di luar
+ * request SELALU dicari lewat `applyUserScope()` (Region scope): di luar
  * scope = 404.
  */
 class PackageChangeRequestController extends Controller
@@ -53,7 +53,7 @@ class PackageChangeRequestController extends Controller
 
     /**
      * Langkah 1 "Ajukan Request" dari List: cari pelanggan (GET, server-side)
-     * lalu lanjut ke halaman create miliknya. Cuma pelanggan dalam POP scope
+     * lalu lanjut ke halaman create miliknya. Cuma pelanggan dalam Region scope
      * yang sudah punya layanan — tanpa layanan tidak ada paket untuk diganti.
      */
     public function pickCustomer(Request $request): View

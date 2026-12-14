@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Klaim Bayar NOC (docs/superpowers/specs/2026-11-30-klaim-bayar-noc-isolir-design.md).
  * Controller tipis — seluruh aturan di `IsolationPaymentClaimService`.
- * Kasus & klaim SELALU dicari lewat `applyUserScope()` (POP scope):
+ * Kasus & klaim SELALU dicari lewat `applyUserScope()` (Region scope):
  * di luar scope = 404, bukan bocor keberadaannya.
  */
 class IsolationPaymentClaimController extends Controller

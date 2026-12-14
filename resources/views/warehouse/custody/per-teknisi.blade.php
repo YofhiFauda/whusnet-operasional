@@ -2,7 +2,7 @@
     Saldo lapangan per teknisi (analisa-ui-ux-warehouse.md §U6). Satu baris per
     teknisi: barang yang dipegang + jumlah, lama dipegang, dan link ke daftar
     per barang yang sudah terfilter ke teknisi itu. Data dari controller
-    (buildPerTechnician), sudah di-scope POP sama seperti mode per barang.
+    (buildPerTechnician), sudah di-scope Region sama seperti mode per barang.
 --}}
 @php
     $fmt = fn ($n) => rtrim(rtrim(number_format((float) $n, 2, ',', '.'), '0'), ',');

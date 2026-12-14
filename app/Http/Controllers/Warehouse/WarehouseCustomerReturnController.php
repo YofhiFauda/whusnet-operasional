@@ -60,7 +60,7 @@ class WarehouseCustomerReturnController extends Controller
 
             if (! $customer) {
                 return redirect()->route('warehouse.returns.from-customer.create')
-                    ->with('error', 'Pelanggan tidak ditemukan, belum putus langganan, atau di luar akses POP Anda.');
+                    ->with('error', 'Pelanggan tidak ditemukan, belum putus langganan, atau di luar akses Region Anda.');
             }
 
             $blockedReason = $this->blockedReason($customer);
@@ -128,7 +128,7 @@ class WarehouseCustomerReturnController extends Controller
         ]);
 
         $customer = $this->scopedTerminatedCustomers($access)->find($validated['customer_id']);
-        abort_unless($customer, 403, 'Pelanggan belum putus langganan atau di luar akses POP Anda.');
+        abort_unless($customer, 403, 'Pelanggan belum putus langganan atau di luar akses Region Anda.');
 
         $cabang = Pop::findOrFail($validated['cabang_pop_id']);
         $this->assertPopInScope($cabang, $user, $access);
@@ -176,7 +176,7 @@ class WarehouseCustomerReturnController extends Controller
     }
 
     /**
-     * Hanya pelanggan yang SUDAH putus dan dalam scope POP aktor (jalur
+     * Hanya pelanggan yang SUDAH putus dan dalam scope Region aktor (jalur
      * `EffectiveAccessService`, bukan `user_pops` lama).
      */
     private function scopedTerminatedCustomers(EffectiveAccessService $access)

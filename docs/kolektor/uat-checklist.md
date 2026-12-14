@@ -34,15 +34,15 @@ docker exec whusnet-app php artisan tinker --execute='
 
 ## 1. Persiapan data & akun
 
-- [x] **P1 — Kolektor A**: role `kolektor`, scope POP **X**
-- [x] **P2 — Kolektor B**: role `kolektor`, scope POP **Y** (beda cabang)
-- [x] **P3 — Admin X**: `pop_admin` scope POP X · **Admin X2**: `pop_admin` scope POP X (untuk uji berkas yatim) · **Admin Y**: scope POP Y
+- [x] **P1 — Kolektor A**: role `kolektor`, scope Region **X**
+- [x] **P2 — Kolektor B**: role `kolektor`, scope Region **Y** (beda region)
+- [x] **P3 — Admin X**: `pop_admin` scope Region X · **Admin X2**: `pop_admin` scope Region X (untuk uji berkas yatim) · **Admin Y**: scope Region Y
 - [x] **P4 — Owner** (untuk hapus buku)
-- [x] **P5** — 3–4 pelanggan di POP X, punya tagihan `belum_dibayar` dengan `due_date` **dalam 7 hari**
-- [x] **P6** — 1 pelanggan di POP X dengan tagihan `due_date` **> 30 hari** (untuk uji jendela)
+- [x] **P5** — 3–4 pelanggan di Region X, punya tagihan `belum_dibayar` dengan `due_date` **dalam 7 hari**
+- [x] **P6** — 1 pelanggan di Region X dengan tagihan `due_date` **> 30 hari** (untuk uji jendela)
 - [x] **P7** — 1 pelanggan yang punya **2 tagihan**: satu jatuh tempo, satu masih jauh
 
-> Kolektor tanpa POP scope **tidak melihat apa pun** — itu deny-by-default, bukan bug. Pastikan
+> Kolektor tanpa Region scope **tidak melihat apa pun** — itu deny-by-default, bukan bug. Pastikan
 > scope-nya terisi lewat User Management.
 
 Login sebagai kolektor otomatis diarahkan ke `/collector-worklist`.
@@ -57,7 +57,7 @@ Login sebagai kolektor otomatis diarahkan ke `/collector-worklist`.
 | [x] | 1.2 | Login **Admin X** → `/collector-worksheet` | 2 panel: daftar kolektor + pelanggan belum ber-kolektor |
 | [x] | 1.3 | Centang 2 pelanggan, **tanpa** memilih kolektor → Assign | Ditolak: "Pilih kolektor tujuan dulu" |
 | [x] | 1.4 | Ulangi, pilih **Kolektor A** | Dialog konfirmasi aplikasi (bukan `confirm()` browser) → setelah "Ya", pelanggan hilang dari panel kanan |
-| [x] | 1.5 | Assign pelanggan POP X ke **Kolektor B** (POP Y) | **Seluruh batch** ditolak, pesan menyebut nama pelanggannya |
+| [x] | 1.5 | Assign pelanggan Region X ke **Kolektor B** (Region Y) | **Seluruh batch** ditolak, pesan menyebut nama pelanggannya |
 | [x] | 1.6 | Login **Kolektor A** → Worklist | Pelanggan P5 muncul; P6 (jauh dari jatuh tempo) **tidak** |
 | [x] | 1.7 | Lihat pelanggan P7 | **Kedua** tagihannya tampil, termasuk yang belum jatuh tempo |
 | [x] | 1.8 | **Bayar** satu baris, nominal penuh | Toast hijau, baris hilang, Saldo bertambah |
@@ -190,11 +190,11 @@ Semua di bawah ini **pernah benar-benar terjadi** dan tak tercakup test otomatis
 | [x] | R.1 | DevTools → Network → throttle **Slow 3G**. Di Worklist klik **Bayar baris A**, lalu **segera** klik **Bayar baris B** sebelum toast A muncul | **Dua-duanya tercatat.** `payments` bertambah 2, saldo naik A+B | Uang baris B **hilang** dengan gejala toast hijau *(HIGH)* |
 | [x] | R.2 | Bayar invoice X sebesar 50rb → sukses → bayar invoice X sebesar 50rb lagi di hari yang sama | Keduanya tercatat | Cicilan kedua ditolak diam-diam sebagai "pengulangan" |
 | [x] | R.3 | Kolektor buka Worklist. Admin **batalkan** invoice itu. Kolektor tekan Bayar | Ditolak: "sudah Batal (berubah sejak form dibuka)"; invoice **tidak** punya payment | Uang mendarat di tagihan mati |
-| [x] | R.4 | **Admin Y** buka `/collector-worksheet/{Kolektor A}` | **403** | Saldo & riwayat setoran cabang lain bocor |
-| [x] | R.5 | Kolektor yang jejak uangnya di **2 POP** dibuka admin yang cuma membawahi 1 POP | **403** | Angka total berbohong karena disaring diam-diam |
+| [x] | R.4 | **Admin Y** buka `/collector-worksheet/{Kolektor A}` | **403** | Saldo & riwayat setoran region lain bocor |
+| [x] | R.5 | Kolektor yang jejak uangnya di **2 Region** dibuka admin yang cuma membawahi 1 Region | **403** | Angka total berbohong karena disaring diam-diam |
 | [x] | R.6 | Buka **2 tab** Worklist → Setor di tab A → Setor di tab B | Tab B: **"saldo kosong"**, bukan "Setoran terkirim" | Sukses palsu |
 | [x] | R.7 | Tab **Atur Pelanggan** → klik halaman 2 paginasi | Tetap di tab Atur Pelanggan | Terlempar ke tab lain |
-| [x] | R.8 | Admin cabang lain coba mengisi **pelunasan** ke setoran kolektor cabang berbeda | Ditolak | Menulis ke catatan yang tak boleh dibaca |
+| [x] | R.8 | Admin region lain coba mengisi **pelunasan** ke setoran kolektor region berbeda | Ditolak | Menulis ke catatan yang tak boleh dibaca |
 | [x] | R.9 | Cek `audit_logs` module `kolektor` setelah setor / verifikasi / hapus buku / lepas kwitansi | Semua transisi tercatat lengkap dengan pelakunya | Jejak uang hilang |
 
 ---
@@ -237,10 +237,10 @@ Jangan dilaporkan sebagai bug:
 
 | Gejala | Kenapa benar |
 |---|---|
-| Kolektor tanpa POP scope tak melihat apa pun | Deny-by-default — setup scope dulu |
+| Kolektor tanpa Region scope tak melihat apa pun | Deny-by-default — setup scope dulu |
 | "Tidak ada pembayaran yang belum disetorkan" | Saldo memang kosong |
 | "Anda tidak boleh memverifikasi setoran Anda sendiri" | Cross check butuh dua orang, berlaku juga untuk Owner |
-| "Setoran ini memuat pembayaran di luar scope POP Anda" | Yang menutup harus membawahi seluruh POP-nya |
+| "Setoran ini memuat pembayaran di luar scope Region Anda" | Yang menutup harus membawahi seluruh Region-nya |
 | "Kunjungan hari itu sudah tercatat sebagai Bayar" | Batalkan pembayarannya kalau memang keliru |
 | Upload PDF berakhir "Gagal Dibaca" | Decoder QR hanya membaca gambar; lanjutkan dengan pencocokan manual |
 | Kwitansi tidak sampai ke pelanggan saat penagihan | Disengaja — nomor baru ada setelah pembayaran tersimpan, jadi ini arsip internal ([business-logic §12](business-logic.md#12-kwitansi--sumbu-dokumen)) |

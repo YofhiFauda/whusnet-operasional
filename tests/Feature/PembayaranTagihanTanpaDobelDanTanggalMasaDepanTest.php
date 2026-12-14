@@ -59,7 +59,7 @@ class PembayaranTagihanTanpaDobelDanTanggalMasaDepanTest extends TestCase
 
     public function test_submit_ulang_dengan_kunci_sama_tidak_menyimpan_pembayaran_kedua(): void
     {
-        $pop = $this->createPop('POP-IDM-1', 'IDM1', 'POP Idempotensi');
+        $pop = $this->createPop('POP-IDM-1', 'IDM1', 'Region Idempotensi');
         $invoice = $this->createInvoice($pop, 'INV-202606-9001');
         $admin = $this->admin();
 
@@ -83,7 +83,7 @@ class PembayaranTagihanTanpaDobelDanTanggalMasaDepanTest extends TestCase
         // "cicilan kedua yang memang benar-benar terjadi". Nominalnya dibedakan
         // karena unique index lama `payments_invoice_date_amount_unique` sudah
         // menolak dua pembayaran identik pada tagihan & tanggal yang sama.
-        $pop = $this->createPop('POP-IDM-2', 'IDM2', 'POP Cicilan');
+        $pop = $this->createPop('POP-IDM-2', 'IDM2', 'Region Cicilan');
         $invoice = $this->createInvoice($pop, 'INV-202606-9002');
         $admin = $this->admin();
 
@@ -104,7 +104,7 @@ class PembayaranTagihanTanpaDobelDanTanggalMasaDepanTest extends TestCase
     {
         // Pemanggil tanpa kunci idempotensi jatuh ke unique index lama. Itu
         // kondisi yang diantisipasi, jadi tak boleh muncul sebagai 500.
-        $pop = $this->createPop('POP-IDM-4', 'IDM4', 'POP Duplikat');
+        $pop = $this->createPop('POP-IDM-4', 'IDM4', 'Region Duplikat');
         $invoice = $this->createInvoice($pop, 'INV-202606-9006');
         $admin = $this->admin();
 
@@ -127,7 +127,7 @@ class PembayaranTagihanTanpaDobelDanTanggalMasaDepanTest extends TestCase
     public function test_tanpa_kunci_perilakunya_tidak_berubah(): void
     {
         // Pemanggil JSON yang tak punya form tidak boleh ikut tertolak.
-        $pop = $this->createPop('POP-IDM-3', 'IDM3', 'POP Tanpa Kunci');
+        $pop = $this->createPop('POP-IDM-3', 'IDM3', 'Region Tanpa Kunci');
         $invoice = $this->createInvoice($pop, 'INV-202606-9003');
 
         $this->actingAs($this->admin())->post(route('invoices.payments.store', $invoice->id), [
@@ -141,7 +141,7 @@ class PembayaranTagihanTanpaDobelDanTanggalMasaDepanTest extends TestCase
 
     public function test_tanggal_bayar_masa_depan_ditolak(): void
     {
-        $pop = $this->createPop('POP-TGL-1', 'TGL1', 'POP Tanggal');
+        $pop = $this->createPop('POP-TGL-1', 'TGL1', 'Region Tanggal');
         $invoice = $this->createInvoice($pop, 'INV-202606-9004');
 
         $response = $this->actingAs($this->admin())
@@ -158,7 +158,7 @@ class PembayaranTagihanTanpaDobelDanTanggalMasaDepanTest extends TestCase
 
     public function test_tanggal_bayar_hari_ini_tetap_diterima(): void
     {
-        $pop = $this->createPop('POP-TGL-2', 'TGL2', 'POP Hari Ini');
+        $pop = $this->createPop('POP-TGL-2', 'TGL2', 'Region Hari Ini');
         $invoice = $this->createInvoice($pop, 'INV-202606-9005');
 
         $this->actingAs($this->admin())->post(route('invoices.payments.store', $invoice->id), [

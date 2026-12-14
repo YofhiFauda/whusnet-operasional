@@ -23,8 +23,8 @@ use RuntimeException;
  * TIDAK dipanggil DatabaseSeeder — jalankan manual:
  *   php artisan db:seed --class=LaporanBisnisDemoSeeder
  *
- * Sengaja dibuat di DUA POP demo sendiri ("Demo Laporan A/B"), bukan di
- * cabang asli: angka laporan cabang nyata tidak tercemar, dan seluruh data
+ * Sengaja dibuat di DUA Region demo sendiri ("Demo Laporan A/B"), bukan di
+ * region asli: angka laporan region nyata tidak tercemar, dan seluruh data
  * demo bisa dihapus bersih dengan menjalankan seeder ini lagi (wipe dulu,
  * lalu isi ulang) atau `--class` yang sama setelah menghapus manual. Semua
  * baris demo diberi awalan `DEMO-` (kode pelanggan, nomor tagihan, nomor
@@ -87,8 +87,8 @@ class LaporanBisnisDemoSeeder extends Seeder
 
             $this->command?->info('LaporanBisnisDemoSeeder: '.count($customers).' pelanggan demo ('
                 .Invoice::query()->where('invoice_number', 'like', self::PREFIX.'%')->segment(BillingSegment::HOME)->count().' tagihan Home, '
-                .Invoice::query()->where('invoice_number', 'like', self::PREFIX.'%')->segment(BillingSegment::BISNIS)->count().' tagihan Bisnis) di POP Demo Laporan A & B.');
-            $this->command?->info('Buka /reports/{invoices,payments,collector-monthly} (Home) dan /business-development/reports/{invoices,payments,collector-monthly} (Bisnis); filter Cabang = "Demo Laporan …" supaya tidak tercampur data asli.');
+                .Invoice::query()->where('invoice_number', 'like', self::PREFIX.'%')->segment(BillingSegment::BISNIS)->count().' tagihan Bisnis) di Region Demo Laporan A & B.');
+            $this->command?->info('Buka /reports/{invoices,payments,collector-monthly} (Home) dan /business-development/reports/{invoices,payments,collector-monthly} (Bisnis); filter Region = "Demo Laporan …" supaya tidak tercampur data asli.');
         });
     }
 

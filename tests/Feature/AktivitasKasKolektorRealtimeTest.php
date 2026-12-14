@@ -51,7 +51,7 @@ class AktivitasKasKolektorRealtimeTest extends TestCase
         $this->package = InternetPackage::query()->firstOrFail();
         $this->pop = Pop::create([
             'code' => 'POP-AK1', 'pop_code' => 'AK1', 'registration_prefix' => 'A',
-            'cid_prefix' => 'K', 'name' => 'POP Aktivitas', 'type' => 'cabang', 'status' => 'active',
+            'cid_prefix' => 'K', 'name' => 'Region Aktivitas', 'type' => 'cabang', 'status' => 'active',
         ]);
         $this->kolektor = $this->buatUser('kolektor');
         $this->admin = $this->buatUser('admin');

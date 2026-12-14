@@ -2,7 +2,7 @@
 
 Tanggal: 21 Oktober 2026
 Sumber: `/code-review high` atas branch `feat/hierarki-infrastruktur` (commit `531653b^..HEAD`, ADHOC-202) terhadap
-`docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md` (§16 mengikat) dan
+`docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md` (§16 mengikat) dan
 `docs/plan/infrastruktur/audit-transisi-hierarki-infrastruktur.md`.
 Status: **selesai dikerjakan** (commit `e928a84`, 2026-10-21). Semua 10 temuan diperbaiki, diverifikasi tes
 (`tests/Feature/Network/` + `InfrastructureLocationOptionsTest` + `OltSlotManagementTest` +
@@ -19,7 +19,7 @@ Status: **selesai dikerjakan** (commit `e928a84`, 2026-10-21). Semua 10 temuan d
 | 5 | Tinggi | Reset dummy | Cek "riwayat audit node" selalu menolak — setiap node punya audit `created` |
 | 6 | Tinggi | Reset dummy | `orWhereIn('card_node_id')` menghapus slot milik chassis lain (data nyata) |
 | 7 | Sedang | Keputusan operator | `mapOdpUplink` tidak dicocokkan dengan PON yang sudah dipetakan dari rantai lama ODP |
-| 8 | Sedang | Keputusan operator | `mapAggregationSwitch` tidak memperbarui `pops.uplink_node_id` → uplink Mini POP menunjuk dirinya sendiri |
+| 8 | Sedang | Keputusan operator | `mapAggregationSwitch` tidak memperbarui `pops.uplink_node_id` → uplink POP menunjuk dirinya sendiri |
 | 9 | Sedang | Keputusan operator | `mapPonNode` tidak membawa kapasitas & ambang Red Zone node PON lama |
 | 10 | Rendah | Performa | `assetsAt()` memuat semua serial DEPLOYED lalu resolve satu per satu tiap ganti dropdown |
 
@@ -106,12 +106,12 @@ Status: **selesai dikerjakan** (commit `e928a84`, 2026-10-21). Semua 10 temuan d
   wajib sama, kecuali operator memberi flag `override` + alasan eksplisit yang tercatat di audit.
 - **Tes:** pilih PON berbeda tanpa override → ditolak; dengan override → tercatat.
 
-### 8. `mapAggregationSwitch` merusak uplink Mini POP (Sedang)
+### 8. `mapAggregationSwitch` merusak uplink POP (Sedang)
 
 - **Lokasi:** `InfrastructureLegacyDecisionService::mapAggregationSwitch()`.
-- **Masalah:** seeder lama mengisi `pops.uplink_node_id` Mini POP = AGG-*; setelah Switch dipindah ke Mini POP itu,
+- **Masalah:** seeder lama mengisi `pops.uplink_node_id` POP = AGG-*; setelah Switch dipindah ke POP itu,
   uplink menunjuk perangkat di dalam dirinya sendiri (self-loop/garis hilang di Peta).
-- **Perbaikan:** saat memetakan, bila ada POP yang `uplink_node_id` = Switch itu dan Switch kini berada di POP
+- **Perbaikan:** saat memetakan, bila ada Region yang `uplink_node_id` = Switch itu dan Switch kini berada di Region
   tersebut, kosongkan `uplink_node_id` (atau minta uplink pengganti) dengan audit; tolak bila operator tidak memilih.
 - **Tes:** map-switch #23 → C1 → `uplink_node_id` C1 tidak lagi menunjuk #23; audit tercatat.
 
@@ -129,9 +129,9 @@ Status: **selesai dikerjakan** (commit `e928a84`, 2026-10-21). Semua 10 temuan d
 
 - **Lokasi:** `app/Services/InfrastructureLocationOptionsService.php::assetsAt()`.
 - **Masalah:** memuat semua serial DEPLOYED lalu `currentLocationOf()` per serial di setiap ganti dropdown.
-- **Perbaikan:** filter di SQL ke subtree lokasi (kumpulan ID Mini POP/node/slot/port turunan) sebelum resolve;
+- **Perbaikan:** filter di SQL ke subtree lokasi (kumpulan ID POP/node/slot/port turunan) sebelum resolve;
   hitung turunan dengan `count()`.
-- **Tes:** jumlah query terbatas (assert query count) untuk 200 serial lintas Cabang.
+- **Tes:** jumlah query terbatas (assert query count) untuk 200 serial lintas Region.
 
 ## Urutan pengerjaan
 

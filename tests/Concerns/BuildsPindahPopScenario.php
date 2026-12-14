@@ -18,9 +18,9 @@ use App\Services\EffectiveAccessService;
 use Illuminate\Support\Carbon;
 
 /**
- * Data bantu skenario pindah Cabang (ADHOC-107,
+ * Data bantu skenario pindah Region (ADHOC-107,
  * docs/plan/rancangan-pindah-pop-lanjutan.md): JETIS (C) & SANDYA (D) masing-
- * masing dengan satu Mini POP + satu Distribusi, pelanggan aktif di JETIS,
+ * masing dengan satu POP + satu Distribusi, pelanggan aktif di JETIS,
  * tagihan & pembayaran per periode.
  *
  * Waktu dikunci di 2026-10-15 (bulan berjalan = 2026-10) supaya batas
@@ -55,7 +55,7 @@ trait BuildsPindahPopScenario
         $this->miniJetis = Pop::factory()->create([
             'pop_code' => 'C1X', 'cid_prefix' => 'C', 'type' => 'mini_pop', 'parent_id' => $this->jetis->id, 'name' => 'Mini JETIS',
         ]);
-        // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312).
+        // Distribusi anak Region, BUKAN anak POP (ADHOC-312).
         $this->distJetis = Distribution::create(['pop_id' => $this->jetis->id, 'code' => '4A', 'name' => 'Dist Jetis']);
 
         $this->sandya = Pop::factory()->create(['pop_code' => 'D', 'cid_prefix' => 'D', 'name' => 'SANDYA']);
@@ -167,7 +167,7 @@ trait BuildsPindahPopScenario
     }
 
     /**
-     * User dengan role kustom ber-scope ke POP yang disebut, tanpa permission
+     * User dengan role kustom ber-scope ke Region yang disebut, tanpa permission
      * apa pun — permission diberikan test lewat matrix role.
      *
      * @param  list<int>  $popIds

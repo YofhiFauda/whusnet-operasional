@@ -36,7 +36,7 @@ Page Header — naked (tidak dibungkus card)
 │ │ 📈 Trend Task 7 Hari Terakhir (Area) │ │ │ │ 🕒 Backlog Aging       │ │
 │ └─────────────────────────────────────┘ │ │ └────────────────────────┘ │
 │ ┌─────────────────────────────────────┐ │ │ ┌────────────────────────┐ │
-│ │ 🏢 Breakdown Task per POP (Tabel)   │ │ │ │ 💬 Top Pending Reasons │ │
+│ │ 🏢 Breakdown Task per Region (Tabel)   │ │ │ │ 💬 Top Pending Reasons │ │
 │ └─────────────────────────────────────┘ │ │ └────────────────────────┘ │
 │ ┌─────────────────────────────────────┐ │ │                            │
 │ │ 👥 Utilisasi & Beban Kerja Teknisi  │ │ │                            │
@@ -65,13 +65,13 @@ Setiap widget dibangun dengan mematuhi batasan visual dan tipografi berikut:
 *   **Data Series:** Task Terbuat (Created) vs Task Selesai (Completed).
 *   **Urgensi UX:** Deteksi dini lonjakan beban (workload spikes) yang tidak seimbang dengan kecepatan penyelesaian tim.
 
-#### Widget 1.3: Breakdown per POP Cabang
+#### Widget 1.3: Breakdown per Region
 *   **Tipe Visual:** Compact Data Table (Naked, di dalam chart card).
-*   **Prinsip POP Scope:** Hanya menampilkan POP yang didelegasikan ke user yang login (diambil dari `user_role_scopes`).
+*   **Prinsip Region Scope:** Hanya menampilkan Region yang didelegasikan ke user yang login (diambil dari `user_role_scopes`).
 
 | Kolom | Lebar | Font | Alignment | Catatan |
 |---|---:|---|---|---|
-| Nama POP | `flex` | Inter (Medium) | Left | Nama cabang / sub-POP |
+| Nama Region | `flex` | Inter (Medium) | Left | Nama region / sub-Region |
 | Active Tasks | `100px` | JetBrains Mono | Right | Jumlah task sedang jalan |
 | Overdue Tasks | `100px` | JetBrains Mono | Right | Teks merah jika > 0 |
 | SLA Compliance | `120px` | JetBrains Mono | Right | Badge indikator compliance |
@@ -82,7 +82,7 @@ Setiap widget dibangun dengan mematuhi batasan visual dan tipografi berikut:
 
 #### Widget 2.1: Recurring Maintenance (MTN) Alert Panel
 *   **Urgensi Bisnis:** Mendeteksi pelanggan yang meminta kunjungan perbaikan berulang dalam rentang waktu singkat (misal: 2 kali dalam 30 hari). Ini menandakan adanya masalah infrastruktur/kabel drop, bukan sekadar insiden acak.
-*   **Format UI:** Alert Strip dengan warning icon merah, label nama pelanggan (CID), nama POP, dan frekuensi perbaikan.
+*   **Format UI:** Alert Strip dengan warning icon merah, label nama pelanggan (CID), nama Region, dan frekuensi perbaikan.
 
 #### Widget 2.2: SLA Completion vs Target Table
 *   **Koneksi Model:** Membandingkan durasi riil `completed_at - started_at` terhadap standard SLA (`TaskType::slaMinutes()`).

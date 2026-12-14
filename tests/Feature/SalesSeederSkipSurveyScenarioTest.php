@@ -69,7 +69,7 @@ class SalesSeederSkipSurveyScenarioTest extends TestCase
         $district = District::create(['city_id' => $city->id, 'name' => 'Babadan']);
         $village = Village::create(['district_id' => $district->id, 'name' => 'Babadan']);
         $pop = Pop::create([
-            'name' => 'POP Babadan',
+            'name' => 'Region Babadan',
             'type' => 'cabang',
             'code' => 'BBD',
             'cid_prefix' => 'BBD-01',

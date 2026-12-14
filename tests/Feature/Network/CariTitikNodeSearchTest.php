@@ -24,7 +24,7 @@ use Tests\TestCase;
 
 /**
  * "Cari Titik" (F3 analisa skala 10k): satu pencarian node di server untuk
- * semua kedalaman, maksimal 20 hasil, query konstan, ter-scope POP.
+ * semua kedalaman, maksimal 20 hasil, query konstan, ter-scope Region.
  */
 class CariTitikNodeSearchTest extends TestCase
 {
@@ -42,8 +42,8 @@ class CariTitikNodeSearchTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class,
             PermissionSeeder::class, NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
 
-        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Satu']);
-        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Dua']);
+        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Satu']);
+        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Dua']);
         $this->oltA = $this->node('olt_chassis', ['anchor_pop_id' => $this->cabangA->id], 'OLT-SATU', 'Siman Utara');
     }
 
@@ -87,7 +87,7 @@ class CariTitikNodeSearchTest extends TestCase
         $options = $this->search($user, ['q' => 'masjid']);
 
         $this->assertSame([$odp->id], array_column($options, 'id'));
-        $this->assertSame('Cabang Satu', $options[0]['pop']);
+        $this->assertSame('Region Satu', $options[0]['pop']);
         $this->assertStringStartsWith('Siman Utara → ', $options[0]['label']);
         $this->assertStringEndsWith('ODP Masjid', $options[0]['label']);
 

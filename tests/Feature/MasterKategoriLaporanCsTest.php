@@ -190,7 +190,7 @@ class MasterKategoriLaporanCsTest extends TestCase
     {
         static $n = 0;
         $n++;
-        $pop = Pop::firstOrCreate(['code' => 'POP-KTG'], ['name' => 'POP Kategori', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::firstOrCreate(['code' => 'POP-KTG'], ['name' => 'Region Kategori', 'type' => 'cabang', 'status' => 'active']);
 
         $admin = auth()->user();
         if ($admin && ! UserRoleScope::where('user_id', $admin->id)->exists()) {

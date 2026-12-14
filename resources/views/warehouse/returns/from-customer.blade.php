@@ -9,7 +9,7 @@
     $labelClass = 'block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200';
 @endphp
 
-<x-warehouse.header active="returns-from-customer" title="Terima Modem dari Pelanggan" subtitle="Penerimaan langsung di kantor gudang cabang untuk pelanggan putus langganan yang mengantar perangkat sendiri." />
+<x-warehouse.header active="returns-from-customer" title="Terima Modem dari Pelanggan" subtitle="Penerimaan langsung di kantor gudang region untuk pelanggan putus langganan yang mengantar perangkat sendiri." />
 
 <x-warehouse.returns-nav active="from-customer" />
 
@@ -38,7 +38,7 @@
 <div class="max-w-3xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-5 sm:p-8 shadow-xs space-y-6">
 
     {{-- =========================================================================
-         LANGKAH 1: Cari Pelanggan Putus Langganan (Scope POP)
+         LANGKAH 1: Cari Pelanggan Putus Langganan (Scope Region)
          ========================================================================= --}}
     @if(! $customer)
     <div class="space-y-5">
@@ -50,7 +50,7 @@
             </span>
             <div>
                 <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Langkah 1: Cari Data Pelanggan</h2>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Hanya menampilkan pelanggan yang berstatus putus langganan (non-aktif) di cabang Anda</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Hanya menampilkan pelanggan yang berstatus putus langganan (non-aktif) di region Anda</p>
             </div>
         </div>
 
@@ -75,7 +75,7 @@
                 <div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 flex items-center justify-center mx-auto text-sm">🔍</div>
                 <h3 class="text-xs font-bold text-slate-800 dark:text-slate-200">Pelanggan Tidak Ditemukan</h3>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                    Tidak ditemukan data pelanggan berstatus putus yang cocok dengan kata kunci "<span class="font-bold text-slate-700 dark:text-slate-300">{{ $search }}</span>" dalam cakupan POP Anda.
+                    Tidak ditemukan data pelanggan berstatus putus yang cocok dengan kata kunci "<span class="font-bold text-slate-700 dark:text-slate-300">{{ $search }}</span>" dalam cakupan Region Anda.
                 </p>
             </div>
             @else
@@ -196,9 +196,9 @@
         <input type="hidden" name="customer_id" value="{{ $customer->id }}">
 
         <div>
-            <label class="{{ $labelClass }}">Diterima di Gudang Cabang <span class="text-rose-500">*</span></label>
+            <label class="{{ $labelClass }}">Diterima di Gudang Region <span class="text-rose-500">*</span></label>
             <select name="cabang_pop_id" required class="{{ $inputClass }} cursor-pointer">
-                <option value="">— Pilih Gudang Cabang Penerima —</option>
+                <option value="">— Pilih Gudang Region Penerima —</option>
                 @foreach($cabangPops as $pop)
                 <option value="{{ $pop->id }}" @selected((string) old('cabang_pop_id') === (string) $pop->id)>{{ $pop->name }}</option>
                 @endforeach

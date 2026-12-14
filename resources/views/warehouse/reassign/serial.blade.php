@@ -38,7 +38,7 @@
         <div class="flex items-center gap-4 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700/60">
             <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                 <input type="radio" name="action" value="return" onchange="toggleReassignFieldsSerial()" checked class="text-sky-600 focus:ring-sky-500">
-                <span>Kembalikan ke Gudang Cabang</span>
+                <span>Kembalikan ke Gudang Region</span>
             </label>
             <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
                 <input type="radio" name="action" value="transfer" onchange="toggleReassignFieldsSerial()" class="text-sky-600 focus:ring-sky-500">
@@ -47,9 +47,9 @@
         </div>
 
         <div id="field-return-serial">
-            <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Gudang Cabang Tujuan <span class="text-rose-500">*</span></label>
+            <label class="block mb-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">Gudang Region Tujuan <span class="text-rose-500">*</span></label>
             <select name="cabang_pop_id" required class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50/50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
-                <option value="">— Pilih Gudang Cabang —</option>
+                <option value="">— Pilih Gudang Region —</option>
                 @foreach($cabangPops as $pop)
                 <option value="{{ $pop->id }}">{{ $pop->name }}</option>
                 @endforeach

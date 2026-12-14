@@ -94,7 +94,7 @@ Tabel lama yang relevan:
 | `laporan_pemasangan_wifi` | Data teknis hasil pemasangan | Dipakai sebagai detail teknis pelanggan |
 | `survey_pemasangan_wifi` | Data survey lama | Opsional sebagai histori |
 | `tb_alamat` | Referensi wilayah | Opsional untuk melengkapi wilayah |
-| `cabang` | Data cabang lama | Dipakai sebagai POP/cabang sederhana |
+| `cabang` | Data region lama | Dipakai sebagai Region/region sederhana |
 
 Data lama tidak perlu ditiru struktur aplikasinya secara penuh.
 
@@ -110,7 +110,7 @@ Project saat ini sudah memiliki banyak modul yang dibutuhkan:
 - User management.
 - Role dan permission.
 - RBAC.
-- POP/cabang.
+- Region/region.
 - Master paket internet.
 - Data pelanggan manual.
 - Detail pelanggan.
@@ -172,7 +172,7 @@ Namun implementasi import saat ini masih cenderung menolak data jika:
 - Desa tidak ditemukan.
 - Kecamatan kosong.
 - Kota kosong.
-- POP tidak ditemukan.
+- Region tidak ditemukan.
 
 Padahal pada `sand_db_sandya.sql`, banyak data `pengguna` memiliki:
 
@@ -305,7 +305,7 @@ Prioritas kerja:
 
 1. Longgarkan validasi import pelanggan lama.
 2. Mapping status lama ke status baru.
-3. Mapping cabang lama ke POP/cabang sederhana.
+3. Mapping region lama ke Region/region sederhana.
 4. Mapping paket lama ke `internet_packages`.
 5. Mapping request lama ke `customer_services`.
 6. Mapping data teknis lama ke `customer_technical_details`.

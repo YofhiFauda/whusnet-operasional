@@ -12,7 +12,7 @@ return [
     | tanggal 18, tagihan itu harus sudah kelihatan — kalau tidak, pelanggan
     | yang siap bayar terlewat dan kolektor harus datang dua kali.
     |
-    | Disimpan di config, BUKAN literal di query: tiap POP bisa beda ritme
+    | Disimpan di config, BUKAN literal di query: tiap Region bisa beda ritme
     | keliling dan penyetelannya tak boleh butuh deploy.
     |
     | docs/plan/kolektor/analisa-alur-kolektor-2.0.md §10.

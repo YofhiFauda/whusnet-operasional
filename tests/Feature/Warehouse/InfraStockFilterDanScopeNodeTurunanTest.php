@@ -25,7 +25,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * B2 analisa skala 10k (ADHOC-318): filter Cabang / barang-SN / lokasi di
+ * B2 analisa skala 10k (ADHOC-318): filter Region / barang-SN / lokasi di
  * "Barang Terpasang di Infrastruktur", plus regresi scope: dulu user
  * ber-scope cuma melihat SN di node PUNCAK (`whereIn('anchor_pop_id')`),
  * SN di ODP/node turunan hilang dari halaman.
@@ -56,8 +56,8 @@ class InfraStockFilterDanScopeNodeTurunanTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class, PermissionSeeder::class,
             WarehouseFeatureSeeder::class, RolePermissionSeeder::class]);
 
-        $this->cabangA = Pop::factory()->create(['name' => 'Cabang Siman', 'type' => 'cabang']);
-        $this->cabangB = Pop::factory()->create(['name' => 'Cabang Jetis', 'type' => 'cabang']);
+        $this->cabangA = Pop::factory()->create(['name' => 'Region Siman', 'type' => 'cabang']);
+        $this->cabangB = Pop::factory()->create(['name' => 'Region Jetis', 'type' => 'cabang']);
         $this->oltA = NetworkNode::factory()->create(['anchor_pop_id' => $this->cabangA->id, 'code' => 'OLT-SMN-A', 'name' => 'OLT Siman A']);
         $this->odpA = NetworkNode::factory()->child($this->oltA)->create(['code' => 'ODP-SMN-07', 'name' => 'ODP Masjid']);
         $this->oltLain = NetworkNode::factory()->create(['anchor_pop_id' => $this->cabangA->id, 'code' => 'OLT-SMN-B', 'name' => 'OLT Siman B']);

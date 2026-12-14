@@ -129,7 +129,7 @@ class WarehouseHistoryGroupedByDocumentTest extends TestCase
     public function filter_teknisi_hanya_menampilkan_mutasi_yang_melibatkan_teknisi_terpilih(): void
     {
         $owner = $this->seedBase();
-        $cabang = Pop::create(['code' => 'HGT-CABANG', 'pop_code' => 'HGTC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Filter Teknisi', 'type' => 'cabang', 'status' => 'active']);
+        $cabang = Pop::create(['code' => 'HGT-CABANG', 'pop_code' => 'HGTC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Filter Teknisi', 'type' => 'cabang', 'status' => 'active']);
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $item = Item::create(['code' => 'HGT-ITEM', 'name' => 'Barang Filter Teknisi', 'item_category_id' => $category->id, 'unit' => 'unit', 'tracking_type' => 'quantity']);
         $first = User::factory()->create(['name' => 'Teknisi Satu']);

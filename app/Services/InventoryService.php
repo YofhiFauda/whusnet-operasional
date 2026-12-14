@@ -104,8 +104,8 @@ class InventoryService
         }
 
         return DB::transaction(function () use ($technicianIds, $item, $qtyUsed, $fopTask, $customer, $actor) {
-            // Guard lintas-cabang DICABUT (keputusan user 2026-10-31) — teknisi
-            // flexible, custody dari cabang manapun boleh dipakai di task cabang
+            // Guard lintas-region DICABUT (keputusan user 2026-10-31) — teknisi
+            // flexible, custody dari region manapun boleh dipakai di task region
             // manapun. Dulu dibatasi karena laporan "modem Jetis kepakai di
             // Sandya"; sekarang itu risiko yang diterima sadar, bukan bug.
             $lots = TechnicianCustody::query()
@@ -238,9 +238,9 @@ class InventoryService
                 throw new InvalidArgumentException('Perangkat tambahan (AP/STB) tidak bisa dipasang sebagai perangkat utama — gunakan langkah Perangkat Tambahan di Laporan Pemasangan.');
             }
 
-            // Guard lintas-cabang DICABUT (keputusan user 2026-10-31) — teknisi
-            // flexible, SN dari cabang manapun boleh diinstall untuk task
-            // cabang manapun. Dulu dibatasi karena laporan "modem Jetis
+            // Guard lintas-region DICABUT (keputusan user 2026-10-31) — teknisi
+            // flexible, SN dari region manapun boleh diinstall untuk task
+            // region manapun. Dulu dibatasi karena laporan "modem Jetis
             // kepakai di Sandya"; sekarang itu risiko yang diterima sadar.
             $targetCabangId = Pop::resolveCabangId($fopTask->pop_id);
 
@@ -474,8 +474,8 @@ class InventoryService
                 throw new InvalidArgumentException("Roll {$roll->roll_code} aset infrastruktur (ownership_mode) — pakai jalur deployRoll(), bukan consumeFromRoll().");
             }
 
-            // Guard lintas-cabang DICABUT (keputusan user 2026-10-31) — sama
-            // dengan `installSerial()`, teknisi flexible lintas cabang.
+            // Guard lintas-region DICABUT (keputusan user 2026-10-31) — sama
+            // dengan `installSerial()`, teknisi flexible lintas region.
             if ($metersUsed > (float) $roll->length_remaining) {
                 throw new InvalidArgumentException("Roll {$roll->roll_code} sisa ".FormatHelper::angka($roll->length_remaining).' meter, diminta '.FormatHelper::angka($metersUsed).' meter.');
             }
@@ -511,10 +511,10 @@ class InventoryService
      * urutan guard SENGAJA sama persis dengan `installSerial()` (alasan
      * race-nya sama: dua submit bersamaan buat SN yang sama).
      *
-     * `to_pop_id` di ledger = Cabang node SAAT INI (snapshot), bukan
+     * `to_pop_id` di ledger = Region node SAAT INI (snapshot), bukan
      * diturunkan belakangan lewat join ke `network_nodes` — node bisa
-     * dipindah cabang (`NetworkNodeService::move()`), dan laporan "barang
-     * Cabang A dipasang di mana" gak boleh ikut berubah retroaktif.
+     * dipindah region (`NetworkNodeService::move()`), dan laporan "barang
+     * Region A dipasang di mana" gak boleh ikut berubah retroaktif.
      *
      * @param  iterable<User>  $technicians
      */
@@ -524,15 +524,15 @@ class InventoryService
     }
 
     /**
-     * Pasang SN dari custody tim ke posisi TEPAT (§16.1): POP Cabang, Mini POP, node,
+     * Pasang SN dari custody tim ke posisi TEPAT (§16.1): Region, POP, node,
      * Slot, atau PON/Port — bukan sekadar node induknya. Kartu di Slot 1
      * tersimpan di ID Slot 1, SFP di Port 4 tersimpan di ID Port 4.
      *
      * Satu-satunya pintu ke `SerialStatus::DEPLOYED` dari custody. Guard
      * kompatibilitas SKU ↔ posisi ada di `assertSerialItemFitsLocation()`;
-     * POP scope aktor & subtree task dicek pemanggil (laporan, Task 8).
+     * Region scope aktor & subtree task dicek pemanggil (laporan, Task 8).
      *
-     * `to_pop_id` tetap snapshot Cabang SAAT transaksi (makna lama).
+     * `to_pop_id` tetap snapshot Region SAAT transaksi (makna lama).
      *
      * @param  iterable<User>  $technicians
      */
@@ -551,21 +551,21 @@ class InventoryService
                 throw new InvalidArgumentException("SN {$serial->serial_number} bukan custody tim ini.");
             }
 
-            // Sama guard lintas-cabang dengan `installSerial()` — SN yang
-            // diissue dari Cabang A gak boleh dipasang untuk Task Cabang B.
+            // Sama guard lintas-region dengan `installSerial()` — SN yang
+            // diissue dari Region A gak boleh dipasang untuk Task Region B.
             // NULL (data legacy) tetap lolos — fail-open.
             $targetCabangId = Pop::resolveCabangId($fopTask->pop_id);
             if ($targetCabangId !== null && $serial->issued_from_pop_id !== null && $serial->issued_from_pop_id !== $targetCabangId) {
-                throw new InvalidArgumentException("SN {$serial->serial_number} berasal dari cabang lain — gak bisa di-deploy untuk task di cabang ini.");
+                throw new InvalidArgumentException("SN {$serial->serial_number} berasal dari region lain — gak bisa di-deploy untuk task di region ini.");
             }
 
             // Resolve ulang dari DB di dalam transaksi — lokasi dari pemanggil
-            // bisa basi (node dipindah cabang setelah resolve).
+            // bisa basi (node dipindah region setelah resolve).
             $location = $this->locations()->resolve($location->kind, $location->id);
             $this->lockLocation($location);
             $this->assertSerialItemFitsLocation($serial->item, $location);
             if ($targetCabangId !== null && $location->cabangId !== $targetCabangId) {
-                throw new InvalidArgumentException('Lokasi tujuan berada di cabang berbeda dari task.');
+                throw new InvalidArgumentException('Lokasi tujuan berada di region berbeda dari task.');
             }
             $fromTechnicianId = $serial->current_technician_id;
 
@@ -648,7 +648,7 @@ class InventoryService
      *   (null = node, perilaku lama).
      *   (Dulu `company_asset` + posisi eksplisit juga boleh — mode itu dihapus
      *   ADHOC-321; Switch/SFP sekarang aset infrastruktur biasa.)
-     * - POP Cabang boleh menjadi lokasi aset berserial bila SKU menyatakannya; POP Pusat tetap ditolak.
+     * - Region boleh menjadi lokasi aset berserial bila SKU menyatakannya; Pusat tetap ditolak.
      */
     public function assertSerialItemFitsLocation(?Item $item, InfrastructureLocation $location): void
     {
@@ -662,7 +662,7 @@ class InventoryService
         }
 
         if ($location->kind === InfrastructureLocation::POP && ($location->ancestors[array_key_last($location->ancestors)]['type'] ?? null) !== 'cabang') {
-            throw new InvalidArgumentException('Aset berserial hanya dapat dipasang di POP Cabang, bukan POP Pusat.');
+            throw new InvalidArgumentException('Aset berserial hanya dapat dipasang di Region, bukan Pusat.');
         }
 
         $kind = $declared ?? InfrastructureLocationKind::NODE;
@@ -807,8 +807,8 @@ class InventoryService
     /**
      * Item QUANTITY/BATCH dipasang netap di titik infrastruktur — FIFO lintas
      * custody tim, SAMA PERSIS dengan `consumeFromCustody()` (urut
-     * `issued_at`, lot cabang lain di-skip, `InsufficientCustodyException`
-     * kalau total cabang yang cocok gak cukup). Bedanya: bukan nulis
+     * `issued_at`, lot region lain di-skip, `InsufficientCustodyException`
+     * kalau total region yang cocok gak cukup). Bedanya: bukan nulis
      * `task_materials`, tapi satu baris ledger DEPLOY per lot (bawa
      * `unit_price_snapshot` lot itu sendiri, disalin, bukan diquery ulang)
      * + akumulasi ke SATU baris `infrastructure_balances` per (item, node)
@@ -825,14 +825,14 @@ class InventoryService
 
     /**
      * Varian lokasi-tepat `deployQuantity()` (Task 7): saldo qty non-kabel
-     * tercatat di POP/Mini POP, node, Slot, atau Port sesuai lokasi akhir aksi.
+     * tercatat di Region/POP, node, Slot, atau Port sesuai lokasi akhir aksi.
      *
      * @param  iterable<User>  $technicians
      * @return list<array{custody_id:int, lot_no:?string, qty:float, transaction_id:int}>
      */
     public function deployQuantityAt(iterable $technicians, Item $item, float $qtyUsed, InfrastructureLocation $location, FopTask $fopTask, User $actor): array
     {
-        // ADHOC-332 K4: skala POP hanya untuk barang SN dan kabel. Barang Qty
+        // ADHOC-332 K4: skala Region hanya untuk barang SN dan kabel. Barang Qty
         // (pigtail, konektor, …) selalu nempel di perangkat — node, Slot, PON.
         if (in_array($location->kind, [InfrastructureLocation::POP, InfrastructureLocation::MINI_POP], true)) {
             throw new InvalidArgumentException("Barang qty {$item->name} tidak bisa dipasang langsung di {$location->label()} — pilih node/perangkat tempat barang ini dipasang.");
@@ -857,7 +857,7 @@ class InventoryService
         }
 
         return DB::transaction(function () use ($technicianIds, $item, $qtyUsed, $location, $fopTask, $actor) {
-            // Lot dari cabang lain di-skip dari FIFO (bukan dilempar) — alasan
+            // Lot dari region lain di-skip dari FIFO (bukan dilempar) — alasan
             // & perilaku fail-open NULL sama dengan `consumeFromCustody()`.
             $targetCabangId = Pop::resolveCabangId($fopTask->pop_id);
 
@@ -886,7 +886,7 @@ class InventoryService
             $location = $this->locations()->resolve($location->kind, $location->id);
             $this->lockLocation($location);
             if ($targetCabangId !== null && $location->cabangId !== $targetCabangId) {
-                throw new InvalidArgumentException('Lokasi tujuan berada di cabang berbeda dari task.');
+                throw new InvalidArgumentException('Lokasi tujuan berada di region berbeda dari task.');
             }
             $label = $location->breadcrumb();
 
@@ -940,7 +940,7 @@ class InventoryService
     /**
      * Potong meter roll kabel buat dipasang netap di titik infrastruktur —
      * pola & urutan guard sama `consumeFromRoll()` (status, custody, lintas
-     * cabang, sisa cukup). Roll TETAP di custody teknisi (cuma
+     * region, sisa cukup). Roll TETAP di custody teknisi (cuma
      * `length_remaining`/`status` yang berubah); yang "pindah" ke node cuma
      * meteran yang dipotong, tercatat di `infrastructure_balances` dengan
      * `lot_no = roll_code` — bukan `''` kayak item QUANTITY, supaya
@@ -969,7 +969,7 @@ class InventoryService
      * Harga per meter disalin dari snapshot intake roll, tidak pernah
      * dihitung ulang.
      *
-     * Lokasi kerja boleh POP Cabang (kabel langsung di POP, §10.1). Ujung
+     * Lokasi kerja boleh Region (kabel langsung di Region, §10.1). Ujung
      * sambungan sumber/tujuan & koordinat dicatat di baris aksi laporan, bukan
      * di sini.
      *
@@ -1009,18 +1009,18 @@ class InventoryService
                 throw new InvalidArgumentException("Item {$roll->item?->name} bukan aset infrastruktur (ownership_mode) — gak bisa di-deploy ke titik jaringan.");
             }
 
-            // Sama guard lintas-cabang dengan `consumeFromRoll()`.
+            // Sama guard lintas-region dengan `consumeFromRoll()`.
             $targetCabangId = Pop::resolveCabangId($fopTask->pop_id);
             if ($targetCabangId !== null && $roll->issued_from_pop_id !== null && $roll->issued_from_pop_id !== $targetCabangId) {
-                throw new InvalidArgumentException("Roll {$roll->roll_code} berasal dari cabang lain — gak bisa di-deploy untuk task di cabang ini.");
+                throw new InvalidArgumentException("Roll {$roll->roll_code} berasal dari region lain — gak bisa di-deploy untuk task di region ini.");
             }
 
             $location = $this->locations()->resolve($location->kind, $location->id);
             if ($targetCabangId !== null && $location->cabangId !== $targetCabangId) {
-                throw new InvalidArgumentException('Lokasi kerja kabel berada di cabang berbeda dari task.');
+                throw new InvalidArgumentException('Lokasi kerja kabel berada di region berbeda dari task.');
             }
             if ($cable !== null && $targetCabangId !== null && $cable->pop_id !== $targetCabangId) {
-                throw new InvalidArgumentException("Kabel {$cable->code} milik cabang lain — gak bisa dipasang untuk task di cabang ini.");
+                throw new InvalidArgumentException("Kabel {$cable->code} milik region lain — gak bisa dipasang untuk task di region ini.");
             }
 
             // Bandingkan dalam satuan sentimeter integer — float meter bisa
@@ -1072,7 +1072,7 @@ class InventoryService
     /**
      * Lokasi yang dicatat baris ledger (arah `to`/`from`) — posisi terdalam
      * yang terisi; bila tidak ada kolom posisi tapi `{arah}_pop_id` terisi,
-     * lokasinya POP itu sendiri (kabel/qty langsung di POP Cabang).
+     * lokasinya Region itu sendiri (kabel/qty langsung di Region).
      */
     public function transactionLocation(InventoryTransaction $transaction, string $direction): ?InfrastructureLocation
     {
@@ -1151,13 +1151,13 @@ class InventoryService
 
     /**
      * Cabut SN yang `DEPLOYED` dari titik infrastruktur, balik ke custody
-     * `$actor` (yang fisik megang setelah dibongkar). Node & Cabang asal
+     * `$actor` (yang fisik megang setelah dibongkar). Node & Region asal
      * dibaca SEBELUM `current_network_node_id` dikosongkan — itu satu-satunya
      * kesempatan buat snapshot `from_pop_id`.
      *
-     * Gak ada guard lintas-cabang di sini: retrieve narik barang yang SUDAH
+     * Gak ada guard lintas-region di sini: retrieve narik barang yang SUDAH
      * terpasang di suatu tempat balik ke tangan teknisi, gak ada "tujuan
-     * cabang yang salah" kayak deploy.
+     * region yang salah" kayak deploy.
      */
     public function retrieveSerialFromLocation(
         InventorySerial $serial,
@@ -1214,7 +1214,7 @@ class InventoryService
     /**
      * Instance node segar dari DB — `resolvePop()` di-memo `once()` per
      * instance, jadi `$node` dari caller yang sudah pernah resolve SEBELUM
-     * node itu dipindah cabang bakal ngasih snapshot `to_pop_id` basi.
+     * node itu dipindah region bakal ngasih snapshot `to_pop_id` basi.
      */
     private function freshNode(NetworkNode $node): NetworkNode
     {

@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Laporan Gudang menghitung saldo per tanggal (WarehouseStockAsOfService) untuk
- * tiap pasangan item × POP — ratusan query yang semuanya menyaring
+ * tiap pasangan item × Region — ratusan query yang semuanya menyaring
  * `item_id` + kolom lokasi/unit + `created_at`. Tabel ledger hanya punya index
  * tunggal (`item_id`, `to_pop_id`, ...), sehingga MySQL memindai semua baris
  * item lalu membuat temporary table untuk GROUP BY. Index gabungan ini

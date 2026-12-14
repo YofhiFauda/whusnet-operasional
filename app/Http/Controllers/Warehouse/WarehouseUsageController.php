@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Rekap Pemakaian Material Lapangan (Daily Material Consumption Report).
  *
- * Menjawab kebutuhan Admin Gudang & PIC Cabang untuk memantau konsumsi harian:
+ * Menjawab kebutuhan Admin Gudang & PIC Region untuk memantau konsumsi harian:
  * - Berapa modem yang terpasang kemarin/hari ini?
  * - Berapa meter kabel dropcore yang dipotong dari roll?
  * - Berapa pcs patchcord/konektor/aksesori pasif yang dipakai teknisi?
@@ -124,7 +124,7 @@ class WarehouseUsageController extends Controller
             $writer->nameCurrentSheet('Rincian Pemakaian');
             $writer->addHeader([
                 'Waktu Pemakaian',
-                'Gudang POP / Cabang',
+                'Gudang Region',
                 'Nama Barang',
                 'Kode / SKU',
                 'Kategori',
@@ -648,7 +648,7 @@ class WarehouseUsageController extends Controller
     }
 
     /**
-     * Breadcrumb lokasi pasang DEPLOY ("Cabang → OLT-X → Slot 2 → PON 4"), dibaca dari
+     * Breadcrumb lokasi pasang DEPLOY ("Region → OLT-X → Slot 2 → PON 4"), dibaca dari
      * kolom `to_*` ledger (bukan posisi SN SEKARANG — SN bisa sudah dicabut/dipindah
      * belakangan, tapi baris ledger ini tetap wajib nunjuk lokasi SAAT dipasang).
      * `InfrastructureLocationResolver` yang dipakai sama di Peta Infrastruktur &

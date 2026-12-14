@@ -81,7 +81,7 @@ class NetworkNodePlacementRuleTest extends TestCase
 
     public function test_backbone_feeder_dan_drop_cable_bukan_tipe_node_lagi(): void
     {
-        // Keputusan user 21-10-2026: ketiganya kini uplink POP, koneksi
+        // Keputusan user 21-10-2026: ketiganya kini uplink Region, koneksi
         // PON → ODP, dan assignment port ODP + pemakaian roll — bukan node.
         $this->seed(NetworkNodeTypeSeeder::class);
         $this->seed(NetworkNodeTypeSeeder::class);
@@ -112,9 +112,9 @@ class NetworkNodePlacementRuleTest extends TestCase
     }
 
     /**
-     * `NetworkNodeTypeSeeder` mencabut rule anchor Cabang/Mini POP langsung
+     * `NetworkNodeTypeSeeder` mencabut rule anchor Region/POP langsung
      * untuk `odp` dan menggantinya dengan rule parent wajib `olt_pon`
-     * (ADHOC-213) — ODP baru TIDAK BOLEH lagi ditambatkan ke POP langsung,
+     * (ADHOC-213) — ODP baru TIDAK BOLEH lagi ditambatkan ke Region langsung,
      * beda dari ODP lama yang dibiarkan migrasi reset dummy (D2, lihat
      * `odp_lama_anchor_pop_bisa_dipasang_ke_pon` di `NetworkNodeMoveTest`).
      */

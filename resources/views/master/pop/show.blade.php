@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Detail POP - Whusnet Operasional')
-@section('page_title', 'Detail POP / Cabang')
+@section('title', 'Detail Region - Whusnet Operasional')
+@section('page_title', 'Detail Region')
 
 @section('content')
 <!-- Back link -->
@@ -10,7 +10,7 @@
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
         </svg>
-        Kembali ke Daftar POP
+        Kembali ke Daftar Region
     </a>
 </div>
 
@@ -56,9 +56,9 @@
                     @if($pop->type === 'pusat')
                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100 uppercase tracking-wide">Pusat</span>
                     @elseif($pop->type === 'cabang')
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-100 uppercase tracking-wide">Cabang</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-100 uppercase tracking-wide">Region</span>
                     @else
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 uppercase tracking-wide">Mini POP</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 uppercase tracking-wide">POP</span>
                     @endif
 
                     <!-- Status Badge -->
@@ -115,7 +115,7 @@
                     <h4 class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2.5">Pengaturan Identifier</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 rounded-lg p-3.5">
-                            <span class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wide">Kode Identifier POP</span>
+                            <span class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wide">Kode Identifier Region</span>
                             <span class="block text-sm font-mono font-bold text-slate-800 dark:text-slate-200 mt-1">{{ $pop->pop_code ?? '-' }}</span>
                         </div>
                         <div class="bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 rounded-lg p-3.5">
@@ -158,7 +158,7 @@
                     @csrf
                     <button type="submit" 
                             class="inline-flex items-center justify-center gap-2 px-4 py-2 border border-slate-300 dark:border-slate-600 rounded-md shadow-sm text-xs font-semibold text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/50 dark:hover:bg-slate-800/50 transition-colors focus:outline-none cursor-pointer"
-                            onclick="event.preventDefault(); window.confirmAction(@js('Apakah Anda yakin ingin mengubah status POP '.($pop->name).'?'), this.closest('form'))">
+                            onclick="event.preventDefault(); window.confirmAction(@js('Apakah Anda yakin ingin mengubah status Region '.($pop->name).'?'), this.closest('form'))">
                         <svg class="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
@@ -171,7 +171,7 @@
                     <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </svg>
-                    Ubah POP
+                    Ubah Region
                 </a>
             </div>
             @endif
@@ -180,9 +180,9 @@
 
     <!-- Right Column: Parent-Child Hierarchies -->
     <div class="space-y-6">
-        <!-- Parent POP Details -->
+        <!-- Parent Region Details -->
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 shadow-sm">
-            <h4 class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700/50 pb-2">Parent POP (Atasan)</h4>
+            <h4 class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700/50 pb-2">Parent Region (Atasan)</h4>
             @if($pop->parent)
             <div class="flex items-start gap-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 rounded-lg p-4">
                 <div class="h-8 w-8 bg-sky-100 dark:bg-sky-900/40 text-sky-600 rounded-md flex items-center justify-center font-bold text-xs shrink-0">
@@ -195,23 +195,23 @@
                         @if($pop->parent->type === 'pusat')
                         <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[9px] font-bold bg-blue-50 text-blue-700 border border-blue-100 uppercase">Pusat</span>
                         @elseif($pop->parent->type === 'cabang')
-                        <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-100 uppercase">Cabang</span>
+                        <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[9px] font-bold bg-purple-50 text-purple-700 border border-purple-100 uppercase">Region</span>
                         @else
-                        <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[9px] font-bold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 uppercase">Mini POP</span>
+                        <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[9px] font-bold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 uppercase">POP</span>
                         @endif
                     </div>
                 </div>
             </div>
             @else
-            <p class="text-xs text-slate-400 dark:text-slate-500 italic">POP ini tidak memiliki parent (adalah tingkat teratas / root POP).</p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 italic">Region ini tidak memiliki parent (adalah tingkat teratas / root Region).</p>
             @endif
         </div>
 
-        <!-- Child POPs List -->
+        <!-- Child Region List -->
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 shadow-sm">
-            <h4 class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700/50 pb-2">Child POP (Keturunan)</h4>
+            <h4 class="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-4 border-b border-slate-100 dark:border-slate-700/50 pb-2">Child Region (Keturunan)</h4>
             @if($pop->children->isEmpty())
-            <p class="text-xs text-slate-400 dark:text-slate-500 italic">Tidak ada POP lain di bawah POP ini.</p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 italic">Tidak ada Region lain di bawah Region ini.</p>
             @else
             <div class="space-y-3">
                 @foreach($pop->children as $child)
@@ -224,9 +224,9 @@
                         @if($child->type === 'pusat')
                         <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[8px] font-bold bg-blue-50 text-blue-700 border border-blue-100 uppercase">Pusat</span>
                         @elseif($child->type === 'cabang')
-                        <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[8px] font-bold bg-purple-50 text-purple-700 border border-purple-100 uppercase">Cabang</span>
+                        <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[8px] font-bold bg-purple-50 text-purple-700 border border-purple-100 uppercase">Region</span>
                         @else
-                        <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[8px] font-bold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 uppercase">Mini POP</span>
+                        <span class="inline-flex items-center px-1.5 py-0.25 rounded text-[8px] font-bold bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-100 dark:border-amber-800/30 uppercase">POP</span>
                         @endif
                     </div>
                 </div>

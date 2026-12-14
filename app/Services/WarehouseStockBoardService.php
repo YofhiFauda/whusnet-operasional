@@ -27,7 +27,7 @@ use Illuminate\Support\Collection;
  * terhitung. Service ini hanya menambah pengelompokan, ambang, harga, dan
  * ringkasan; ia tidak menghitung stok sendiri.
  *
- * `$popIds` WAJIB sudah lolos POP scope (`EffectiveAccessService`) oleh
+ * `$popIds` WAJIB sudah lolos Region scope (`EffectiveAccessService`) oleh
  * pemanggil. `BoardFilters::$popId` hanya boleh MENYEMPITKAN scope itu: id di
  * luar `$popIds` menghasilkan koleksi kosong, bukan data gudang tersebut.
  */
@@ -39,7 +39,7 @@ class WarehouseStockBoardService
     public function __construct(private readonly WarehouseStockPositionService $position) {}
 
     /**
-     * @param  Collection<int, int>  $popIds  POP dalam scope aktor.
+     * @param  Collection<int, int>  $popIds  Region dalam scope aktor.
      * @return Collection<int, array{pop: Pop, sku_count: int, low_count: int, search_truncated: bool, categories: Collection<int, array{category: ItemCategory|null, sku_count: int, rows: Collection<int, array<string, mixed>>}>}>
      */
     public function build(Collection $popIds, BoardFilters $f): Collection
@@ -168,7 +168,7 @@ class WarehouseStockBoardService
      * "Menipis" atau pencarian SN membuat gudang yang stoknya aman tampil "0 ⚠
      * kosong" padahal ada stok — angka bohong di layar pemantauan.
      *
-     * @param  Collection<int, int>  $popIds  POP dalam scope aktor.
+     * @param  Collection<int, int>  $popIds  Region dalam scope aktor.
      * @return array{search_truncated: bool, pops: Collection<int, Pop>, categories: Collection<int, array{category: ItemCategory|null, rows: Collection<int, array{item: Item, tracking: TrackingType, unit: string, cells: array<int, array{qty: float, is_low: bool, row: array<string, mixed>|null}>}>}>}
      */
     public function matrix(Collection $popIds, BoardFilters $f): array
@@ -298,7 +298,7 @@ class WarehouseStockBoardService
 
     /**
      * Gudang dalam scope, setelah `popId` menyempitkan. Pusat paling depan,
-     * lalu cabang menurut nama. Satu sumber untuk build() dan matrix() supaya
+     * lalu region menurut nama. Satu sumber untuk build() dan matrix() supaya
      * urutan kolom matriks = urutan band tabel.
      *
      * @param  Collection<int, int>  $popIds
@@ -334,7 +334,7 @@ class WarehouseStockBoardService
     /**
      * Alasan papan kosong, supaya view memilih pesan yang jujur.
      *
-     * @param  Collection<int, int>  $popIds  POP scope aktor (bukan hasil build).
+     * @param  Collection<int, int>  $popIds  Region scope aktor (bukan hasil build).
      * @param  Collection<int, array<string, mixed>>  $groups  Hasil build().
      * @return 'no_access'|'no_match'|'no_stock'|null
      */

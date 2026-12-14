@@ -120,7 +120,7 @@ class Invoice extends Model
     }
 
     /**
-     * Get the POP associated with this invoice.
+     * Get the Region associated with this invoice.
      *
      * @return BelongsTo<Pop, $this>
      */

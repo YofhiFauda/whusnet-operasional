@@ -83,7 +83,7 @@ class RequestUpgradeDowngradeDieksekusiNocTest extends TestCase
     private function makePop(string $code): Pop
     {
         return Pop::create([
-            'name' => 'POP '.$code, 'type' => 'cabang', 'code' => $code.'-PCR',
+            'name' => 'Region '.$code, 'type' => 'cabang', 'code' => $code.'-PCR',
             'cid_prefix' => $code.'-PCR', 'registration_prefix' => 'REG-'.$code,
         ]);
     }

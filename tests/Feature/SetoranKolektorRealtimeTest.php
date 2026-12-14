@@ -153,7 +153,7 @@ class SetoranKolektorRealtimeTest extends TestCase
             'pop_code' => 'RT1',
             'registration_prefix' => 'R',
             'cid_prefix' => 'T',
-            'name' => 'POP Realtime',
+            'name' => 'Region Realtime',
             'type' => 'cabang',
             'status' => 'active',
         ]);

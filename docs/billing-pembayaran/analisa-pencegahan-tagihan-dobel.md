@@ -162,7 +162,7 @@ bagaimana memperlakukan uang yang terlanjur dibayar adalah keputusan bisnis per
 kasus, bukan sesuatu yang boleh diputuskan massal oleh command.
 
 Catatan scope: command CLI berjalan tanpa user login, jadi laporannya
-lintas-POP. Itu disengaja — auditnya memang untuk owner/pusat. Kalau suatu saat
+lintas-Region. Itu disengaja — auditnya memang untuk owner/pusat. Kalau suatu saat
 hasil ini diekspos lewat HTTP, wajib dibatasi `EffectiveAccessService::getAllowedPopIds()`
 dulu.
 

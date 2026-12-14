@@ -23,7 +23,7 @@ Task dianggap selesai jika:
 4. Acceptance criteria terpenuhi.
 5. Validasi berjalan.
 6. RBAC aman.
-7. Query POP scope benar.
+7. Query Region scope benar.
 8. Tidak merusak modul lain.
 9. Sudah dijelaskan cara test.
 10. `docs/TASKS.md` sudah diperbarui.
@@ -45,7 +45,7 @@ Sebuah task boleh dipindahkan ke Done jika memenuhi seluruh kriteria berikut:
 * [ ] Error handling dasar tersedia.
 * [ ] Route dilindungi authentication jika berada di area admin.
 * [ ] Route dilindungi permission jika membutuhkan RBAC.
-* [ ] Query data cabang dibatasi berdasarkan POP jika relevan.
+* [ ] Query data region dibatasi berdasarkan Region jika relevan.
 * [ ] Data penting tidak dihapus sembarangan.
 * [ ] Audit log dibuat jika task menyentuh data penting.
 * [ ] Cara test manual sudah dijelaskan.
@@ -96,7 +96,7 @@ Tidak boleh dianggap selesai jika:
 * Halaman admin masih bisa dibuka tanpa login.
 * Password disimpan plain text.
 * Seeder user owner belum tersedia.
-* Auth bercampur dengan fitur POP/pelanggan/billing.
+* Auth bercampur dengan fitur Region/pelanggan/billing.
 
 ---
 
@@ -112,7 +112,7 @@ Task RBAC dianggap selesai jika:
 * [ ] Menu tampil berdasarkan permission.
 * [ ] Route dilindungi middleware permission.
 * [ ] User tidak bisa membuka URL fitur yang tidak diizinkan.
-* [ ] Admin Cabang tidak bisa melihat data cabang lain jika POP scope sudah diterapkan.
+* [ ] Admin Region tidak bisa melihat data region lain jika Region scope sudah diterapkan.
 * [ ] Teknisi tidak bisa membuka pembayaran.
 * [ ] Finance tidak bisa mengubah data modem.
 * [ ] Customer Service tidak bisa mengubah nominal tagihan.
@@ -122,49 +122,49 @@ Tidak boleh dianggap selesai jika:
 
 * Hanya menu yang disembunyikan tetapi route masih bisa dibuka.
 * Permission hanya ditulis di frontend.
-* Query data tidak mempertimbangkan scope POP.
+* Query data tidak mempertimbangkan scope Region.
 * Role dibuat tetapi tidak digunakan pada route.
 
 ---
 
-# 5. Definition of Done untuk POP/Cabang
+# 5. Definition of Done untuk Region
 
-Task POP/Cabang dianggap selesai jika:
+Task Region dianggap selesai jika:
 
-* [ ] Tabel POP tersedia.
-* [ ] Model POP tersedia.
-* [ ] POP memiliki kode POP.
-* [ ] POP memiliki nama.
-* [ ] POP memiliki tipe: pusat, cabang, mini_pop.
-* [ ] POP memiliki parent-child.
-* [ ] POP memiliki status aktif/nonaktif.
-* [ ] POP dapat dibuat.
-* [ ] POP dapat diedit.
-* [ ] POP dapat dinonaktifkan.
-* [ ] POP nonaktif tidak bisa dipilih untuk pelanggan baru.
-* [ ] User dapat diassign ke POP jika task assign user ke POP dikerjakan.
-* [ ] Query berbasis POP bisa dibuat untuk membatasi data cabang.
-* [ ] Perubahan POP masuk audit log jika audit foundation tersedia.
+* [ ] Tabel Region tersedia.
+* [ ] Model Region tersedia.
+* [ ] Region memiliki kode Region.
+* [ ] Region memiliki nama.
+* [ ] Region memiliki tipe: pusat, region, mini_pop.
+* [ ] Region memiliki parent-child.
+* [ ] Region memiliki status aktif/nonaktif.
+* [ ] Region dapat dibuat.
+* [ ] Region dapat diedit.
+* [ ] Region dapat dinonaktifkan.
+* [ ] Region nonaktif tidak bisa dipilih untuk pelanggan baru.
+* [ ] User dapat diassign ke Region jika task assign user ke Region dikerjakan.
+* [ ] Query berbasis Region bisa dibuat untuk membatasi data region.
+* [ ] Perubahan Region masuk audit log jika audit foundation tersedia.
 
 Tidak boleh dianggap selesai jika:
 
-* POP hanya berupa text biasa di pelanggan.
+* Region hanya berupa text biasa di pelanggan.
 * Tidak ada parent-child.
 * Tidak ada pembatasan status aktif/nonaktif.
-* Tidak ada kode POP padahal ID numbering membutuhkan `pop_code`.
+* Tidak ada kode Region padahal ID numbering membutuhkan `pop_code`.
 
 ---
 
-# 6. Definition of Done untuk ID Numbering POP
+# 6. Definition of Done untuk ID Numbering Region
 
 Task ID numbering dianggap selesai jika:
 
-* [ ] POP memiliki `pop_code`.
-* [ ] POP memiliki `registration_prefix`.
-* [ ] POP memiliki `cid_prefix`.
+* [ ] Region memiliki `pop_code`.
+* [ ] Region memiliki `registration_prefix`.
+* [ ] Region memiliki `cid_prefix`.
 * [ ] Tabel sequence tersedia.
-* [ ] Sequence registration tersedia per POP.
-* [ ] Sequence CID tersedia per POP.
+* [ ] Sequence registration tersedia per Region.
+* [ ] Sequence CID tersedia per Region.
 * [ ] ID Request dibuat otomatis saat pelanggan pertama disimpan.
 * [ ] CID dibuat otomatis saat pelanggan diaktifkan.
 * [ ] Format ID Request sesuai aturan.
@@ -177,7 +177,7 @@ Task ID numbering dianggap selesai jika:
 
 Tidak boleh dianggap selesai jika:
 
-* Running number global, bukan per POP.
+* Running number global, bukan per Region.
 * ID dibuat manual oleh admin.
 * ID rawan duplikat.
 * CID dibuat saat pelanggan masih draft.
@@ -218,7 +218,7 @@ Tidak boleh dianggap selesai jika:
 Task pelanggan manual dianggap selesai jika:
 
 * [ ] Customer dapat dibuat.
-* [ ] Customer memiliki POP.
+* [ ] Customer memiliki Region.
 * [ ] Customer memiliki data identitas.
 * [ ] Customer memiliki alamat.
 * [ ] Customer dapat memilih paket.
@@ -230,12 +230,12 @@ Task pelanggan manual dianggap selesai jika:
 * [ ] Persentase kelengkapan dihitung jika task validasi dikerjakan.
 * [ ] Pelanggan belum lengkap tidak bisa masuk billing aktif.
 * [ ] ID Request dibuat otomatis jika ID numbering sudah masuk sprint.
-* [ ] Admin Cabang hanya melihat pelanggan POP yang ditugaskan.
+* [ ] Admin Region hanya melihat pelanggan Region yang ditugaskan.
 * [ ] Detail pelanggan dapat dibuka.
 
 Tidak boleh dianggap selesai jika:
 
-* Pelanggan bisa dibuat tanpa POP.
+* Pelanggan bisa dibuat tanpa Region.
 * Pelanggan belum lengkap bisa dibuatkan invoice.
 * Input manual masuk struktur berbeda dari import.
 * Data layanan tidak terhubung ke paket.
@@ -253,7 +253,7 @@ Task import pelanggan dianggap selesai jika:
 * [ ] Sistem membaca data.
 * [ ] Sistem memvalidasi field wajib.
 * [ ] Sistem mengecek duplikasi.
-* [ ] Sistem mengecek POP.
+* [ ] Sistem mengecek Region.
 * [ ] Sistem mengecek paket.
 * [ ] Sistem mengecek harga.
 * [ ] Sistem mengecek tanggal.
@@ -340,12 +340,12 @@ Task invoice dianggap selesai jika:
 * [ ] Invoice memiliki status.
 * [ ] Invoice tidak dobel untuk customer dan periode sama.
 * [ ] Invoice terhubung ke customer.
-* [ ] Invoice terhubung ke POP.
-* [ ] Invoice dapat difilter berdasarkan POP.
+* [ ] Invoice terhubung ke Region.
+* [ ] Invoice dapat difilter berdasarkan Region.
 * [ ] Invoice dapat difilter berdasarkan periode.
 * [ ] Invoice dapat difilter berdasarkan status.
 * [ ] Invoice dapat difilter berdasarkan pelanggan.
-* [ ] Admin Cabang hanya melihat invoice POP yang ditugaskan.
+* [ ] Admin Region hanya melihat invoice Region yang ditugaskan.
 * [ ] Perubahan invoice masuk audit log jika audit foundation tersedia.
 
 Tidak boleh dianggap selesai jika:
@@ -364,7 +364,7 @@ Task pembayaran dianggap selesai jika:
 
 * [ ] Payment terhubung ke invoice.
 * [ ] Payment terhubung ke customer.
-* [ ] Payment terhubung ke POP.
+* [ ] Payment terhubung ke Region.
 * [ ] Payment memiliki tanggal bayar.
 * [ ] Payment memiliki metode bayar.
 * [ ] Payment memiliki nominal.
@@ -376,7 +376,7 @@ Task pembayaran dianggap selesai jika:
 * [ ] Payment ditolak tidak mengubah invoice menjadi lunas.
 * [ ] Teknisi tidak bisa mencatat pembayaran.
 * [ ] Customer Service tidak bisa memvalidasi pembayaran.
-* [ ] Pembayaran dapat difilter berdasarkan tanggal, POP, metode, status.
+* [ ] Pembayaran dapat difilter berdasarkan tanggal, Region, metode, status.
 * [ ] Perubahan payment masuk audit log.
 
 Tidak boleh dianggap selesai jika:
@@ -396,21 +396,21 @@ Task dashboard dianggap selesai jika:
 * [ ] Dashboard menampilkan total pelanggan aktif.
 * [ ] Dashboard menampilkan total pelanggan belum lengkap.
 * [ ] Dashboard menampilkan total pelanggan siap billing.
-* [ ] Dashboard menampilkan total pelanggan per POP.
+* [ ] Dashboard menampilkan total pelanggan per Region.
 * [ ] Dashboard menampilkan total tagihan bulan ini.
 * [ ] Dashboard menampilkan total pembayaran bulan ini.
 * [ ] Dashboard menampilkan total tunggakan.
 * [ ] Dashboard menampilkan piutang tagihan (belum lunas dari periode sebelum bulan berjalan — bukan sekadar lewat tanggal jatuh tempo).
 * [ ] Dashboard menampilkan pelanggan yang perlu dilengkapi.
 * [ ] Owner melihat semua data.
-* [ ] Admin Pusat melihat semua cabang.
-* [ ] Admin Cabang hanya melihat cabangnya.
-* [ ] Dashboard bisa difilter berdasarkan POP.
+* [ ] Admin Pusat melihat semua region.
+* [ ] Admin Region hanya melihat regionnya.
+* [ ] Dashboard bisa difilter berdasarkan Region.
 * [ ] Dashboard bisa difilter berdasarkan periode.
 
 Tidak boleh dianggap selesai jika:
 
-* Admin Cabang melihat data cabang lain.
+* Admin Region melihat data region lain.
 * Statistik tidak berdasarkan data real.
 * Dashboard menampilkan data global untuk semua role.
 
@@ -425,22 +425,22 @@ Task laporan dianggap selesai jika:
 * [ ] Laporan pelanggan belum lengkap tersedia.
 * [ ] Laporan pelanggan aktif tersedia.
 * [ ] Laporan pelanggan isolir tersedia.
-* [ ] Laporan pelanggan per POP tersedia.
+* [ ] Laporan pelanggan per Region tersedia.
 * [ ] Laporan tagihan bulanan tersedia.
 * [ ] Laporan pembayaran bulanan tersedia.
 * [ ] Laporan tunggakan tersedia.
 * [ ] Laporan pembayaran per metode tersedia.
 * [ ] Laporan import data tersedia.
 * [ ] Laporan dapat difilter berdasarkan tanggal.
-* [ ] Laporan dapat difilter berdasarkan POP.
+* [ ] Laporan dapat difilter berdasarkan Region.
 * [ ] Laporan dapat diexport ke Excel/CSV.
-* [ ] Admin Cabang hanya export data cabangnya.
+* [ ] Admin Region hanya export data regionnya.
 
 Tidak boleh dianggap selesai jika:
 
 * Laporan tidak bisa difilter.
-* Export mengabaikan scope POP.
-* Admin Cabang bisa export semua cabang.
+* Export mengabaikan scope Region.
+* Admin Region bisa export semua region.
 
 ---
 
@@ -456,7 +456,7 @@ Task audit log dianggap selesai jika:
 * [ ] Audit log mencatat data lama jika memungkinkan.
 * [ ] Audit log mencatat data baru jika memungkinkan.
 * [ ] Perubahan pelanggan tercatat.
-* [ ] Perubahan POP tercatat.
+* [ ] Perubahan Region tercatat.
 * [ ] Perubahan paket tercatat.
 * [ ] Perubahan invoice tercatat.
 * [ ] Perubahan payment tercatat.
@@ -519,8 +519,8 @@ Task tidak boleh ditandai Done jika:
 1. Acceptance criteria belum terpenuhi.
 2. Masih ada error utama.
 3. Route belum aman.
-4. Query POP belum dibatasi.
-5. Data bisa bocor antar cabang.
+4. Query Region belum dibatasi.
+5. Data bisa bocor antar region.
 6. Pelanggan belum lengkap bisa dibuatkan invoice.
 7. Payment bisa dibuat tanpa invoice.
 8. Status berubah tanpa validasi.
@@ -546,7 +546,7 @@ Task yang berkaitan dengan Advanced RBAC dianggap selesai jika memenuhi kriteria
 
 ### 19.3 User Form & Scope Management
 *   [ ] Form tambah/edit user mewajibkan pemilihan Role beserta Scope Type.
-*   [ ] UI memaksa pemilihan POP Target secara dinamis jika scope `selected_pop` atau `pop_tree` dipilih.
+*   [ ] UI memaksa pemilihan Region Target secara dinamis jika scope `selected_pop` atau `pop_tree` dipilih.
 *   [ ] Panel *Effective Permission Preview* menampilkan daftar izin bersih (izin akhir) user secara langsung sebelum disubmit.
 
 ### 19.4 Keamanan & Route Protection Middleware
@@ -554,16 +554,16 @@ Task yang berkaitan dengan Advanced RBAC dianggap selesai jika memenuhi kriteria
 *   [ ] Otorisasi route murni berbasis permission middleware, dilarang keras melakukan pengecekan hardcode nama role (seperti `role:Admin`).
 *   [ ] Penyamaran (sensor) field sensitif (password PPPoE/WiFi) terimplementasi di level API/Controller, bukan sekadar manipulasi CSS/JS frontend.
 
-### 19.5 POP Scope Helper
-*   [ ] Pembatasan wilayah data cabang (`all_pop`, `selected_pop`, `pop_tree`, `assigned_only`, `own_created`) diterapkan otomatis via Eloquent Global Scope (PopScope).
-*   [ ] Seluruh query database pelanggan, invoice, payment, dashboard, dan laporan mematuhi POP scope user login.
+### 19.5 Region Scope Helper
+*   [ ] Pembatasan wilayah data region (`all_pop`, `selected_pop`, `pop_tree`, `assigned_only`, `own_created`) diterapkan otomatis via Eloquent Global Scope (PopScope).
+*   [ ] Seluruh query database pelanggan, invoice, payment, dashboard, dan laporan mematuhi Region scope user login.
 
 ### 19.6 Pengujian (Testing)
 *   [ ] Unit test untuk logic `EffectiveAccessService` / `userCan()` lulus dengan cakupan skenario positif/negatif.
-*   [ ] Integration test untuk memvalidasi proteksi route dan cegah kebocoran data POP scope berjalan sukses.
+*   [ ] Integration test untuk memvalidasi proteksi route dan cegah kebocoran data Region scope berjalan sukses.
 
 ### 19.7 Larangan Mutlak Menandai Done pada Advanced RBAC
 Dilarang keras menandai task Advanced RBAC sebagai "Done" jika:
 1.  **Route Belum Aman:** Route backend masih bisa diakses langsung via URL / API bypass tanpa token/permission check.
-2.  **POP Scope Bocor:** User Admin POP dengan scope `selected_pop` masih bisa memodifikasi atau melihat data pelanggan di POP lain melalui request manual (ID parameter tampering).
+2.  **Region Scope Bocor:** User Admin Region dengan scope `selected_pop` masih bisa memodifikasi atau melihat data pelanggan di Region lain melalui request manual (ID parameter tampering).
 3.  **Data Hilang saat User Dihapus:** Penghapusan user (soft delete) ikut menghapus history data log audit atau invoice yang diinput oleh user tersebut.

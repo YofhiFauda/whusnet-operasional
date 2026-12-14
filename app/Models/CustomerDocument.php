@@ -52,7 +52,7 @@ class CustomerDocument extends Model
     }
 
     /**
-     * URL thumbnail (lewat controller yang sama — cek permission + POP scope)
+     * URL thumbnail (lewat controller yang sama — cek permission + Region scope)
      * untuk kartu kecil di tab Dokumen. Pratinjau/unduh tetap URL asli.
      * `v` = sidik path supaya controller boleh memberi cache browser tanpa
      * risiko foto pengganti tertahan cache lama.

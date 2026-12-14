@@ -2,8 +2,8 @@
  * Authorizer channel pusher-js yang MENGGABUNG permintaan auth.
  *
  * Kenapa: pusher-js meminta auth satu request per private channel. Layout
- * berlangganan 4 jenis channel badge × tiap POP + lonceng notifikasi, jadi
- * owner dengan 8 POP menembak 33× POST /broadcasting/auth tiap load halaman
+ * berlangganan 4 jenis channel badge × tiap Region + lonceng notifikasi, jadi
+ * owner dengan 8 Region menembak 33× POST /broadcasting/auth tiap load halaman
  * (audit Lighthouse List Pelanggan 2026-11-24). Semua subscribe itu terjadi
  * di tick yang sama begitu socket tersambung — authorizer ini menampungnya
  * lalu mengirim SATU POST ke /broadcasting/auth/batch

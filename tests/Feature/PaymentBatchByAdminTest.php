@@ -47,12 +47,12 @@ class PaymentBatchByAdminTest extends TestCase
             'pop_code' => 'CBP1',
             'registration_prefix' => 'CP',
             'cid_prefix' => 'DP',
-            'name' => 'POP Collector Batch Test',
+            'name' => 'Region Collector Batch Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
 
-        $adminRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminRole = Role::where('name', 'Region Admin')->firstOrFail();
         $this->admin = User::factory()->create(['role_id' => $adminRole->id, 'status' => 'active']);
         $this->admin->pops()->attach($this->pop->id);
         $scope = UserRoleScope::create([
@@ -304,13 +304,13 @@ class PaymentBatchByAdminTest extends TestCase
             'pop_code' => 'CBPO',
             'registration_prefix' => 'CO',
             'cid_prefix' => 'DO',
-            'name' => 'POP Lain',
+            'name' => 'Region Lain',
             'type' => 'cabang',
             'status' => 'active',
         ]);
 
-        // Invoice pelanggan di POP lain, tapi ditagih kolektor yang sama
-        // (kolektor bisa lintas-POP kalau scope-nya luas — di sini admin-nya
+        // Invoice pelanggan di Region lain, tapi ditagih kolektor yang sama
+        // (kolektor bisa lintas-Region kalau scope-nya luas — di sini admin-nya
         // yang scope-nya sempit, jadi harus tak kelihatan).
         $this->pop = $otherPop;
         $invoiceOtherPop = $this->createUnpaidInvoice('C-CBP-F1', $this->kolektor->id, 100000);

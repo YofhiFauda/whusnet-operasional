@@ -24,7 +24,7 @@ use Illuminate\View\View;
 use InvalidArgumentException;
 
 /**
- * "Terima Retur" — konfirmasi gudang cabang atas modem hasil pengambilan alat
+ * "Terima Retur" — konfirmasi gudang region atas modem hasil pengambilan alat
  * (task DEAC), ADHOC-86. Modem berstatus `RETURNED` (transit, dipegang
  * teknisi) sampai staf di sini memeriksa fisiknya dan menerimanya jadi
  * `AVAILABLE`. Rancangan: docs/plan/warehouse/analisa-ambil-modem-deac-ke-gudang.md.
@@ -43,7 +43,7 @@ class WarehouseReturnReceiveController extends Controller
         $search = LikeSearch::sanitize((string) $request->input('q', ''));
         $technicianId = $request->input('technician');
 
-        // Basis query = badge "Terima Retur" (status + scope POP), supaya angka
+        // Basis query = badge "Terima Retur" (status + scope Region), supaya angka
         // badge selalu sama dengan isi daftar tanpa filter.
         $serials = $queues->pendingReturnReceipts($user)
             ->when($technicianId, fn ($q) => $q->where('current_technician_id', $technicianId))

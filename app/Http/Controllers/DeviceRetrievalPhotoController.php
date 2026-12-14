@@ -18,9 +18,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *
  * Boleh lihat kalau:
  *  - boleh melihat task-nya (TaskPolicy::view — teknisi pelaksana, atau
- *    pemegang task.view.all dalam POP scope), ATAU
+ *    pemegang task.view.all dalam Region scope), ATAU
  *  - memegang salah satu permission halaman yang menampilkan foto ini
- *    DAN pelanggannya dalam POP scope user.
+ *    DAN pelanggannya dalam Region scope user.
  *
  * docs/plan/warehouse/analisa-review-penarikan-deac.md §3.6
  */

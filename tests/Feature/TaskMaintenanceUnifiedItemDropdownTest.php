@@ -60,7 +60,7 @@ class TaskMaintenanceUnifiedItemDropdownTest extends TestCase
         $this->seed(WorkflowTransitionPermissionSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'MTN-GABUNG', 'pop_code' => 'GBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Gabungan Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'MTN-GABUNG', 'pop_code' => 'GBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Gabungan Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-MTN-GABUNG-001',

@@ -274,7 +274,7 @@
                             <thead>
                                 <tr class="border-b border-border bg-surface-muted">
                                     <th class="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-text-muted font-sans w-2/5">Pelanggan</th>
-                                    <th class="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-text-muted font-sans w-1/5">POP Cabang</th>
+                                    <th class="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-text-muted font-sans w-1/5">Region</th>
                                     <th class="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-text-muted font-sans w-1/5">Terdaftar</th>
                                     <th class="px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-text-muted font-sans w-1/5">Sisa Waktu Survey</th>
                                     <th class="px-4 py-3 w-[80px]"></th>

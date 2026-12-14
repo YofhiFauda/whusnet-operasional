@@ -44,7 +44,7 @@ class CustomerImportNotificationTest extends TestCase
             'pop_code' => 'IMPN',
             'registration_prefix' => 'CI',
             'cid_prefix' => 'DI',
-            'name' => 'POP Import Notif',
+            'name' => 'Region Import Notif',
             'type' => 'cabang',
             'status' => 'active',
         ]);

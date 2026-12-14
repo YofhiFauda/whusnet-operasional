@@ -109,7 +109,7 @@ class CustomerActivationTest extends TestCase
             'pop_code' => 'TST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -137,7 +137,7 @@ class CustomerActivationTest extends TestCase
             'pop_code' => 'TST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -172,7 +172,7 @@ class CustomerActivationTest extends TestCase
             'pop_code' => 'TST',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -194,7 +194,7 @@ class CustomerActivationTest extends TestCase
         $this->assertEquals('siap_billing', $customer->data_completeness_status);
         $this->assertNotNull($customer->cid);
         // CID format: {cid_prefix}{mini_pop_or_olt}{dist_code}{request_id}_{DESA}_{NAMA}
-        // POP ini belum di-assign mini POP maupun distribusi, jadi keduanya default '0'
+        // Region ini belum di-assign POP maupun distribusi, jadi keduanya default '0'
         // Contoh: D00C000001_BABADAN_BUDISANTOSO
         $this->assertStringStartsWith('D', $customer->cid);
         $this->assertStringContainsString('C000001', $customer->cid);

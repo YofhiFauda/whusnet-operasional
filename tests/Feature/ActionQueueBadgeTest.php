@@ -41,7 +41,7 @@ class ActionQueueBadgeTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'Cabang '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Modal Hub Aksi Cepat di List Pelanggan kehilangan jalan masuk ke pengaturan
- * jaringan: tombol "Atur Mini POP & Distribusi" hanya ada di kolom CID tabel,
+ * jaringan: tombol "Atur POP & Distribusi" hanya ada di kolom CID tabel,
  * sementara desain acuan menyediakannya juga dari tab Teknis & Perangkat.
  *
  * Tombol wajib tunduk pada permission yang sama dengan tombol CID

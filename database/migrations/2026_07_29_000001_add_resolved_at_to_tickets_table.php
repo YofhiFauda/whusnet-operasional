@@ -29,7 +29,7 @@ return new class extends Migration
         Schema::table('tickets', function (Blueprint $table) {
             $table->timestamp('resolved_at')->nullable()->after('noc_checked_at');
 
-            // Halaman History selalu difilter POP (applyUserScope) lalu
+            // Halaman History selalu difilter Region (applyUserScope) lalu
             // disortir/di-range per tanggal selesai.
             $table->index(['pop_id', 'resolved_at'], 'tickets_pop_resolved_idx');
         });

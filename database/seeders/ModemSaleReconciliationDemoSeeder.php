@@ -110,11 +110,11 @@ class ModemSaleReconciliationDemoSeeder extends Seeder
         $cabangs = [
             Pop::firstOrCreate(
                 ['code' => 'REKDEMO-CABANG-A'],
-                ['pop_code' => 'RKA', 'registration_prefix' => 'R', 'cid_prefix' => 'R', 'name' => 'Cabang Jetis (Demo Rekonsiliasi)', 'type' => 'cabang', 'status' => 'active']
+                ['pop_code' => 'RKA', 'registration_prefix' => 'R', 'cid_prefix' => 'R', 'name' => 'Region Jetis (Demo Rekonsiliasi)', 'type' => 'cabang', 'status' => 'active']
             ),
             Pop::firstOrCreate(
                 ['code' => 'REKDEMO-CABANG-B'],
-                ['pop_code' => 'RKB', 'registration_prefix' => 'R', 'cid_prefix' => 'R', 'name' => 'Cabang Sandya (Demo Rekonsiliasi)', 'type' => 'cabang', 'status' => 'active']
+                ['pop_code' => 'RKB', 'registration_prefix' => 'R', 'cid_prefix' => 'R', 'name' => 'Region Sandya (Demo Rekonsiliasi)', 'type' => 'cabang', 'status' => 'active']
             ),
         ];
 
@@ -129,7 +129,7 @@ class ModemSaleReconciliationDemoSeeder extends Seeder
             $teknisis[$i] = $teknisi;
         }
 
-        // ── Stok masuk lewat alur gudang asli: Pusat → Cabang → teknisi ─────
+        // ── Stok masuk lewat alur gudang asli: Pusat → Region → teknisi ─────
         $serialNumbers = collect(range(1, count(self::SCENARIOS)))
             ->map(fn ($n) => self::SN_PREFIX.str_pad((string) $n, 4, '0', STR_PAD_LEFT))
             ->all();

@@ -10,7 +10,7 @@
     $hasActiveFilters = !empty($filters['q']) || !empty($filters['technician']) || !empty($filters['status']) || !empty($filters['source']) || !empty($filters['from']) || !empty($filters['to']);
 @endphp
 
-<x-warehouse.header active="retrievals" title="Riwayat Pengambilan Alat" subtitle="Rekapitulasi log audit penarikan modem, riwayat teknisi pengambil, status transit, hingga konfirmasi penerimaan di rak gudang cabang." />
+<x-warehouse.header active="retrievals" title="Riwayat Pengambilan Alat" subtitle="Rekapitulasi log audit penarikan modem, riwayat teknisi pengambil, status transit, hingga konfirmasi penerimaan di rak gudang region." />
 
 <x-warehouse.returns-nav active="retrievals" />
 
@@ -51,7 +51,7 @@
         </div>
         <div>
             <p class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Scope Gudang</p>
-            <p class="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5">Sesuai Hak Akses Cabang</p>
+            <p class="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5">Sesuai Hak Akses Region</p>
         </div>
     </div>
 </div>
@@ -222,7 +222,7 @@
                                 <span>Transit di Teknisi</span>
                             </span>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                                Tujuan: {{ $log->warehousePop?->name ?? 'Gudang Cabang' }}
+                                Tujuan: {{ $log->warehousePop?->name ?? 'Gudang Region' }}
                             </p>
                         </div>
                         @endif

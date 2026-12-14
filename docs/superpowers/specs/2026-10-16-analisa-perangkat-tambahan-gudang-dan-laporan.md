@@ -12,7 +12,7 @@ Terkait: `docs/superpowers/specs/2026-10-15-perangkat-tambahan-paket-design.md` 
 
 ## 2. Kondisi sekarang
 
-- Modem/ONT, kabel, dan perangkat pasif keluar dari Gudang sebagai stok (`InventorySerial` untuk barang ber-SN, roll/qty untuk material). Pemasangan lewat `InventoryService::installSerial()`, `consumeFromCustody()`, dan `consumeFromRoll()`. Guard lintas cabang berlaku di titik pemakaian (ADHOC-159).
+- Modem/ONT, kabel, dan perangkat pasif keluar dari Gudang sebagai stok (`InventorySerial` untuk barang ber-SN, roll/qty untuk material). Pemasangan lewat `InventoryService::installSerial()`, `consumeFromCustody()`, dan `consumeFromRoll()`. Guard lintas region berlaku di titik pemakaian (ADHOC-159).
 - Perangkat tambahan (AP/STB) di v1 berupa teks bebas di `customer_additional_devices`, tidak terhubung ke Gudang.
 
 ## 3. Usulan: satu form input dari Gudang
@@ -24,7 +24,7 @@ Saat Laporan Pemasangan, teknisi memilih perangkat dari daftar barang yang dibaw
 Kelebihan:
 - SN cukup diinput sekali, di Gudang.
 - Kalau teknisi lupa melapor, data barang sudah ada dari saat issue. Laporan tinggal konfirmasi pemasangan ke pelanggan mana.
-- Konsisten dengan guard cabang dan jejak stok yang sudah ada.
+- Konsisten dengan guard region dan jejak stok yang sudah ada.
 
 Risiko dan catatan:
 - Barang yang dibawa belum tentu terpasang. Laporan harus bisa mencatat barang yang kembali ke custody. Polanya sudah ada untuk material (`consumeFromRoll`), perlu dicek apakah bisa dipakai juga untuk barang ber-SN.

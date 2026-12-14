@@ -25,9 +25,9 @@ use Tests\TestCase;
 
 /**
  * Regresi keluhan lapangan 2026-11-14: PIC Gudang yang juga teknisi tidak bisa
- * mengambil barang untuk dirinya sendiri (harus menunggu POP Admin), padahal
+ * mengambil barang untuk dirinya sendiri (harus menunggu Region Admin), padahal
  * dia juga dapat task FOP. Keputusan user "Opsi B": PIC boleh issue ke diri
- * sendiri dari gudang cabang penunjukannya, transaksinya ditandai & dipantau
+ * sendiri dari gudang region penunjukannya, transaksinya ditandai & dipantau
  * Pusat di Laporan Gudang. Role lain dan Reassign custody tetap ditolak.
  */
 class PicGudangKeluarkanBarangUntukDiriSendiriTest extends TestCase
@@ -42,7 +42,7 @@ class PicGudangKeluarkanBarangUntukDiriSendiriTest extends TestCase
 
     private function cabang(string $code): Pop
     {
-        return Pop::create(['code' => $code, 'pop_code' => $code, 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang '.$code, 'type' => 'cabang', 'status' => 'active']);
+        return Pop::create(['code' => $code, 'pop_code' => $code, 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region '.$code, 'type' => 'cabang', 'status' => 'active']);
     }
 
     private function scopedUser(string $roleCode, Pop $pop): User

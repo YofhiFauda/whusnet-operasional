@@ -6,19 +6,19 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Mengubah constraint uniqueness kode distribusi dari per-POP menjadi global.
+ * Mengubah constraint uniqueness kode distribusi dari per-Region menjadi global.
  *
  * Sesuai spesifikasi-pop-distribusi-cid.md:
  * "Kode distribusi harus unik secara global di seluruh sistem"
  *
- * Sebelumnya: unique(['pop_id', 'code'])  → unik per POP
+ * Sebelumnya: unique(['pop_id', 'code'])  → unik per Region
  * Sesudah:    unique(['code'])            → unik di seluruh sistem
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        // Cek apakah ada duplikasi kode di POP berbeda sebelum alter
+        // Cek apakah ada duplikasi kode di Region berbeda sebelum alter
         $duplicates = DB::table('distributions')
             ->select('code', DB::raw('COUNT(*) as cnt'))
             ->groupBy('code')
@@ -73,7 +73,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('distributions', function (Blueprint $table) {
-            // Kembalikan ke composite unique per POP
+            // Kembalikan ke composite unique per Region
             try {
                 $table->dropUnique('distributions_code_unique');
             } catch (Exception $e) {

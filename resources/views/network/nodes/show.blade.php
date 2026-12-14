@@ -74,7 +74,7 @@
                     <span>Lokasi &amp; Titik Geospasial</span>
                 </h2>
                 <span class="text-[11px] text-text-muted italic">
-                    {{ $location['inherited_fields'] === [] ? 'Lokasi dicatat mandiri pada node ini' : 'Sebagian data lokasi diwarisi dari induk/POP' }}
+                    {{ $location['inherited_fields'] === [] ? 'Lokasi dicatat mandiri pada node ini' : 'Sebagian data lokasi diwarisi dari induk/Region' }}
                 </span>
             </div>
 
@@ -243,7 +243,7 @@
                                 @endif
                                 {{-- SN Modem/ONT pelanggan = data sensitif: hanya dengan
                                      `customers.detail.devices.view_sensitive` DAN pelanggan dalam
-                                     scope POP aktor. Blok ini sempat hilang saat redesign
+                                     scope Region aktor. Blok ini sempat hilang saat redesign
                                      (203a018) padahal controller tetap menyiapkan datanya —
                                      dikembalikan beserta tesnya (InfrastructureMapTest). --}}
                                 @if($canViewDeviceSerials && ($allowedCustomerPopIds === null || in_array($assignment->customer->pop_id, $allowedCustomerPopIds)))
@@ -332,14 +332,7 @@
                                     </button>
                                 </form>
                             @else
-                                <form method="POST" action="{{ route('network.node-ports.update', $port) }}">
-                                    @csrf
-                                    @method('PUT')
-                                    <input type="hidden" name="is_used" value="1">
-                                    <button type="submit" class="w-full rounded-md border border-border bg-surface hover:bg-surface-muted text-text-main font-semibold py-1 text-xs transition-colors cursor-pointer">
-                                        Tandai Terpakai Manual
-                                    </button>
-                                </form>
+                                <p class="text-[11px] text-text-muted">Belum ada pelanggan atau anak node untuk disambungkan ke port ini.</p>
                             @endif
                         @endif
                     </div>

@@ -76,7 +76,7 @@ Response JSON `store()` tambah `'payment' => ['id' => $payment->id, ...]` (dibut
 ### 5. Endpoint data untuk modal
 `InvoiceController::show()` JSON payload (yang sudah dipanggil modal untuk data invoice) tambah:
 - `customer_balance` — hasil `CustomerBalanceService::balance($invoice->customer)`.
-- `available_collectors` — daftar user role kolektor yang relevan dengan POP invoice, `[{id, name}]`. **Cek dulu** relasi kolektor↔POP yang benar di `User.php` (kemungkinan `users.pops` many-to-many, bukan kolom `pop_id` langsung) sebelum menulis query final.
+- `available_collectors` — daftar user role kolektor yang relevan dengan Region invoice, `[{id, name}]`. **Cek dulu** relasi kolektor↔Region yang benar di `User.php` (kemungkinan `users.pops` many-to-many, bukan kolom `pop_id` langsung) sebelum menulis query final.
 
 ### 6. View `resources/views/payments/partials/quick-payment-modal.blade.php`
 - Dropdown metode tambah opsi `kolektor`.
@@ -133,7 +133,7 @@ Response JSON `store()` tambah `'payment' => ['id' => $payment->id, ...]` (dibut
 | `CustomerBalanceDebitOnPaymentTest` | Bayar pakai `use_balance_amount` sebagian → saldo berkurang, invoice `recalculateFromPayments()` benar; `use_balance_amount` > saldo → ditolak, tidak ada payment tercipta (rollback bersih). |
 | `CustomerBalanceServiceTest` (Unit) | `balance()` = SUM(credit)-SUM(debit); `credit()`/`debit()` tulis ledger benar; `reverseCreditForPayment()` idempotent. |
 | Regresi wajib lolos tanpa modifikasi assersi | Guard `PaymentObserver` nominal ≤0, `PaymentBurstDuplicateSubmitTest`, `CollectorRoleCannotCreatePaymentsTest`, `CollectorSelfPaymentTest`, `PaymentReceiptTest` — pastikan refactor `PaymentService` tidak mengubah perilaku observed. |
-| POP scope | `customer_balance_mutations.pop_id` konsisten dgn invoice/payment POP, query saldo tidak bocor lintas POP. |
+| Region scope | `customer_balance_mutations.pop_id` konsisten dgn invoice/payment Region, query saldo tidak bocor lintas Region. |
 
 ## Verifikasi
 1. `php artisan migrate:fresh --seed` lokal — migration baru jalan bersih.

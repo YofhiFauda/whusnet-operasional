@@ -38,16 +38,16 @@ Aktor: **Owner** (kewenangan penuh), **Admin** (kewenangan terbatas sesuai `role
 1. Form user (`/users/create` atau `/users/{user}/edit`) — pilih Role dari dropdown (cuma role yang boleh di-assign sesuai kewenangan pembuat).
 2. Simpan → `UserScopeManagementService` juga proses assignment scope (kalau disertakan di form yang sama).
 
-### Assign Scope POP (`/users/{user}/pops`)
+### Assign Scope Region (`/users/{user}/pops`)
 
 1. Pilih tipe scope:
-   - **Seluruh POP** (`all_pop`) — user lihat semua data tanpa filter wilayah.
-   - **Cabang POP** (`selected_pop`) — pilih 1+ POP cabang dari tree; otomatis mencakup semua sub-POP/distribusi di bawah cabang yang dipilih.
+   - **Seluruh Region** (`all_pop`) — user lihat semua data tanpa filter wilayah.
+   - **Region** (`selected_pop`) — pilih 1+ Region region dari tree; otomatis mencakup semua sub-Region/distribusi di bawah region yang dipilih.
 2. Submit → `UserRoleScope` + `UserRoleScopeTarget` disimpan, cache akses user itu dibersihkan otomatis.
 
 ### Preview Access
 
-1. Sebelum simpan, admin bisa klik "Preview Akses" (`POST /users/preview-access`) — lihat simulasi: fitur apa aja yang bakal kebuka & data POP mana yang bakal kelihatan, tanpa commit perubahan dulu.
+1. Sebelum simpan, admin bisa klik "Preview Akses" (`POST /users/preview-access`) — lihat simulasi: fitur apa aja yang bakal kebuka & data Region mana yang bakal kelihatan, tanpa commit perubahan dulu.
 
 ## 3. Cek akses dari sisi developer/kode
 
@@ -62,11 +62,11 @@ Route::middleware('permission:roles.view|roles.update')->group(...); // OR logic
 if (!auth()->user()->hasPermission('fop_tasks.update_sensitive')) { ... }
 ```
 
-### Guard di Query (POP scope)
+### Guard di Query (Region scope)
 
 ```php
 // Model pakai trait HasPopScope
-Invoice::query()->applyUserScope()->get(); // otomatis filter POP sesuai user login
+Invoice::query()->applyUserScope()->get(); // otomatis filter Region sesuai user login
 Invoice::query()->applyUserScope($otherUser)->get(); // scope user spesifik
 ```
 
@@ -85,7 +85,7 @@ $this->authorize('viewAll', Task::class); // dipakai FopDashboardController, lih
 
 ## 5. Customer List Pages — Role-specific Access (2026-07-28)
 
-### Admin / NOC / FOP / POP Admin / Atasan
+### Admin / NOC / FOP / Region Admin / Atasan
 - Akses **List Data Pelanggan** (`/customers`, status Aktif/Isolir/Semua) via permission `customers.view`
 - Akses **List Pelanggan Putus** (`/customers/terminated`) via `customers.terminated.view`
 - Akses **List Pelanggan Gagal** (`/customers/failed`) via `customers.failed.view`
@@ -123,8 +123,8 @@ $this->authorize('viewAll', Task::class); // dipakai FopDashboardController, lih
 | Hapus Role | `canBeManagedBy()` lolos + bukan protected role + gak dipakai user |
 | Ubah kode Role sistem | Tidak ada — permanen terkunci |
 | Kelola User & Scope | `users.create`/`users.update` |
-| Bypass semua permission & scope POP | Owner saja (`hasPermission('*')`) |
-| Bypass scope POP saja (bukan permission) | Owner + Atasan |
+| Bypass semua permission & scope Region | Owner saja (`hasPermission('*')`) |
+| Bypass scope Region saja (bukan permission) | Owner + Atasan |
 | Lihat List Pelanggan | `customers.view` |
 | Lihat List Pelanggan Putus | `customers.terminated.view` |
 | Lihat List Pelanggan Gagal | `customers.failed.view` |

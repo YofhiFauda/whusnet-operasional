@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-warehouse.header active="history" title="Riwayat Mutasi & Ledger Material" subtitle="Jejak digital seluruh pergerakan barang, transfer antar cabang, pengeluaran teknisi, retur, hingga koreksi stok terverifikasi." />
+<x-warehouse.header active="history" title="Riwayat Mutasi & Ledger Material" subtitle="Jejak digital seluruh pergerakan barang, transfer antar region, pengeluaran teknisi, retur, hingga koreksi stok terverifikasi." />
 
 @php
     // Design System Type Colors & Icons (sesuai template redesign_riwayat_mutasi_gudang.html)
@@ -22,7 +22,7 @@
             'text' => 'text-sky-700 dark:text-sky-400',
             'border' => 'border-sky-200 dark:border-sky-800',
             'dot' => 'bg-sky-500',
-            'label' => 'Transfer Cabang',
+            'label' => 'Transfer Region',
         ],
         'issue' => [
             'bg' => 'bg-indigo-50 dark:bg-indigo-950/40',
@@ -162,12 +162,12 @@
             <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Pengadaan &amp; Suplier</p>
         </div>
 
-        <!-- Card 3: Transfer Cabang -->
+        <!-- Card 3: Transfer Region -->
         <div @click="filterByType('transfer')"
              class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-lg p-4 shadow-2xs cursor-pointer hover:border-sky-300 dark:hover:border-sky-700 transition-all group"
              :class="currentType === 'transfer' ? 'ring-2 ring-sky-500 border-sky-500/50 bg-sky-50/20 dark:bg-sky-950/20' : ''">
             <div class="flex items-center justify-between text-sky-600 dark:text-sky-400 mb-2">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Transfer Cabang</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Transfer Region</span>
                 <div class="p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-sky-600 dark:text-sky-400 group-hover:scale-105 transition-transform">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
                 </div>
@@ -176,7 +176,7 @@
                 <span class="font-mono text-2xl font-black text-sky-600 dark:text-sky-400">{{ number_format($summary['transfer'] ?? 0, 0, ',', '.') }}</span>
                 <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">trx</span>
             </div>
-            <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Barang Keluar Inter-POP</p>
+            <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Barang Keluar Inter-Region</p>
         </div>
 
         <!-- Card 4: Serah Teknisi -->
@@ -289,9 +289,9 @@
                     </select>
                 </div>
 
-                <!-- 3. Gudang / POP Selector -->
+                <!-- 3. Gudang / Region Selector -->
                 <div>
-                    <label for="pop_id" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Lokasi Gudang / POP</label>
+                    <label for="pop_id" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Lokasi Gudang / Region</label>
                     <select name="pop_id" id="pop_id" onchange="this.form.submit()"
                             class="w-full px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 focus:outline-none transition-all">
                         <option value="">— Semua Gudang Terjangkau —</option>
@@ -474,7 +474,7 @@
                     // qty+unit terpisah — kalau dipecah lagi, info Pack yang sudah
                     // dibenahi di baris list (ADHOC Pack-conversion) hilang lagi begitu
                     // modal detail dibuka, karena modal ini baca $detailItemData, bukan
-                    // markup baris list. 'unit' dikosongkan di cabang ini supaya
+                    // markup baris list. 'unit' dikosongkan di region ini supaya
                     // template `${qty} ${unit}` di Alpine (sekitar baris 883) tidak
                     // menyisakan spasi ganda.
                     'qty' => ($group->lineCount > 1) ? $group->lineCount : ($txn->serial ? 1 : \App\Helpers\FormatHelper::qtyWithPack($txn)),

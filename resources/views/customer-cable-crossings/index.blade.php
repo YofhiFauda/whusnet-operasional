@@ -28,7 +28,7 @@
             <thead class="bg-slate-50 dark:bg-slate-800/60 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <tr>
                     <th class="px-3 py-2 text-left">Pelanggan</th>
-                    <th class="px-3 py-2 text-left">POP</th>
+                    <th class="px-3 py-2 text-left">Region</th>
                     <th class="px-3 py-2 text-left">Jalan</th>
                     <th class="px-3 py-2 text-left">Rute</th>
                     <th class="px-3 py-2 text-left">Dicatat</th>

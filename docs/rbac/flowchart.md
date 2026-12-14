@@ -94,7 +94,7 @@ RoleManagementService::syncPermissions($role, $permissionIds)
 Redirect ke /roles + flash success
 ```
 
-## 4. Resolve Scope POP (`getAllowedPopIds()`)
+## 4. Resolve Scope Region (`getAllowedPopIds()`)
 
 ```
 Query model pakai HasPopScope → applyUserScope()
@@ -133,7 +133,7 @@ Admin buka /users/{user}/pops (atau saat create/update user)
         │
         ▼
 Pilih scope_type: all_pop | selected_pop
-   (kalau selected_pop) → pilih POP target (checkbox tree)
+   (kalau selected_pop) → pilih Region target (checkbox tree)
         │
         ▼
 UserScopeManagementService — simpan/update UserRoleScope + sync UserRoleScopeTarget

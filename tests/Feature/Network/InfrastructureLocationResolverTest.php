@@ -16,7 +16,7 @@ use Tests\TestCase;
 
 /**
  * Resolver lokasi sesudah Slot/PON/Port Switch menjadi node: leluhur murni
- * dari rantai `parent_id` (ODP → PON → Slot → OLT → Mini POP → Cabang).
+ * dari rantai `parent_id` (ODP → PON → Slot → OLT → POP → Region).
  */
 class InfrastructureLocationResolverTest extends TestCase
 {
@@ -30,7 +30,7 @@ class InfrastructureLocationResolverTest extends TestCase
     {
         parent::setUp();
         $this->seed(NetworkNodeTypeSeeder::class);
-        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang C1']);
+        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region C1']);
         $this->mini = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabang->id, 'name' => 'C1-M1']);
     }
 
@@ -63,7 +63,7 @@ class InfrastructureLocationResolverTest extends TestCase
             'pop:'.$this->cabang->id, 'mini_pop:'.$this->mini->id, 'node:'.$olt->id,
             'slot:'.$slot->id, 'port:'.$pon->id, 'node:'.$odp->id,
         ], $location->ancestorKeys());
-        $this->assertSame(['Cabang C1', 'C1-M1', 'OLT-A', 'Slot 3', 'PON 2', 'ODP-1'], array_column($location->ancestors, 'label'));
+        $this->assertSame(['Region C1', 'C1-M1', 'OLT-A', 'Slot 3', 'PON 2', 'ODP-1'], array_column($location->ancestors, 'label'));
         $this->assertSame('odp', $location->nodeTypeCode());
         $this->assertSame($this->cabang->id, $location->cabangId);
     }

@@ -39,7 +39,7 @@ class CustomerTerminationPenaltyTest extends TestCase
             'pop_code' => 'PEN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Denda Test',
+            'name' => 'Region Denda Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

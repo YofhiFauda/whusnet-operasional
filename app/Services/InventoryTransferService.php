@@ -20,16 +20,16 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * TRANSFER Pusat→Cabang — dua fase (§3.6 rancangan-ui.md, §29.5 doc analisa
+ * TRANSFER Pusat→Region — dua fase (§3.6 rancangan-ui.md, §29.5 doc analisa
  * pertama): `createTransfer()` (dispatch, Pusat) lalu `receiveTransfer()`
- * (confirm, Cabang). Header `InventoryTransfer` MUTABLE nampung status
+ * (confirm, Region). Header `InventoryTransfer` MUTABLE nampung status
  * `in_transit`→`received`/`received_partial`; baris `inventory_transactions`
  * yang ditulis dua fase ini immutable & independen (lihat docblock
  * `InventoryTransfer`/migration `create_inventory_transactions_table`).
  *
  * Stok Pusat berkurang SAAT DISPATCH (barang udah fisik keluar gudang), stok
- * Cabang bertambah SAAT CONFIRM (bukan pas dispatch — kalau ada mismatch/
- * hilang di jalan, gak boleh keburu nambah stok Cabang yang ternyata gak
+ * Region bertambah SAAT CONFIRM (bukan pas dispatch — kalau ada mismatch/
+ * hilang di jalan, gak boleh keburu nambah stok Region yang ternyata gak
  * beneran nyampe).
  */
 class InventoryTransferService
@@ -44,7 +44,7 @@ class InventoryTransferService
         }
 
         if (! $toCabang->isCabang()) {
-            throw new InvalidArgumentException("Transfer cuma boleh dikirim KE Gudang Cabang — {$toCabang->name} bertipe '{$toCabang->type}'.");
+            throw new InvalidArgumentException("Transfer cuma boleh dikirim KE Gudang Region — {$toCabang->name} bertipe '{$toCabang->type}'.");
         }
 
         if (! $marketing) {
@@ -55,7 +55,7 @@ class InventoryTransferService
     }
 
     /**
-     * Transfer stok biasa Cabang ke Pusat. Berbeda dari pengiriman retur
+     * Transfer stok biasa Region ke Pusat. Berbeda dari pengiriman retur
      * modem (RTR) yang wajib melewati pemeriksaan kondisi khusus.
      *
      * @param  list<array{item_id:int, qty?:float, lot_no?:?string, serial_numbers?:list<string>, roll_codes?:list<string>}>  $lines
@@ -63,7 +63,7 @@ class InventoryTransferService
     public function createReverseTransfer(Pop $fromCabang, Pop $toPusat, array $lines, ?User $actor = null): InventoryTransfer
     {
         if (! $fromCabang->isCabang() || ! $toPusat->isPusat()) {
-            throw new InvalidArgumentException('Transfer balik stok biasa harus dari Gudang Cabang ke Gudang Pusat.');
+            throw new InvalidArgumentException('Transfer balik stok biasa harus dari Gudang Region ke Gudang Pusat.');
         }
 
         $this->assertNoNonOperationalItems($lines);
@@ -75,7 +75,7 @@ class InventoryTransferService
     {
         foreach ($lines as $line) {
             if (Item::findOrFail($line['item_id'])->isNonOperational()) {
-                throw new InvalidArgumentException('Barang nonoperasional dipindahkan melalui permintaan Pusat ke Cabang.');
+                throw new InvalidArgumentException('Barang nonoperasional dipindahkan melalui permintaan Pusat ke Region.');
             }
         }
     }
@@ -86,11 +86,11 @@ class InventoryTransferService
     public function createBranchSaleTransfer(Pop $fromCabang, Pop $toCabang, array $lines, User $actor): InventoryTransfer
     {
         if (! $fromCabang->isCabang() || ! $toCabang->isCabang() || $fromCabang->id === $toCabang->id) {
-            throw new InvalidArgumentException('Jual beli SN harus terjadi antara dua Cabang berbeda.');
+            throw new InvalidArgumentException('Jual beli SN harus terjadi antara dua Region berbeda.');
         }
         foreach ($lines as $line) {
             if (Item::findOrFail($line['item_id'])->tracking_type !== TrackingType::SERIALIZED) {
-                throw new InvalidArgumentException('Hanya barang ber-SN per unit yang dapat dijual antar Cabang.');
+                throw new InvalidArgumentException('Hanya barang ber-SN per unit yang dapat dijual antar Region.');
             }
         }
 
@@ -262,10 +262,10 @@ class InventoryTransferService
     }
 
     /**
-     * Cabang konfirmasi terima. `$confirmedSerialNumbers` = SN yang FISIK
+     * Region konfirmasi terima. `$confirmedSerialNumbers` = SN yang FISIK
      * cocok diterima (subset dari yang dikirim — sisanya otomatis dianggap
      * mismatch/hilang, TETAP berstatus TRANSFERRED, gak nyasar jadi AVAILABLE
-     * di Cabang begitu saja). `$confirmedQuantities` = qty aktual diterima
+     * di Region begitu saja). `$confirmedQuantities` = qty aktual diterima
      * per item (+lot kalau QUANTITY punya 2 lot aktif), format
      * `[item_id => qty]` buat non-lot atau `[item_id => [lot_no => qty]]`
      * kalau item itu py lot di dispatch.
@@ -289,7 +289,7 @@ class InventoryTransferService
             // dari hasil fetch ini (bukan parameter $transfer yang bisa
             // stale) — dobel-klik "Terima"/2 request bersamaan sebelumnya
             // bisa dua-duanya lolos cek isInTransit() lalu dua-duanya
-            // ngekredit stok Cabang (ketauan audit 2026-09-02).
+            // ngekredit stok Region (ketauan audit 2026-09-02).
             $transfer = InventoryTransfer::query()->lockForUpdate()->findOrFail($transfer->id);
 
             if (! $transfer->isInTransit()) {

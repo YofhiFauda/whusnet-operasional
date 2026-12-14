@@ -9,17 +9,17 @@ Status: **Fondasi laporan, anchor FopTask, koreksi/cabut material, inspeksi Guda
 | Area | Keadaan terbaru | Dampak pada rancangan laporan |
 |---|---|---|
 | Lokasi dan Gudang | Pohon node, port, aset DEPLOYED, saldo qty/roll, ledger DEPLOY/RETRIEVE_INFRA sudah ada di kode lokal. **Halaman Inventaris berdiri sendiri sudah dihapus (2026-10-15)** — jejak aset/saldo sekarang disajikan dari Peta Infrastruktur (`InfrastructureMapController`/`InfrastructureMapService`, route `/network/peta`), bukan halaman terpisah. | Alur utama tetap; laporan harus memakai sumber ini. Setiap acuan "halaman Inventaris" di dokumen ini (§6, §10 poin 8) dibaca sebagai **Peta Infrastruktur** — jangan dibuat halaman Inventaris baru. |
-| Chassis OLT | Fase 0 ADHOC-173: Mini POP adalah lokasi fisik yang dapat menaungi banyak chassis. Chassis boleh ber-anchor ke Mini POP **atau Cabang langsung**; kartu menjadi anak chassis, slot dimiliki chassis (`OltSlot`, kolom `chassis_node_id`/`card_node_id`). | Ketentuan lama di §8 yang hanya mengizinkan anchor Mini POP diganti dengan aturan ini. **Koreksi 2026-10-23 (ADHOC-202):** baris ini sendiri sudah usang. OLT sekarang satu `network_node` (tipe `olt_chassis`); Slot (`infrastructure_slots`) FK langsung ke node OLT itu, bukan ke node chassis terpisah. Chassis/kartu = aset Gudang (SN) di slot, bukan node anak. Lihat §8 di bawah dan `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md` §17. |
+| Chassis OLT | Fase 0 ADHOC-173: POP adalah lokasi fisik yang dapat menaungi banyak chassis. Chassis boleh ber-anchor ke POP **atau Region langsung**; kartu menjadi anak chassis, slot dimiliki chassis (`OltSlot`, kolom `chassis_node_id`/`card_node_id`). | Ketentuan lama di §8 yang hanya mengizinkan anchor POP diganti dengan aturan ini. **Koreksi 2026-10-23 (ADHOC-202):** baris ini sendiri sudah usang. OLT sekarang satu `network_node` (tipe `olt_chassis`); Slot (`infrastructure_slots`) FK langsung ke node OLT itu, bukan ke node chassis terpisah. Chassis/kartu = aset Gudang (SN) di slot, bukan node anak. Lihat §8 di bawah dan `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md` §17. |
 | Aset lama | Jalur registrasi aset lama REGISTER_INFRA dan halaman per node sudah ada. | Jangan membuat task, ISSUE, atau DEPLOY fiktif untuk aset yang sudah lama terpasang. |
 | Form O-REQ/INFR-REQ | Seksi infra dasar sudah ada: satu node tujuan, SN baru, SN lama, satu item qty, dan satu roll; transaksi di dalam submit laporan. | Task 12 plan v3 telah dijalankan sebagian. §10 di bawah adalah daftar gap lanjutan, bukan langkah sebelum form pertama dibuat. |
 | Port dan slot | Port assignment (`NetworkPortAssignmentService`) serta slot chassis (`OltSlot`) dikelola tersendiri; Peta Infrastruktur membacanya. | DEPLOY barang pada node tidak otomatis membuktikan port tersambung, slot terisi, atau pelanggan menempati port. Perubahan port/slot butuh aksi dan verifikasi terpisah. |
 | Penempatan tipe node vs kompatibilitas SKU — **dua guard terpisah, jangan dicampur** | `network_node_type_rules` (dibaca `NetworkNodeService::assertTypePlacement()`) mengatur topologi: anak boleh ke parent-type/anchor-pop-type mana. **Bukan** aturan SKU. Kompatibilitas SKU↔node barang/aset ditegakkan terpisah di `InventoryService::assertNodeAcceptsSerialItem()` — cek `item.infrastructure_node_type_id` vs `node.node_type_id`, dan untuk `olt_chassis`/`olt_card` wajib kategori `olt_module` + slot/komponen belum terisi. Dipanggil dari `deploySerial()` dan `registerExistingInfraSerial()`. | Audit 2026-10-12 sebelumnya menyebut keduanya seolah satu aturan "kompatibilitas SKU OLT di registrasi aset lama" — itu salah sumber. Baris aksi Pasang/Ganti kartu OLT yang dibangun di rancangan laporan ini (§6, §10 poin 7) **memanggil `InventoryService::deploySerial()`**, yang menjalankan `assertNodeAcceptsSerialItem()` secara internal (`private`); jangan memanggil guard itu langsung atau menulis ulang cek SKU di controller laporan — satu sumber kebenaran untuk kompatibilitas barang, terpisah dari aturan penempatan node. |
 
-**Yang sudah ditangani sebagian:** pilihan SN lama berasal dari serial DEPLOYED dalam cabang task, bukan custody; mutasi Ganti berlangsung dalam satu transaksi. Task O-REQ/INFR-REQ tanpa pelanggan dibuatkan tepat satu anchor FopTask, termasuk fallback task lama. Koreksi qty/node/identitas roll dan cabut qty/roll memakai transaksi terpisah; hasil cabut menunggu inspeksi Gudang dan potongan roll layak memakai identitas baru. Barang infrastruktur ROLL dipisah dari picker roll pelanggan.
+**Yang sudah ditangani sebagian:** pilihan SN lama berasal dari serial DEPLOYED dalam region task, bukan custody; mutasi Ganti berlangsung dalam satu transaksi. Task O-REQ/INFR-REQ tanpa pelanggan dibuatkan tepat satu anchor FopTask, termasuk fallback task lama. Koreksi qty/node/identitas roll dan cabut qty/roll memakai transaksi terpisah; hasil cabut menunggu inspeksi Gudang dan potongan roll layak memakai identitas baru. Barang infrastruktur ROLL dipisah dari picker roll pelanggan.
 
 **Update implementasi kode lokal 2026-10-17:**
 
-1. SN lama kini wajib berada pada node aksi yang dipilih; pemeriksaan diulang setelah lock saat cabut. Node Mini POP dibandingkan melalui cabang induknya.
+1. SN lama kini wajib berada pada node aksi yang dipilih; pemeriksaan diulang setelah lock saat cabut. Node POP dibandingkan melalui region induknya.
 2. Laporan dapat memiliki beberapa baris aksi dengan kunci persisten. Pengiriman ulang dengan kunci dan mutasi sama tidak membuat ledger baru; kunci sama dengan mutasi berbeda ditolak. Seluruh baris satu laporan dibatalkan bila satu gagal.
 3. Jalur material umum dan Infrastruktur menolak item/SN/roll yang sama. Detail Task untuk review FOP menampilkan tindakan, lokasi, pelaksana, waktu, dan nomor transaksi.
 4. Pemeriksaan node/port tidak mengubah stok. Kartu OLT mensyaratkan SN dan slot pada chassis induk. Sambung kabel mensyaratkan port asal serta port tujuan yang valid; lepas membebaskan keduanya. Ganti SN tanpa tindakan port tidak mengubah assignment.
@@ -33,13 +33,13 @@ Rujukan status terbaru: docs/superpowers/specs/2026-10-09-aset-infrastruktur-lok
 
 Laporan O-REQ dan INFR-REQ masih berbagi form dasar Maintenance, tetapi sekarang sudah memiliki seksi Infrastruktur untuk mutasi barang ke node. Gap 3–4 pada analisis task teknisi adalah alasan historis rancangan ini. Dokumen melengkapi desain pohon infrastruktur yang telah berkembang sampai Fase 0; penyelesaian laporan tetap di luar task sprint aktif S8.10-T003.
 
-Di luar rancangan: invoice pelanggan O-REQ/INFR-REQ, pengadaan barang, penjualan antar cabang, lokasi permanen aset kantor non-jaringan, dan kategori rinci semua variasi O-REQ. Harga barang Gudang tidak otomatis menjadi tagihan pelanggan.
+Di luar rancangan: invoice pelanggan O-REQ/INFR-REQ, pengadaan barang, penjualan antar region, lokasi permanen aset kantor non-jaringan, dan kategori rinci semua variasi O-REQ. Harga barang Gudang tidak otomatis menjadi tagihan pelanggan.
 
 ## 2. Tanggung jawab
 
 | Pihak | Tanggung jawab |
 |---|---|
-| FOP | Membuat/menjadwalkan task, memilih POP, menugaskan tim, dan meninjau kualitas laporan. |
+| FOP | Membuat/menjadwalkan task, memilih Region, menugaskan tim, dan meninjau kualitas laporan. |
 | Gudang | Issue barang ke custody tim, mencatat mutasi/saldo, menerima aset yang dicabut. |
 | Teknisi | Melaporkan pekerjaan fisik, lokasi sebenarnya, barang dipakai/dicabut, dan bukti. |
 | Infrastruktur | Menyediakan pohon lokasi, kapasitas port, dan daftar aset terpasang di tiap node. |
@@ -50,16 +50,16 @@ Persetujuan FOP adalah quality gate laporan, bukan perintah kedua untuk menguran
 
 **O-REQ — pekerjaan internal kantor.** Catat uraian, tindakan, hasil, material/barang yang dipakai atau dikembalikan, dan bukti relevan. network_node opsional. Seksi Pasang/Ganti Infrastruktur hanya digunakan bila pekerjaan benar-benar menyentuh jaringan. Pekerjaan kantor tidak boleh dipaksa memilih ODP/ODC sebagai lokasi palsu. Alat kerja pinjaman mengikuti custody dan retur yang sudah ada. Pemasangan permanen aset kantor non-jaringan belum punya lokasi pada desain v3; jangan mencatatnya sebagai DEPLOYED di network_nodes.
 
-**INFR-REQ — pekerjaan jaringan.** Catat aksi periksa, pasang, ganti, atau cabut, lokasi jaringan, SN/qty/meter terkait, hasil, dan bukti. Node wajib jika ada perubahan aset atau pemakaian material yang menjadi saldo node. Pemeriksaan tanpa mutasi tidak mewajibkan baris barang. Satu laporan boleh memiliki beberapa baris aksi fisik, termasuk aksi pada node berbeda yang masih berada dalam POP task dan scope aktor.
+**INFR-REQ — pekerjaan jaringan.** Catat aksi periksa, pasang, ganti, atau cabut, lokasi jaringan, SN/qty/meter terkait, hasil, dan bukti. Node wajib jika ada perubahan aset atau pemakaian material yang menjadi saldo node. Pemeriksaan tanpa mutasi tidak mewajibkan baris barang. Satu laporan boleh memiliki beberapa baris aksi fisik, termasuk aksi pada node berbeda yang masih berada dalam Region task dan scope aktor.
 
 **Satu sumber pemakaian.** Form lama memiliki materials[] dan roll generik; plan v3 menambah infra_*. Satu item/SN/roll tidak boleh dikirim lewat dua seksi dan mengurangi stok dua kali. Barang yang menjadi aset/saldo jaringan dicatat melalui seksi Infrastruktur beserta node. Material kerja generik tetap melalui Material Terpakai. UI dan validasi server menolak duplikasi.
 
 ## 4. Alur FOP, Gudang, dan Infrastruktur
 
-1. FOP membuat task pada POP yang benar dan menugaskan tim.
+1. FOP membuat task pada Region yang benar dan menugaskan tim.
 2. Gudang issue barang ke custody. Issue belum berarti terpasang.
 3. Teknisi bekerja dan submit realisasi beserta lokasi serta bukti.
-4. Dalam satu transaksi database, laporan dan mutasi custody ke node disimpan. Ledger DEPLOY menyimpan snapshot cabang pada saat kejadian.
+4. Dalam satu transaksi database, laporan dan mutasi custody ke node disimpan. Ledger DEPLOY menyimpan snapshot region pada saat kejadian.
 5. FOP setuju/tolak/pending laporan tanpa membuat mutasi Gudang tambahan.
 6. Halaman node dan Peta Infrastruktur menunjukkan aset/saldo terpasang serta jejak pemasangan; Gudang dapat menelusuri riwayat custody sampai node. Data jejak berasal dari ledger dan relasi task/aksi yang sama, bukan salinan manual yang dapat berbeda.
 
@@ -82,7 +82,7 @@ Validasi idempotensi harus terjadi di server dalam transaksi database, dengan pe
 
 ### Bentuk baris aksi dan hubungan fisik
 
-Satu laporan dapat berisi beberapa baris aksi. Setiap baris berdiri sendiri untuk lokasi, barang, kuantitas, dan kunci idempotensi; satu kunjungan dapat, misalnya, mengganti SN di satu chassis lalu memakai kabel dari roll di node lain. Setiap baris tervalidasi terhadap POP task dan scope aktor. Tindakan yang hanya memeriksa node tidak membuat transaksi stok.
+Satu laporan dapat berisi beberapa baris aksi. Setiap baris berdiri sendiri untuk lokasi, barang, kuantitas, dan kunci idempotensi; satu kunjungan dapat, misalnya, mengganti SN di satu chassis lalu memakai kabel dari roll di node lain. Setiap baris tervalidasi terhadap Region task dan scope aktor. Tindakan yang hanya memeriksa node tidak membuat transaksi stok.
 
 Slot dan port dicatat **sesuai perubahan fisik yang benar-benar terjadi**:
 
@@ -96,7 +96,7 @@ Slot dan port dicatat **sesuai perubahan fisik yang benar-benar terjadi**:
 
 DEPLOY ke node tidak otomatis mengisi slot atau menghubungkan port. Khusus kartu OLT, verifikasi bahwa slot milik chassis dan node kartu adalah anak chassis tersebut; tujuan DEPLOY SN adalah node kartu, bukan node chassis atau baris slot. Jika baris aksi memang mengubah aset **dan** slot/port, perubahan tersebut harus berhasil bersama dalam satu transaksi; kegagalan salah satunya membatalkan aksi. Jika tidak ada perubahan koneksi, jangan buat assignment baru dari keberadaan SN. Detail implementasi mengikuti model slot chassis dan network_port_assignments yang sudah ada.
 
-Implementasi awal sudah mengambil kandidat infra_retrieve_old_serial_id dari SN DEPLOYED dalam cabang task, dan SN baru dari custody. Namun kandidat SN lama belum dibatasi ke node yang dipilih; retrieveSerialFromLocation() juga belum menerima node yang diharapkan. Validasi node SN lama harus ditegakkan ulang dengan lock saat transaksi. Qty/meter harus positif dan tidak melebihi custody. Cabut balik saldo qty/roll dari node belum didukung; rancang transaksi tersendiri sebelum menampilkan aksi tersebut.
+Implementasi awal sudah mengambil kandidat infra_retrieve_old_serial_id dari SN DEPLOYED dalam region task, dan SN baru dari custody. Namun kandidat SN lama belum dibatasi ke node yang dipilih; retrieveSerialFromLocation() juga belum menerima node yang diharapkan. Validasi node SN lama harus ditegakkan ulang dengan lock saat transaksi. Qty/meter harus positif dan tidak melebihi custody. Cabut balik saldo qty/roll dari node belum didukung; rancang transaksi tersendiri sebelum menampilkan aksi tersebut.
 
 ### Koreksi pencatatan dan pencabutan fisik qty/roll — keputusan 2026-10-16
 
@@ -123,7 +123,7 @@ Peta Infrastruktur menampilkan status dan node aktif dari data aset, lalu mengam
 
 ## 7. Task tanpa pelanggan
 
-**Keputusan 2026-10-16:** setiap Task O-REQ/INFR-REQ mempunyai tepat satu FopTask sebagai anchor ledger, walaupun customer_id kosong. FopTask memakai task_id, kategori, POP, jadwal, dan tim dari Task yang sebenarnya; tidak membuat pelanggan palsu. InventoryTransaction tetap menyimpan fop_task_id, dan Peta Infrastruktur menampilkan nomor Task pekerjaan melalui relasi FopTask -> Task (nomor FopTask boleh tetap ada sebagai referensi internal). Semua mutasi tetap menautkan aktor, tim, waktu, dan node.
+**Keputusan 2026-10-16:** setiap Task O-REQ/INFR-REQ mempunyai tepat satu FopTask sebagai anchor ledger, walaupun customer_id kosong. FopTask memakai task_id, kategori, Region, jadwal, dan tim dari Task yang sebenarnya; tidak membuat pelanggan palsu. InventoryTransaction tetap menyimpan fop_task_id, dan Peta Infrastruktur menampilkan nomor Task pekerjaan melalui relasi FopTask -> Task (nomor FopTask boleh tetap ada sebagai referensi internal). Semua mutasi tetap menautkan aktor, tim, waktu, dan node.
 
 Untuk task baru, buat/pastikan anchor pada alur pembuatan Task. Untuk task lama tanpa anchor, buat sebelum laporan pertama dalam transaksi yang mengunci Task. Cari FopTask yang sudah tertaut berdasarkan task_id; jangan membuat yang kedua. Audit data duplikat sebelum menegakkan keunikan task_id pada FopTask; keunikan database serta penguncian mencegah dua submit bersamaan membuat anchor ganda. Jika anchor tidak bisa dibuat/ditemukan, tolak seluruh submit sebelum laporan atau aset berubah. Fallback TaskMaintenanceController saat ini hanya membuat FopTask ketika ada pelanggan, sehingga belum memenuhi keputusan ini.
 
@@ -140,11 +140,11 @@ Aset lama yang diregistrasi melalui REGISTER_INFRA tetap pengecualian: tidak mem
 > Chassis/rack/kartu OLT dicatat sebagai **aset Gudang** (SN) yang
 > di-deploy ke slot (`InventorySerial::current_infrastructure_slot_id`),
 > bukan sebagai node anak. Rujukan:
-> `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md`
+> `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md`
 > §17. Paragraf historis di bawah dipertahankan sebagai riwayat keputusan,
 > jangan dibaca sebagai desain aktif.
 
-Keputusan Fase 0 tanggal 2026-10-14: Mini POP adalah **lokasi fisik**, bukan identitas satu OLT. Satu Mini POP dapat memiliki beberapa node olt_chassis. Jika chassis berada di gedung Cabang, node boleh ber-anchor langsung ke POP Cabang tanpa membuat Mini POP baru. Kartu olt_card menjadi anak chassis dan nomor slot dikelola per chassis.
+Keputusan Fase 0 tanggal 2026-10-14: POP adalah **lokasi fisik**, bukan identitas satu OLT. Satu POP dapat memiliki beberapa node olt_chassis. Jika chassis berada di gedung Region, node boleh ber-anchor langsung ke Region tanpa membuat POP baru. Kartu olt_card menjadi anak chassis dan nomor slot dikelola per chassis.
 
 Node chassis adalah posisi fisik yang tetap ketika SN unit diganti. Barang baru dari Gudang masuk melalui DEPLOY; barang lama yang sudah tercatat ditarik melalui RETRIEVE_INFRA. Chassis atau kartu yang sudah terpasang sebelum sistem memiliki jalur registrasi REGISTER_INFRA per node; jangan membuat task/DEPLOY fiktif. Satu node komponen hanya boleh mempunyai SN aktif yang kompatibel menurut tipe barang dan tipe node — ditegakkan oleh `InventoryService::assertNodeAcceptsSerialItem()` (bukan `network_node_type_rules`, yang mengatur penempatan topologi, lihat §0). Method itu `private` dan dipanggil di dalam `deploySerial()` serta `registerExistingInfraSerial()`; alur laporan memakai `deploySerial()`.
 
@@ -152,10 +152,10 @@ Perubahan SN chassis tidak otomatis memindahkan anak topologi atau mengisi/melep
 
 ## 9. Scope, audit, dan billing
 
-- Lokasi harus berada pada POP task **dan** scope aktor. Untuk task di Mini POP, turunkan cabang melalui hierarki; jangan anggap task.pop_id selalu ID Cabang.
+- Lokasi harus berada pada Region task **dan** scope aktor. Untuk task di POP, turunkan region melalui hierarki; jangan anggap task.pop_id selalu ID Region.
 - Teknisi hanya memakai custody anggota tim. SN lama harus benar-benar DEPLOYED pada node yang dilaporkan. Validasi server berlaku meskipun request tidak berasal dari form.
-- Pindah node lintas cabang mengikuti scope asal dan tujuan desain v3. Nasib task terbuka ketika node pindah tetap open item; jangan diam-diam mengubah POP task.
-- Ledger DEPLOY/RETRIEVE_INFRA mengisi to_pop_id/from_pop_id sebagai snapshot cabang. Pindah node di kemudian hari tidak mengubah riwayat.
+- Pindah node lintas region mengikuti scope asal dan tujuan desain v3. Nasib task terbuka ketika node pindah tetap open item; jangan diam-diam mengubah Region task.
+- Ledger DEPLOY/RETRIEVE_INFRA mengisi to_pop_id/from_pop_id sebagai snapshot region. Pindah node di kemudian hari tidak mengubah riwayat.
 - Seksi ini tidak memberi izin pembayaran atau membuat invoice. O-REQ/INFR-REQ belum masuk verifikasi tagihan pelanggan C-REQ/MTN.
 
 ## 10. Prioritas penyelesaian laporan setelah implementasi awal
@@ -187,9 +187,9 @@ Rancangan operasional lebih baru berada di docs/plan/infrastruktur/rancangan-ope
 - Koreksi administratif qty/roll pada node atau jumlah yang salah merujuk DEPLOY asal, membalik efek catatan, dan mencatat hasil benar tanpa RETRIEVE_INFRA fisik fiktif; ledger lama tidak dihapus.
 - Cabut fisik qty/roll mengurangi saldo node dan mencatat RETRIEVE_INFRA serta disposisi hasil cabut; jumlah di atas saldo atau sisa transaksi asal ditolak, dan panjang roll asal tidak otomatis bertambah.
 - Task O-REQ/INFR-REQ tanpa pelanggan memperoleh tepat satu FopTask melalui task_id; dua submit bersamaan tidak menduplikasi anchor, nomor Task tampil di Peta Infrastruktur, dan kegagalan anchor membatalkan seluruh submit.
-- Beberapa chassis OLT dapat dipasang pada node fisik yang ber-anchor ke satu Mini POP, atau langsung ke Cabang bila berada di gedung Cabang, tanpa membuat POP duplikat atau mengubah CID/RBAC pelanggan.
-- Duplikasi item/roll di dua seksi ditolak sebelum stok berubah; node di luar POP/scope juga ditolak.
-- Snapshot cabang ledger lama tetap setelah node dipindah.
+- Beberapa chassis OLT dapat dipasang pada node fisik yang ber-anchor ke satu POP, atau langsung ke Region bila berada di gedung Region, tanpa membuat Region duplikat atau mengubah CID/RBAC pelanggan.
+- Duplikasi item/roll di dua seksi ditolak sebelum stok berubah; node di luar Region/scope juga ditolak.
+- Snapshot region ledger lama tetap setelah node dipindah.
 
 ## 12. Referensi
 

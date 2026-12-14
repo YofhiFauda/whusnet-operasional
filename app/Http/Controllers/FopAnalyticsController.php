@@ -461,14 +461,14 @@ class FopAnalyticsController extends Controller
      *
      * Balikin SEMUA kecamatan (bukan `limit(20)` mentah) lalu potong top 20
      * di PHP — beda dari backlog (bisa ribuan baris, layak paginate), jumlah
-     * kecamatan realistis dalam skala puluhan per POP, jadi cukup 1 query
+     * kecamatan realistis dalam skala puluhan per Region, jadi cukup 1 query
      * lalu `take(20)` + hitung total di sisi PHP tanpa query kedua.
      *
      * @return array{rows: array<int, array{district_name: string, total: int}>, total: int}
      */
     private function buildRegionRanking(bool $hasAllPopAccess, array $allowedPopIds, ?int $popFilter, Carbon $start, Carbon $end, ?TaskType $type, ?TaskStatus $status): array
     {
-        // Filter POP manual pakai `tasks.pop_id` QUALIFIED (bukan
+        // Filter Region manual pakai `tasks.pop_id` QUALIFIED (bukan
         // `Task::applyUserScope()`) — scope itu nulis kondisi `pop_id` TANPA
         // prefix tabel, dan begitu di-join ke `customers` (yang juga punya
         // kolom `pop_id`), SQLite/MySQL nolak dengan "ambiguous column name".
@@ -527,8 +527,8 @@ class FopAnalyticsController extends Controller
      * peringatan kalau filter menjangkau sebelum tanggal itu.
      *
      * Terima `$popFilter` EKSPLISIT (bukan cuma `applyUserScope()`) — sebelum
-     * ini section-nya diam-diam ignore dropdown POP di filter, cuma ikut
-     * scope keseluruhan user, jadi pilih 1 POP di dropdown gak ngefek ke sini.
+     * ini section-nya diam-diam ignore dropdown Region di filter, cuma ikut
+     * scope keseluruhan user, jadi pilih 1 Region di dropdown gak ngefek ke sini.
      * Balikin SEMUA teknisi, potong top 20 di PHP (sama pola leaderboard beban).
      *
      * @return array{rows: array<int, array{user_id: int, name: string, total: int}>, total: int}
@@ -554,7 +554,7 @@ class FopAnalyticsController extends Controller
     /**
      * Section 4 — Backlog task belum dikerjakan (draft/terjadwal/pending),
      * DI-PAGINATE (bukan `limit(100)` mentah) — antrean backlog bisa jauh
-     * lebih dari 100 baris di POP dengan banyak cabang, dan versi lama diam-
+     * lebih dari 100 baris di Region dengan banyak region, dan versi lama diam-
      * diam memotong sisanya tanpa kasih tahu ada berapa total. Cakupan Task
      * saja (keputusan user), tidak termasuk FopTask draft standalone yang
      * belum jadi Task nyata. `over_sla`/`sla_deadline` reuse
@@ -566,7 +566,7 @@ class FopAnalyticsController extends Controller
      * pop_id/granularity) ikut kebawa lewat `withQueryString()`.
      *
      * Terima `$popFilter` EKSPLISIT — sebelum ini section backlog diam-diam
-     * ignore dropdown POP di filter (cuma ikut scope keseluruhan user).
+     * ignore dropdown Region di filter (cuma ikut scope keseluruhan user).
      *
      * @return LengthAwarePaginator<int, array{id: int, task_number: ?string, umur_jam: int, sla_deadline: ?string, over_sla: bool, status_label: string}>
      */
@@ -630,7 +630,7 @@ class FopAnalyticsController extends Controller
      * cuma dari 20 baris teratas.
      *
      * Terima `$popFilter` EKSPLISIT — sebelum ini section durasi terlama
-     * diam-diam ignore dropdown POP di filter (cuma ikut scope keseluruhan user).
+     * diam-diam ignore dropdown Region di filter (cuma ikut scope keseluruhan user).
      *
      * @return array{rows: array<int, array{task_number: ?string, durasi_menit: int, teknisi: ?string, task_type: string}>, average: ?float}
      */
@@ -807,7 +807,7 @@ class FopAnalyticsController extends Controller
     }
 
     /**
-     * Terapkan POP scope ke query yang di-join lewat `fop_tasks` (buat
+     * Terapkan Region scope ke query yang di-join lewat `fop_tasks` (buat
      * TaskWorkTool, yang gak punya `pop_id` langsung) — pola sama
      * `Task::applyUserScope()`, tapi disalin manual di sini karena builder-nya
      * sudah di-join lintas tabel (scope `FopTask::applyUserScope()` gak bisa

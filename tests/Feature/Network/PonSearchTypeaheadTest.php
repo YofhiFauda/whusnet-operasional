@@ -25,7 +25,7 @@ use Tests\TestCase;
 /**
  * Pencarian PON untuk modal "Tambah ODP" (umpan balik user 2026-10-26: satu
  * field PON bercari, bukan OLT → PON dua langkah). Satu deploy bisa punya
- * ribuan PON, jadi pencarian di server, dibatasi 20 hasil, ter-scope POP
+ * ribuan PON, jadi pencarian di server, dibatasi 20 hasil, ter-scope Region
  * lewat definisi yang sama dengan `authorizeNodeScope()` (`inPops`).
  */
 class PonSearchTypeaheadTest extends TestCase
@@ -47,8 +47,8 @@ class PonSearchTypeaheadTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class,
             PermissionSeeder::class, NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
 
-        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Satu']);
-        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Dua']);
+        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Satu']);
+        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Dua']);
         $this->oltA = $this->olt($this->cabangA, 'OLT-SATU', 'Siman Utara');
         $this->oltB = $this->olt($this->cabangB, 'OLT-DUA', 'Jetis Barat');
     }
@@ -91,7 +91,7 @@ class PonSearchTypeaheadTest extends TestCase
 
         $this->assertSame([['id' => $ponA->id, 'label' => 'OLT-SATU / Slot 2 / PON 3']], $options);
         $this->assertNotContains($ponB->id, array_column($options, 'id'));
-        // Cari eksplisit kode OLT cabang lain pun tetap kosong.
+        // Cari eksplisit kode OLT region lain pun tetap kosong.
         $this->assertSame([], $this->search($this->cabangUser($this->cabangA), 'OLT-DUA'));
     }
 
@@ -111,7 +111,7 @@ class PonSearchTypeaheadTest extends TestCase
         $this->assertSame([$ponB->id], array_column($this->search($owner, 'jetis'), 'id'));
         // Kode OLT → semua PON-nya, urut Slot lalu PON.
         $this->assertSame([$pon1->id, $pon2->id], array_column($this->search($owner, 'olt-satu'), 'id'));
-        // Tanpa q → semua dalam scope (owner = semua POP), urut kode OLT.
+        // Tanpa q → semua dalam scope (owner = semua Region), urut kode OLT.
         $this->assertSame([$ponB->id, $pon1->id, $pon2->id], array_column($this->search($owner), 'id'));
         // Karakter wildcard LIKE diperlakukan literal.
         $this->assertSame([], $this->search($owner, '%'));

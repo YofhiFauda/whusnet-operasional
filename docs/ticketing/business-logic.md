@@ -12,8 +12,8 @@
 SURVEY, PSB, DEAC tetap cuma lewat auto-sync (`autoOnlyValues()`). `TicketController::store()` menolak tipe lain dengan pesan `"Tipe ticket hanya boleh MTN, C-REQ, O-REQ, atau INFR REQ."`.
 
 **O-REQ / INFR REQ:**
-- Pelanggan **opsional** — boleh pilih pelanggan, boleh label bebas + POP manual (jalur sama dengan tiket batch).
-- POP manual boleh Pusat, Cabang, atau Mini POP (keputusan user 2026-12-08); tiket menyimpan POP apa adanya. Saat eskalasi, `TicketService::syncToFopTask()` menaikkan Mini POP ke Cabang induknya (`Pop::resolveCabangId()`) untuk FopTask O-REQ/INFR, karena `FopTaskController::store()/update()` cuma terima Cabang untuk dua tipe itu. Tiket Pusat tetap Pusat di FopTask — FOP memilih Cabang saat Edit (form Edit mewajibkan).
+- Pelanggan **opsional** — boleh pilih pelanggan, boleh label bebas + Region manual (jalur sama dengan tiket batch).
+- Region manual boleh Pusat, Region, atau POP (keputusan user 2026-12-08); tiket menyimpan Region apa adanya. Saat eskalasi, `TicketService::syncToFopTask()` menaikkan POP ke Region induknya (`Pop::resolveCabangId()`) untuk FopTask O-REQ/INFR, karena `FopTaskController::store()/update()` cuma terima Region untuk dua tipe itu. Tiket Pusat tetap Pusat di FopTask — FOP memilih Region saat Edit (form Edit mewajibkan).
 - FopTask hasil eskalasi lahir **tanpa** scope titik/kabel & rencana kerja INFR — FOP yang mengisinya lewat Edit di `/fop-tasks` (form Edit mewajibkan rencana kerja INFR).
 - Subset `TaskType::customerTicketValues()` (`MTN`, `C-REQ`) dipakai dua form tiket yang selalu tentang satu pelanggan: mode tiket di form Tambah Task `/fop-tasks` (`isTicketMode`) dan portal staf hasil scan QR. Di `/fop-tasks`, O-REQ/INFR tetap dibuat lewat form FOP sendiri.
 
@@ -73,7 +73,7 @@ NOC boleh langsung Selesaikan/Assign FOP/Kembalikan/Batalkan begitu tiket masuk 
 
 | Jalur | Siapa | Endpoint | Hasil |
 |---|---|---|---|
-| Submit worksheet | Helpdesk/NOC/Sales/Admin/POP Admin, dari `/tickets/new` | `POST /tickets` | `handler=HELPDESK`, `status=OPEN`, **tanpa FopTask** |
+| Submit worksheet | Helpdesk/NOC/Sales/Admin/Region Admin, dari `/tickets/new` | `POST /tickets` | `handler=HELPDESK`, `status=OPEN`, **tanpa FopTask** |
 | Submit + assign langsung | FOP, dari modal "Tambah Task FOP" (`/fop-tasks`) | `POST /tickets` + `origin=fop_tasks` | `handler=FOP` langsung, `FopTask` kebentuk; kalau `technicians[]` terisi → langsung Terjadwal + `Task` eksekusi |
 
 **Kenapa aman dari self-assign:** field `technicians[]`/`task_date` cuma diproses kalau aktor punya `fop_tasks.create`:
@@ -93,7 +93,7 @@ Helpdesk yang nge-craft request manual lewat devtools TETAP diabaikan diam-diam 
 
 **Kenapa dibekukan:** tiket adalah catatan keluhan pada satu titik waktu. Kalau dibaca live, riwayat tiket lama "berubah" begitu pelanggan pindah alamat atau ganti paket — padahal bukan itu yang terjadi saat keluhan dilaporkan.
 
-**Pengecualian — POP tidak di-snapshot sebagai teks:** `tickets.pop_id` tetap FK ke master data; ID-nya sendiri sudah cukup jadi jangkar historis.
+**Pengecualian — Region tidak di-snapshot sebagai teks:** `tickets.pop_id` tetap FK ke master data; ID-nya sendiri sudah cukup jadi jangkar historis.
 
 **Pengecualian — CID juga tidak di-snapshot:** CID itu identitas permanen yang terikat ke `customer_id`, bukan data yang berubah-ubah. Selalu dibaca live via `$ticket->customer->display_id`. Lihat § 10 untuk bug yang pernah terjadi di sini.
 
@@ -106,13 +106,13 @@ Semua aksi lewat `TicketService`, semuanya dibuka dengan `lockForUpdate()` di da
 | Aksi | Method | Guard tambahan | Efek | Notifikasi in-app |
 |---|---|---|---|---|
 | Selesai | `close()` | `assertNocCheckedBeforeClose()` | `status=CLOSED` | Pembuat tiket (skip kalau actor = pembuat) — SUCCESS |
-| Ke NOC | `escalateToNoc()` | wajib `handler=HELPDESK` | `handler=NOC` (langsung Diproses NOC) | Semua user role `noc` di POP tiket — INFO |
-| Ke FOP | `escalateToFop()` | — (boleh dari Helpdesk maupun NOC) | `handler=FOP`, `FopTask` DRAFT kebentuk | Semua user role `fop` di POP FopTask — INFO |
+| Ke NOC | `escalateToNoc()` | wajib `handler=HELPDESK` | `handler=NOC` (langsung Diproses NOC) | Semua user role `noc` di Region tiket — INFO |
+| Ke FOP | `escalateToFop()` | — (boleh dari Helpdesk maupun NOC) | `handler=FOP`, `FopTask` DRAFT kebentuk | Semua user role `fop` di Region FopTask — INFO |
 | Kembalikan | `returnToHelpdesk()` | wajib `handler=NOC` | `handler=HELPDESK` | Pembuat tiket (skip kalau actor = pembuat) — WARNING |
 | Batalkan | `cancel()` | `reason` **wajib** (validasi controller) | `status=CANCELLED` | Pembuat tiket (skip kalau actor = pembuat) — ERROR |
 
 **Notifikasi (`AppNotification`, ditambahkan 2026-08-06 — `docs/plan/analisa-status-implementasi-notifikasi.md` §8.1) jalan lewat 2 pola:**
-- **Role-wide** (`escalateToNoc`/`escalateToFop`) — semua user berrole terkait yang scope POP-nya nyakup tiket ini kena notif, gak ada skip-self. Ini "antrean baru masuk", bukan aksi personal — begitu tiket masuk NOC gak ada langkah "terima" (ADHOC-06, § 3), jadi lonceng notifikasi ini SATU-SATUNYA sinyal personal yang NOC dapat di luar buka Worksheet manual.
+- **Role-wide** (`escalateToNoc`/`escalateToFop`) — semua user berrole terkait yang scope Region-nya nyakup tiket ini kena notif, gak ada skip-self. Ini "antrean baru masuk", bukan aksi personal — begitu tiket masuk NOC gak ada langkah "terima" (ADHOC-06, § 3), jadi lonceng notifikasi ini SATU-SATUNYA sinyal personal yang NOC dapat di luar buka Worksheet manual.
 - **Personal ke pembuat** (`close`/`cancel`/`returnToHelpdesk`) — notif ke `created_by`, **di-skip kalau yang aksi = pembuat tiket sendiri** (mis. Helpdesk yang nutup tiket bikinannya sendiri gak perlu dikasih tau — dia yang ngelakuin). Berguna terutama saat NOC yang menyelesaikan/membatalkan/mengembalikan tiket yang tadinya dikirim Helpdesk.
 
 Broadcast realtime (`TicketQueueUpdated`, § 13) TETAP ada di semua 5 aksi — dua mekanisme ini independen: broadcast cuma nyala kalau Worksheet-nya lagi kebuka (auto-refresh tabel), notifikasi lonceng persisten & masuk `/notifications` walau user lagi di halaman lain. Lihat `docs/plan/analisa-status-implementasi-notifikasi.md` §6.1 buat penjelasan lengkap bedanya.
@@ -228,7 +228,7 @@ Halaman detail memakai POST native (form dirakit on-the-fly, diberi class `no-co
 
 `TicketQueueUpdated` di-broadcast **setelah** `DB::transaction()` commit (bukan di dalam closure — gak boleh nembak kalau rollback), dengan `toOthers()` supaya tab aktor sendiri gak refetch dobel.
 
-Channel `tickets.{popId}` diotorisasi lewat `EffectiveAccessService::hasAllPopAccess()`/`getAllowedPopIds()` — jalur POP-scope yang benar. Channel `fop.{pop_id}` (dashboard FOP) dulu masih pakai `$user->pops()` legacy yang gak paham `pop_tree`; sudah diseragamkan ke pola yang sama per 2026-08-07 (`docs/plan/analisa-status-implementasi-notifikasi.md` §8, `routes/channels.php`).
+Channel `tickets.{popId}` diotorisasi lewat `EffectiveAccessService::hasAllPopAccess()`/`getAllowedPopIds()` — jalur Region-scope yang benar. Channel `fop.{pop_id}` (dashboard FOP) dulu masih pakai `$user->pops()` legacy yang gak paham `pop_tree`; sudah diseragamkan ke pola yang sama per 2026-08-07 (`docs/plan/analisa-status-implementasi-notifikasi.md` §8, `routes/channels.php`).
 
 Listener me-*refetch* sendiri lewat endpoint yang sudah lolos scope & permission user, bukan mempercayai payload broadcast mentah. Panel worksheet menarik `/api/tickets/worksheet-tasks`; Dashboard NOC me-refetch halamannya sendiri lalu menukar `innerHTML` per container.
 
@@ -281,7 +281,7 @@ Panel kanan Worksheet Helpdesk (`tickets/create.blade.php`) punya sort & navigas
 | Ticket ID & Time | `code` (nomor tiket) | Bukan `created_at` |
 | Status / Issue | `issue_category` | Bukan `status_label` |
 | Pelanggan (CID & Contact) | — | Sengaja gak sortable |
-| Lokasi / POP / ODP | `odp` | Bukan nama POP |
+| Lokasi / Region / ODP | `odp` | Bukan nama Region |
 
 Sort manual override urutan default server (`latest('created_at')`) sampai user reload halaman.
 
@@ -307,7 +307,7 @@ Empat revisi Worksheet Helpdesk, dikerjakan di luar sprint aktif atas permintaan
 
 **Search Customer Data jadi dua mode** — input yang sama (`cidQuery`) tetap coba lookup CID/nama/HP seperti biasa (`TicketController::lookupCustomer()`, gak berubah). Bedanya cuma di sisi FORM: kalau kategori issue yang dipilih ber-checklist `is_batch` (lihat di bawah) DAN gak ada hasil yang di-`pick()`, teks yang diketik dipakai APA ADANYA sebagai label tiket (numpang kolom snapshot `tickets.customer_name`, **bukan kolom baru**) — bukan error "tidak ditemukan". Mode ini dipilih dari KATEGORI, bukan dari ada/tidaknya hasil pencarian (`Ticket::isBatch()`/`TicketIssueCategory::is_batch`).
 
-**Dropdown POP manual** — muncul (`x-show="!selected && selectedCategoryIsBatch"`) begitu mode label-bebas aktif, karena gak ada satu pelanggan pun yang bisa dijadiin acuan POP. Daftar POP dari `Pop::forUser()` (variabel `$allowedPops`, beda dari `$allowedPopIds` yang cuma array ID buat subscribe channel realtime).
+**Dropdown Region manual** — muncul (`x-show="!selected && selectedCategoryIsBatch"`) begitu mode label-bebas aktif, karena gak ada satu pelanggan pun yang bisa dijadiin acuan Region. Daftar Region dari `Pop::forUser()` (variabel `$allowedPops`, beda dari `$allowedPopIds` yang cuma array ID buat subscribe channel realtime).
 
 **No. HP Pelapor** (`tickets.reporter_phone`, nullable) — input opsional di kedua mode, buat laporan dari grup komplain yang pelapornya beda dari pelanggan di data master. `Ticket::contactPhone()` = `reporter_phone` kalau diisi, fallback HP pelanggan (data master atau snapshot) kalau kosong — SATU-SATUNYA sumber buat kolom kontak di List Task (`TicketController::worksheetCardPayload()`).
 
@@ -321,7 +321,7 @@ Empat revisi Worksheet Helpdesk, dikerjakan di luar sprint aktif atas permintaan
 
 Test: `tests/Feature/TicketBatchTest.php` (9 kasus).
 
-**Perbaikan pasca-review (sesi lanjutan, laporan user)** — dua bug: (1) Helper "Pelanggan tidak ditemukan. Silakan periksa kembali CID atau Nama." dicabut dari Search Customer Data — pesan generik itu gak relevan lagi begitu field yang sama juga dipakai sebagai label bebas. (2) **`is_batch` gak pernah bisa diaktifkan sama sekali** — CRUD Master Issue (`Master\TicketIssueCategoryController`, `master/ticket-issue-categories/{create,edit}.blade.php`) gak pernah disentuh waktu kolom ini ditambahkan: `validateCategory()` gak menerima field itu, form gak punya checkbox-nya. Akibatnya dropdown POP manual & mode label-bebas di Worksheet Helpdesk gak pernah nongol di real usage — bukan bug di komponen Alpine-nya, tapi gak ada satu kategori pun di DB yang beneran `is_batch=true`. Fix: checkbox "Support Batch (Parent/Child)" di create & edit + `validateCategory()` normalisasi `$request->boolean('is_batch')` (checkbox unchecked gak ngirim field sama sekali — WAJIB dinormalisasi eksplisit, bukan dibiarkan absen dari `$validated`, supaya uncheck beneran reset ke false pas update, bukan nyangkut true). Badge "Batch" ditambahkan di kolom Nama Kategori index listing. Test: `TicketIssueCategoryCRUDTest::test_is_batch_checkbox_can_be_toggled_on_and_off`.
+**Perbaikan pasca-review (sesi lanjutan, laporan user)** — dua bug: (1) Helper "Pelanggan tidak ditemukan. Silakan periksa kembali CID atau Nama." dicabut dari Search Customer Data — pesan generik itu gak relevan lagi begitu field yang sama juga dipakai sebagai label bebas. (2) **`is_batch` gak pernah bisa diaktifkan sama sekali** — CRUD Master Issue (`Master\TicketIssueCategoryController`, `master/ticket-issue-categories/{create,edit}.blade.php`) gak pernah disentuh waktu kolom ini ditambahkan: `validateCategory()` gak menerima field itu, form gak punya checkbox-nya. Akibatnya dropdown Region manual & mode label-bebas di Worksheet Helpdesk gak pernah nongol di real usage — bukan bug di komponen Alpine-nya, tapi gak ada satu kategori pun di DB yang beneran `is_batch=true`. Fix: checkbox "Support Batch (Parent/Child)" di create & edit + `validateCategory()` normalisasi `$request->boolean('is_batch')` (checkbox unchecked gak ngirim field sama sekali — WAJIB dinormalisasi eksplisit, bukan dibiarkan absen dari `$validated`, supaya uncheck beneran reset ke false pas update, bukan nyangkut true). Badge "Batch" ditambahkan di kolom Nama Kategori index listing. Test: `TicketIssueCategoryCRUDTest::test_is_batch_checkbox_can_be_toggled_on_and_off`.
 
 **Perbaikan kelima (sesi lanjutan) — teknisi gak lihat daftar pelanggan terdampak di Task-nya.** Laporan user: "ketika dikirim ke NOC sudah benar, tapi dikirim ke FOP dan ditugaskan ke Teknisi itu masih salah". Diagnosa: eskalasi ke FOP & assign teknisi sendiri sudah AMAN dari crash (di-sweep menyeluruh — `FopTaskController::store()/update()`, `TaskService::create()`, semua view teknisi sudah null-safe atas `customer_id`/`customer` sejak sebelum fitur batch ada), tapi teknisi yang beneran ditugaskan **gak punya cara lihat siapa aja 30 pelanggan yang terdampak** — Detail Task cuma nampilin label ODP di judul, gak ada daftarnya sama sekali. Fix (BUKAN bug crash, murni gap tampilan):
 - `TaskController::show()`/`indexOwn()` eager-load `fopTask.ticket.batchMembers` + `fopTask.ticket.issueCategory`.
@@ -340,7 +340,7 @@ Test: `TicketBatchTest::test_technician_sees_affected_customers_on_assigned_task
 
 **Perbaikan ketiga (sesi lanjutan) — modal Tambah Pelanggan Terdampak auto-isi Nama/HP dari pick CID, tetap bisa diedit.** `pickBatchCustomer()` sekarang isi `batchModal.customerName`/`phone` dari data master begitu staf pilih hasil pencarian (sebelumnya kosong, staf harus ketik ulang manual walau udah pick CID); dua input itu juga gak lagi `disabled` pasca-pick. Backend `TicketService::addBatchMember()` DIBALIK urutan prioritasnya — sebelumnya data master SELALU menang atas input (`$customer?->full_name ?: $data['customer_name']`), sekarang input yang diketik staf (termasuk hasil edit manual pasca-autofill) yang menang, fallback ke data master cuma kalau field dikosongkan (`$data['customer_name'] ?? null) ?: $customer?->full_name`). `customer_id` tetap kesimpen buat jejak link ke pelanggan aslinya walau nama/HP yang ditampilkan menyimpang. Test: `TicketBatchTest::test_edited_name_and_phone_override_customer_master_data`.
 
-**Perbaikan kedua (sesi lanjutan) — urutan alur nyata gak cocok sama gerbang dropdown POP.** Contoh alur ODP LOS dari user: isi Search Customer Data ("ODP JTS 13 LOS") → pilih POP (JETIS) → **baru** pilih Kategori Issue ("ODP LOS") belakangan. Gerbang dropdown POP yang lama (`x-show="!selected && selectedCategoryIsBatch"`) nunggu kategori batch dipilih DULU sebelum dropdown-nya nongol — gak match urutan itu (di titik pilih POP, kategori belum dipilih sama sekali, `selectedCategoryIsBatch` masih false). Fix: gerbang diganti murni dari HASIL PENCARIAN (`!selected && searched && results.length === 0`) — dropdown POP + helper info-nya nongol begitu search gak match pelanggan manapun, terlepas dari kategori sudah dipilih atau belum. `selectedCategoryIsBatch` TETAP dipakai di `canSubmit()`/`submitForm()` (submit tetap gak boleh lolos tanpa kategori beneran batch) — cuma VISIBILITAS dropdown yang gak lagi nunggu kategori.
+**Perbaikan kedua (sesi lanjutan) — urutan alur nyata gak cocok sama gerbang dropdown Region.** Contoh alur ODP LOS dari user: isi Search Customer Data ("ODP JTS 13 LOS") → pilih Region (JETIS) → **baru** pilih Kategori Issue ("ODP LOS") belakangan. Gerbang dropdown Region yang lama (`x-show="!selected && selectedCategoryIsBatch"`) nunggu kategori batch dipilih DULU sebelum dropdown-nya nongol — gak match urutan itu (di titik pilih Region, kategori belum dipilih sama sekali, `selectedCategoryIsBatch` masih false). Fix: gerbang diganti murni dari HASIL PENCARIAN (`!selected && searched && results.length === 0`) — dropdown Region + helper info-nya nongol begitu search gak match pelanggan manapun, terlepas dari kategori sudah dipilih atau belum. `selectedCategoryIsBatch` TETAP dipakai di `canSubmit()`/`submitForm()` (submit tetap gak boleh lolos tanpa kategori beneran batch) — cuma VISIBILITAS dropdown yang gak lagi nunggu kategori.
 
 ---
 
@@ -374,6 +374,6 @@ Dulu: 30 tiket aktif terbaru **digabung semua tab**, sisanya cuma teks "+N lainn
 - Tiap tab (Ticket/NOC/FOP/Selesai) dimuat sendiri, default **10**; pilihan **10/25/50/100** di panel Filter ("Jumlah per muat", disimpan `localStorage` `ticket-page-size`). Sumber pilihan: `TicketController::WORKSHEET_PAGE_SIZES`.
 - Tombol **Selengkapnya** memuat N berikutnya tab aktif dengan filter yang sama (`tickets.worksheet-tasks?tab=&offset=&limit=` → `{items, has_more}`). Urutan terbaru dulu (+ `id` biar offset stabil).
 - Snapshot (tanpa `tab`) → `{tasks, done, has_more}`. Refresh realtime (broadcast) meminta `limits[tab]` = sebanyak yang sudah dibuka user, supaya hasil Selengkapnya tidak hilang; ganti filter = mulai lagi dari N.
-- Filter Tanggal, Prioritas, Cari (`q`, debounce 300 ms) semuanya di server. Cari: nomor tiket, keluhan, snapshot nama/HP/alamat/ODP, HP pelapor, nama/CID/kode pelanggan, POP, kategori.
+- Filter Tanggal, Prioritas, Cari (`q`, debounce 300 ms) semuanya di server. Cari: nomor tiket, keluhan, snapshot nama/HP/alamat/ODP, HP pelapor, nama/CID/kode pelanggan, Region, kategori.
 - Badge tab = jumlah yang **sudah dimuat** (keputusan user), bukan total di server. Field `total` dihapus dari respons.
 - Batas satu permintaan 500 (`WORKSHEET_MAX_LIMIT`).

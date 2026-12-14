@@ -18,7 +18,7 @@ enum InventoryTransactionType: string
     /** Barang masuk dari distributor ke Gudang Pusat. */
     case RECEIVE = 'receive';
 
-    /** Gudang ↔ Gudang (Pusat→Cabang). Mengubah `inventory_balances` DUA gudang. */
+    /** Gudang ↔ Gudang (Pusat→Region). Mengubah `inventory_balances` DUA gudang. */
     case TRANSFER = 'transfer';
 
     /** Gudang → custody Teknisi. Mengubah `inventory_balances` gudang DAN custody. */

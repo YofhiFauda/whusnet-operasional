@@ -43,8 +43,8 @@ class PengajuanBarangTest extends TestCase
         $this->seed(WarehouseFeatureSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'PGJ-POP', 'pop_code' => 'PGJP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Bandar Test', 'type' => 'cabang', 'status' => 'active']);
-        $this->popLain = Pop::create(['code' => 'PGJ-POP-2', 'pop_code' => 'PGJ2', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Lain Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'PGJ-POP', 'pop_code' => 'PGJP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Bandar Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->popLain = Pop::create(['code' => 'PGJ-POP-2', 'pop_code' => 'PGJ2', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Lain Test', 'type' => 'cabang', 'status' => 'active']);
     }
 
     private function makeUserWithRole(string $roleCode, ?Pop $scopedTo = null): User
@@ -56,7 +56,7 @@ class PengajuanBarangTest extends TestCase
             $scope = UserRoleScope::create(['user_id' => $user->id, 'role_id' => $role->id, 'scope_type' => 'selected_pop']);
             $scope->targets()->create(['pop_id' => $scopedTo->id]);
         } else {
-            // NOC/FOP/Atasan/Admin Gudang Pusat beroperasi lintas cabang —
+            // NOC/FOP/Atasan/Admin Gudang Pusat beroperasi lintas region —
             // sama pola makeUserWithAllPopScope() di test lain (mis.
             // NocDashboardTest).
             $user->roleScopes()->create(['role_id' => $role->id, 'scope_type' => ScopeType::ALL_POP->value]);
@@ -67,7 +67,7 @@ class PengajuanBarangTest extends TestCase
 
     /**
      * Dari 4 FOP ALL_POP, cuma 1 yang ditunjuk approver (keputusan user
-     * 2026-11-07) — Scope POP gak bisa membedakan ini, jadi dites eksplisit
+     * 2026-11-07) — Scope Region gak bisa membedakan ini, jadi dites eksplisit
      * lewat flag `is_pengajuan_barang_approver`.
      */
     private function makeDesignatedFopApprover(): User
@@ -93,7 +93,7 @@ class PengajuanBarangTest extends TestCase
 
         $response = $this->actingAs($noc)->post(route('warehouse.pengajuan-barang.store'), [
             'pop_id' => $this->pop->id,
-            'nama_kegiatan' => 'Penambahan POP Bandar, Pacitan (Baru)',
+            'nama_kegiatan' => 'Penambahan Region Bandar, Pacitan (Baru)',
             'lines' => $this->sampleLines(),
         ]);
 
@@ -144,7 +144,7 @@ class PengajuanBarangTest extends TestCase
         $noc = $this->makeUserWithRole('noc');
         $this->actingAs($noc)->post(route('warehouse.pengajuan-barang.store'), [
             'pop_id' => $this->pop->id,
-            'nama_kegiatan' => 'Penambahan POP Bandar',
+            'nama_kegiatan' => 'Penambahan Region Bandar',
             'lines' => $this->sampleLines(),
         ]);
         $pengajuan = PengajuanBarang::firstOrFail();
@@ -165,7 +165,7 @@ class PengajuanBarangTest extends TestCase
         $noc = $this->makeUserWithRole('noc');
         $this->actingAs($noc)->post(route('warehouse.pengajuan-barang.store'), [
             'pop_id' => $this->pop->id,
-            'nama_kegiatan' => 'Penambahan POP Bandar',
+            'nama_kegiatan' => 'Penambahan Region Bandar',
             'lines' => $this->sampleLines(),
         ]);
         $pengajuan = PengajuanBarang::firstOrFail();
@@ -192,7 +192,7 @@ class PengajuanBarangTest extends TestCase
         $noc = $this->makeUserWithRole('noc');
         $this->actingAs($noc)->post(route('warehouse.pengajuan-barang.store'), [
             'pop_id' => $this->pop->id,
-            'nama_kegiatan' => 'Penambahan POP Bandar',
+            'nama_kegiatan' => 'Penambahan Region Bandar',
             'lines' => $this->sampleLines(),
         ]);
         $pengajuan = PengajuanBarang::firstOrFail();
@@ -214,7 +214,7 @@ class PengajuanBarangTest extends TestCase
         $noc = $this->makeUserWithRole('noc');
         $this->actingAs($noc)->post(route('warehouse.pengajuan-barang.store'), [
             'pop_id' => $this->pop->id,
-            'nama_kegiatan' => 'Penambahan POP Bandar',
+            'nama_kegiatan' => 'Penambahan Region Bandar',
             'lines' => $this->sampleLines(),
         ]);
         $pengajuan = PengajuanBarang::firstOrFail();
@@ -232,7 +232,7 @@ class PengajuanBarangTest extends TestCase
         $noc = $this->makeUserWithRole('noc');
         $this->actingAs($noc)->post(route('warehouse.pengajuan-barang.store'), [
             'pop_id' => $this->pop->id,
-            'nama_kegiatan' => 'Penambahan POP Bandar',
+            'nama_kegiatan' => 'Penambahan Region Bandar',
             'lines' => $this->sampleLines(),
         ]);
         $pengajuan = PengajuanBarang::firstOrFail();
@@ -254,7 +254,7 @@ class PengajuanBarangTest extends TestCase
         $noc = $this->makeUserWithRole('noc');
         $this->actingAs($noc)->post(route('warehouse.pengajuan-barang.store'), [
             'pop_id' => $this->pop->id,
-            'nama_kegiatan' => 'Penambahan POP Bandar',
+            'nama_kegiatan' => 'Penambahan Region Bandar',
             'lines' => $this->sampleLines(),
         ]);
         $pengajuan = PengajuanBarang::firstOrFail();
@@ -272,7 +272,7 @@ class PengajuanBarangTest extends TestCase
         $noc = $this->makeUserWithRole('noc');
         $this->actingAs($noc)->post(route('warehouse.pengajuan-barang.store'), [
             'pop_id' => $this->pop->id,
-            'nama_kegiatan' => 'Penambahan POP Bandar',
+            'nama_kegiatan' => 'Penambahan Region Bandar',
             'lines' => $this->sampleLines(),
         ]);
         $pengajuan = PengajuanBarang::firstOrFail();

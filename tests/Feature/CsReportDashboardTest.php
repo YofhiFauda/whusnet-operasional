@@ -450,7 +450,7 @@ class CsReportDashboardTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Pencapaian tertinggi terdapat pada Mei dengan 2 pemasangan');
-        $response->assertSee('Cabang Siman memiliki kontribusi pemasangan terbesar, yaitu 2 client');
+        $response->assertSee('Region Siman memiliki kontribusi pemasangan terbesar, yaitu 2 client');
         $response->assertSee('Paket Rp138.000 mendominasi dengan 2 client');
     }
 

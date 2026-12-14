@@ -37,7 +37,7 @@
                             <span id="qp-paket" class="font-semibold text-slate-800 dark:text-slate-200 text-right">-</span>
                         </div>
                         <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
-                            <span class="text-slate-400 dark:text-slate-500">POP / Cabang</span>
+                            <span class="text-slate-400 dark:text-slate-500">Region</span>
                             <span id="qp-pop" class="font-medium text-slate-800 dark:text-slate-200 text-right">-</span>
                         </div>
                         <div class="flex justify-between gap-4 py-1.5 border-b border-slate-100/50 dark:border-slate-800/60">
@@ -1004,7 +1004,7 @@
                     // ini dan patch DOM tanpa reload. Payload sama bentuknya
                     // dengan App\Events\InvoiceStatusUpdated biar satu handler
                     // dipakai buat update lokal (punya sendiri) maupun remote
-                    // (Echo, punya user lain di POP yang sama).
+                    // (Echo, punya user lain di Region yang sama).
                     const invoiceUpdate = data.invoice ? {
                         invoice_id: data.invoice.id,
                         invoice_status: data.invoice.invoice_status,

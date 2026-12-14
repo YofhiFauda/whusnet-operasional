@@ -35,13 +35,13 @@ class ImportLegacyTanpaBillingTest extends TestCase
         parent::setUp();
 
         // Importer memanggil jalur import pelanggan yang asli — butuh master data
-        // (POP, wilayah, paket, RBAC) persis seperti `db:seed` sebelum migrasi
+        // (Region, wilayah, paket, RBAC) persis seperti `db:seed` sebelum migrasi
         // dijalankan di server. Tanpa ini pelanggan tetap masuk tapi layanannya
         // gagal dipetakan, dan test gagal karena alasan yang salah.
         $this->seed();
 
-        // Cabang baru dari command wajib nempel ke Pop type=pusat yang sudah
-        // ada — di produksi ini dibuat manual lewat Master POP sebelum import.
+        // Region baru dari command wajib nempel ke Pop type=pusat yang sudah
+        // ada — di produksi ini dibuat manual lewat Master Region sebelum import.
         Pop::create([
             'code' => 'PST',
             'pop_code' => 'PST',

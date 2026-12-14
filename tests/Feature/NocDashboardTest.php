@@ -67,7 +67,7 @@ class NocDashboardTest extends TestCase
         $village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'branch',
             'address' => 'Polorejo',
@@ -481,7 +481,7 @@ class NocDashboardTest extends TestCase
     public function test_monthly_complaint_window_keeps_selected_pop_scope(): void
     {
         $otherPop = Pop::create([
-            'name' => 'POP Luar Scope',
+            'name' => 'Region Luar Scope',
             'code' => 'POP-LUAR-NOC',
             'type' => 'branch',
             'address' => 'Luar scope',
@@ -522,7 +522,7 @@ class NocDashboardTest extends TestCase
     public function test_dashboard_cache_isolated_when_user_pop_scope_shrinks(): void
     {
         $otherPop = Pop::create([
-            'name' => 'POP Cache Luar',
+            'name' => 'Region Cache Luar',
             'code' => 'POP-CACHE-LUAR',
             'type' => 'branch',
             'address' => 'Luar scope',
@@ -539,7 +539,7 @@ class NocDashboardTest extends TestCase
                 'type' => TaskType::MAINTENANCE->value,
                 'customer_id' => $customer->id,
                 'pop_id' => $customer->pop_id,
-                'detail_keluhan' => 'Uji cache POP.',
+                'detail_keluhan' => 'Uji cache Region.',
                 'priority' => 'High',
                 'handler' => 'noc',
                 'status' => 'open',
@@ -587,23 +587,23 @@ class NocDashboardTest extends TestCase
         $district2 = District::create(['city_id' => $city2->id, 'name' => 'Kecamatan Lain']);
         $village2 = Village::create(['district_id' => $district2->id, 'name' => 'Desa Lain', 'postal_code' => '11111']);
         $pop2 = Pop::create([
-            'name' => 'POP Lain',
+            'name' => 'Region Lain',
             'code' => 'POP-LAIN',
             'type' => 'branch',
             'address' => 'Alamat Lain',
             'status' => 'active',
             'city_id' => $city2->id,
         ]);
-        $customer2 = Customer::factory()->create(['pop_id' => $pop2->id, 'village_id' => $village2->id, 'full_name' => 'Pelanggan POP Lain']);
+        $customer2 = Customer::factory()->create(['pop_id' => $pop2->id, 'village_id' => $village2->id, 'full_name' => 'Pelanggan Region Lain']);
 
-        // Komplain (MTN) di POP lain, bulan berjalan — harus ikut kehitung
+        // Komplain (MTN) di Region lain, bulan berjalan — harus ikut kehitung
         // walau nanti filter pop_id diarahkan ke $this->pop.
         Ticket::create([
             'ticket_number' => 'TK-MTN-POP2',
             'type' => TaskType::MAINTENANCE->value,
             'customer_id' => $customer2->id,
             'pop_id' => $pop2->id,
-            'detail_keluhan' => 'Internet mati di POP lain',
+            'detail_keluhan' => 'Internet mati di Region lain',
             'priority' => 'High',
             'handler' => 'noc',
             'status' => 'open',
@@ -626,7 +626,7 @@ class NocDashboardTest extends TestCase
         ]);
 
         // Filter ke $this->pop doang — chart komplain bulanan tetap harus
-        // ikutkan tiket POP lain (SENGAJA independen dari filter pop_id).
+        // ikutkan tiket Region lain (SENGAJA independen dari filter pop_id).
         $response = $this->actingAs($this->nocUser)->get(route('noc.dashboard', ['pop_id' => $this->pop->id]));
 
         $response->assertOk();
@@ -652,7 +652,7 @@ class NocDashboardTest extends TestCase
         $response = $this->actingAs($this->nocUser)->get(route('noc.dashboard'));
 
         $response->assertOk();
-        $response->assertSee('Performa & Analisa per POP');
+        $response->assertSee('Performa & Analisa per Region');
         $response->assertSee($this->pop->name);
 
         $perPop = $response->viewData('perPopAnalytics');
@@ -836,7 +836,7 @@ class NocDashboardTest extends TestCase
     {
         $emptyCity = City::create(['name' => 'Kota Kosong']);
         $emptyPop = Pop::create([
-            'name' => 'POP Tanpa Pelanggan',
+            'name' => 'Region Tanpa Pelanggan',
             'code' => 'POP-KOSONG',
             'type' => 'branch',
             'address' => 'Alamat Kosong',
@@ -848,9 +848,9 @@ class NocDashboardTest extends TestCase
 
         $response->assertOk();
 
-        // 'POP Tanpa Pelanggan' SAH muncul di dropdown filter "POP / Cabang"
-        // (daftar semua POP dalam scope, terlepas ada data atau tidak) —
-        // yang diverifikasi di sini murni section Performa & Analisa per POP.
+        // 'Region Tanpa Pelanggan' SAH muncul di dropdown filter "Region"
+        // (daftar semua Region dalam scope, terlepas ada data atau tidak) —
+        // yang diverifikasi di sini murni section Performa & Analisa per Region.
         $perPop = $response->viewData('perPopAnalytics');
         $this->assertNull(collect($perPop)->firstWhere('pop_id', $emptyPop->id));
     }

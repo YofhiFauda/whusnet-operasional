@@ -234,7 +234,7 @@
                     <input type="text"
                            name="q"
                            value="{{ $search }}"
-                           placeholder="Cari nama, CID, POP, staf..."
+                           placeholder="Cari nama, CID, Region, staf..."
                            class="w-full h-9 pl-9 pr-3 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
                     <svg class="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -269,7 +269,7 @@
                 <thead>
                     <tr class="bg-slate-50/75 dark:bg-slate-800/80 border-b border-slate-200/80 dark:border-slate-700/80 text-slate-400 dark:text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                         <th class="px-4 py-3 min-w-[220px]">Pelanggan</th>
-                        <th class="px-4 py-3 min-w-[160px]">POP &amp; Alamat</th>
+                        <th class="px-4 py-3 min-w-[160px]">Region &amp; Alamat</th>
                         <th class="px-4 py-3 min-w-[130px]">Aktivasi</th>
                         <th class="px-4 py-3 min-w-[140px]">Diinput Oleh</th>
                         <th class="px-4 py-3 text-right min-w-[130px]">Biaya Langganan</th>
@@ -307,7 +307,7 @@
                                 </div>
                             </td>
 
-                            {{-- POP & Alamat --}}
+                            {{-- Region & Alamat --}}
                             <td class="px-4 py-3">
                                 <div class="space-y-0.5">
                                     <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
@@ -465,7 +465,7 @@
                                 <div class="flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500 font-mono">
                                     <span>{{ $customer->customer_id ?? 'No CID' }}</span>
                                     <span>·</span>
-                                    <span>{{ $customer->pop?->name ?? 'No POP' }}</span>
+                                    <span>{{ $customer->pop?->name ?? 'No Region' }}</span>
                                 </div>
                             </div>
                         </div>

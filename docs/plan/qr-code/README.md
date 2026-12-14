@@ -49,7 +49,7 @@ https://ops.whusnet.id/q/{ULID26}.{HMAC10}
 
 1. **Jangan hash `display_id`.** `display_id` berubah RQ↔CID seiring lifecycle pelanggan. REQ ID (`customer_code`) di baliknya permanen — itu yang di-hash.
 
-2. **Jangan buang `pop_id` dari bahan HMAC.** `customer_code` cuma unik per POP sejak migration `2026_07_20_141841_scope_customer_code_unique_to_pop`. Tanpa `pop_id`, dua pelanggan beda cabang dengan REQ ID sama mendapat QR identik — teknisi scan stiker A, sistem buka task B.
+2. **Jangan buang `pop_id` dari bahan HMAC.** `customer_code` cuma unik per Region sejak migration `2026_07_20_141841_scope_customer_code_unique_to_pop`. Tanpa `pop_id`, dua pelanggan beda region dengan REQ ID sama mendapat QR identik — teknisi scan stiker A, sistem buka task B.
 
 3. **QR sendirian tidak membuktikan kehadiran teknisi.** Stiker bisa difoto, dan foto QR asli tetap punya signature yang sah. Pembuktian datang dari geolocation + cek penugasan tim + cek jadwal. HMAC tidak menutup celah ini dan tidak dirancang untuk itu.
 

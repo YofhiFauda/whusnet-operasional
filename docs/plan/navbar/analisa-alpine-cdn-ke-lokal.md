@@ -59,9 +59,9 @@ URL CDN memakai `alpinejs@3.x.x` — rentang mayor, bukan versi pasti. Rilis min
 
 ### 2.3 Ketergantungan jaringan pihak ketiga
 
-Aplikasi operasional internal ISP. Kalau jsdelivr tidak terjangkau — DNS, firewall kantor, gangguan upstream — **seluruh interaksi Alpine mati**: dropdown user, dropdown notifikasi, drawer detail tiket, filter POP/wilayah, form pembuatan tiket. Halaman tetap render tapi tidak bisa dioperasikan.
+Aplikasi operasional internal ISP. Kalau jsdelivr tidak terjangkau — DNS, firewall kantor, gangguan upstream — **seluruh interaksi Alpine mati**: dropdown user, dropdown notifikasi, drawer detail tiket, filter Region/wilayah, form pembuatan tiket. Halaman tetap render tapi tidak bisa dioperasikan.
 
-Ini bukan hipotetis untuk aplikasi yang dipakai dari POP/cabang dengan jalur internet yang justru sedang jadi objek keluhan.
+Ini bukan hipotetis untuk aplikasi yang dipakai dari Region/region dengan jalur internet yang justru sedang jadi objek keluhan.
 
 ---
 

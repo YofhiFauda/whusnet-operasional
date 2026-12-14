@@ -70,7 +70,7 @@ class MaintenanceGantiPerangkatTambahanTest extends TestCase
         $this->seed(WorkflowTransitionPermissionSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'MTN-GAP', 'pop_code' => 'MGP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Ganti AP', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'MTN-GAP', 'pop_code' => 'MGP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Ganti AP', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-MTN-GAP-001',

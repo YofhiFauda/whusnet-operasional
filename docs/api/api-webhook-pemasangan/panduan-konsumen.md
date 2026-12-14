@@ -202,7 +202,7 @@ lama.
 | `occurred_at` | string (ISO-8601) | tidak | waktu event terjadi di sisi Whusnet |
 | `data.customer.cid` | string | **ya** | nullable untuk pelanggan yang belum aktif penuh |
 | `data.customer.nama` | string | tidak | |
-| `data.pop.*` | object | tidak | cabang Whusnet yang menangani pelanggan |
+| `data.pop.*` | object | tidak | region Whusnet yang menangani pelanggan |
 | `data.desa.*` | object | boleh field kosong | mengikuti kelengkapan data alamat pelanggan |
 | `data.paket.harga_bulanan` | **string desimal** | tidak | `"150000.00"` — **JANGAN** parse sebagai float/number, parse sebagai decimal/string. Kesalahan pembulatan pernah jadi masalah nyata di sistem kami |
 | `data.perangkat.sn` / `.odp` / `.odp_port` / `.olt` / `.vlan` | string | **ya**, salah satu bisa kosong | data perangkat hasil pemasangan lapangan |

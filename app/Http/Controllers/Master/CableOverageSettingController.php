@@ -11,7 +11,7 @@ use Illuminate\View\View;
 
 /**
  * Pengaturan Over Kabel (ADHOC-334) — jatah kabel gratis + tarif per meter,
- * GLOBAL (tanpa POP scope, keputusan user K1: sama untuk semua pelanggan).
+ * GLOBAL (tanpa Region scope, keputusan user K1: sama untuk semua pelanggan).
  *
  * Satu halaman berisi form + riwayat. Form ini BUKAN modal di atas list,
  * jadi `back()->withErrors()` balik ke halaman yang sama dengan pesan error

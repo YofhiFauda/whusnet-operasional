@@ -2,7 +2,7 @@
 
 > **For agentic workers:** Gunakan `superpowers:executing-plans` untuk mengerjakan task secara berurutan. Checklist di bawah adalah unit review; satu task harus selesai dan terverifikasi sebelum task berikutnya.
 
-**Goal:** Menyamakan halaman prioritas dengan `design-system/whusnet-operasional/Design.md` tanpa mengubah perilaku billing, permission, POP scope, atau alur kerja.
+**Goal:** Menyamakan halaman prioritas dengan `design-system/whusnet-operasional/Design.md` tanpa mengubah perilaku billing, permission, Region scope, atau alur kerja.
 
 **Architecture:** Edit Blade/Tailwind pada halaman yang diaudit, satu keluarga halaman per task. Type A memakai header dan filter tanpa card, summary strip datar, lalu satu panel tabel. Type B memakai header tanpa card dan satu panel detail dengan divider internal. Type C boleh memakai KPI card sesuai Design.md. Wizard form memakai satu permukaan kerja utama sambil mempertahankan state dan validasi.
 
@@ -16,13 +16,13 @@
 - UI, CSS, dan tes terkait halaman dalam daftar ini boleh diubah saat task bersangkutan dijalankan. Controller, model, migration, route, seeder, permission, dan rumus bisnis tidak termasuk scope.
 - Perubahan lokal yang sudah ada pada `tasks/own.blade.php`, `tasks/partials/own-card.blade.php`, dan `technician-payments/index.blade.php` harus dipertahankan; tidak menjadi target rencana ini.
 - Jangan mengganti kelas dengan pencarian global. `shadow-2xl` pada overlay modal, `p-8` pada print, serta KPI card dashboard Type C perlu dinilai menurut konteksnya.
-- Pertahankan semua nama field, form action/method, query string filter, `x-data`, `x-model`, tab state, conditional `@can`, dan tautan route. Perubahan visual tidak boleh membuka data di luar POP scope.
+- Pertahankan semua nama field, form action/method, query string filter, `x-data`, `x-model`, tab state, conditional `@can`, dan tautan route. Perubahan visual tidak boleh membuka data di luar Region scope.
 - Gunakan `php artisan test --compact <path>` pada tes terdekat setelah tiap task. Bila tes diubah, jalankan file itu sendiri. Bila PHP diubah, jalankan `vendor/bin/pint --dirty --format agent`.
 - Inspeksi browser minimum pada 375px, 768px, dan desktop; light/dark, keyboard focus, empty/error state. Ambil screenshot sebelum/sesudah dan simpan sebagai bukti review, bukan sebagai asset produk.
 
 ## Review Focus
 
-1. Filter GET dan pagination tetap mempertahankan query parameter serta pilihan POP.
+1. Filter GET dan pagination tetap mempertahankan query parameter serta pilihan Region.
 2. Tombol bayar, setor, verifikasi, dan status kritis tetap terlihat serta dibatasi permission yang sama.
 3. Wizard tetap membuka step yang benar setelah validasi gagal dan file upload tetap jelas.
 4. Dark mode, focus keyboard, dan mobile horizontal overflow tidak memburuk.
@@ -53,15 +53,15 @@
 - [x] Jalankan tes terpilih untuk baseline; ubah markup layar saja dan jaga pemisahan `print-only`/`no-print`.
 - [x] Jalankan `php artisan test --compact tests/Feature/PaymentReceiptPrintTest.php` dan tes detail yang diperbarui; periksa preview cetak, mobile, dark mode.
 
-### Task 3 — Master list: POP, Barang, Node
+### Task 3 — Master list: Region, Barang, Node
 
 **Files:** Modify `resources/views/master/pop/index.blade.php`, `resources/views/master/items/index.blade.php`, `resources/views/network/nodes/index.blade.php`; Test `tests/Feature/PopForUserScopeTreeTest.php`, `tests/Feature/WarehouseStockSearchTest.php`, `tests/Feature/OdpNetworkManagementTest.php`.
 
 **Result:** Ketiga halaman Type A memakai header/filter polos, summary strip bila ada metrik, dan satu panel data; tidak ada gradien hero Node.
 
-- [x] Rekam tampilan dan state filter masing-masing halaman; periksa pengaruh peran dan POP.
+- [x] Rekam tampilan dan state filter masing-masing halaman; periksa pengaruh peran dan Region.
 - [x] Tambah assertion relevan pada tes terdekat untuk form filter, hasil berbasis scope, dan action yang boleh terlihat.
-- [x] Kerjakan POP terlebih dulu, lalu Barang, lalu Node; review diff dan jalankan tes terkait setelah tiap halaman.
+- [x] Kerjakan Region terlebih dulu, lalu Barang, lalu Node; review diff dan jalankan tes terkait setelah tiap halaman.
 - [x] Jalankan tiga tes di atas dengan `php artisan test --compact <file>`; periksa 375/768/desktop dan dark mode.
 
 ### Task 4 — Detail Worksheet Kolektor/Teknisi
@@ -72,7 +72,7 @@
 
 - [x] Rekam state kolektor, teknisi, saldo positif/nol, serta pengguna tanpa permission setor.
 - [x] Tambah/ubah tes view untuk keberadaan/ketiadaan aksi Setor sesuai izin dan saldo, serta tab yang dipertahankan.
-- [x] Satukan permukaan visual dengan divider; jangan ubah form action, angka saldo, maupun guard POP.
+- [x] Satukan permukaan visual dengan divider; jangan ubah form action, angka saldo, maupun guard Region.
 - [x] Jalankan `php artisan test --compact tests/Feature/CollectorWorksheetTest.php` dan `tests/Feature/TechnicianPaymentTest.php` jika ada; cek mobile dan dark mode.
 
 ### Task 5 — Detail Tugas dan Verifikasi Admin
@@ -90,7 +90,7 @@
 
 **Files:** Modify `resources/views/warehouse/custody/index.blade.php`; Test `tests/Feature/WarehouseCustodySortTest.php`.
 
-**Result:** Filter di background halaman, tab dan daftar dalam satu panel data; sort/search, indikator stok, dan pembatasan POP sama.
+**Result:** Filter di background halaman, tab dan daftar dalam satu panel data; sort/search, indikator stok, dan pembatasan Region sama.
 
 - [ ] Rekam tab, filter, sort, dan empty state.
 - [ ] Tambah/ubah tes `WarehouseCustodySortTest` untuk query filter/sort dan state daftar penting.

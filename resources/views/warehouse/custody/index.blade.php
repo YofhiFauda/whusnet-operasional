@@ -236,10 +236,10 @@
                             <svg class="w-3 h-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
                             </svg>
-                            <span>Gudang Asal POP</span>
+                            <span>Gudang Asal Region</span>
                         </label>
                         <select name="pop_id" class="w-full px-3 py-2 text-xs font-semibold border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
-                            <option value="">— Semua Gudang POP —</option>
+                            <option value="">— Semua Gudang Region —</option>
                             @foreach($pops as $pop)
                             <option value="{{ $pop->id }}" {{ (string) $popFilter === (string) $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                             @endforeach
@@ -381,7 +381,7 @@
                                 <a href="{{ $tabSortLink('serial', 'item', $serialSort, $serialDir) }}" class="inline-flex items-center gap-1 hover:text-slate-800 dark:hover:text-slate-200">Barang / Model <span class="font-mono {{ $tabSortHead($serialSort, 'item') }}" aria-hidden="true">{{ $tabSortIcon($serialSort, $serialDir, 'item') }}</span></a>
                             </th>
                             <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Serial Number</th>
-                            <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Asal Gudang POP</th>
+                            <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Asal Gudang Region</th>
                             <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Diinput Oleh &amp; Sejak</th>
                             <th class="px-6 py-3.5 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aksi Kelola</th>
                         </tr>
@@ -434,7 +434,7 @@
                                 @endif
                             </td>
 
-                            <!-- Asal Gudang POP -->
+                            <!-- Asal Gudang Region -->
                             <td class="px-6 py-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
                                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/80 font-medium text-[11px] border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200">
                                     {{ $serial->issuedFromPop->name ?? '-' }}
@@ -646,7 +646,7 @@
                             <th scope="col" aria-sort="{{ $tabSortAria($materialSort, $materialDir, 'qty') }}" class="px-6 py-3.5 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                                 <a href="{{ $tabSortLink('material', 'qty', $materialSort, $materialDir) }}" class="inline-flex items-center gap-1 justify-end w-full hover:text-slate-800 dark:hover:text-slate-200">Sisa Qty <span class="font-mono {{ $tabSortHead($materialSort, 'qty') }}" aria-hidden="true">{{ $tabSortIcon($materialSort, $materialDir, 'qty') }}</span></a>
                             </th>
-                            <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Asal POP</th>
+                            <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Asal Region</th>
                             <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Lama Dipegang</th>
                             <th class="px-6 py-3.5 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aksi Kelola</th>
                         </tr>
@@ -897,7 +897,7 @@
                             <th scope="col" aria-sort="{{ $tabSortAria($rollSort, $rollDir, 'remaining') }}" class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider min-w-[200px]">
                                 <a href="{{ $tabSortLink('roll', 'remaining', $rollSort, $rollDir) }}" class="inline-flex items-center gap-1 hover:text-slate-800 dark:hover:text-slate-200">Sisa Meter & Kapasitas <span class="font-mono {{ $tabSortHead($rollSort, 'remaining') }}" aria-hidden="true">{{ $tabSortIcon($rollSort, $rollDir, 'remaining') }}</span></a>
                             </th>
-                            <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Asal POP</th>
+                            <th class="px-6 py-3.5 text-left text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Asal Region</th>
                             <th class="px-6 py-3.5 text-right text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Aksi Kelola</th>
                         </tr>
                     </thead>
@@ -976,7 +976,7 @@
                                 </div>
                             </td>
 
-                            <!-- Asal POP -->
+                            <!-- Asal Region -->
                             <td class="px-6 py-4 whitespace-nowrap text-xs text-slate-600 dark:text-slate-400">
                                 <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700/80 font-medium text-[11px] border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200">
                                     {{ $roll->issuedFromPop->name ?? '-' }}
@@ -1182,7 +1182,7 @@
                     <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                 </div>
                 <h4 class="text-sm font-bold text-slate-800 dark:text-slate-200">Tidak ada barang return di tangan teknisi</h4>
-                <p class="text-xs text-slate-400 dark:text-slate-400 mt-1 max-w-sm mx-auto">Semua modem hasil pengambilan alat dari pelanggan sudah diterima di gudang cabang.</p>
+                <p class="text-xs text-slate-400 dark:text-slate-400 mt-1 max-w-sm mx-auto">Semua modem hasil pengambilan alat dari pelanggan sudah diterima di gudang region.</p>
             </div>
             @else
             <!-- Desktop Table (hidden lg:block) -->

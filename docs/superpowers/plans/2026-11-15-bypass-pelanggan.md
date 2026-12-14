@@ -18,7 +18,7 @@
 - CID = `CustomerCidService::resolve()`; `mini_pop_id`/`distribution_id` null.
 - Tidak membuat Task, FopTask, CustomerSurvey, Invoice apa pun.
 - Catatan log status persis: `Aktif lewat Bypass (data migrasi terlewat)`.
-- POP wajib dalam scope actor (`Pop::forUser()`).
+- Region wajib dalam scope actor (`Pop::forUser()`).
 - Enum, bukan string literal, untuk status.
 - Komentar bahasa Indonesia menjelaskan *kenapa*.
 - Jalankan hanya test terdampak (JANGAN full suite). `vendor/bin/pint --dirty --format agent` sebelum selesai.
@@ -26,9 +26,9 @@
 ## Review Focus
 
 1. Registrasi biasa & Skip Survey tidak berubah perilaku setelah ekstraksi → jalankan `CustomerRegistrationTest`, `CustomerRegistrationSkipSurveyTest`, `CustomerRegistrationFabDocumentTest`, `CustomerRegistrationFotoRumahVisibilityTest`, `CustomerRegistrationDateDefaultTodayTest` di Task 2.
-2. POP di luar scope lewat request yang dipalsukan → 422 (test di Task 3).
+2. Region di luar scope lewat request yang dipalsukan → 422 (test di Task 3).
 3. Kirim field `skip_survey=1` / data survey ke `/bypass` → diabaikan/ditolak, tidak membuat CustomerSurvey/Task (test di Task 3).
-4. POP tanpa `cid_prefix` → CID null tetapi simpan tidak crash (test di Task 3).
+4. Region tanpa `cid_prefix` → CID null tetapi simpan tidak crash (test di Task 3).
 5. Tagihan bulanan: generator tidak menerbitkan periode bulan aktivasi, menerbitkan bulan berikutnya (test di Task 3).
 
 ---
@@ -62,7 +62,7 @@
   - Flash warning kelengkapan TETAP di controller (pakai hasil validate yang dikembalikan — service mengembalikan Customer; controller memanggil `CustomerValidationService::validate()` sendiri untuk pesan).
 
 - [ ] **Step 1:** Jalankan test registrasi yang ada (lihat Review Focus #1) → catat baseline PASS.
-- [ ] **Step 2:** Pindahkan logika; `store()` cuma: tentukan status, siapkan file, `DB::transaction` → `create()` + cabang Skip Survey (CustomerSurvey, Task, FopTask) tetap di controller.
+- [ ] **Step 2:** Pindahkan logika; `store()` cuma: tentukan status, siapkan file, `DB::transaction` → `create()` + region Skip Survey (CustomerSurvey, Task, FopTask) tetap di controller.
 - [ ] **Step 3:** Test baseline yang sama → PASS semua, tanpa ubah test.
 
 ### Task 3: Halaman & aksi Bypass
@@ -84,9 +84,9 @@
 - Controller: `create()` me-render `customers.create` dengan data sama seperti `CustomerController::create()` (ekstrak pengumpulan data ke private/helper bersama, jangan salin) + `bypassMode = true`; `store()` → service → redirect `customers.show` (fallback `customers.bypass.create` bila tanpa `customers.detail.view`), flash `Pelanggan {nama} langsung AKTIF lewat Bypass dengan CID {cid}`.
 
 - [ ] **Step 1: Failing tests** di `CustomerBypassTest` (setup seperti `CustomerRegistrationSkipSurveyTest`):
-  - `test_bypass_langsung_aktif_tanpa_task_survey_dan_tagihan_awal`: CS POST → customer status `active`, `cid` tidak null & diawali `cid_prefix` POP, `mini_pop_id`/`distribution_id` null, service `aktif`/`active`, `activation_date` = registration_date; `Task`, `FopTask`, `CustomerSurvey`, `Invoice` count 0; `CustomerStatusLog` note sesuai.
+  - `test_bypass_langsung_aktif_tanpa_task_survey_dan_tagihan_awal`: CS POST → customer status `active`, `cid` tidak null & diawali `cid_prefix` Region, `mini_pop_id`/`distribution_id` null, service `aktif`/`active`, `activation_date` = registration_date; `Task`, `FopTask`, `CustomerSurvey`, `Invoice` count 0; `CustomerStatusLog` note sesuai.
   - `test_role_tanpa_permission_bypass_ditolak`: sales GET & POST → 403.
-  - `test_pop_di_luar_scope_ditolak`: CS dengan scope `selected_pop` POP A, POST pop B → error validasi `pop_id`, customer count 0.
+  - `test_pop_di_luar_scope_ditolak`: CS dengan scope `selected_pop` Region A, POST pop B → error validasi `pop_id`, customer count 0.
   - `test_field_survey_dikirim_ke_bypass_diabaikan`: POST + `skip_survey=1` + data survey → tetap active, `CustomerSurvey`/`Task` 0.
   - `test_pop_tanpa_cid_prefix_tetap_tersimpan_cid_null`.
   - `test_tagihan_bulanan_mulai_periode_berikutnya`: activation 2026-11-10; `artisan invoices:generate-monthly --period=2026-11` (nama command dicek dari signature) → 0 invoice; `--period=2026-12` → 1 invoice BULANAN.

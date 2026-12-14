@@ -65,7 +65,7 @@ class TaskCreqBillingQueueIncludesMtnTest extends TestCase
             'pop_code' => 'MTB',
             'registration_prefix' => 'M',
             'cid_prefix' => 'E',
-            'name' => 'Cabang Verifikasi MTN',
+            'name' => 'Region Verifikasi MTN',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -209,7 +209,7 @@ class TaskCreqBillingQueueIncludesMtnTest extends TestCase
             'pop_code' => 'MTL',
             'registration_prefix' => 'L',
             'cid_prefix' => 'F',
-            'name' => 'Cabang Lain',
+            'name' => 'Region Lain',
             'type' => 'cabang',
             'status' => 'active',
         ]);

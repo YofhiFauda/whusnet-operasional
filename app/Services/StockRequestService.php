@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
- * Permintaan Stok Cabang→Pusat (2026-09-03) — lihat docblock migration
+ * Permintaan Stok Region→Pusat (2026-09-03) — lihat docblock migration
  * `create_stock_requests_table` buat konteks lengkap. SENGAJA tipis: ini
  * cuma tiket komunikasi, bukan Service pergerakan stok — gak ada method di
  * sini yang nyentuh `InventoryBalance`/`inventory_transactions` sama sekali.
@@ -24,7 +24,7 @@ class StockRequestService
     public function create(Pop $cabang, array $lines, User $actor, ?string $notes = null, bool $marketing = false): StockRequest
     {
         if (! $cabang->isCabang()) {
-            throw new InvalidArgumentException("Permintaan Stok cuma boleh diajukan ATAS NAMA Gudang Cabang — {$cabang->name} bertipe '{$cabang->type}'.");
+            throw new InvalidArgumentException("Permintaan Stok cuma boleh diajukan ATAS NAMA Gudang Region — {$cabang->name} bertipe '{$cabang->type}'.");
         }
 
         if ($lines === []) {
@@ -39,12 +39,12 @@ class StockRequestService
             }
         }
         // Kelompok H7, docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md:
-        // `pic_gudang` cuma boleh mengajukan permintaan stok ATAS NAMA cabang
+        // `pic_gudang` cuma boleh mengajukan permintaan stok ATAS NAMA region
         // yang jadi penunjukannya — penting buat PIC scope `all_pop` (teknisi
-        // keliling) yang hak gudangnya tetap dibatasi ke cabang penunjukannya.
+        // keliling) yang hak gudangnya tetap dibatasi ke region penunjukannya.
         if ($actor->role?->code === 'pic_gudang' && ! $actor->isPicGudangOf($cabang)) {
             throw new InvalidArgumentException(
-                "Cabang {$cabang->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
+                "Region {$cabang->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
             );
         }
 

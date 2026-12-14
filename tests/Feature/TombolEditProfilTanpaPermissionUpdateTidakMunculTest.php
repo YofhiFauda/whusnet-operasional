@@ -44,7 +44,7 @@ class TombolEditProfilTanpaPermissionUpdateTidakMunculTest extends TestCase
             'pop_code' => 'EDB',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Tombol Edit',
+            'name' => 'Region Tombol Edit',
             'type' => 'cabang',
             'status' => 'active',
         ]);

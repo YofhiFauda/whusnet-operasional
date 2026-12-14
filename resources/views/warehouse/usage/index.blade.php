@@ -203,15 +203,15 @@
                            class="w-full px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
                 </div>
 
-                <!-- Gudang POP / Cabang -->
+                <!-- Gudang Region -->
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Gudang POP / Cabang</label>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">Gudang Region</label>
                     <select name="pop_id" @change="$refs.filterForm.submit()"
                             class="w-full px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
-                        <option value="">— Semua Cabang POP —</option>
+                        <option value="">— Semua Region —</option>
                         @foreach($pops as $pop)
                         <option value="{{ $pop->id }}" {{ (string) $popFilter === (string) $pop->id ? 'selected' : '' }}>
-                            {{ $pop->name }} ({{ strtoupper($pop->type?->value ?? 'Cabang') }})
+                            {{ $pop->name }} ({{ strtoupper($pop->type?->value ?? 'Region') }})
                         </option>
                         @endforeach
                     </select>
@@ -295,7 +295,7 @@
                 </span>
                 @if($popFilter)
                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
-                    {{ $pops->firstWhere('id', $popFilter)?->name ?? 'Cabang Terpilih' }}
+                    {{ $pops->firstWhere('id', $popFilter)?->name ?? 'Region Terpilih' }}
                 </span>
                 @endif
             </div>
@@ -312,7 +312,7 @@
                 </div>
                 <h4 class="text-sm font-bold text-slate-800 dark:text-slate-200">Tidak ada pemakaian material pada periode ini</h4>
                 <p class="text-xs text-slate-400 mt-1 max-w-md mx-auto">
-                    Coba ganti rentang tanggal atau ubah filter cabang POP / kategori pada tombol filter di atas.
+                    Coba ganti rentang tanggal atau ubah filter region Region / kategori pada tombol filter di atas.
                 </p>
             </div>
             @else

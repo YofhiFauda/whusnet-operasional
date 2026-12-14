@@ -381,7 +381,7 @@
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 p-3 bg-white dark:bg-slate-900 gap-1 sm:gap-2">
-                                <span class="text-slate-500 dark:text-slate-400 font-medium">Koordinat GPS &amp; POP</span>
+                                <span class="text-slate-500 dark:text-slate-400 font-medium">Koordinat GPS &amp; Region</span>
                                 <div class="sm:col-span-2 text-slate-800 dark:text-slate-200 flex items-center gap-3 flex-wrap">
                                     <span class="font-mono text-xs">{{ $customer->latitude ?? '-' }}, {{ $customer->longitude ?? '-' }}</span>
                                     <span class="text-slate-300 dark:text-slate-700">&bull;</span>

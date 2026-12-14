@@ -376,7 +376,7 @@
                     name="name"
                     id="roleName"
                     required
-                    placeholder="Contoh: Supervisor POP"
+                    placeholder="Contoh: Supervisor Region"
                     autocomplete="off"
                     :error="$errors->has('name')"
                 />

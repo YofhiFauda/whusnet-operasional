@@ -165,7 +165,7 @@ class FopTaskController extends Controller
 
         $fopTasks = $query->with(['team:id,name', 'pop:id,name'])->paginate(20)->withQueryString();
 
-        // Chip header papan — jumlah rekomendasi NOC menunggu dalam POP scope user.
+        // Chip header papan — jumlah rekomendasi NOC menunggu dalam Region scope user.
         $pendingRecommendationCount = FopTask::applyUserScope()
             ->where('recommendation_status', TechnicianRecommendationStatus::MENUNGGU->value)
             ->count();
@@ -179,7 +179,7 @@ class FopTaskController extends Controller
         // Get villages for area selector
         $villages = Village::orderBy('name', 'asc')->get();
 
-        // Get POPs for cabang selector
+        // Get Region for region selector
         $pops = Pop::orderBy('name', 'asc')->get();
         $cabangPops = $pops->where('type', 'cabang')->values();
 
@@ -266,7 +266,7 @@ class FopTaskController extends Controller
      * Aturannya tetap sama dengan versi embed:
      *   - SEMUA task aktif (lintas team, lintas filter/halaman tabel), bukan
      *     cuma yang tampil di tabel;
-     *   - tetap lewat applyUserScope() — tak membocorkan task POP lain;
+     *   - tetap lewat applyUserScope() — tak membocorkan task Region lain;
      *   - Lapor Nanti dikecualikan (terkunci ke tim teknisinya sendiri).
      */
     public function switchTargets(Request $request): JsonResponse
@@ -1612,7 +1612,7 @@ class FopTaskController extends Controller
      * (fop_tasks.*), gak pernah cek pop_id. Tanpa ini, index()/history() yang
      * sudah di-scope applyUserScope() bisa ditembus lewat URL langsung
      * (/fop-tasks/{id}, update/destroy/showHistory/assignToTeam) — user tinggal
-     * tebak/iterasi ID buat baca/ubah task FOP di POP lain (IDOR, lihat
+     * tebak/iterasi ID buat baca/ubah task FOP di Region lain (IDOR, lihat
      * docs/plan/analisa-celah-scope-pop.md temuan #12).
      */
     protected function authorizeFopTaskScope(FopTask $fopTask): void
@@ -1628,7 +1628,7 @@ class FopTaskController extends Controller
         }
 
         if (! in_array((int) $fopTask->pop_id, $access->getAllowedPopIds($user), true)) {
-            abort(403, 'Anda tidak memiliki akses ke Task FOP di POP ini.');
+            abort(403, 'Anda tidak memiliki akses ke Task FOP di Region ini.');
         }
     }
 
@@ -1729,7 +1729,7 @@ class FopTaskController extends Controller
         // Get villages for area selector
         $villages = Village::orderBy('name', 'asc')->get();
 
-        // Get POPs for cabang selector
+        // Get Region for region selector
         $pops = Pop::orderBy('name', 'asc')->get();
 
         // Get technicians for assignee selector

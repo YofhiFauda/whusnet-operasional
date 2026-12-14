@@ -10,9 +10,9 @@
 
 ### PENGIRIM & PENERIMA
 
-| PENGIRIM (Gudang Pusat) | PENERIMA (Gudang Cabang) |
+| PENGIRIM (Gudang Pusat) | PENERIMA (Gudang Region) |
 | :--- | :--- |
-| **Gudang Pusat Whusnet**<br>Jl. Infrastruktur Raya No. 10, Cikarang, Bekasi<br>Telp: (021) 8983-4567 / 0812-3456-7890<br>PJ: Bpk. Herman Wijaya | **Gudang Cabang Jetis**<br>Jl. Soekarno-Hatta No. 112, Bandung<br>Telp: (022) 7500-1234 / 0818-0987-6543<br>PJ: Bpk. Ahmad Pratama |
+| **Gudang Pusat Whusnet**<br>Jl. Infrastruktur Raya No. 10, Cikarang, Bekasi<br>Telp: (021) 8983-4567 / 0812-3456-7890<br>PJ: Bpk. Herman Wijaya | **Gudang Region Jetis**<br>Jl. Soekarno-Hatta No. 112, Bandung<br>Telp: (022) 7500-1234 / 0818-0987-6543<br>PJ: Bpk. Ahmad Pratama |
 
 ---
 
@@ -33,7 +33,7 @@
 
 ### Catatan / Instruksi Pengiriman:
 1. Surat jalan ini merupakan dokumen resmi transfer peralatan jaringan ISP antar gudang WHUSNET.
-2. Pihak Gudang Cabang wajib melakukan verifikasi, pemeriksaan fisik, dan penghitungan barang saat tiba.
+2. Pihak Gudang Region wajib melakukan verifikasi, pemeriksaan fisik, dan penghitungan barang saat tiba.
 3. Apabila terdapat selisih atau kerusakan, harap dicatat pada kolom 'Keterangan' dan dikonfirmasi ke Gudang Pusat.
 4. Update status penerimaan barang wajib diinput ke sistem WHUSNET Operasional setelah serah terima selesai.
 
@@ -41,6 +41,6 @@
 
 ### LEMBAR PENGESAHAN / SERAH TERIMA
 
-| Pengirim (Gudang Pusat) | Penerima (Gudang Cabang) |
+| Pengirim (Gudang Pusat) | Penerima (Gudang Region) |
 | :---: | :---: |
 | <br><br><br>** ( Bpk. Herman Wijaya ) **<br>Tgl: \_\_\_\_/\_\_\_\_/2026 | <br><br><br>** ( Bpk. Ahmad Pratama ) **<br>Tgl: \_\_\_\_/\_\_\_\_/2026 |

@@ -247,7 +247,7 @@ Run: `php artisan test --compact tests/Feature/TaskCreqBillingQueueIncludesMtnTe
 
   abort_unless($isBillable, 404, 'Task ini bukan task berbayar yang menunggu verifikasi.');
   ```
-  Sisa method (cek POP scope) TIDAK berubah.
+  Sisa method (cek Region scope) TIDAK berubah.
 
 - [ ] **Step 4: Implement `index()`.** Ganti `$baseQuery` jadi OR dua tipe:
   ```php

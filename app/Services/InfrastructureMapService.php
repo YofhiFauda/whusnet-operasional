@@ -101,9 +101,9 @@ class InfrastructureMapService
                 ->when($selectedPopId !== null, fn ($query) => $query->where('parent_id', $selectedPopId))
                 ->pluck('id')->all();
 
-        // Sejak Task 1, chassis OLT boleh ditambatkan langsung ke POP
-        // `cabang` (bukan cuma Mini POP) — `$miniPopIds` doang bikin chassis
-        // yang ditambatkan ke Cabang kehilangan slot OLT-nya di peta ini.
+        // Sejak Task 1, chassis OLT boleh ditambatkan langsung ke Region
+        // `cabang` (bukan cuma POP) — `$miniPopIds` doang bikin chassis
+        // yang ditambatkan ke Region kehilangan slot OLT-nya di peta ini.
         $cabangIdsForChassis = $selectedPopId !== null && ! $cabangs->contains('id', $selectedPopId)
             ? []
             : ($selectedPopId !== null ? [$selectedPopId] : $cabangs->pluck('id')->all());
@@ -191,8 +191,8 @@ class InfrastructureMapService
             }
             $typeName = match ($pop->type) {
                 'pusat' => 'Pusat / Server Utama',
-                'cabang' => 'Cabang',
-                default => 'Mini POP',
+                'cabang' => 'Region',
+                default => 'POP',
             };
             $path = $parent ? $parent->name.' / '.$pop->name : $pop->name;
             $topologyDetails[$id] = [
@@ -239,7 +239,7 @@ class InfrastructureMapService
         // menyembunyikan Slot/PON dari Peta.
         // Proyeksi hierarki memakan ±3 dtk (menghidrasi ulang semua node) dan hanya
         // berisi array biasa; dipakai bersama tab Topologi, Pohon, dan Inventaris, jadi
-        // pindah tab tidak mengulangnya. Kunci memuat user (scope POP) + cabang terpilih.
+        // pindah tab tidak mengulangnya. Kunci memuat user (scope Region) + region terpilih.
         $hierarchy = Cache::remember(
             self::hierarchyCacheKey($user->id, $selectedPopId),
             now()->addMinutes(5),
@@ -418,7 +418,7 @@ class InfrastructureMapService
      * Pisahkan kartu ODP dari payload kanvas awal: di jaringan besar ODP
      * adalah ~90% node (3.072 dari 3.494 di data uji 15k) dan membuat HTML
      * puluhan MB-per-sepuluh + DOM berat di HP/jaringan lemah. Kanvas hanya
-     * menerima node struktur (POP, OLT, Slot, PON, ...); tiap PON diberi
+     * menerima node struktur (Region, OLT, Slot, PON, ...); tiap PON diberi
      * `lazy_children_count` + `lazy_url`, dan detail ODP-nya diambil saat PON
      * dibuka. Indeks pencarian (`topologyIndex`) TETAP lengkap supaya ODP
      * bisa dicari tanpa dimuat.
@@ -578,7 +578,7 @@ class InfrastructureMapService
     /**
      * Satu kartu ONT pelanggan beserta induknya, tanpa membangun seluruh peta:
      * hasil cari menampilkan ONT-nya saja di kanvas biasa. Pelanggan atau node
-     * di luar scope POP → null (404 yang sama dengan pelanggan yang tidak ada).
+     * di luar scope Region → null (404 yang sama dengan pelanggan yang tidak ada).
      *
      * @return array{node: array<string, mixed>, parent_id: int}|null
      */
@@ -638,8 +638,8 @@ class InfrastructureMapService
     /**
      * Cari pelanggan yang terpasang di port node (nama, CID/kode, dan — bila
      * punya izin SN perangkat — serial modem). Dipakai kotak cari Peta saat
-     * kartu ONT tidak ikut halaman (indeks pencarian tidak memuat SN). Scope POP
-     * ikut: pelanggan dan node harus berada di POP yang boleh dilihat user.
+     * kartu ONT tidak ikut halaman (indeks pencarian tidak memuat SN). Scope Region
+     * ikut: pelanggan dan node harus berada di Region yang boleh dilihat user.
      *
      * @return list<array<string, mixed>>
      */
@@ -705,7 +705,7 @@ class InfrastructureMapService
 
     /**
      * Daftar port satu node untuk panel detail Peta (dimuat saat node diklik).
-     * Node di luar scope POP user → null (controller menjawab 404 yang sama
+     * Node di luar scope Region user → null (controller menjawab 404 yang sama
      * dengan node yang tidak ada, supaya keberadaannya tidak bocor).
      *
      * @return list<array<string, mixed>>|null
@@ -795,23 +795,23 @@ class InfrastructureMapService
     }
 
     /**
-     * Filter bertingkat Cabang → Mini POP → OLT → Slot → PON → ODP ("Semua"
+     * Filter bertingkat Region → POP → OLT → Slot → PON → ODP ("Semua"
      * default) + query id subtree hasil pilihan. SATU sumber untuk tab
      * "Barang Terpasang" (prefix `asset`) dan tab "Inventaris" (prefix `inv`).
      * Dulu tab Inventaris punya salinan sendiri di controller yang menelusuri
      * subtree di PHP (`subtreeNodeIds()`, O(N²) karena `in_array`) — dua
-     * jalur yang sudah mulai menyimpang (Mini POP: `anchor_pop_id` vs
+     * jalur yang sudah mulai menyimpang (POP: `anchor_pop_id` vs
      * `root_pop_id`). Jangan bikin salinan ketiga; tambah prefix di sini.
      *
      * Opsi tiap level = anak langsung saja (satu query kecil per level),
      * subtree = `path LIKE` / `root_pop_id`, jadi biayanya tidak ikut jumlah
-     * node. Tanpa `whereNotNull('path')`: titik yatim (tanpa induk & POP)
-     * tetap tampil untuk akses semua POP, sama dengan `build()` (review
+     * node. Tanpa `whereNotNull('path')`: titik yatim (tanpa induk & Region)
+     * tetap tampil untuk akses semua Region, sama dengan `build()` (review
      * ADHOC-318 #2). User ber-scope tetap fail-closed — `inPops()` =
      * `root_pop_id IN`, dan `root_pop_id` titik yatim NULL.
      *
      * @param  Collection<int, Pop>  $cabangs
-     * @param  ?list<int>  $popIds  null = semua POP
+     * @param  ?list<int>  $popIds  null = semua Region
      * @param  array<string, mixed>  $filters  input `{prefix}_*` tervalidasi
      * @return array{miniPops: \Illuminate\Support\Collection<int, Pop>, oltOptions: Collection<int, NetworkNode>, slotOptions: Collection<int, NetworkNode>, ponOptions: Collection<int, NetworkNode>, odpOptions: Collection<int, NetworkNode>, selected: array<string, ?int>, subtree: Builder<NetworkNode>}
      */
@@ -910,8 +910,8 @@ class InfrastructureMapService
     }
 
     /**
-     * Cabang aktif yang terlihat user + daftar POP efektif (null = semua),
-     * dipersempit ke `$selectedPopId` (Cabang + Mini POP-nya) bila dipilih.
+     * Region aktif yang terlihat user + daftar Region efektif (null = semua),
+     * dipersempit ke `$selectedPopId` (Region + POP-nya) bila dipilih.
      * Satu sumber untuk `build()` dan `installedAssetsPage()`.
      *
      * @return array{0: Collection<int, Pop>, 1: ?list<int>}
@@ -953,7 +953,7 @@ class InfrastructureMapService
      * - baris barang = UNION SN terpasang + saldo qty>0, dipaginasi di DB;
      * - detail (item, event ledger, path) hanya untuk ≤ `$perPage` baris halaman.
      *
-     * Scope POP tetap sama dengan `build()` (`cabangsAndScope()`); node tanpa
+     * Scope Region tetap sama dengan `build()` (`cabangsAndScope()`); node tanpa
      * `path` (belum di-backfill) disembunyikan, fail-closed.
      *
      * @param  array<string, mixed>  $filters  input `asset_*` tervalidasi
@@ -968,7 +968,7 @@ class InfrastructureMapService
         // ADHOC-332 K1: SEMUA barang terpasang di infrastruktur tampil di sini.
         // Dulu hanya kolom node: SN/qty di Slot & PON (kolom slot/port), meter
         // roll milik ruas kabel (lokasi `cable:{id}`, tanpa kolom node), dan
-        // SN langsung di POP/Mini POP tidak pernah muncul. Kabel ditampilkan di
+        // SN langsung di Region/POP tidak pernah muncul. Kabel ditampilkan di
         // ujung A — lokasi kerja yang sama dengan transaksi DEPLOY-nya.
         $serialNode = DB::raw('COALESCE(current_network_node_id, current_infrastructure_slot_id, current_infrastructure_port_id)');
         $balanceNode = DB::raw('COALESCE(b.network_node_id, b.infrastructure_slot_id, b.infrastructure_port_id, c.end_a_node_id)');
@@ -982,7 +982,7 @@ class InfrastructureMapService
                 ->where('b.qty', '>', 0)
                 ->whereIn($balanceNode, clone $subtree));
 
-        // Barang langsung di POP/Mini POP hanya relevan selama filter belum
+        // Barang langsung di Region/POP hanya relevan selama filter belum
         // turun ke perangkat (OLT/Slot/PON/ODP).
         $selected = $filter['selected'];
         $popScope = match (true) {
@@ -1032,7 +1032,7 @@ class InfrastructureMapService
     /**
      * Baris tampilan untuk SATU halaman hasil UNION `installedAssetsPage()` —
      * urutan dipertahankan (node, SN dulu lalu saldo). Path ditulis dari
-     * `path_label` + nama POP anchor (format sama `pathFor()`).
+     * `path_label` + nama Region anchor (format sama `pathFor()`).
      *
      * @param  \Illuminate\Support\Collection<int, object{node_id: int, kind_order: int, record_id: int}>  $page
      * @return list<array<string, mixed>>
@@ -1088,7 +1088,7 @@ class InfrastructureMapService
     }
 
     /**
-     * Baris barang yang dipasang langsung di POP/Mini POP (tanpa node).
+     * Baris barang yang dipasang langsung di Region/POP (tanpa node).
      *
      * @param  \Illuminate\Support\Collection<int, InventorySerial>  $serials
      * @param  \Illuminate\Support\Collection<int, InfrastructureBalance>  $balances

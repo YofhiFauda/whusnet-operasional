@@ -5,7 +5,7 @@ Tanggal: 2026-10-31 · Status: **diimplementasikan (2026-10-31)** · Path: bound
 > Catatan implementasi — penyimpangan dari rancangan awal:
 > - Aturan A/B diperluas: SN yang sama dengan **perangkat tambahan** (`customer_additional_devices`, milik siapa pun) dan AP/STB Gudang terpasang juga **ditolak** sebagai modem utama.
 > - Ditambah `checkAdditional()` untuk arah sebaliknya (modal Tambah Perangkat Tambahan).
-> - Keputusan §6 (pesan menyebut ID + nama lintas cabang) dan aturan C (menolak) diterapkan sesuai rekomendasi; belum dijawab eksplisit oleh user.
+> - Keputusan §6 (pesan menyebut ID + nama lintas region) dan aturan C (menolak) diterapkan sesuai rekomendasi; belum dijawab eksplisit oleh user.
 > - Dokumentasi hasil: `docs/data-pelanggan/README.md` (Edit Pelanggan, butir 8) dan `docs/task-teknisi/business-logic.md` §7c.
 
 ## 1. Latar belakang & tujuan
@@ -100,11 +100,11 @@ bukan lewat `$validated`, jadi guard itu tidak terlanggar.
   serupa (cek `resources/views/customers/show` dulu; pakai komponen yang ada).
 - **Tanpa migrasi, tanpa route baru, tanpa permission baru** (tetap `customers.update`).
 
-## 6. Scope & POP
+## 6. Scope & Region
 
-Pencarian SN pelanggan lain **lintas cabang sengaja tanpa filter POP scope**: tujuannya
+Pencarian SN pelanggan lain **lintas region sengaja tanpa filter Region scope**: tujuannya
 mendeteksi tabrakan global, dan hanya `display_id` + nama yang dibocorkan lewat pesan error.
-Ini pengecualian sadar dari aturan "query pelanggan wajib lewat POP scope" (CLAUDE.md,
+Ini pengecualian sadar dari aturan "query pelanggan wajib lewat Region scope" (CLAUDE.md,
 larangan #3). **Perlu persetujuan user** — alternatifnya pesan generik "SN sudah dipakai
 pelanggan lain" tanpa nama/ID bila pemegangnya di luar scope user.
 

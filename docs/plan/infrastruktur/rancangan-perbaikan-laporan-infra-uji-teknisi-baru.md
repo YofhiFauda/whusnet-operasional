@@ -15,7 +15,7 @@
 
 | Hal | Isi |
 |---|---|
-| Task | TASK-20261124-000327 (id 8176), INFR REQ, Cabang Caruban, status **Lapor Nanti**, tim: Testing (lead) |
+| Task | TASK-20261124-000327 (id 8176), INFR REQ, Region Caruban, status **Lapor Nanti**, tim: Testing (lead) |
 | FOP | TFOP-20261124-002291, tugas "PEMASANGAN ODP BARU", issue "PASANG ODP BARU", rencana **Belum pasti** |
 | Area kerja FOP | Port `PON 1` (Caruban → I1 → DMY-I1-OLT4 → Slot 1 → PON 1) |
 | Master Node di bawah PON 1 | `ODP I1-1` (anak PON 1) dan `ODP-I1-2` (anak ODP I1-1, sudah punya koordinat) |
@@ -30,7 +30,7 @@
 | — | Halaman laporan | "PASANG ODP BARU", lokasi kerja PON 1, 4 tombol tindakan utama. Tidak ada error JS |
 | 2–5 | **Pasang kabel** → buka kotak kabel → pilih satu-satunya kabel → pilih roll (37 opsi) → ketik meter | ✓ Lengkap. Tidak ada peringatan bahwa kabel sudah Aktif |
 | 6 | **Pasang barang jaringan** | Langsung ⚠ "ODP belum dipilih. Pilih lokasi atau «Dikosongkan»". Kategori SN di PON 1 cuma "SFP/SFP+ Transceiver" |
-| 7–8 | **Lokasi lain** → cari "ODP-I1-2" → pilih hasil | Muncul 6 dropdown bertingkat (POP sampai ODP). Kategori SN di ODP cuma **"Router/Gateway"**. Tidak ada ODP atau Splitter, dan tidak ada penjelasan |
+| 7–8 | **Lokasi lain** → cari "ODP-I1-2" → pilih hasil | Muncul 6 dropdown bertingkat (Region sampai ODP). Kategori SN di ODP cuma **"Router/Gateway"**. Tidak ada ODP atau Splitter, dan tidak ada penjelasan |
 | 9–10 | Barang satuan → Pigtail → jumlah 2 | ✓ Lengkap |
 | 11–12 | **Tinjau** → **Kirim laporan & selesaikan task** | Ringkasan otomatis memuat "sisa 1.000 m" dan "sisa 3016 pcs"; nama kabel ditulis dua kali |
 
@@ -46,7 +46,7 @@ Isian yang dikirim browser (dicegat): `cable_install` (kabel 1, roll 242, 120 m)
 | T4 | **Pasang kabel pada kabel yang sudah Aktif diterima diam-diam** | `InfrastructureCableService::install()` sengaja menerima kabel Aktif (cuma melewati transisi) supaya laporan tidak buntu, dan JS tidak memberi tanda apa pun | Meter roll bisa tercatat dua kali untuk kabel yang sama (laporan lama + laporan baru) |
 | T5 | **Lokasi kerja PON langsung dianggap belum lengkap** untuk Pasang barang. Setelah "Lokasi lain" dan cari, 6 dropdown tetap terbuka | `locationError()` mewajibkan tingkat berikutnya selama `levelEnabled()` (PON punya anak ODP, jadi ODP wajib dipilih atau «Dikosongkan»). Pemilih lokasi menampilkan cascade penuh setiap kali baris tidak mewarisi lokasi (`infra-location-picker.blade.php`) | Teknisi bingung kenapa lokasi dari FOP "salah". Setelah memilih lewat cari, form memanjang ±500px tanpa perlu |
 | T6 | **Tugas tidak menyebut ODP mana** | FOP memilih area di PON 1, padahal ODP target sudah ada di Master Node. Form FOP tidak menyarankan memilih titik terdalam | Teknisi menebak (dua ODP di bawah PON 1) |
-| T7 | **Kartu Task Saya menampilkan koordinat 0,0** + tautan Google Maps | `own-card.blade.php:22-23`: `$lat = customer?->latitude ?? $task->pop?->latitude`. Koordinat POP Caruban tersimpan `0.0000000` (string tidak kosong, jadi lolos `@if($lat && $lng)`) | Tautan Maps menuju titik nol di laut |
+| T7 | **Kartu Task Saya menampilkan koordinat 0,0** + tautan Google Maps | `own-card.blade.php:22-23`: `$lat = customer?->latitude ?? $task->pop?->latitude`. Koordinat Region Caruban tersimpan `0.0000000` (string tidak kosong, jadi lolos `@if($lat && $lng)`) | Tautan Maps menuju titik nol di laut |
 | T8 | **Data kabel janggal**: kode "DC-12C-ODP-I1-2-I1-2", 48 core untuk Dropcore 12 Core | Master Kabel tidak mengecek `core_count` terhadap barang kabel, dan kode lama tidak diperbarui saat ujung berubah | Teknisi ragu apakah itu kabel yang benar |
 
 | T9 | **Laporan menawarkan barang yang pasti ditolak server di node OLT.** Router/ODC/Switch (tanpa tipe node) muncul di dropdown saat lokasi = OLT, lalu ditolak saat Kirim | `InventoryService::assertNodeAcceptsSerialItem()` (:1225) membolehkan node OLT hanya untuk kategori «OLT / OLT Module» dengan tipe node OLT. `serialsFor()` di JS tidak punya aturan ini: barang tanpa tipe dianggap cocok di semua node | Teknisi baru tahu ditolak setelah menekan Kirim |
@@ -60,9 +60,9 @@ Isian yang dikirim browser (dicegat): `cable_install` (kabel 1, roll 242, 120 m)
 | Pilihan | Disimpan sebagai (kolom lama, tanpa migrasi) | Artinya |
 |---|---|---|
 | Semua node (OLT, ODP, Switch, Slot, PON, …) | kind kosong/`node`, tipe kosong | Node mana pun, **termasuk OLT, Slot, PON** |
-| OLT / ODP / Switch Mini POP / Server Utama | kind kosong/`node`, tipe = itu | Hanya node tipe itu. Label tipe `olt_chassis` ditulis "OLT" |
+| OLT / ODP / Switch POP / Server Utama | kind kosong/`node`, tipe = itu | Hanya node tipe itu. Label tipe `olt_chassis` ditulis "OLT" |
 | Slot (kartu/modul) / PON / Port (SFP/transceiver) | kind `slot` / `port` | Masuk soket; satu aset per soket; Slot OLT tetap khusus modul OLT |
-| Mini POP / POP Cabang | kind `mini_pop` / `pop` | Langsung di POP |
+| POP / Region | kind `mini_pop` / `pop` | Langsung di Region |
 
 Blok aktif hanya untuk Aset Infrastruktur ber-SN; form Ubah menampilkan "Terkunci: N SN …" dan dropdown dikunci bila ada SN terpasang.
 
@@ -102,7 +102,7 @@ Test: `MasterItemInfrastructureLocationKindTest` (9), `MasterItemInfrastructureO
   |---|---|
   | ODP 8 Port, ODP 16 Port | ODP |
   | Splitter 1:2 sampai 1:32 | ODP |
-  | Switch TP-Link 24 Port, Switch Cisco 8 Port | Switch Mini POP |
+  | Switch TP-Link 24 Port, Switch Cisco 8 Port | Switch POP |
   | OLT Module GPON 8 Port | Slot (jalur kartu/modul) |
   | ODC 24 Port, Router Mikrotik RB750Gr3, Radio Ubiquiti PowerBeam M5 (dan komponen sejenis: JC dan lainnya) | **OLT, Slot, PON** (keputusan user, T1e) |
 
@@ -117,7 +117,7 @@ Test: `MasterItemInfrastructureLocationKindTest` (9), `MasterItemInfrastructureO
 - **Data:** satu kolom baru `items.infrastructure_positions` (JSON, daftar string). Isinya kode posisi, yaitu jenis lokasi `pop`, `mini_pop`, `slot`, `port`, **atau** kode tipe node (`olt_chassis`, `odp`, `switch_mini_pop`, …) untuk lokasi node. Contoh: router = `["olt_chassis", "slot", "port"]`, ODP = `["odp"]`. Dipilih kolom JSON, bukan tabel pivot: daftarnya pendek, selalu dibaca bersama barangnya, dan tidak pernah di-query lintas barang.
 - **Migrasi isi:** `location_kind` + `node_type_id` lama diubah menjadi satu entri. `node` tanpa tipe menjadi `[]` (= "belum diatur", jalur transisi T1d). Dua kolom lama dibiarkan dulu (dibaca sebagai fallback), lalu dihapus di task terpisah setelah semua jalur memakai kolom baru. Supaya tidak ada dua sumber kebenaran, **hanya kolom baru yang ditulis** sejak migrasi.
 - **Satu fungsi pencocok:** `Item::fitsLocation(InfrastructureLocation)` di PHP dan `serialFits(serial, location)` di JS, dengan aturan yang sama. Lokasi node cocok bila tipe node lokasi ada di daftar; slot/port/pop/mini_pop cocok bila kode jenisnya ada di daftar. `assertSerialItemFitsLocation()` dan `serialsFor()` memanggil fungsi ini, tidak menulis aturan sendiri.
-- **Master Barang:** field "Posisi pemasangan" + "Tipe node" diganti satu grup centang **"Boleh dipasang di"** (POP, Mini POP, setiap tipe node, Slot, PON/Port).
+- **Master Barang:** field "Posisi pemasangan" + "Tipe node" diganti satu grup centang **"Boleh dipasang di"** (Region, POP, setiap tipe node, Slot, PON/Port).
 - **Aturan ubah saat SN terpasang (pengganti penolakan lama):**
   - **Menambah** posisi atau mengisi dari kosong: selalu boleh, karena tidak membuat SN terpasang jadi salah tempat.
   - **Menghapus** posisi: ditolak hanya bila masih ada SN `deployed` di posisi itu. Pesannya menyebut jumlah SN dan posisinya.
@@ -137,7 +137,7 @@ Test: `MasterItemInfrastructureLocationKindTest` (9), `MasterItemInfrastructureO
 - JS `rowWarning(row)` (bukan `rowError`, karena tidak memblokir): `cable_install` pada kabel ber-status `aktif` menampilkan ⚠ *"Kabel ini sudah tercatat Aktif. Isi meter hanya untuk kabel yang benar-benar ditarik di pekerjaan ini; untuk menyambung ulang pakai «Perbaikan kabel»."*
 - Peringatan ikut tampil di layar Tinjau.
 
-**3.6 T5 — lokasi tidak terasa "salah", form tidak memanjang** — **SELESAI 2026-11-28.** Implementasi: `pendingLevel()`, `locationComplete()`, `locationCompact()`, `stopHere()` (= `none` pada tingkat berikut), `canStopHere()` (tidak di tingkat Cabang), `searchDeeper()`, `editLocation()` di `task-infrastructure-report.js`; flag baris `location_editing`/`manual_open`. Partial `infra-location-picker.blade.php`: kotak saran kuning, baris ringkas "Lokasi: … ✓ · Ganti", dropdown di balik «Pilih bertingkat». Pesan `locationError()` jadi "ODP belum dipilih — cari ODP-nya, atau pilih «Di PON 1 saja»."
+**3.6 T5 — lokasi tidak terasa "salah", form tidak memanjang** — **SELESAI 2026-11-28.** Implementasi: `pendingLevel()`, `locationComplete()`, `locationCompact()`, `stopHere()` (= `none` pada tingkat berikut), `canStopHere()` (tidak di tingkat Region), `searchDeeper()`, `editLocation()` di `task-infrastructure-report.js`; flag baris `location_editing`/`manual_open`. Partial `infra-location-picker.blade.php`: kotak saran kuning, baris ringkas "Lokasi: … ✓ · Ganti", dropdown di balik «Pilih bertingkat». Pesan `locationError()` jadi "ODP belum dipilih — cari ODP-nya, atau pilih «Di PON 1 saja»."
 - Baris yang mewarisi lokasi kerja di tingkat PON, lalu butuh ODP: pesan diganti menjadi *"Pilih ODP tempat barang dipasang"*, dan kotak **Cari lokasi** langsung tampil di baris itu (bukan disembunyikan di balik "Lokasi lain").
 - Setelah lokasi dipilih lewat **Cari**, baris menampilkan satu baris "Lokasi: ODP-I1-2 · Ubah". Cascade 6 dropdown hanya muncul bila menekan **Ubah**. Input `loc_*` tetap di DOM (pola sama dengan §3.7 ADHOC-330).
 - Target tinggi: baris Pasang barang di ODP turun ±500px.
@@ -162,7 +162,7 @@ Test: `MasterItemInfrastructureLocationKindTest` (9), `MasterItemInfrastructureO
 | T3 | JS: teks Tinjau baris kabel memuat nama kabel tepat sekali |
 | T4 | JS: `rowWarning` muncul untuk `cable_install` pada kabel `aktif`, tidak untuk `rencana`/`gangguan`, dan tidak memblokir `rowError` |
 | T5 | JS: baris warisan PON yang butuh ODP menampilkan Cari; setelah memilih hasil cari, cascade tertutup dan `locationInputs()` tetap lengkap |
-| T7 | Feature: kartu Task Saya dengan POP berkoordinat 0,0 tidak memuat "Koordinat Lokasi" maupun tautan Maps |
+| T7 | Feature: kartu Task Saya dengan Region berkoordinat 0,0 tidak memuat "Koordinat Lokasi" maupun tautan Maps |
 | Regresi | `TaskInfrastructureHierarchicalLocationTest`, `TaskInfrastructureDeployReportTest`, `RencanaKerjaFopLaporanInfraTest`, JS `task-infrastructure-report.test.mjs` |
 
 Setelah fase 1, uji ulang di Chromium dengan skenario yang sama (§1.3). Targetnya: ketukan tidak bertambah (≤12), info T1 terlihat, ringkasan bersih, tanpa error JS.
@@ -175,7 +175,7 @@ Setelah fase 1, uji ulang di Chromium dengan skenario yang sama (§1.3). Targetn
 - **Dua kolom lama masih ada selama transisi.** Bila ada jalur yang lupa dipindah, aturan browser dan server bisa berbeda. Mitigasi: cari semua pemakai `infrastructure_location_kind`/`infrastructure_node_type_id` (sekarang: `ItemController`, `InfraAssetRegistrationController`, `InventoryService`, `Item`, enum, `infrastructure-report.blade.php`, view Master Barang) dan pindahkan semuanya dalam task ini.
 - **Data produksi bisa berbeda dari dev** (angka 13 SKU / 9.255 SN dari DB dev). Hitungan diulang di produksi sebelum T1c.
 - **T5 mengubah pemilih lokasi** yang dipakai semua baris. Wajib menjaga input `loc_*` tetap terkirim (pola `x-show`, bukan `x-if`).
-- **T7:** POP yang memang belum punya koordinat akan kehilangan blok koordinat. Itu yang diinginkan, tapi FOP perlu tahu untuk mengisi koordinat POP.
+- **T7:** Region yang memang belum punya koordinat akan kehilangan blok koordinat. Itu yang diinginkan, tapi FOP perlu tahu untuk mengisi koordinat Region.
 
 ## 6. Di luar cakupan
 

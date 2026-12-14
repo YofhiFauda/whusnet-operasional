@@ -221,9 +221,9 @@ class NodeChildrenLazyLoadTest extends TestCase
     }
 
     /**
-     * I1: cabang lazy dulu mulai `isOpen: true` + `$watch('isOpen')` — watcher
+     * I1: region lazy dulu mulai `isOpen: true` + `$watch('isOpen')` — watcher
      * tidak terpanggil untuk nilai awal, jadi anak tidak pernah dimuat sampai
-     * ditutup lalu dibuka lagi. Cabang lazy kini memakai `lazyTreeNode()` yang
+     * ditutup lalu dibuka lagi. Region lazy kini memakai `lazyTreeNode()` yang
      * mulai TERTUTUP dan memuat saat dibuka, dan anaknya dirender rekursif
      * lewat template bersama.
      */
@@ -236,7 +236,7 @@ class NodeChildrenLazyLoadTest extends TestCase
         $this->assertStringContainsString('x-data="lazyTreeNode(', $html);
         $this->assertStringContainsString('id="lazy-tree-node-template"', $html);
         // `x-init` sekali-jalan, bukan `x-html` reaktif: x-html ikut membaca
-        // `selectedNodeId` sehingga tiap klik node merender ulang cabang terbuka.
+        // `selectedNodeId` sehingga tiap klik node merender ulang region terbuka.
         $this->assertStringContainsString('$el.innerHTML = lazyTreeTemplate()', $html);
         $this->assertStringNotContainsString('x-html="lazyTreeTemplate()"', $html);
         $this->assertStringNotContainsString("\$watch('isOpen'", $html);

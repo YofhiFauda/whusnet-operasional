@@ -1,4 +1,4 @@
-{{-- Modal Atur Mini POP & Distribusi + Customer Quick Hub (5 tab). Dipakai
+{{-- Modal Atur POP & Distribusi + Customer Quick Hub (5 tab). Dipakai
      bareng partials/_list_table.blade.php; skriptnya di
      partials/_list_scripts.blade.php. --}}
 
@@ -13,7 +13,7 @@
 <template id="customer-list-modals-template">
 
 {{-- ────────────────────────────────────────────────────────────
-     MODAL 1: ATUR MINI POP & DISTRIBUSI (MOBILE FRIENDLY)
+     MODAL 1: ATUR POP & DISTRIBUSI (MOBILE FRIENDLY)
      Markupnya pindah ke partial supaya halaman lain (Antrean Verifikasi &
      Pemasangan) bisa memakai modal yang SAMA, bukan menyalinnya.
 ──────────────────────────────────────────────────────────── --}}
@@ -70,7 +70,7 @@
                     <div class="flex items-center gap-1.5 text-[11px] sm:text-xs mt-0.5">
                         <span class="font-mono text-sky-600 dark:text-sky-400 font-bold shrink-0 tracking-tight" id="actions-modal-code">CID-000</span>
                         <span class="text-slate-300 dark:text-slate-600" aria-hidden="true">•</span>
-                        <span class="text-slate-600 dark:text-slate-400 truncate max-w-[160px] sm:max-w-xs" id="actions-modal-location-text">POP Central</span>
+                        <span class="text-slate-600 dark:text-slate-400 truncate max-w-[160px] sm:max-w-xs" id="actions-modal-location-text">Region Central</span>
                     </div>
                 </div>
             </div>
@@ -226,7 +226,7 @@
                             @if(auth()->user()->hasPermission('customers.detail.installation.validate'))
                             <button type="button" onclick="triggerNetworkAssignmentFromHub()"
                                     class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold transition-colors shadow-sm btn-interactive inline-flex items-center gap-1.5"
-                                    title="Atur Mini POP & Distribusi">
+                                    title="Atur POP & Distribusi">
                                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
                                 <span>Atur Jaringan</span>
                             </button>

@@ -54,13 +54,13 @@ class WarehouseStockSortAndChipTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'WSC-PUSAT', 'pop_code' => 'WSCP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Sort WS', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'WSC-A', 'pop_code' => 'WSCA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Sort WS', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'WSC-A', 'pop_code' => 'WSCA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sort WS', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'WSC-KABEL', 'name' => 'Kabel Sort', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
         $this->aksesoris = Item::create(['code' => 'WSC-AKS', 'name' => 'Aksesoris Sort', 'item_category_id' => $category->id, 'unit' => 'pcs', 'tracking_type' => 'quantity']);
 
-        // Kabel: pusat 200, cabang 100 (qty terkecil). Aksesoris: pusat 500 (qty terbesar).
+        // Kabel: pusat 200, region 100 (qty terkecil). Aksesoris: pusat 500 (qty terbesar).
         app(InventoryReceiveService::class)->receiveQuantity($this->pusat, $this->kabel, 300, 5000, $this->owner);
         $transfer = app(InventoryTransferService::class)->createTransfer($this->pusat, $this->cabang, [['item_id' => $this->kabel->id, 'qty' => 100]], $this->owner);
         app(InventoryTransferService::class)->receiveTransfer($transfer, [], [$this->kabel->id => 100], $this->owner);

@@ -179,7 +179,7 @@ class EffectiveAccessService
     }
 
     /**
-     * Apakah user punya akses ke SEMUA POP (bukan sekadar allowedPopIds kosong).
+     * Apakah user punya akses ke SEMUA Region (bukan sekadar allowedPopIds kosong).
      * Beda dari "empty(getAllowedPopIds())" — itu ambigu antara ALL_POP asli
      * vs user yang scope-nya belum di-setup sama sekali (harus di-treat sebagai
      * deny-by-default, bukan dikasih akses penuh).
@@ -206,7 +206,7 @@ class EffectiveAccessService
     }
 
     /**
-     * Get allowed POP IDs for the user based on their scope type.
+     * Get allowed Region IDs for the user based on their scope type.
      * Returns empty array for ALL_POP (handled separately — no filter needed).
      */
     public function getAllowedPopIds(User $user): array
@@ -225,7 +225,7 @@ class EffectiveAccessService
                     return [];
 
                 case ScopeType::SELECTED_POP:
-                    // Cabang POP: data dari cabang yang dipilih + sub-POP di bawahnya (via pop_tree resolver)
+                    // Region: data dari region yang dipilih + sub-Region di bawahnya (via pop_tree resolver)
                     $basePopIds = $scope->targets->pluck('pop_id')->toArray();
 
                     return $this->resolvePopTree($basePopIds);
@@ -242,7 +242,7 @@ class EffectiveAccessService
     }
 
     /**
-     * Resolve the POP tree (base POPs + all their descendants).
+     * Resolve the Region tree (base Region + all their descendants).
      */
     private function resolvePopTree(array $basePopIds): array
     {

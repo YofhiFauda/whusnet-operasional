@@ -13,7 +13,7 @@ alat langsung, tanpa DEAC.
 
 ## Goals / Non-goals
 
-- Goal: tandai status alat pelanggan `terminated` secara massal per POP, termasuk
+- Goal: tandai status alat pelanggan `terminated` secara massal per Region, termasuk
   pelanggan yang diputus di run rekonsiliasi sebelumnya.
 - Non-goal: UI/tombol di List Putus Langganan (keputusan user: lewat command saja).
 - Non-goal: gerakan stok gudang. "Kembali ke gudang" cuma tanda status, karena SN
@@ -35,7 +35,7 @@ alat langsung, tanpa DEAC.
 
 | Opsi | Arti |
 |---|---|
-| `--pop-id=` / `--pop-name=` | POP sasaran (wajib salah satu) |
+| `--pop-id=` / `--pop-name=` | Region sasaran (wajib salah satu) |
 | `--status=returned\|not_returned` | wajib |
 | `--cids=CID1,CID2` | sasaran per CID (opsional) |
 | `--reason=` | sasaran per nama alasan putus, mis. `"Rekonsiliasi Data Excel"` (opsional) |
@@ -43,9 +43,9 @@ alat langsung, tanpa DEAC.
 | `--note=` | catatan opsional, masuk audit |
 | `--apply` | tanpa flag ini cuma dry-run |
 
-- Sasaran: pelanggan `status=terminated` di POP itu, difilter `--cids` dan/atau
-  `--reason`. **Minimal salah satu filter wajib**, supaya gak sengaja kena satu POP penuh.
-- Dilewati (dilaporkan alasannya): CID tidak ditemukan / bukan terminated / beda POP;
+- Sasaran: pelanggan `status=terminated` di Region itu, difilter `--cids` dan/atau
+  `--reason`. **Minimal salah satu filter wajib**, supaya gak sengaja kena satu Region penuh.
+- Dilewati (dilaporkan alasannya): CID tidak ditemukan / bukan terminated / beda Region;
   `device_retrieved_at` atau `retrieval_waived_at` sudah terisi; masih ada FopTask
   AMBIL_MODEM yang belum selesai/batal; laporan DEAC masih menunggu review
   (`DeviceRetrievalReviewService::hasPendingReview()`).

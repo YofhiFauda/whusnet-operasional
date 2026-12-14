@@ -116,14 +116,14 @@ class InvoiceController extends Controller
         }
 
         $invoices = $query->paginate(PerPage::resolve($request))->withQueryString();
-        // Dropdown filter POP cuma buat pilih Cabang — Pusat & Mini POP bukan
+        // Dropdown filter Region cuma buat pilih Region — Pusat & POP bukan
         // satuan billing (permintaan user 2026-11-03).
         $pops = Pop::forUser()->where('type', 'cabang')->orderBy('name')->get();
 
         // Dua card ringkasan di atas tabel. Dulu "Belum Dibayar — Awal/Bulanan":
         // labelnya bilang "belum dibayar" padahal isinya cuma piutang, tak ikut
-        // filter Cabang (angka card ≠ tabel di bawahnya), dan tagihan manual
-        // (denda dsb.) tidak terhitung. Sekarang keduanya ikut filter Cabang +
+        // filter Region (angka card ≠ tabel di bawahnya), dan tagihan manual
+        // (denda dsb.) tidak terhitung. Sekarang keduanya ikut filter Region +
         // Jenis, sengaja TIDAK ikut kotak Cari — search itu untuk mencari satu
         // pelanggan, bukan memotong ringkasan.
         $summaryBase = Invoice::query()->applyUserScope();
@@ -243,7 +243,7 @@ class InvoiceController extends Controller
             abort_unless($customer, 403, 'Anda tidak memiliki akses ke pelanggan ini, atau pelanggan tidak ditemukan.');
 
             if (! $customer->customerService) {
-                $customerError = 'Pelanggan ini belum memiliki layanan aktif — Tagihan Manual butuh layanan aktif untuk menentukan POP & paket.';
+                $customerError = 'Pelanggan ini belum memiliki layanan aktif — Tagihan Manual butuh layanan aktif untuk menentukan Region & paket.';
             }
         }
 
@@ -330,7 +330,7 @@ class InvoiceController extends Controller
         abort_unless(
             Invoice::query()->applyUserScope()->whereKey($invoice->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke tagihan POP ini.'
+            'Anda tidak memiliki akses ke tagihan Region ini.'
         );
 
         $invoice->load([
@@ -485,7 +485,7 @@ class InvoiceController extends Controller
         abort_unless(
             Invoice::query()->applyUserScope()->whereKey($invoice->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke tagihan POP ini.'
+            'Anda tidak memiliki akses ke tagihan Region ini.'
         );
     }
 }

@@ -27,8 +27,8 @@ use Illuminate\View\View;
 use InvalidArgumentException;
 
 /**
- * Issue Gudang Cabang → Teknisi (ADHOC-54, rancangan-ui.md §2.4). Beda dari
- * Transfer: SATU aksi langsung selesai (stok cabang berkurang + custody
+ * Issue Gudang Region → Teknisi (ADHOC-54, rancangan-ui.md §2.4). Beda dari
+ * Transfer: SATU aksi langsung selesai (stok region berkurang + custody
  * teknisi terbentuk sekaligus) — gak ada fase confirm terpisah.
  *
  * Gak py model/tabel header sendiri (beda dari `InventoryTransfer`) — satu
@@ -51,8 +51,8 @@ class WarehouseIssueController extends Controller
             ->get();
 
         // Teknisi/FOP doang di dropdown — admin/owner gak logis jadi "penerima"
-        // barang lapangan. Belum discope per-cabang (butuh data penempatan staf
-        // yang gak ada strukturnya sekarang) — SEMUA teknisi/fop lintas cabang
+        // barang lapangan. Belum discope per-region (butuh data penempatan staf
+        // yang gak ada strukturnya sekarang) — SEMUA teknisi/fop lintas region
         // muncul, admin gudang yang menilai kewajaran pas milih.
         // Role::TECHNICIAN_CODES (bukan 'teknisi' doang) — PIC gudang (role
         // 'pic_gudang') juga teknisi, wajib ikut muncul (lihat docs/plan/
@@ -82,8 +82,8 @@ class WarehouseIssueController extends Controller
         ]);
 
         $cabang = Pop::findOrFail($validated['cabang_pop_id']);
-        // Dropdown Cabang di create() cuma nyaring TAMPILAN — tanpa cek ini,
-        // pop_admin scoped bisa POST cabang_pop_id cabang lain langsung.
+        // Dropdown Region di create() cuma nyaring TAMPILAN — tanpa cek ini,
+        // pop_admin scoped bisa POST cabang_pop_id region lain langsung.
         $this->assertPopInScope($cabang, auth()->user(), $access);
 
         $technician = User::findOrFail($validated['technician_id']);
@@ -102,10 +102,10 @@ class WarehouseIssueController extends Controller
     }
 
     /**
-     * Referensi read-only "apa aja yang beneran ada di Cabang ini sekarang"
+     * Referensi read-only "apa aja yang beneran ada di Region ini sekarang"
      * (ADHOC-54, gap "Issue ribet" — admin sebelumnya harus hafal/nebak SN
      * yang tersedia sebelum ngetik manual, baru ketauan salah pas submit).
-     * Dipanggil via fetch() dari `warehouse.issues.create` begitu Cabang
+     * Dipanggil via fetch() dari `warehouse.issues.create` begitu Region
      * dipilih — BUKAN endpoint mutasi, jadi cukup gerbang permission yang
      * sama kayak halaman create-nya.
      */
@@ -114,9 +114,9 @@ class WarehouseIssueController extends Controller
         $validated = $request->validate(['pop_id' => 'required|integer|exists:pops,id']);
         $this->assertPopIdInScope((int) $validated['pop_id'], auth()->user(), $access);
 
-        // Gap ketauan 2026-09-18: staf transfer Pusat→Cabang, langsung
+        // Gap ketauan 2026-09-18: staf transfer Pusat→Region, langsung
         // buka Issue buat serahkan ke teknisi, stoknya 0 — bukan bug data,
-        // barang emang baru nambah ke Cabang begitu fase Konfirmasi Terima
+        // barang emang baru nambah ke Region begitu fase Konfirmasi Terima
         // (bukan pas dispatch). Tanpa sinyal ini, halaman cuma nampilin
         // "stok kosong" polos, gak ketauan kalau sebenernya ada kiriman
         // yang nunggu dikonfirmasi di /warehouse/transfers/pending.
@@ -213,7 +213,7 @@ class WarehouseIssueController extends Controller
     }
 
     /**
-     * Cabang diputuskan dari `tracking_type` BARANG-nya, bukan ada/enggaknya
+     * Region diputuskan dari `tracking_type` BARANG-nya, bukan ada/enggaknya
      * key `serial_numbers` di request — lihat docblock
      * `WarehouseTransferController::normalizeLines()` buat alasan lengkap.
      *

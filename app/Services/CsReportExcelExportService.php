@@ -218,7 +218,7 @@ class CsReportExcelExportService
         $this->paragraphs([$analysis['installations'] ?? null]);
         $this->block('Monthly Growth Analysis', ['Perbandingan', 'Pertumbuhan'], $this->pairs($ins['growth_per_month']), 'tp', ['line', 'Grafik Growth Analysis']);
         $this->paragraphs([$analysis['installation_growth'] ?? null]);
-        $this->block('Branch Contribution', ['Cabang', 'Jumlah Client', 'Kontribusi'],
+        $this->block('Branch Contribution', ['Region', 'Jumlah Client', 'Kontribusi'],
             collect($ins['by_branch'])->map(fn ($b) => [$b['label'], $b['total'], $b['share']]), 'tnp', ['barh', 'Branch Installation Ranking'], true);
         $this->paragraphs([$analysis['branch'] ?? null]);
         $this->block('Preferred Package', ['Paket', 'Jumlah'], collect($ins['by_package'])->map(fn ($p) => [$p['label'], $p['total']]), 'tn', ['bar', 'Grafik Preferred Package'], true);
@@ -243,7 +243,7 @@ class CsReportExcelExportService
             $this->withGrowth($months, $dea['per_month'], $dea['growth_per_month']), 'tnp', ['line', 'Grafik Growth Analysis'], true);
         $this->paragraphs([$analysis['deactivation'] ?? null, $analysis['deactivation_growth'] ?? null]);
         $this->block('Deactivation by Reason', ['Alasan', 'Jumlah'], $this->pairs($dea['by_reason']), 'tn', ['barh', 'Deactivation by Reason'], true);
-        $this->block('Branch Contribution', ['Cabang', 'Jumlah Client', 'Kontribusi'],
+        $this->block('Branch Contribution', ['Region', 'Jumlah Client', 'Kontribusi'],
             collect($dea['by_branch'])->map(fn ($b) => [$b['label'], $b['total'], $b['share']]), 'tnp', ['bar', 'Deactivation by OLT'], true);
         $this->paragraphs([$analysis['reason'] ?? null, $analysis['deactivation_branch'] ?? null]);
         $eq = $dea['equipment'];
@@ -252,9 +252,9 @@ class CsReportExcelExportService
             $eqRows[] = ['Dibebaskan', $eq['waived']];
         }
         $this->block('Equipment Status Monitoring', ['Status', 'Jumlah'], $eqRows, 'tn', ['pie', 'Equipment Status Monitoring'], true);
-        $this->block('Reactivation', ['Cabang', 'Jumlah Client'], $this->pairs($dea['reactivation_by_branch']), 'tn', null, true);
+        $this->block('Reactivation', ['Region', 'Jumlah Client'], $this->pairs($dea['reactivation_by_branch']), 'tn', null, true);
         $this->matrix('Monthly Customer Churn Comparison by Branch', $months, $dea['branch_month'], $dea['per_month']);
-        $this->block('Installation vs Deactivation per Cabang', ['Cabang', 'Installation', 'Deactivation', 'Growth'],
+        $this->block('Installation vs Deactivation per Region', ['Region', 'Installation', 'Deactivation', 'Growth'],
             collect($dea['branch_net'])->map(fn ($b) => [$b['label'], $b['install'], $b['deactivation'], $b['growth']]), 'tnnp');
     }
 
@@ -387,7 +387,7 @@ class CsReportExcelExportService
     }
 
     /**
-     * Tabel cabang × bulan + baris Total, chart batang bergerombol per bulan
+     * Tabel region × bulan + baris Total, chart batang bergerombol per bulan
      * (sama dengan grafik matriks dashboard).
      *
      * @param  array<int, string>  $months
@@ -401,7 +401,7 @@ class CsReportExcelExportService
             array_map(fn ($m) => $perMonth[$m] ?? 0, array_keys($months)),
         ))->values();
 
-        $headers = array_merge(['Cabang'], array_map('mb_strtoupper', array_values($months)));
+        $headers = array_merge(['Region'], array_map('mb_strtoupper', array_values($months)));
         [$firstData, $lastData] = $this->table($caption, $headers, $rows, 't'.str_repeat('n', count($months)), true);
 
         if ($lastData >= $firstData) {

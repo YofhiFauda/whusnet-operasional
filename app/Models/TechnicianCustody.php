@@ -60,7 +60,7 @@ class TechnicianCustody extends Model
     }
 
     /**
-     * Gudang cabang asal ISSUE — dipakai scoping POP halaman Custody (§2.6
+     * Gudang region asal ISSUE — dipakai scoping Region halaman Custody (§2.6
      * rancangan-ui.md), BUKAN "lokasi sekarang" (barang ini emang lagi gak di
      * gudang mana pun, ada di tangan teknisi).
      */

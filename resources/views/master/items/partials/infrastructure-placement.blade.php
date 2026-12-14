@@ -11,7 +11,7 @@
                           (OLT, ODP, Switch, Server, Slot, PON — semuanya)
       OLT / ODP / …     → location_kind null/'node', node_type = tipe itu
       Slot / PON        → location_kind 'slot' / 'port' (soket kartu/SFP)
-      Mini POP / POP    → location_kind 'mini_pop' / 'pop'
+      POP / Region    → location_kind 'mini_pop' / 'pop'
     Aturan pemasangannya: InventoryService::assertSerialItemFitsLocation()
     + assertNodeAcceptsSerialItem(), cerminannya serialsFor() di laporan.
 
@@ -45,8 +45,8 @@
     foreach ([
         \App\Enums\InfrastructureLocationKind::SLOT->value => 'Slot (kartu/modul)',
         \App\Enums\InfrastructureLocationKind::PORT->value => 'PON / Port (SFP/transceiver)',
-        \App\Enums\InfrastructureLocationKind::MINI_POP->value => 'Mini POP',
-        \App\Enums\InfrastructureLocationKind::POP->value => 'POP Cabang',
+        \App\Enums\InfrastructureLocationKind::MINI_POP->value => 'POP',
+        \App\Enums\InfrastructureLocationKind::POP->value => 'Region',
     ] as $kind => $label) {
         $choices[] = ['value' => 'kind:'.$kind, 'label' => $label, 'kind' => $kind, 'type' => ''];
     }
@@ -69,7 +69,7 @@
 
     <p x-show="!applies" class="text-[11px] text-slate-500 dark:text-slate-400">
         Hanya untuk barang <span class="font-semibold">Aset Infrastruktur</span> bernomor seri (SN). Barang infrastruktur lain memakai aturan tetap:
-        <span class="font-semibold">Qty</span> dipasang di node, Slot, atau PON (tidak langsung di POP);
+        <span class="font-semibold">Qty</span> dipasang di node, Slot, atau PON (tidak langsung di Region);
         <span class="font-semibold">Roll</span> (kabel) dicatat lewat Master Kabel di laporan "Pasang kabel".
     </p>
 

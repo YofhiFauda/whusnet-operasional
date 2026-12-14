@@ -47,7 +47,7 @@ class SurveyInstallationReportAssignmentGuardTest extends TestCase
             'pop_code' => 'RPG',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Report Guard Test',
+            'name' => 'Region Report Guard Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

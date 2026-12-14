@@ -25,10 +25,10 @@
 
 | # | Masalah | Akar masalah |
 |---|---|---|
-| R1 | Barang Qty bisa tercatat langsung di POP Cabang/Mini POP | `deployQuantityAt()` menerima lokasi jenis apa pun |
+| R1 | Barang Qty bisa tercatat langsung di Region/POP | `deployQuantityAt()` menerima lokasi jenis apa pun |
 | R2 | Satu baris "Pasang kabel" hanya satu roll; tarikan yang menghabiskan 2 roll harus 2 baris | Form punya satu `roll_id` + satu `meters` |
-| R3 | **Roll kabel hilang dari halaman barang terpasang.** Peta tab Terpasang tidak pernah menampilkannya; `/warehouse/infra-stock` menyembunyikannya untuk user ber-scope dan menulis lokasinya "-" | Saldo kabel berlokasi `cable:{id}` tanpa kolom node/POP; query kedua halaman hanya menyaring kolom node/slot/port/POP |
-| R4 | Peta tab Terpasang tidak menampilkan SN/Qty di **Slot/PON** dan SN langsung di **Mini POP/POP** | Union query hanya `current_network_node_id` / `network_node_id` |
+| R3 | **Roll kabel hilang dari halaman barang terpasang.** Peta tab Terpasang tidak pernah menampilkannya; `/warehouse/infra-stock` menyembunyikannya untuk user ber-scope dan menulis lokasinya "-" | Saldo kabel berlokasi `cable:{id}` tanpa kolom node/Region; query kedua halaman hanya menyaring kolom node/slot/port/Region |
+| R4 | Peta tab Terpasang tidak menampilkan SN/Qty di **Slot/PON** dan SN langsung di **POP/Region** | Union query hanya `current_network_node_id` / `network_node_id` |
 
 ## 2. Keputusan user (2026-11-28)
 
@@ -37,15 +37,15 @@
 | K1 | Topologi & Inventaris cukup barang SN. Tapi **semua** barang terpasang di infra (SN, kabel, Qty) wajib tampil di Peta tab Terpasang dan `/warehouse/infra-stock` |
 | K2 | Dropdown "Dipasang di" Master Barang **tetap khusus SN**. ODP/Splitter memakai SN (bisa SN generate sistem), jadi sudah ikut dropdown. Qty/Roll tanpa dropdown — aturan tetap |
 | K3 | Qty/Roll tidak kena "satu barang per soket" Slot/PON |
-| K4 | Skala POP hanya untuk barang SN (manual atau generate sistem) dan kabel. **Qty tidak boleh langsung di POP/Mini POP** |
+| K4 | Skala Region hanya untuk barang SN (manual atau generate sistem) dan kabel. **Qty tidak boleh langsung di Region/POP** |
 | K5 | Satu tarikan kabel boleh lebih dari satu roll; tiap roll tercatat sendiri, jejak per roll tidak hilang. Kabel wajib lewat Master Kabel, dan maintenance kabel tidak boleh menghilangkan catatan roll lama |
 | K6 | Roll kabel tampil di lokasi kerja = ujung A kabel: "ODP A: DC-12C-20261107 150 m · Kabel …" |
 
 ## 3. Yang dikerjakan
 
-### 3.1 Qty bukan di POP (R1, K4)
-- `InventoryService::deployQuantityAt()` menolak lokasi POP/Mini POP sebelum memotong custody.
-- Laporan (`rowError()`): "barang qty tidak dipasang langsung di POP — pilih node/perangkat…".
+### 3.1 Qty bukan di Region (R1, K4)
+- `InventoryService::deployQuantityAt()` menolak lokasi Region/POP sebelum memotong custody.
+- Laporan (`rowError()`): "barang qty tidak dipasang langsung di Region — pilih node/perangkat…".
 - Koreksi material (`InfrastructureMaterialService`) tidak ikut dibatasi — supaya catatan lama yang salah tetap bisa dibetulkan.
 - Catatan di Master Barang menjelaskan aturan tetap Qty/Roll.
 
@@ -61,7 +61,7 @@
 
 ### 3.4 Peta Terpasang lengkap (R4, K1)
 - Union memakai `COALESCE(node, slot, port)` untuk SN dan saldo → barang di Slot/PON tampil di node Slot/PON-nya.
-- SN langsung di Mini POP/POP dan saldo POP lama ikut tampil selama filter belum turun ke perangkat (OLT/Slot/PON/ODP). `popRow()` menyusun barisnya.
+- SN langsung di POP/Region dan saldo Region lama ikut tampil selama filter belum turun ke perangkat (OLT/Slot/PON/ODP). `popRow()` menyusun barisnya.
 - `installedRowsForPage()` memuat SN/saldo per id lalu `setRelation` ke node, karena barang di Slot/PON/kabel tidak lewat relasi `deployedSerials`/`infrastructureBalances`.
 
 ## 4. Test
@@ -69,18 +69,18 @@
 | Test | Isi |
 |---|---|
 | `TaskInfrastructureHierarchicalLocationTest` | +3: satu baris dua roll → 2 transaksi, kirim ulang tidak dobel, perbaikan menambah roll ketiga tanpa menghapus dua roll lama; roll sama dua kali ditolak; roll tanpa meter ditolak |
-| `ExactInfrastructureAssetLocationTest` | +1: Qty ditolak di POP & Mini POP |
-| `InfrastructureCableConsumptionTest` | test lama "qty di POP memakai saldo POP" diganti "qty ditolak di POP tanpa memotong custody" (perilaku sengaja berubah, K4) |
-| `Network/BarangTerpasangInfraTampilLengkapTest` (baru) | Peta Terpasang menampilkan roll kabel di ujung A + label kabel, SN & Qty di PON, SN di Mini POP; filter sampai PON; infra-stock menampilkan roll kabel untuk user ber-scope, tidak bocor ke Cabang lain, filter lokasi ujung A/B |
-| JS `task-infrastructure-report.test.mjs` | +3: banyak roll (total, ringkasan, roll ganda, melebihi sisa gabungan), bentuk lama terbaca, Qty di POP ditandai; 3 test lama disesuaikan ke `row.rolls` |
+| `ExactInfrastructureAssetLocationTest` | +1: Qty ditolak di Region & POP |
+| `InfrastructureCableConsumptionTest` | test lama "qty di Region memakai saldo Region" diganti "qty ditolak di Region tanpa memotong custody" (perilaku sengaja berubah, K4) |
+| `Network/BarangTerpasangInfraTampilLengkapTest` (baru) | Peta Terpasang menampilkan roll kabel di ujung A + label kabel, SN & Qty di PON, SN di POP; filter sampai PON; infra-stock menampilkan roll kabel untuk user ber-scope, tidak bocor ke Region lain, filter lokasi ujung A/B |
+| JS `task-infrastructure-report.test.mjs` | +3: banyak roll (total, ringkasan, roll ganda, melebihi sisa gabungan), bentuk lama terbaca, Qty di Region ditandai; 3 test lama disesuaikan ke `row.rolls` |
 
 Dicek di Chromium 390px: dua roll, "Total 85 m", field terkirim `rolls[0]`/`rolls[1]`, halaman tidak melebar.
 
 ## 5. Risiko & catatan
 
-- Data lama Qty yang sudah tercatat di POP tetap ada dan tetap tampil; hanya pemasangan baru yang ditolak.
+- Data lama Qty yang sudah tercatat di Region tetap ada dan tetap tampil; hanya pemasangan baru yang ditolak.
 - Kabel yang dibongkar (`dibongkar`) saldonya tetap tercatat milik kabel — pencabutan meter kabel belum ada jalurnya (di luar cakupan).
-- Event "Dipasang"/teknisi untuk Qty di Slot/PON dan saldo POP bisa tampil "belum tercatat" di Peta (ledger mencocokkan kolom node) — kosmetik.
+- Event "Dipasang"/teknisi untuk Qty di Slot/PON dan saldo Region bisa tampil "belum tercatat" di Peta (ledger mencocokkan kolom node) — kosmetik.
 
 ## 6. Rujukan kode
 

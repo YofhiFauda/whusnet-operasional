@@ -36,7 +36,7 @@ use Tests\TestCase;
  *    admin.blade.php`, beda tab per tahap): Data Diri + Paket + Data Survey.
  *
  * TIDAK termasuk (keputusan eksplisit, lihat CustomerVerificationEditService):
- * POP/Mini POP/Distribusi/CID, `customer_type`, dan Data Pemasangan (SN/ODP-
+ * Region/POP/Distribusi/CID, `customer_type`, dan Data Pemasangan (SN/ODP-
  * OLT device) — field terakhir itu didefer karena `CustomerController.php`
  * sedang dikerjakan paralel di area yang sama (device/technical detail).
  */
@@ -63,7 +63,7 @@ class VerificationInlineEditTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $this->packageA = InternetPackage::create([

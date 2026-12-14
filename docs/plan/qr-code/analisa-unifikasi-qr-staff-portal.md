@@ -23,7 +23,7 @@ Maksud user: pelanggan & staff pakai **1 QR yang sama**. Staff scan → bisa kir
 | Staff (`tickets.create`) | `qr.ticket.create` — **internal Operasional** | ❌ harusnya Portal |
 | Staff tanpa `tickets.create` | `customers.show` — internal | (fallback, di luar scope diskusi ini) |
 
-Jadi cabang guest sudah benar arahnya (Portal), tapi cabang staff/kolektor masih lompat balik ke Operasional — ini akar "misskomunikasi" yang dimaksud user.
+Jadi region guest sudah benar arahnya (Portal), tapi region staff/kolektor masih lompat balik ke Operasional — ini akar "misskomunikasi" yang dimaksud user.
 
 Portal (`portal-pelanggan`) sendiri baru punya:
 - `(portal)/tiket` — **baca** riwayat tiket pelanggan (`GET /api/customer-portal/me/tickets*`). Belum ada endpoint **create** tiket.
@@ -37,7 +37,7 @@ Jadi dua API yang didiskusikan di bawah (`customer-portal/tickets` create, `cust
 
 ### 1.1 Staff ticketing pindah ke Portal, logic tetap di Operasional
 
-Ubah cabang `tickets.create` di `QrScanController::dispatch()`: staff scan → redirect Portal (pola sama seperti cabang guest), bukan `qr.ticket.create` internal.
+Ubah cabang `tickets.create` di `QrScanController::dispatch()`: staff scan → redirect Portal (pola sama seperti region guest), bukan `qr.ticket.create` internal.
 
 Portal render form submit tiket → panggil endpoint baru `POST /api/customer-portal/tickets` di Operasional. Endpoint ini **tipis**, delegasi penuh ke `TicketService::create()` yang sudah ada — **jangan** tulis ulang logic tiket di Next.js. Ini konsisten dengan larangan CLAUDE.md: business logic cuma boleh satu tempat.
 
@@ -64,7 +64,7 @@ Ini murah, langsung nutup akar masalah (orang submit baru krn gak tau udah ada),
 
 ### 1.3 Kolektor — pola sama, sisi pembayaran
 
-Cabang kolektor **sudah benar secara logic** (worklist check, POP scope, 403 tegas di luar worklist) — cuma **arahnya** yang salah, sama kayak ticketing: harusnya ke Portal, bukan `collector-worklist.index` internal.
+Region kolektor **sudah benar secara logic** (worklist check, Region scope, 403 tegas di luar worklist) — cuma **arahnya** yang salah, sama kayak ticketing: harusnya ke Portal, bukan `collector-worklist.index` internal.
 
 Bedanya dengan staff ticketing: kolektor **pegang uang fisik**, jadi walau UI-nya pindah ke Portal, validasi "kolektor ini boleh nyentuh pelanggan ini" **tetap** harus dicek ulang di endpoint Operasional (jangan percaya keputusan yang sudah dibuat `QrScanController`, itu cuma nentuin arah redirect — bukan otorisasi final). Ini sama prinsipnya dengan §6.3 rancangan awal QR soal absen teknisi: QR sendirian gak membuktikan apa-apa, keputusan tetap harus dicek ulang di titik tulis.
 
@@ -83,7 +83,7 @@ Usulan konkret, generate lewat `PermissionGeneratorService` (bukan hardcode stri
 | Kolektor dashboard (existing) | `kolektor` | `kolektor.pay` |
 | QR → Portal (baru) | sub-feature baru `kolektor.qr` | `kolektor.qr.pay` |
 
-Endpoint `POST /api/customer-portal/tickets` cek `tickets.qr.create`, **bukan** `tickets.create` — staf yang cuma punya akses dashboard biasa (tanpa `tickets.qr.create`) tetap 403 walau dia "boleh bikin tiket" secara umum. Admin RBAC bisa kombinasikan bebas: teknisi lapangan cuma dikasih `tickets.qr.create` (gak punya akses dashboard sama sekali), staf Helpdesk kantor cuma dikasih `tickets.create` (gak pernah pegang QR scanner). Ini **bukan** role per cabang (tetap dilarang) — cuma permission granular per channel, assignment tetap lewat matrix role seperti biasa.
+Endpoint `POST /api/customer-portal/tickets` cek `tickets.qr.create`, **bukan** `tickets.create` — staf yang cuma punya akses dashboard biasa (tanpa `tickets.qr.create`) tetap 403 walau dia "boleh bikin tiket" secara umum. Admin RBAC bisa kombinasikan bebas: teknisi lapangan cuma dikasih `tickets.qr.create` (gak punya akses dashboard sama sekali), staf Helpdesk kantor cuma dikasih `tickets.create` (gak pernah pegang QR scanner). Ini **bukan** role per region (tetap dilarang) — cuma permission granular per channel, assignment tetap lewat matrix role seperti biasa.
 
 ---
 
@@ -94,7 +94,7 @@ Pertanyaan user (2026-08-29): Ticketing & Kolektor dari Portal harus dibuatkan A
 Constraint tambahan yang wajib eksplisit (bukan cuma "asal API"): token staf (`portal_staff_token`, §4) **wajib scoped**, bukan setara cookie sesi Operasional —
 - hanya valid dipanggil ke path `/api/customer-portal/*`, ditolak kalau dicoba ke route lain;
 - TTL pendek (mengikuti pola `CustomerPortalToken` access token, 15 menit — lihat `PortalAuthService::ACCESS_TTL_MINUTES`), bukan token panjang umur;
-- **setiap request tetap divalidasi ulang** lewat `EffectiveAccessService` (permission + POP scope) — token yang berhasil ditukar TIDAK berarti "sudah dipercaya", cuma bukti identitas staf itu siapa. Otorisasi aslinya tetap dicek per-panggilan, sama seperti keputusan redirect `QrScanController` bukan otorisasi final (§1.3).
+- **setiap request tetap divalidasi ulang** lewat `EffectiveAccessService` (permission + Region scope) — token yang berhasil ditukar TIDAK berarti "sudah dipercaya", cuma bukti identitas staf itu siapa. Otorisasi aslinya tetap dicek per-panggilan, sama seperti keputusan redirect `QrScanController` bukan otorisasi final (§1.3).
 
 Kalau token ini bocor (disadap dari URL redirect, device kolektor hilang), blast radius-nya dibatasi ke: 1 endpoint API tertentu, 1 staf, ≤15 menit — bukan seluruh akses dashboard Operasional staf itu.
 
@@ -106,7 +106,7 @@ Body: { customer_qr_code: string, kategori, deskripsi, lampiran? }
 
 Alur:
 1. Resolve `customer_qr_code` → `CustomerQrTokenService::resolve()` (sama seperti `QrScanController`), dapat `customer_id`.
-2. Cek permission `tickets.qr.create` (§1.4) + POP scope staf pemanggil (`EffectiveAccessService::getAllowedPopIds()`), sama seperti guard di `QrScanController::dispatch()` baris 82 — **jangan** asumsikan Portal sudah filter ini di sisi client.
+2. Cek permission `tickets.qr.create` (§1.4) + Region scope staf pemanggil (`EffectiveAccessService::getAllowedPopIds()`), sama seperti guard di `QrScanController::dispatch()` baris 82 — **jangan** asumsikan Portal sudah filter ini di sisi client.
 3. Dedup check §1.2 (kalau diputuskan server-side jadi hard guard, bukan cuma UI gate).
 4. `TicketService::create()` — path yang sama persis dengan create tiket dari dashboard Operasional. **Tidak** bikin `FopTask` (sesuai aturan sync Ticket↔FopTask yang sudah ada — FopTask cuma lahir di `escalateToFop()`).
 5. Response: nomor tiket (`TKT-YYYY-NNNN`) + status awal.
@@ -140,7 +140,7 @@ Alur `POST .../payments`:
 
 Ini **gap arsitektur** yang harus diputuskan sebelum §2–3 bisa diimplementasi:
 
-`CustomerPortalToken` (dipakai `portal_token` middleware) **terikat ke `customer_id`**, bukan `user_id` Operasional (lihat `PortalAuthService::issueTokenPair()`). Token pelanggan gak bisa dipakai staf/kolektor — beda subjek otorisasi sama sekali (pelanggan gak punya role/permission/POP scope Operasional).
+`CustomerPortalToken` (dipakai `portal_token` middleware) **terikat ke `customer_id`**, bukan `user_id` Operasional (lihat `PortalAuthService::issueTokenPair()`). Token pelanggan gak bisa dipakai staf/kolektor — beda subjek otorisasi sama sekali (pelanggan gak punya role/permission/Region scope Operasional).
 
 Perlu salah satu dari:
 
@@ -188,7 +188,7 @@ Guest branch **tidak berubah** — sudah sesuai maksud dari awal.
 - `StaffPortalTokenService` — `issue()`/`resolve()`, TTL 15 menit, purpose `tickets`/`kolektor`.
 - Middleware `portal_staff_token:{purpose}` (alias di `bootstrap/app.php`) — lapis kredensial staf, terpisah dari `portal_token` (pelanggan).
 - Permission baru `tickets.qr.create` (sub-feature `tickets.qr`) & `kolektor.qr.pay` (sub-feature `kolektor.qr`) — `config/rbac.php` + `QrFeatureSeeder`. Helpdesk/NOC/FOP otomatis lolos `tickets.qr.create` lewat wildcard `tickets.*` yang sudah mereka punya; `kolektor.qr.pay` ditambah eksplisit ke role `kolektor` di `RolePermissionSeeder` (role itu tidak punya wildcard `kolektor.*`).
-- `QrScanController::dispatch()` — cabang staf-ticketing & kolektor sekarang `redirectToPortal()` (helper baru, satu tempat guard `PORTAL_BASE_URL` buat tamu/staf/kolektor sekaligus), bawa `?code=...&staff_token=...`.
+- `QrScanController::dispatch()` — region staf-ticketing & kolektor sekarang `redirectToPortal()` (helper baru, satu tempat guard `PORTAL_BASE_URL` buat tamu/staf/kolektor sekaligus), bawa `?code=...&staff_token=...`.
 - `POST /api/customer-portal/tickets` (`PortalStaffTicketController`) — delegasi ke `TicketService::create()`, dedup guard 409 (`DuplicateTicketException`), token dikonsumsi HANYA setelah sukses simpan.
 - Test: `PortalStaffTicketStoreTest` (8 kasus), `QrScanDispatchTest`/`QrScanCollectorPaymentTest` diupdate ke redirect Portal. 253 test modul terkait hijau (1 gagal pre-existing tidak terkait, dikonfirmasi juga gagal di kode sebelum sesi ini).
 
@@ -214,11 +214,11 @@ Guest branch **tidak berubah** — sudah sesuai maksud dari awal.
 
 **Bug 1 — `proxy.ts` Portal nolak halaman staf.** Portal punya gerbang global (`src/proxy.ts`, Next.js middleware) yang minta cookie sesi pelanggan buat SEMUA route kecuali whitelist `/login`/`/aktivasi`/`/klaim`. `/staff/tickets`/`/staff/kolektor` gak masuk whitelist itu (kelewat pas Fase 2b) — staf yang scan QR selalu kelempar ke `/login` walau `staff_token` udah bener di URL. **Fix:** tambah pengecualian `pathname.startsWith('/staff/')` — halaman staf punya otentikasi sendiri (`staff_token` per-request), gak butuh cookie sesi pelanggan.
 
-**Bug 2 — Ambiguitas dua permission sekaligus.** Akun full-access (owner/superadmin, atau siapa pun yang kebetulan eligible `tickets.qr.create` DAN `kolektor.qr.pay` buat pelanggan yang sama) selalu diarahkan ke kolektor walau maksudnya kirim tiket (atau sebaliknya) — `QrScanController::dispatch()` motong kompas lewat urutan `if` (kolektor dicek duluan), staf gak pernah dikasih tau ada pilihan lain. **Fix:** `dispatch()` sekarang hitung eligibility DUA-DUANYA dulu (`resolveEligibility()`); kalau dua-duanya true → redirect ke halaman baru **`qr.scan.choose`** (internal, di app Operasional, BUKAN Portal) — staf pilih eksplisit "Kirim Tiket" atau "Catat Pembayaran", baru dari situ `chooseConfirm()` MENGULANG semua pengecekan (permission, POP scope, worklist) dan menerbitkan token sesuai pilihan. Kalau cuma satu yang eligible, behavior LAMA (auto-redirect) tetap jalan — chooser cuma nongol pas beneran ambigu.
+**Bug 2 — Ambiguitas dua permission sekaligus.** Akun full-access (owner/superadmin, atau siapa pun yang kebetulan eligible `tickets.qr.create` DAN `kolektor.qr.pay` buat pelanggan yang sama) selalu diarahkan ke kolektor walau maksudnya kirim tiket (atau sebaliknya) — `QrScanController::dispatch()` motong kompas lewat urutan `if` (kolektor dicek duluan), staf gak pernah dikasih tau ada pilihan lain. **Fix:** `dispatch()` sekarang hitung eligibility DUA-DUANYA dulu (`resolveEligibility()`); kalau dua-duanya true → redirect ke halaman baru **`qr.scan.choose`** (internal, di app Operasional, BUKAN Portal) — staf pilih eksplisit "Kirim Tiket" atau "Catat Pembayaran", baru dari situ `chooseConfirm()` MENGULANG semua pengecekan (permission, Region scope, worklist) dan menerbitkan token sesuai pilihan. Kalau cuma satu yang eligible, behavior LAMA (auto-redirect) tetap jalan — chooser cuma nongol pas beneran ambigu.
 
 File baru: `resources/views/qr/scan-choose.blade.php`, route `GET/POST /scan-qr/choose/{code}`. Test: `QrScanAmbiguousPermissionTest` (5 kasus). Regresi: 237 test QR/RBAC/ticketing terkait tetap hijau (1 gagal pre-existing tak terkait, sama seperti sebelumnya).
 
-**Bug 3 — `hasRole('kolektor')` bikin owner gak pernah eligible kolektor walau permission `*` (2026-08-29, ditemukan pas user retest chooser).** Setelah bug 1/2 ditambal, user retest pakai akun owner tetap SELALU ke ticketing, gak pernah ke chooser. Investigasi via `qr_scan_logs` + tinker: role owner gak pernah lolos cabang kolektor karena syaratnya `hasRole('kolektor') && hasPermission('kolektor.qr.pay')` — bagian `hasRole()` itu BUKAN permission check, jadi `*` (full access) gak ngaruh ke situ sama sekali. Sempat kelihatan kayak "RBAC gak jalan buat owner", tapi setelah ditelusuri: RBAC-nya (`hasPermission()`) beneran jalan normal, cuma nyelip syarat identitas role TAMBAHAN di atas permission — inkonsisten sama cabang ticketing yang cuma cek permission doang.
+**Bug 3 — `hasRole('kolektor')` bikin owner gak pernah eligible kolektor walau permission `*` (2026-08-29, ditemukan pas user retest chooser).** Setelah bug 1/2 ditambal, user retest pakai akun owner tetap SELALU ke ticketing, gak pernah ke chooser. Investigasi via `qr_scan_logs` + tinker: role owner gak pernah lolos region kolektor karena syaratnya `hasRole('kolektor') && hasPermission('kolektor.qr.pay')` — bagian `hasRole()` itu BUKAN permission check, jadi `*` (full access) gak ngaruh ke situ sama sekali. Sempat kelihatan kayak "RBAC gak jalan buat owner", tapi setelah ditelusuri: RBAC-nya (`hasPermission()`) beneran jalan normal, cuma nyelip syarat identitas role TAMBAHAN di atas permission — inkonsisten sama region ticketing yang cuma cek permission doang.
 
 **Fix awal (KELIRU, dibalikin — lihat sub-bagian di bawah):** sempat diubah jadi permission-only (`hasPermission('kolektor.qr.pay')` doang, drop `hasRole('kolektor')`), sama pola `tickets.qr.create`.
 
@@ -246,6 +246,6 @@ Kasus nyata: kolektor lagi nagih pelanggan, dapet komplain di tempat. Sebelum in
 **Fix:** `tickets.qr.create` ditambah ke role `kolektor` (`RolePermissionSeeder`). Gak butuh kode baru — mekanisme chooser (§8) udah nangkep ini otomatis begitu permission-nya ada:
 
 - Pelanggan **ada** di worklist kolektor (tagihan due, `collector_id` cocok) → dual-eligible → **chooser** ("Tagih Pembayaran"/"Lapor Komplain", label diganti dari "Catat Pembayaran"/"Kirim Tiket" biar sesuai istilah lapangan).
-- Pelanggan **di luar** worklist kolektor itu (bukan tanggung jawabnya buat DITAGIH) → `kolektor.qr.pay` gak eligible, tapi `tickets.qr.create` TETAP eligible → langsung ke ticketing, TANPA chooser. Ini konsisten sama prinsip ticketing yang gak pernah dibatasi kepemilikan pelanggan (cuma POP scope) — 403 "bukan tanggung jawab Anda" cuma berlaku buat cabang PEMBAYARAN.
+- Pelanggan **di luar** worklist kolektor itu (bukan tanggung jawabnya buat DITAGIH) → `kolektor.qr.pay` gak eligible, tapi `tickets.qr.create` TETAP eligible → langsung ke ticketing, TANPA chooser. Ini konsisten sama prinsip ticketing yang gak pernah dibatasi kepemilikan pelanggan (cuma Region scope) — 403 "bukan tanggung jawab Anda" cuma berlaku buat region PEMBAYARAN.
 
 Efek samping yang diperiksa: 3 test lama (`QrScanCollectorPaymentTest`) yang dulu assert kolektor-di-luar-worklist → 403 SEKARANG assert redirect ke ticketing (behavior baru, disengaja — diupdate namanya + assersinya). `KolektorLoginRedirectsToWorklistTest` punya assertion daftar permission kolektor yang hardcode (udah basi duluan sebelum sesi ini, gak ngikutin `qr_scan.view`/`kolektor.qr.pay` dari ADHOC-51/52) — dilengkapi sekalian. Total 186 test terkait (QR + kolektor + RBAC + portal API) hijau, 1 pre-existing gak terkait. `RolePermissionSeeder` dijalanin ulang ke DB dev live.

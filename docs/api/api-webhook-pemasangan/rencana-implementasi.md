@@ -125,7 +125,7 @@ wajib HTTPS dan hardcode, dan log-nya di-purge.
 
 **Konsumen tunggal per transport — sadar, bukan lupa.** Tidak ada lagi `pop_id` per
 tujuan atau tabel untuk menampung konsumen kedua. Kalau ada permintaan "Website C
-juga butuh" atau "cabang X butuh tujuan beda", itu bukan tambahan baris data seperti
+juga butuh" atau "region X butuh tujuan beda", itu bukan tambahan baris data seperti
 rancangan lama — perlu keputusan sadar.
 
 **Dua sumber SN/ODP yang tidak sinkron.** Rantai fallback menutupi gejalanya, bukan

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Penunjukan PIC Gudang per cabang — lihat Pop::gudangPics() /
+ * Penunjukan PIC Gudang per region — lihat Pop::gudangPics() /
  * User::picGudangPops() dan docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §5.3.
  */
 #[Fillable(['pop_id', 'user_id'])]

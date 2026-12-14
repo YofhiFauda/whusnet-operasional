@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-warehouse.header active="returns" title="Terima Retur Modem" subtitle="Modem hasil pengambilan alat teknisi (putus langganan) yang berstatus transit. Periksa fisik & data laporan pengembalian teknisi, lalu konfirmasi terima ke gudang cabang." />
+<x-warehouse.header active="returns" title="Terima Retur Modem" subtitle="Modem hasil pengambilan alat teknisi (putus langganan) yang berstatus transit. Periksa fisik & data laporan pengembalian teknisi, lalu konfirmasi terima ke gudang region." />
 
 <x-warehouse.returns-nav active="returns" :transitCount="$serials->total()" />
 
@@ -103,7 +103,7 @@
         </div>
         <h3 class="text-base font-bold text-slate-900 dark:text-slate-100 mb-1.5">Tidak Ada Modem Menunggu Diterima</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
-            Semua modem hasil pengambilan alat teknisi sudah dikonfirmasi masuk gudang cabang, atau belum ada task penarikan perangkat baru.
+            Semua modem hasil pengambilan alat teknisi sudah dikonfirmasi masuk gudang region, atau belum ada task penarikan perangkat baru.
         </p>
         @if($search !== '' || $technicianId)
         <a href="{{ route('warehouse.returns.index') }}" class="inline-flex items-center gap-1.5 mt-4 px-4 py-2 rounded-xl text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 transition-colors">

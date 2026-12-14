@@ -53,7 +53,7 @@ class ModemSaleReconciliationDemoSeederTest extends TestCase
         $this->assertSame(3, $perStatus[ModemSaleReconciliationService::STATUS_ANOMALY]);
 
         $response->assertSee('REKDEMO-ONT-0001');
-        $response->assertSee('Cabang Jetis (Demo Rekonsiliasi)');
+        $response->assertSee('Region Jetis (Demo Rekonsiliasi)');
     }
 
     #[Test]

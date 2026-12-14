@@ -35,8 +35,8 @@ use Tests\TestCase;
  *
  * - Meter roll milik ruas kabel disimpan di lokasi `cable:{id}` tanpa kolom
  *   node → tidak muncul di Peta, dan hilang dari infra-stock untuk user
- *   ber-scope (filter node/POP tidak menangkapnya).
- * - SN di Slot/PON (kolom slot/port) dan SN langsung di Mini POP tidak
+ *   ber-scope (filter node/Region tidak menangkapnya).
+ * - SN di Slot/PON (kolom slot/port) dan SN langsung di POP tidak
  *   pernah muncul di Peta tab Terpasang (union hanya kolom node).
  *
  * Kabel ditampilkan di ujung A = lokasi kerja transaksi DEPLOY-nya, jadi
@@ -66,7 +66,7 @@ class BarangTerpasangInfraTampilLengkapTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class, PermissionSeeder::class,
             WarehouseFeatureSeeder::class, RolePermissionSeeder::class, NetworkNodeTypeSeeder::class]);
 
-        $this->cabang = Pop::factory()->create(['name' => 'Cabang Caruban', 'type' => 'cabang']);
+        $this->cabang = Pop::factory()->create(['name' => 'Region Caruban', 'type' => 'cabang']);
         $this->mini = Pop::factory()->create(['name' => 'Mini Caruban 1', 'type' => 'mini_pop', 'parent_id' => $this->cabang->id]);
         $type = fn (string $code): int => NetworkNodeType::where('code', $code)->firstOrFail()->id;
 
@@ -129,7 +129,7 @@ class BarangTerpasangInfraTampilLengkapTest extends TestCase
             ->assertSee('SN-DI-MINI');
 
         // Filter turun sampai PON: roll di ODP-A (anak PON) & barang PON tetap
-        // tampil; barang langsung di Mini POP tidak lagi.
+        // tampil; barang langsung di POP tidak lagi.
         $this->get(route('network.map.index', ['tab' => 'terpasang', 'asset_pop_id' => $this->cabang->id, 'asset_mini_id' => $this->mini->id,
             'asset_olt_id' => $this->olt->id, 'asset_slot_id' => $this->slot->id, 'asset_pon_id' => $this->pon->id]))->assertOk()
             ->assertSee('DC-12C-20261107')

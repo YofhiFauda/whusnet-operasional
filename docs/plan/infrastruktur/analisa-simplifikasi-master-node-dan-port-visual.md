@@ -22,7 +22,7 @@ Fokus sebenarnya adalah:
 
 | Area | Keluhan Nyata Lapangan | Dampak bagi Pengguna |
 |---|---|---|
-| **Pembuatan Node Baru** | Bingung saat mengisi form. Muncul istilah rumit: *Anchor POP*, *Placement Child/Parent*, *Kapasitas Ringkasan vs Port Splitter*, *Aturan Penempatan Tipe*. | Admin/Teknisi takut salah pilih; proses pendaftaran ODP baru terasa berbelit-belit. |
+| **Pembuatan Node Baru** | Bingung saat mengisi form. Muncul istilah rumit: *Anchor Region*, *Placement Child/Parent*, *Kapasitas Ringkasan vs Port Splitter*, *Aturan Penempatan Tipe*. | Admin/Teknisi takut salah pilih; proses pendaftaran ODP baru terasa berbelit-belit. |
 | **Penamaan & Istilah Port** | Istilah dan label port terasa asing dan tidak mencerminkan istilah lapangan ISP. | Pengguna merasa berjarak dengan sistem karena bahasanya adalah bahasa kodingan programmer. |
 | **Koneksi Perangkat Membingungkan** | Muncul konsep OLT Chassis, Slot Kartu, dan sambungan node yang terkesan "putus-putus" atau tidak terhubung dengan benar. | Memunculkan status janggal seperti *"Node kartu belum memiliki aset Gudang"* atau link melayang. |
 | **Pengecekan Status Port** | Sulit mengetahui: *"Port ini milik device/pelanggan siapa?"* dan *"Port mana yang masih kosong?"*. | Harus membaca tabel vertikal panjang; tidak ada gambaran cepat saat tim sales/teknisi butuh info slot ODP untuk pasang baru. |
@@ -57,11 +57,11 @@ Pengguna secara eksplisit menyatakan bahwa **Tab Inventaris di Peta Infrastruktu
 Ganti form bertingkat dengan alur cepat to-the-point:
 
 1. **Nama & Kode:** misal `ODP-SMN-04` / `ODC Pasar Pon`.
-2. **Wilayah / Cabang:** Dropdown Cabang/POP (misal `Cabang Siman`).
+2. **Wilayah / Region:** Dropdown Region (misal `Region Siman`).
 3. **Kategori Node:** Pilihan tombol chip:
    - `[ ODP (Kotak Bagi Pelanggan) ]` *(Default)*
    - `[ ODC (Kabinet Distribusi) ]`
-   - `[ POP / Server Site ]`
+   - `[ Region / Server Site ]`
 4. **Kapasitas Port:** Tombol cepat `[ 8 Port ]` `[ 16 Port ]` `[ 24 Port ]` `[ Custom ]`.
 5. **Titik Lokasi:** Koordinat Lat/Long (bisa klik di peta) & patokan alamat jalan.
 
@@ -74,7 +74,7 @@ Ganti tabel baris vertikal kaku dengan **Panel Visual Port Grid** (menyerupai pe
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ ODP-SMN-04 (8 Port Splitter) — Cabang Siman                  │
+│ ODP-SMN-04 (8 Port Splitter) — Region Siman                  │
 │ Terpakai: 5 / 8 Port  ·  Sisa Kosong: 3 Port                 │
 ├──────────────────────────────────────────────────────────────┤
 │                                                              │
@@ -112,7 +112,7 @@ Pada halaman detail Node/ODP, sediakan tab **"Barang Terpasang di Node Ini"**:
 - Tampilkan daftar barang gudang yang statusnya `DEPLOYED` di node tersebut:
   - 1x Pasif Splitter 1:8
   - 1x Box ODP 8 Core
-  - 1x SFP PON (jika di OLT/POP)
+  - 1x SFP PON (jika di OLT/Region)
 - Dengan begini, admin gudang dan tim lapangan melihat data yang konsisten antara fisik tiang dengan laporan inventaris gudang.
 
 ---

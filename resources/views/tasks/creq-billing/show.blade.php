@@ -184,7 +184,7 @@
             <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                 <span class="flex items-center gap-1">
                     <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                    POP {{ $task->pop?->name ?? 'Standard' }}
+                    Region {{ $task->pop?->name ?? 'Standard' }}
                 </span>
                 <span>&bull;</span>
                 <span>Selesai: <strong class="font-mono text-slate-700 dark:text-slate-300">{{ $task->completed_at ? \App\Support\IndonesianDate::dateTime($task->completed_at) : '—' }}</strong></span>
@@ -262,9 +262,9 @@
                 </div>
             </div>
 
-            {{-- Col 2: POP / Cabang --}}
+            {{-- Col 2: Region --}}
             <div class="p-3.5 sm:p-4 flex flex-col justify-between min-w-0">
-                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 select-none">POP / CABANG</span>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 select-none">REGION</span>
                 <div class="mt-1">
                     <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate block">{{ $task->pop?->name ?? 'Standard' }}</span>
                     <span class="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5 truncate">{{ $task->pop?->city ?? 'Area Operasional' }}</span>

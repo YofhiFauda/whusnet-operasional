@@ -20,8 +20,8 @@ use Tests\TestCase;
 
 /**
  * Seeder topologi struktur baru (rancangan hierarki §16.2, §16.4 #5):
- * Server → POP → Mini POP → OLT → Slot 1 → PON 1 → ODP dan
- * Mini POP → Switch → Slot 1 (logis) → Port 1, semuanya baris `network_nodes`
+ * Server → Region → POP → OLT → Slot 1 → PON 1 → ODP dan
+ * POP → Switch → Slot 1 (logis) → Port 1, semuanya baris `network_nodes`
  * (Slot/PON anak lewat parent_id). Tidak lagi membuat
  * aggregation_switch, backbone, feeder, atau node kartu OLT, dan
  * tidak pernah memetakan pelanggan ke port ODP berdasarkan teks label
@@ -111,7 +111,7 @@ class WhusnetTopologySeederTest extends TestCase
             // ODP menggantung langsung ke PON lewat parent_id, bukan koneksi.
             $this->assertSame($pon->id, $odp->parent_id);
             $this->assertSame(1, $pon->children()->count());
-            $this->assertSame($mini->parent_id, $odp->resolvePop()?->id, 'POP ODP diwariskan dari rantai OLT → Mini POP (Cabang pemilik).');
+            $this->assertSame($mini->parent_id, $odp->resolvePop()?->id, 'Region ODP diwariskan dari rantai OLT → POP (Region pemilik).');
         }
     }
 

@@ -10,8 +10,8 @@ ditolak di jalan**.
 
 | Rev | Tanggal | Yang berubah | Pemicu |
 |---|---|---|---|
-| 1 | 2026-08-20 | Rancangan awal: satu endpoint tulis (`network-assignment`) | Pertanyaan "bagaimana Website B atur Mini POP/Distribusi" |
-| 2 | 2026-08-20 | Ditambah endpoint baca (`pop-distribusi`) — ditemukan Website B tidak tahu kode Mini POP/Distribusi tanpa referensi | Pertanyaan "bagaimana mereka tau kode yang ada" |
+| 1 | 2026-08-20 | Rancangan awal: satu endpoint tulis (`network-assignment`) | Pertanyaan "bagaimana Website B atur POP/Distribusi" |
+| 2 | 2026-08-20 | Ditambah endpoint baca (`pop-distribusi`) — ditemukan Website B tidak tahu kode POP/Distribusi tanpa referensi | Pertanyaan "bagaimana mereka tau kode yang ada" |
 | 3 | 2026-08-20 | Folder dokumen dipisah dari `api-webhook-pemasangan`/`api-portal-pelanggan` | Permintaan restrukturisasi |
 | 4 | 2026-08-20 | Rename endpoint #1 `network-topology` → `pop-distribusi`, config token `NETWORK_TOPOLOGY_READ_TOKEN` → `POP_DISTRIBUSI_READ_TOKEN` | Permintaan penamaan |
 | 5 | 2026-08-20 | Endpoint #2 ditambah field opsional `perangkat.pppoe_username`/`pppoe_password`/`ip_address` — Website B isi ulang kredensial jaringan di momen konfirmasi aktivasi yang sama | Kebutuhan: username/password PPPoE + IP di Whusnet terisi otomatis begitu Website B aktivasi |
@@ -21,17 +21,17 @@ ditolak di jalan**.
 | 9 | 2026-08-22 | `perangkat.ip_address` **dihapus** dari kontrak — konsep "IP jaringan pelanggan" dihapus dari seluruh sistem (keputusan produk), `customers.ip_address`/`customer_devices.ip_address` tidak ada lagi | Perintah eksplisit menghapus IP Address dari seluruh sistem, bukan cuma endpoint ini |
 | 10 | 2026-08-22 | Response endpoint #2 ditambah `mini_pop_code`/`distribution_code` (bukti balik assignment) dan `cid` sekarang berisi **preview** (bukan `null` polos) kalau pelanggan belum aktif, dibarengi flag baru `cid_final` — `customers.cid` TIDAK ikut berubah, cuma respons | Assignment sempat diragukan sukses karena respons lama `{"cid": null}` gak informatif — lihat §18 |
 | 11 | 2026-08-22 | Revisi §18: `cid_final` **dihapus** — dianggap cuma mindah ambiguitas (`null` vs `cid_final=false`), bukan menyelesaikannya. Key `cid` sekarang **dihilangkan total** dari respons kalau belum final, bukan `null`/preview | *Presence* key dianggap sinyal yang lebih bersih daripada nilai + flag terpisah |
-| 12 | 2026-08-22 | **Endpoint #2 dipecah jadi dua**: `POST /installations/network-assignment` (Mini POP/Distribusi doang, `mini_pop_code`+`distribution_code` jadi `required`) dan `POST /installations/network-device` (`perangkat` doang, endpoint baru). Berbagi token tulis, rate limiter & audit action terpisah | Permintaan eksplisit pemilik produk supaya dua hal ini bisa berkembang independen ke depannya — lihat §19 |
+| 12 | 2026-08-22 | **Endpoint #2 dipecah jadi dua**: `POST /installations/network-assignment` (POP/Distribusi doang, `mini_pop_code`+`distribution_code` jadi `required`) dan `POST /installations/network-device` (`perangkat` doang, endpoint baru). Berbagi token tulis, rate limiter & audit action terpisah | Permintaan eksplisit pemilik produk supaya dua hal ini bisa berkembang independen ke depannya — lihat §19 |
 
 ---
 
 ## 2. Kenapa dua endpoint, bukan satu
 
 Alternatif yang sempat terlihat lebih sederhana: satu endpoint saja, Website B kirim
-kode Mini POP/Distribusi langsung tanpa referensi baca terpisah — mereka "tebak" dari
+kode POP/Distribusi langsung tanpa referensi baca terpisah — mereka "tebak" dari
 dokumentasi statis yang dikirim manual sekali di awal.
 
-**Ditolak.** Mini POP/Distribusi jarang berubah tapi **tetap** berubah (bulanan,
+**Ditolak.** POP/Distribusi jarang berubah tapi **tetap** berubah (bulanan,
 kadang ada tambahan). Dokumentasi statis (spreadsheet, PDF) basi begitu ada
 perubahan dan tidak ada yang menjamin Website B selalu pakai versi terbaru. Endpoint
 baca yang bisa dipanggil kapan saja menghapus kelas masalah itu — sinkron selalu
@@ -40,7 +40,7 @@ basi.
 
 ## 3. Kenapa bukan dikirim di payload `installation.activated`
 
-Alternatif lain: sisipkan daftar Mini POP/Distribusi (di-scope ke POP pelanggan) di
+Alternatif lain: sisipkan daftar POP/Distribusi (di-scope ke Region pelanggan) di
 payload `api-webhook-pemasangan`, jadi Website B tidak perlu endpoint kedua.
 
 **Ditolak.** `installation.activated` bisa terkirim berkali-kali untuk satu
@@ -49,18 +49,18 @@ mengulang daftar topologi lengkap di **setiap** pengiriman itu boros, terutama k
 data itu tidak berubah antar pengiriman. Endpoint baca terpisah, dipanggil sesuka
 Website B (cache, refresh bulanan), jauh lebih murah untuk data yang jarang berubah.
 
-Juga: payload `api-webhook-pemasangan` di-scope per pelanggan (POP tunggal), sementara kebutuhan
-nyatanya "daftar lengkap semua POP" (dikonfirmasi) — scope yang beda membuat
+Juga: payload `api-webhook-pemasangan` di-scope per pelanggan (Region tunggal), sementara kebutuhan
+nyatanya "daftar lengkap semua Region" (dikonfirmasi) — scope yang beda membuat
 penyisipan ke payload jadi tidak pas secara desain, bukan cuma soal boros.
 
-## 4. Kenapa validasi Mini POP/Distribusi harus reuse, bukan ditulis ulang
+## 4. Kenapa validasi POP/Distribusi harus reuse, bukan ditulis ulang
 
 Alternatif yang tergoda: tulis validasi baru yang lebih sederhana khusus untuk
 endpoint API (skip beberapa pengecekan demi ringkas).
 
 **Ditolak.** `CustomerNetworkAssignmentController::update()` sudah punya aturan
-validasi yang benar dan sudah diuji lewat jalur staf: Mini POP harus anak Cabang POP
-pelanggan, Distribusi harus anak Mini POP yang dipilih, status pelanggan tidak boleh
+validasi yang benar dan sudah diuji lewat jalur staf: POP harus anak Region
+pelanggan, Distribusi harus anak POP yang dipilih, status pelanggan tidak boleh
 di tahap belum-mulai-pasang. Menulis ulang aturan yang berbeda untuk jalur API berarti
 dua sumber kebenaran untuk satu invarian data — begitu salah satu diubah, yang lain
 lupa diikutkan, dan validasi antara jalur staf vs jalur API diam-diam menyimpang.
@@ -71,7 +71,7 @@ Alternatif: satu token bearer untuk kedua endpoint, lebih sedikit yang perlu
 dikelola.
 
 **Ditolak.** Dua endpoint ini beda kelas risiko total. Baca topologi cuma expose
-struktur internal (nama Mini POP, kode Distribusi) — bocor pun dampaknya kecil.
+struktur internal (nama POP, kode Distribusi) — bocor pun dampaknya kecil.
 Tulis assignment mengubah `cid` pelanggan — identitas yang dipakai di seluruh
 sistem (billing, dokumen legal, kwitansi). Kalau token baca bocor (risiko lebih
 tinggi karena lebih sering dipakai/logged), dampaknya tidak ikut membuka jalur
@@ -90,8 +90,8 @@ Alternatif: endpoint ini cuma "mengusulkan" assignment, staf tetap harus approve
 manual sebelum benar-benar tersimpan.
 
 **Diputuskan (resmi, 2026-08-22): langsung ditolak, tanpa approval manual.** Review
-otomatis dari sistem provisioning (validasi Mini POP/Distribusi cocok dengan Cabang
-POP pelanggan) pada dasarnya melakukan pemeriksaan yang sama dengan yang staf
+otomatis dari sistem provisioning (validasi POP/Distribusi cocok dengan
+Region pelanggan) pada dasarnya melakukan pemeriksaan yang sama dengan yang staf
 lakukan manual — gak ada nilai tambah nunggu approval buat pemeriksaan yang sudah
 pasti benar/salah secara aturan. Konsisten juga dengan fakta bahwa **assignment-nya
 sendiri sudah manual** (petugas Website B yang mengonfirmasi, lihat §14) — lapisan
@@ -105,7 +105,7 @@ tetap valid secara teknis) — murni keputusan produk soal fleksibilitas
 pengembangan ke depan. Dipertahankan di sini sebagai riwayat, bukan dihapus.
 
 **Rev 5 (asumsi awal, sudah dikoreksi — lihat §14):** kredensial dianggap selalu
-datang bareng momen konfirmasi Mini POP/Distribusi (satu kejadian bisnis). Ternyata
+datang bareng momen konfirmasi POP/Distribusi (satu kejadian bisnis). Ternyata
 salah — dikonfirmasi pemilik produk (2026-08-22) kredensial jaringan **independen
 timing-nya** dari assignment: assignment selalu manual, kredensial boleh menyusul
 kapan saja tergantung integrasi Website B.
@@ -116,7 +116,7 @@ berubah dari rev 5. Bukan lagi "keduanya satu momen jadi harus satu request", ta
 jadi endpoint ini sudah gak pernah memaksa keduanya datang bareng — masalah yang
 tadinya jadi alasan pertimbangan endpoint ketiga ("satu endpoint memaksa bareng")
 gak pernah benar-benar ada. Satu endpoint dipertahankan karena reuse
-validasi/auth/audit yang sama dan menyentuh entity yang sama (pelanggan + Mini
+validasi/auth/audit yang sama dan menyentuh entity yang sama (pelanggan +
 POP/Distribusi + perangkat jaringan) — endpoint ketiga cuma nambah permukaan tanpa
 keuntungan nyata. Body wajib punya **minimal salah satu** dari pasangan
 `mini_pop_code`+`distribution_code` atau `perangkat` (lihat `business-logic.md`
@@ -161,8 +161,8 @@ request kedua nunggu lock request pertama lepas, baru lihat key udah tercatat.
 
 ## 12. Kenapa `mini_pop_code`+`distribution_code` gak ikut `nullable` dari controller staf
 
-Reuse validasi (§4 di atas) tetap berlaku buat *aturan* validasinya (Mini POP anak
-Cabang POP pelanggan, dst) — tapi bukan berarti *constraint* `nullable`/`required`
+Reuse validasi (§4 di atas) tetap berlaku buat *aturan* validasinya (POP anak
+Region pelanggan, dst) — tapi bukan berarti *constraint* `nullable`/`required`
 ikut disalin mentah. Controller staf aman `nullable` karena modalnya nunjukin nilai
 "current" dulu, jadi field kosong = sengaja di-unset. Endpoint API gak punya
 konteks itu di sisi Website B — field yang gak dikirim lebih mungkin berarti
@@ -187,7 +187,7 @@ menyetujui/mengoreksi angka, bukan mulai dari nol.
 ## 14. Alur konfirmasi manual (dikonfirmasi pemilik produk, 2026-08-22)
 
 Pertanyaan #2 `rencana-implementasi.md` dijawab eksplisit: setelah Website B terima
-`installation.activated`, assignment Mini POP/Distribusi **selalu dicek dan
+`installation.activated`, assignment POP/Distribusi **selalu dicek dan
 dikonfirmasi manual oleh petugas mereka** — bukan otomatis oleh sistem Website B.
 Kredensial jaringan (`perangkat`) **bisa manual atau otomatis, tergantung integrasi
 Website B sendiri** — Whusnet cuma menyediakan endpoint, tidak menentukan cara atau
@@ -286,7 +286,7 @@ apakah assignment beneran sukses, karena respons `{"cid": null}` — walau
 kegagalan. `null` di situ sebenarnya sesuai desain (CID cuma final saat
 `active`/`suspended`), tapi gak informatif buat pemanggil.
 
-**Alternatif yang ditolak #1: generate & simpan `customers.cid` begitu Mini
+**Alternatif yang ditolak #1: generate & simpan `customers.cid` begitu
 POP/Distribusi ke-assign, gak nunggu status aktif.** Ini mengubah aturan CID
 yang sudah didokumentasikan ketat (spesifikasi-pop-distribusi-cid.md,
 `Pop::resolveDisplayId()`, `getDisplayIdLabelAttribute()`) — REQ ID murni
@@ -325,7 +325,7 @@ konsisten dengan pola itu.
 ## 19. Kenapa endpoint #2 akhirnya dipecah jadi dua (rev 12), membalik keputusan §8
 
 §8 (dan §16) sudah menganalisis dan MENOLAK pemisahan endpoint kredensial
-jaringan dari assignment Mini POP/Distribusi — alasannya valid: `perangkat`
+jaringan dari assignment POP/Distribusi — alasannya valid: `perangkat`
 dari awal sudah opsional, jadi masalah "satu endpoint memaksa dua hal datang
 bareng" yang biasanya jadi alasan pemisahan gak pernah benar-benar ada di
 rancangan ini. Satu endpoint sudah bisa dipakai terpisah lewat field yang

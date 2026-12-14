@@ -45,7 +45,7 @@ class TicketSlaBreachedScopeSamaDenganMethodTest extends TestCase
     {
         Carbon::setTestNow(Carbon::parse('2026-11-24 10:00:00'));
 
-        $pop = Pop::create(['code' => 'SLA', 'name' => 'POP SLA', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'SLA', 'name' => 'Region SLA', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::factory()->create(['pop_id' => $pop->id]);
 
         $ticket = Ticket::create([

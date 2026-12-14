@@ -57,7 +57,7 @@ class VerificationAdminInputDataVisibilityTest extends TestCase
             'pop_code' => 'VA',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Verifikasi',
+            'name' => 'Region Verifikasi',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -40,7 +40,7 @@ class PaymentPeriodTypeTest extends TestCase
             'pop_code' => 'PPT',
             'registration_prefix' => 'CP',
             'cid_prefix' => 'DP',
-            'name' => 'POP Payment Period Type',
+            'name' => 'Region Payment Period Type',
             'type' => 'cabang',
             'status' => 'active',
         ]);

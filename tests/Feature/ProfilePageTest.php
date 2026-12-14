@@ -76,7 +76,7 @@ class ProfilePageTest extends TestCase
     {
         $user = $this->loginAsAdmin();
         $pop = Pop::factory()->create([
-            'name' => 'POP Cabang Timur',
+            'name' => 'Region Timur',
             'code' => 'PCT-01',
         ]);
         $user->pops()->attach($pop->id);
@@ -84,7 +84,7 @@ class ProfilePageTest extends TestCase
         $response = $this->get(route('profile.show'));
 
         $response->assertOk();
-        $response->assertSee('POP Cabang Timur');
+        $response->assertSee('Region Timur');
         $response->assertSee('PCT-01');
     }
 

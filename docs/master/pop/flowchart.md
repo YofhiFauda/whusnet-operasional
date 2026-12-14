@@ -1,9 +1,9 @@
-# Flowchart — Master POP
+# Flowchart — Master Region
 
-## 1. Create/Edit POP (cegah circular parent)
+## 1. Create/Edit Region (cegah circular parent)
 
 ```
-Admin isi form POP (code, pop_code, registration_prefix, cid_prefix, name, type, parent_id, ...)
+Admin isi form Region (code, pop_code, registration_prefix, cid_prefix, name, type, parent_id, ...)
         │
         ▼
 normalizeIdentifierInput() — uppercase + trim code/pop_code/registration_prefix/cid_prefix
@@ -37,7 +37,7 @@ DB transaction:
   lock row PopSequence (pop_id, type=registration) — buat baru kalau belum ada
         │
         ▼
-  cek MAX angka REQ ID existing di customers utk POP ini
+  cek MAX angka REQ ID existing di customers utk Region ini
   current_number di sequence < max existing? ──ya──▶ sync current_number = max existing
         │
         ▼
@@ -56,19 +56,19 @@ return candidate (e.g. RQ000021)
 ```
 Dipicu oleh:
   ├─ CustomerObserver::updating()  — pop_id/mini_pop_id/distribution_id berubah, atau CID kosong
-  ├─ Modal "Atur Mini POP & Distribusi" / API network-assignment — sync() eksplisit tiap simpan
+  ├─ Modal "Atur POP & Distribusi" / API network-assignment — sync() eksplisit tiap simpan
   └─ Aktivasi (finalVerify(), activate()) & import (updateQuietly) — resolve() eksplisit
         │
         ▼
 status ∈ {active, suspended}? ──tidak──▶ CID tidak disentuh
         │ ya
         ▼
-Cabang (query by pop_id) punya cid_prefix? ──tidak──▶ CID lama dibiarkan
+Region (query by pop_id) punya cid_prefix? ──tidak──▶ CID lama dibiarkan
         │ ya
         ▼
 reqId   = extractBareRegistrationId(customer_code)        — REQ ID permanen
-segMini = mini_pop_id ada? → pop_code Mini POP − cid_prefix  :  '0'
-          (TANPA fallback pop_code Cabang / olt_number — dihapus K3)
+segMini = mini_pop_id ada? → pop_code POP − cid_prefix  :  '0'
+          (TANPA fallback pop_code Region / olt_number — dihapus K3)
 distCode= distribution_id ada? → distribution.code : '0'
         │
         ▼
@@ -78,7 +78,7 @@ CID = "{cid_prefix}{segMini}{distCode}{reqId}"   mis. C00RQ… / C10RQ… / C14A
 PPPoE username TIDAK diubah otomatis → peringatan kalau tidak diawali "{CID}_"
 ```
 
-## 4. Assign/Ganti Mini POP & Distribusi (✅ Fixed 2026-07-07, lihat [bug.md](bug.md))
+## 4. Assign/Ganti POP & Distribusi (✅ Fixed 2026-07-07, lihat [bug.md](bug.md))
 
 ```
 Admin klik CID/REQ ID di halaman detail pelanggan → modal terbuka
@@ -87,15 +87,15 @@ Admin klik CID/REQ ID di halaman detail pelanggan → modal terbuka
 status pelanggan ∈ {registered..waiting_installation, rejected}? ──ya──▶ TOLAK
         │ tidak (udah mulai pemasangan atau lebih lanjut)
         ▼
-Pilih Mini POP (dropdown: anak Cabang POP pelanggan)
-Pilih Distribusi (dropdown: anak Cabang POP pelanggan — ADHOC-312,
-                  TIDAK ke-filter ikut Mini POP yang dipilih)
+Pilih POP (dropdown: anak Region pelanggan)
+Pilih Distribusi (dropdown: anak Region pelanggan — ADHOC-312,
+                  TIDAK ke-filter ikut POP yang dipilih)
         │
         ▼
 Submit PUT /customers/{customer}/network-assignment
         │
         ▼
-Validasi silang: Mini POP.parent_id == customer.pop_id?
+Validasi silang: POP.parent_id == customer.pop_id?
                  Distribusi.pop_id == customer.pop_id? (ADHOC-312, dulu mini_pop_id terpilih)
         │
         ▼ (lolos)
@@ -108,27 +108,27 @@ status ∈ {active, suspended}? ──ya──▶ CustomerCidService::sync() —
 Save + AuditLog('update_network_assignment')
 ```
 
-## 4a. Pindah POP lewat Edit Pelanggan (ADHOC-104 → ADHOC-107, final 2026-09-29)
+## 4a. Pindah Region lewat Edit Pelanggan (ADHOC-104 → ADHOC-107, final 2026-09-29)
 
 ```
-Admin buka /customers/{id}/edit → step "POP & Distribusi"
+Admin buka /customers/{id}/edit → step "Region & Distribusi"
   (form sudah menampilkan: piutang penghalang, atau tagihan bulan ini yang akan ikut pindah)
         │
         ▼
-Pilih POP Cabang (dropdown: Pop::forUser(), type=cabang)
-Mini POP & Distribusi terbuka HANYA kalau Cabang diganti DAN
+Pilih Region (dropdown: Pop::forUser(), type=cabang)
+POP & Distribusi terbuka HANYA kalau Region diganti DAN
   pelanggan pasca-pemasangan DAN user punya customers.detail.installation.validate
         │
         ▼
 Submit PUT /customers/{customer}
         │
         ▼
-Validasi: POP dalam scope user?                                  ──tidak──▶ TOLAK (pop_id)
-          REQ ID sudah dipakai di POP tujuan?                    ──ya─────▶ TOLAK (pop_id)
+Validasi: Region dalam scope user?                                  ──tidak──▶ TOLAK (pop_id)
+          REQ ID sudah dipakai di Region tujuan?                    ──ya─────▶ TOLAK (pop_id)
           Ada piutang / tagihan `sebagian` / tagihan sudah dibayar sebagian?
                                                                  ──ya─────▶ TOLAK (pop_id, jumlah & total)
-          Mini POP/Distribusi diisi padahal terkunci?            ──ya─────▶ TOLAK
-          Mini POP bukan anak POP / Distribusi bukan anak Cabang? (ADHOC-312) ─ya──▶ TOLAK
+          POP/Distribusi diisi padahal terkunci?            ──ya─────▶ TOLAK
+          POP bukan anak Region / Distribusi bukan anak Region? (ADHOC-312) ─ya──▶ TOLAK
         │ (lolos)
         ▼
 $customer->update()
@@ -140,10 +140,10 @@ $customer->update()
   └─ CustomerObserver::updated() (pop_id berubah)
        ├─ cabut token QR aktif
        └─ tagihan bulan berjalan/sesudahnya `belum_dibayar` tanpa pembayaran valid
-          → invoices.pop_id = POP baru (per model, tercatat audit)
+          → invoices.pop_id = Region baru (per model, tercatat audit)
         │
         ▼
-Tagihan periode lalu & pembayaran lama tetap di POP lama; tagihan bulan depan terbit di POP baru
+Tagihan periode lalu & pembayaran lama tetap di Region lama; tagihan bulan depan terbit di Region baru
 ```
 
 ## 5. Resolve Display ID (dipanggil kapan pun UI perlu tampilkan identitas pelanggan)
@@ -161,7 +161,7 @@ customer.distribution_id ADA dan customer.cid ADA? ──ya──▶ return CID 
 return default "{cid_prefix}00{reqId}"
 ```
 
-## 6. Toggle Status POP
+## 6. Toggle Status Region
 
 ```
 Admin klik toggle status (POST /master/pop/{pop}/toggle)

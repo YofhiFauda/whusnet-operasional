@@ -10,12 +10,12 @@ yang dipasang/diganti lewat laporan task O-REQ/INFR REQ, dan diaudit dua arah
 
 **Architecture:** Satu tabel pohon self-referencing `network_nodes`. Setiap
 node tinggal di tepat satu tempat: di dalam node lain (`parent_id`) ATAU
-langsung di sebuah POP (`anchor_pop_id`, hanya node puncak). Cabang tidak
-disimpan per node, diturunkan dengan naik rantai `parent_id`. OLT = Mini POP
+langsung di sebuah Region (`anchor_pop_id`, hanya node puncak). Region tidak
+disimpan per node, diturunkan dengan naik rantai `parent_id`. OLT = POP
 (tidak ada tipe `olt`). Tipe node lewat master lookup `network_node_types`
 (dengan flag perilaku, bukan hardcode kode). Aset Gudang nempel lewat satu
 kolom (`current_network_node_id`, `to/from_network_node_id`, `network_node_id`).
-Ledger menyimpan snapshot cabang saat kejadian (`to_pop_id`/`from_pop_id`).
+Ledger menyimpan snapshot region saat kejadian (`to_pop_id`/`from_pop_id`).
 **Rekonsiliasi**: kerja uncommitted `odps`/`odp_ports`/`Network\OdpController`/
 `FopUnifiedDashboardService::getOdpSummary()` direshape jadi instance pertama
 pohon ini, tidak dibuang.
@@ -30,15 +30,15 @@ pohon ini, tidak dibuang.
 
 - Semua nomor dokumen ledger lewat `generateReferenceNumber()` yang sudah
   ada, jangan `count()+1`.
-- `inventory_balances`/`inventory_transfers` tetap cuma pusat/cabang
+- `inventory_balances`/`inventory_transfers` tetap cuma pusat/region
   (`Pop::WAREHOUSE_TYPES`), tidak disentuh.
 - Ledger (`inventory_transactions`) append-only. Snapshot `to_pop_id`/`from_pop_id`
   wajib diisi saat `DEPLOY`/`RETRIEVE_INFRA`.
 - Guard `OwnershipMode::INFRASTRUCTURE_ASSET` ditegakkan di `InventoryService`,
   satu-satunya pintu transisi ke `SerialStatus::DEPLOYED`.
 - Permission baru lewat `config/rbac.php` + `PermissionGeneratorService::generate()`.
-- Scope POP pakai `EffectiveAccessService`/`AuthorizesWarehousePop`. Jangan
-  query `getAllowedPopIds()` inline baru. Cabang sebuah node selalu lewat
+- Scope Region pakai `EffectiveAccessService`/`AuthorizesWarehousePop`. Jangan
+  query `getAllowedPopIds()` inline baru. Region sebuah node selalu lewat
   `NetworkNode::resolvePop()` atau `scopeInPops()`, jangan naik-turun parent
   manual di controller.
 - `vendor/bin/pint --dirty --format agent` tiap task yang menyentuh PHP.
@@ -56,11 +56,11 @@ pohon ini, tidak dibuang.
 - **Aturan XOR**: tiap node tepat satu dari `parent_id` atau `anchor_pop_id`.
   `move()` yang menghasilkan dua-duanya terisi atau dua-duanya kosong harus ditolak.
 - **Siklus**: `move()` ke turunan dirinya sendiri harus ditolak.
-- **`network_node_id` yang dikirim bukan milik scope POP aktor**: ditolak lewat
-  `assertNetworkNodeInScope()`, dicek dari cabang hasil `resolvePop()`.
-- **`move()` lintas cabang**: aktor harus punya scope di cabang asal DAN tujuan.
-- **Snapshot ledger**: `to_pop_id`/`from_pop_id` terisi cabang saat kejadian.
-  Setelah node dipindah, laporan transaksi lama harus tetap menunjuk cabang lama.
+- **`network_node_id` yang dikirim bukan milik scope Region aktor**: ditolak lewat
+  `assertNetworkNodeInScope()`, dicek dari region hasil `resolvePop()`.
+- **`move()` lintas region**: aktor harus punya scope di region asal DAN tujuan.
+- **Snapshot ledger**: `to_pop_id`/`from_pop_id` terisi region saat kejadian.
+  Setelah node dipindah, laporan transaksi lama harus tetap menunjuk region lama.
 - **`deployQuantity()`/`deployRoll()` custody tim tidak cukup**: harus
   melempar exception yang sudah ada, bukan silently partial-deploy.
 - **SN `DEPLOYED` diadjust ke LOST/DAMAGED/SCRAPPED/QUARANTINE**:
@@ -211,7 +211,7 @@ Schema::create('network_node_types', function (Blueprint $table) {
   |---|---|---|---|---|---|
   | `core_router` | Core Router/Switch | false | false | null | null |
   | `backbone` | Backbone/Transport | false | false | null | null |
-  | `aggregation_switch` | Router/Switch Agregasi POP | false | false | null | null |
+  | `aggregation_switch` | Router/Switch Agregasi Region | false | false | null | null |
   | `pon_port` | PON Port/Card | false | false | null | null |
   | `odc` | ODC | true | true | 128 | 80 |
   | `odp` | ODP | true | true | 128 | 80 |
@@ -225,7 +225,7 @@ Schema::create('network_node_types', function (Blueprint $table) {
 
 ---
 
-### Task 4: Pohon `network_nodes` dengan `anchor_pop_id` + resolver cabang
+### Task 4: Pohon `network_nodes` dengan `anchor_pop_id` + resolver region
 
 **Files:**
 - Create: `database/migrations/2026_10_12_110100_create_network_nodes_table.php`
@@ -240,7 +240,7 @@ Schema::create('network_node_types', function (Blueprint $table) {
   `anchorPop(): BelongsTo(Pop::class,'anchor_pop_id')`, `nodeType(): BelongsTo(NetworkNodeType::class)`.
   Method:
   - `resolvePop(): ?Pop`. Naik `parent` sampai node puncak, ambil `anchorPop`.
-    Kalau anchor = Mini POP, kembalikan parent Pop-nya (cabang); kalau anchor = Cabang, kembalikan anchor itu sendiri.
+    Kalau anchor = POP, kembalikan parent Pop-nya (region); kalau anchor = Region, kembalikan anchor itu sendiri.
   - `scopeInPops(Builder $q, array $popIds)`. Ambil node yang anchor-nya di `$popIds`, plus semua turunannya lewat recursive CTE (satu query).
   - `breadcrumbLabel(): string`. Gabung `resolvePop()->name` lalu nama tiap node sepanjang rantai, dipisah `" → "`.
 
@@ -274,14 +274,14 @@ Schema::create('network_nodes', function (Blueprint $table) {
 
 - [ ] **Step 2: Run migration**
 - [ ] **Step 3: Write failing tests**:
-  1. Node puncak di bawah Cabang (`anchor_pop_id`=Cabang, `parent_id=null`):
-     `resolvePop()` = Cabang, `breadcrumbLabel()` = `"Cabang Jetis → <name>"`.
-  2. Node puncak di bawah Mini POP (`anchor_pop_id`=Mini POP C1): `resolvePop()`
-     = Cabang induk Mini POP, breadcrumb = `"Cabang Jetis → Mini POP C1 → <name>"`.
+  1. Node puncak di bawah Region (`anchor_pop_id`=Region, `parent_id=null`):
+     `resolvePop()` = Region, `breadcrumbLabel()` = `"Region Jetis → <name>"`.
+  2. Node puncak di bawah POP (`anchor_pop_id`=POP C1): `resolvePop()`
+     = Region induk POP, breadcrumb = `"Region Jetis → POP C1 → <name>"`.
   3. Node bertingkat 3 level (ODC → ODP → splitter): `resolvePop()` dari node
-     paling bawah = cabang yang sama dengan puncak.
-  4. `scopeInPops([CabangA])` mengembalikan node di bawah Cabang A dan semua
-     turunannya, tidak mengembalikan node Cabang B.
+     paling bawah = region yang sama dengan puncak.
+  4. `scopeInPops([CabangA])` mengembalikan node di bawah Region A dan semua
+     turunannya, tidak mengembalikan node Region B.
   5. `children()` hanya anak langsung, bukan rekursif.
   6. Tanpa XOR (parent dan anchor sama-sama terisi, atau sama-sama kosong) ditolak
      `NetworkNodeService`. Test XOR ditulis di Task 6 (service), di sini cukup
@@ -289,7 +289,7 @@ Schema::create('network_nodes', function (Blueprint $table) {
 - [ ] **Step 4: Run, verify fails**
 - [ ] **Step 5: Implement model**:
   - `resolvePop()`: loop naik `parent` sampai `anchor_pop_id !== null`, lalu ambil
-    `anchorPop`. Kalau tipe anchor Mini POP (`type='mini_pop'`), kembalikan
+    `anchorPop`. Kalau tipe anchor POP (`type='mini_pop'`), kembalikan
     relasi parent-nya di `pops` (cek nama relasi di model `Pop` saat
     implementasi). Kalau tidak, kembalikan anchor itu. Pakai cache per request
     (`once()`) supaya tidak menghitung ulang di satu loop tampilan.
@@ -362,13 +362,13 @@ Schema::create('network_node_ports', function (Blueprint $table) {
     (dipakai juga oleh create/update, supaya aturan XOR hanya ada di satu tempat).
 
 - [ ] **Step 1: Write failing tests**:
-  1. `move()` ODC-1 dari Mini POP A (anchor) ke Mini POP B (anchor): `anchor_pop_id`
+  1. `move()` ODC-1 dari POP A (anchor) ke POP B (anchor): `anchor_pop_id`
      ODC-1 berubah, ODP di bawahnya tidak diubah tapi `resolvePop()` ODP ikut berubah.
   2. `move()` ODP dari ODC-1 ke ODC-2 (dalam satu OLT): hanya `parent_id` yang berubah.
   3. `move()` ke turunan dirinya sendiri → `InvalidArgumentException`, tidak ada
      baris yang berubah.
   4. `assertPlacement()` menolak `parent` dan `anchor` sama-sama terisi, dan sama-sama kosong.
-  5. `move()` mencatat ke audit log: aktor, node, cabang asal, cabang tujuan.
+  5. `move()` mencatat ke audit log: aktor, node, region asal, region tujuan.
   6. Snapshot tidak ikut berubah: `move()` tidak menyentuh baris
      `inventory_transactions` yang sudah ada.
 - [ ] **Step 2: Run, verify fails**
@@ -404,9 +404,9 @@ public function move(NetworkNode $node, ?NetworkNode $newParent, ?Pop $newPop, U
   melewati `$node->id`. Jangan pakai CTE di sini, cukup loop (kedalaman kecil).
   Catat audit pakai `App\Models\AuditLog::log($node, 'move', $old, $new)` dengan
   `$old`/`$new` berisi `parent_id`, `anchor_pop_id`, `from_pop_id`, `to_pop_id`
-  (cabang disertakan supaya pembacaan manual tidak perlu menghitung ulang).
+  (region disertakan supaya pembacaan manual tidak perlu menghitung ulang).
   Tidak ada tabel `network_node_moves`. Kekurangannya, laporan "semua pindah
-  ke cabang X" tidak bisa di-query langsung karena nilai di JSON. Itu diterima
+  ke region X" tidak bisa di-query langsung karena nilai di JSON. Itu diterima
   sekarang, karena laporan tersebut belum diminta.
   Pastikan `NetworkNode` tidak punya observer yang ikut mencatat, supaya tidak dobel.
 - [ ] **Step 4: Run, verify passes**
@@ -457,7 +457,7 @@ Global Constraints). Task ini mengasumsikan `odps`, `odp_ports`,
 - [ ] **Step 4: Rename controller & routes**: `OdpController` → `NetworkNodeController`:
   `index()` pakai `NetworkNode::query()->with('nodeType','ports')`, filter
   opsional `node_type_id`. `store()` validasi `node_type_id` + `anchor_pop_id`
-  (scope POP sama persis `OdpController::store()`), lewat
+  (scope Region sama persis `OdpController::store()`), lewat
   `NetworkNodeService::assertPlacement()`. `addPorts()` menolak total port
   melebihi `nodeType->max_ports` (bukan 128 hardcode); `updatePort()` tidak
   berubah. View `network/nodes/index.blade.php`: kolom Tipe dan breadcrumb
@@ -545,11 +545,11 @@ Schema::create('infrastructure_balances', function (Blueprint $table) {
 **Interfaces:**
 - Consumes: `NetworkNode::resolvePop()` (Task 4).
 - Produces: `assertNetworkNodeInScope(NetworkNode $node, User $user, EffectiveAccessService $access): void`
-  (403 kalau cabang hasil `resolvePop()` di luar scope). Dipakai Task 12/13.
+  (403 kalau region hasil `resolvePop()` di luar scope). Dipakai Task 12/13.
 
-- [ ] **Step 1: Write failing test**: user scope Cabang A, node di bawah Mini POP
-  milik Cabang B → assert `HttpException` 403. Node di bawah Mini POP milik
-  Cabang A → lolos.
+- [ ] **Step 1: Write failing test**: user scope Region A, node di bawah POP
+  milik Region B → assert `HttpException` 403. Node di bawah POP milik
+  Region A → lolos.
 - [ ] **Step 2: Run, verify fails**
 - [ ] **Step 3: Implement**:
 
@@ -589,7 +589,7 @@ protected function assertNetworkNodeInScope(NetworkNode $node, User $user, Effec
 - [ ] **Step 1: Write failing tests**: 7 skenario:
   1. `deploySerial()` pindah SN dari `ISSUED`+custody jadi `DEPLOYED` +
      `current_network_node_id`=node, `current_technician_id=null`, ledger `DEPLOY`
-     dengan `to_pop_id` = cabang node saat itu.
+     dengan `to_pop_id` = region node saat itu.
   2. `deploySerial()` tolak `InvalidArgumentException` kalau `ownership_mode !== INFRASTRUCTURE_ASSET`.
   3. `deployQuantity()` nambah `infrastructure_balances` + kurangi custody.
   4. `deployQuantity()` lempar `InsufficientCustodyException` kalau custody kurang,
@@ -599,9 +599,9 @@ protected function assertNetworkNodeInScope(NetworkNode $node, User $user, Effec
      berubah); `status` jadi `IN_USE`/`DEPLOYED` sesuai sisa.
   6. `retrieveSerialFromLocation()` balik SN `DEPLOYED`→`ISSUED`,
      `current_technician_id=$actor`, `current_network_node_id=null`, ledger
-     `RETRIEVE_INFRA`, `from_pop_id` = cabang saat itu.
-  7. **Snapshot tahan pindah**: deploy SN ke ODC di Cabang A, lalu `move()` ODC
-     ke Cabang B. Ledger lama tetap `to_pop_id = Cabang A`.
+     `RETRIEVE_INFRA`, `from_pop_id` = region saat itu.
+  7. **Snapshot tahan pindah**: deploy SN ke ODC di Region A, lalu `move()` ODC
+     ke Region B. Ledger lama tetap `to_pop_id = Region A`.
 - [ ] **Step 2: Run, verify fail**
 - [ ] **Step 3: Implement**
   - `deploySerial()`: pola re-fetch+`lockForUpdate()` sama `installSerial()`.
@@ -639,7 +639,7 @@ protected function assertNetworkNodeInScope(NetworkNode $node, User $user, Effec
   `current_network_node_id` jadi `null`.
 - [ ] **Step 2: Run, verify fails**
 - [ ] **Step 3: Implement**: di blok yang sudah mengosongkan `customer_id`/`fop_task_id`/
-  `installed_at` untuk SN `INSTALLED`, tambah cabang: kalau status SEBELUM diubah
+  `installed_at` untuk SN `INSTALLED`, tambah region: kalau status SEBELUM diubah
   `DEPLOYED`, kosongkan `current_network_node_id`. `current_technician_id` dibiarkan
   (jejak forensik). Ledger adjust tidak diubah.
 - [ ] **Step 4: Run, verify passes**
@@ -661,7 +661,7 @@ protected function assertNetworkNodeInScope(NetworkNode $node, User $user, Effec
 - [ ] **Step 1: Write failing tests**: 4 skenario:
   1. Teknisi submit laporan INFR REQ dengan `infra_target_network_node_id`
      + `infra_selected_serial_id` → SN jadi `DEPLOYED` di node itu.
-  2. `infra_target_network_node_id` di luar scope cabang task → `assertSessionHasErrors`.
+  2. `infra_target_network_node_id` di luar scope region task → `assertSessionHasErrors`.
   3. O-REQ dengan `infra_selected_roll_id`+`infra_roll_meters_used` →
      `infrastructure_balances` bertambah.
   4. `infra_retrieve_old_serial_id` + `infra_selected_serial_id` bersamaan (ganti
@@ -684,7 +684,7 @@ protected function assertNetworkNodeInScope(NetworkNode $node, User $user, Effec
   (kalau ada `infra_retrieve_old_serial_id`), `deploySerial()`, `deployQuantity()`,
   `deployRoll()` sesuai field yang terisi.
 - [ ] **Step 4: Implement view**: seksi Alpine `x-show` (pola Material Terpakai).
-  Tree picker node: dropdown berjenjang, mulai dari cabang task, turun lewat
+  Tree picker node: dropdown berjenjang, mulai dari region task, turun lewat
   `parent_id` lewat data yang sudah dioper controller. Dropdown SN/qty/roll dari 3
   variabel eligible. Dropdown opsional "SN lama yang dicabut".
 - [ ] **Step 5: Run, verify pass**
@@ -709,7 +709,7 @@ juga menampilkan aset Gudang yang nempel, tidak cuma kapasitas port.
 
 - [ ] **Step 1: Write failing test**: node dengan 1 SN `DEPLOYED` + 1 baris
   `infrastructure_balances`, `index()` menampilkan SN + qty bersebelahan dengan data port.
-  User di luar scope tidak melihat node cabang lain.
+  User di luar scope tidak melihat node region lain.
 - [ ] **Step 2: Run, verify fails**
 - [ ] **Step 3: Implement**: eager-load `NetworkNode::with('deployedSerials', 'infrastructureBalances')`.
   Relasi baru: `deployedSerials(): HasMany(InventorySerial::class,'current_network_node_id')`,
@@ -732,5 +732,5 @@ Task 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 
 ## Open Item (tidak menghalangi eksekusi)
 
 Lihat spec §7. Ringkasnya: chassis OLT (node pembungkus, setelah v3), tipe-di-bawah-tipe
-(ditunda), pindah lintas cabang (permission khusus?), dan task O-REQ/INFR terbuka saat node
+(ditunda), pindah lintas region (permission khusus?), dan task O-REQ/INFR terbuka saat node
 pindah. Log pindah sudah diputuskan: pakai `AuditLog` (lihat Task 6).

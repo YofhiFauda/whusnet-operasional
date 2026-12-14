@@ -18,7 +18,7 @@ biaya tulis tanpa mempercepat baca.
 |---|---|---|---|
 | A | 11 kolom legacy tanpa index | Impor legacy jadi **O(N²)** | Tambah index |
 | B | `audit_logs` cuma punya index `user_id` | Tabel paling cepat tumbuh, dibaca tanpa index | Tambah index |
-| C | POP scope selalu `whereIn(pop_id)` tapi composite tak ada | Semua list & laporan full scan | Tambah index |
+| C | Region scope selalu `whereIn(pop_id)` tapi composite tak ada | Semua list & laporan full scan | Tambah index |
 | D | `InvoiceObserver::creating()` 2× full scan per insert | Generate tagihan bulanan **O(N²)** | Tambah index |
 | E | 4 index redundan di `tasks` | Write amplification, buffer pool terbuang | **Hapus** index |
 | F | `whereDate()` / `LIKE '%x%'` / JSON path / `orderByRaw` | Index mustahil dipakai | Ubah kode |
@@ -118,7 +118,7 @@ kalau optimizer tidak merge, pecah jadi dua query `exists()` terpisah.
 Semua bertipe `varchar(50)` — murah untuk di-index (≤200 byte utf8mb4).
 
 Terkait dengan `[[project_legacy_migration_id_collision]]`: karena ID legacy sudah di-scope
-per-POP, index tunggal di kolom legacy tetap benar; scoping cabang dilakukan lewat join ke
+per-Region, index tunggal di kolom legacy tetap benar; scoping region dilakukan lewat join ke
 `pop_id`, dan index kolom legacy inilah yang memfilter duluan.
 
 ---
@@ -160,7 +160,7 @@ Persempit kolomnya **sebelum** memasang index; lihat §10 dan Fase 4 di §13.
 
 ---
 
-## 6. Akar Masalah C — POP Scope Tanpa Composite Index
+## 6. Akar Masalah C — Region Scope Tanpa Composite Index
 
 `HasPopScope::scopeApplyUserScope` (`app/Traits/HasPopScope.php:24`) diterapkan di hampir seluruh
 list: `CustomerController`, `InvoiceController`, `PaymentController`, `TicketController`,
@@ -427,7 +427,7 @@ kritis, tapi akan meledak begitu wilayah bertambah. Ganti dengan endpoint pencar
 (`?q=` + limit) atau cache Redis.
 
 **`FopTaskController:129` — `Pop::orderBy('name')->get()` tanpa `forUser()`.** Bukan isu performa
-tapi isu scope: dropdown menampilkan seluruh POP lintas cabang. Bandingkan dengan controller lain
+tapi isu scope: dropdown menampilkan seluruh Region lintas region. Bandingkan dengan controller lain
 yang konsisten memakai `Pop::forUser()`. Perlu dikonfirmasi apakah disengaja.
 
 ---
@@ -935,7 +935,7 @@ memang dibutuhkan?
 
 **5.5 — `Pop::forUser()` pindah ke `EffectiveAccessService`** (H.10). **Ini bukan sekadar
 performa — ini berpotensi bug scope.** `CLAUDE.md` menyatakan `user_pops` tidak paham `pop_tree`,
-artinya user ber-scope `pop_tree` bisa jadi melihat daftar POP yang salah di dropdown. Perlu
+artinya user ber-scope `pop_tree` bisa jadi melihat daftar Region yang salah di dropdown. Perlu
 dikonfirmasi ke pemilik produk sebelum diubah, dan butuh test tersendiri.
 
 **5.6 — `->select()` di daftar pelanggan** (G). Kerjakan paling akhir: sebelum Fase 4 selesai,
@@ -958,7 +958,7 @@ Total ±7-9 hari kerja. Fase 0-2 saja (2-3 hari) sudah memberi perbaikan yang la
 tanpa menyentuh skema sama sekali — kalau waktu terbatas, kerjakan itu dulu dan hentikan di situ.
 
 **Fase yang butuh konfirmasi sebelum dikerjakan:** 1.4 (rentang tanggal dashboard FOP), 4.2
-(kolom mana yang benar-benar boleh dibuang), 5.3 (perilaku pencarian), 5.5 (perubahan scope POP).
+(kolom mana yang benar-benar boleh dibuang), 5.3 (perilaku pencarian), 5.5 (perubahan scope Region).
 
 ---
 
@@ -1155,7 +1155,7 @@ diuji bersih dua arah). 34 index `_idx` terpasang.
       dirender). Test `WilayahSearchEndpointTest`.
       **Wiring frontend — komponen dropdown wilayah (final).** Iterasi: typeahead
       inline gagal → combobox chips → (permintaan owner, contoh screenshot filter
-      cabang) jadi **komponen `x-ui.wilayah-filter`** — pill dropdown gaya app,
+      region) jadi **komponen `x-ui.wilayah-filter`** — pill dropdown gaya app,
       2 TAB **Kecamatan + Desa**, tiap tab search dinamis ke endpoint +
       checkbox-list multi-select, tombol Terapkan (batch submit). Controller MULTI
       `district_id[]` + `village_id[]` → `whereIn` (kompat tunggal); `$districts`
@@ -1176,7 +1176,7 @@ diuji bersih dua arah). 34 index `_idx` terpasang.
       **PERUBAHAN PERILAKU:** user role `admin` TANPA scope ALL_POP kini
       ter-scope (dulu lolos via cek role-name). Owner/atasan tetap penuh
       (hardcoded), owner/superAdmin seeded ALL_POP. Pastikan admin nasional
-      diberi scope ALL_POP eksplisit bila memang perlu lihat semua cabang.
+      diberi scope ALL_POP eksplisit bila memang perlu lihat semua region.
 - [x] **5.6** `->select()` di daftar pelanggan — **SELESAI 2026-07-24**.
       `CustomerController::index` tarik 26 kolom (yang dirender + accessor
       display_id + FK eager load), buang ~21 kolom lebar/tak-dipakai di list

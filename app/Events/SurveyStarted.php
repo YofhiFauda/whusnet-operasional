@@ -32,7 +32,7 @@ class SurveyStarted implements ShouldBroadcastNow
     }
 
     /**
-     * Broadcast ke channel FOP yang bertanggung jawab atas POP customer ini.
+     * Broadcast ke channel FOP yang bertanggung jawab atas Region customer ini.
      * Channel fop.{pop_id} digunakan agar FOP Dashboard bisa refresh kanban real-time.
      *
      * @return array<int, Channel>

@@ -136,7 +136,7 @@ class PaymentController extends Controller
         }
 
         $payments = $query->paginate(PerPage::resolve($request))->withQueryString();
-        // Dropdown filter POP cuma buat pilih Cabang — Pusat & Mini POP bukan
+        // Dropdown filter Region cuma buat pilih Region — Pusat & POP bukan
         // satuan billing (permintaan user 2026-11-03).
         $pops = Pop::forUser()->where('type', 'cabang')->orderBy('name')->get();
 
@@ -207,7 +207,7 @@ class PaymentController extends Controller
         abort_unless(
             Payment::query()->applyUserScope()->whereKey($payment->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke pembayaran POP ini.'
+            'Anda tidak memiliki akses ke pembayaran Region ini.'
         );
 
         $relations = ['invoice.customerService', 'invoice.internetPackage', 'customer', 'pop', 'receiver', 'collector', 'bankAccount', 'collectorDeposit', 'cashDeposit'];
@@ -229,8 +229,8 @@ class PaymentController extends Controller
      * Struk/kwitansi cetak untuk satu pembayaran.
      *
      * Dipakai tombol "Cetak Struk" di Modal Hub List Pelanggan dan dari detail
-     * pembayaran. Scope POP dicek ulang di sini — struk memuat identitas dan
-     * nominal pelanggan, jadi tidak boleh bisa dibuka lintas cabang cuma karena
+     * pembayaran. Scope Region dicek ulang di sini — struk memuat identitas dan
+     * nominal pelanggan, jadi tidak boleh bisa dibuka lintas region cuma karena
      * ID pembayarannya ketebak.
      */
     public function receipt(Payment $payment): View
@@ -238,7 +238,7 @@ class PaymentController extends Controller
         abort_unless(
             Payment::query()->applyUserScope()->whereKey($payment->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke pembayaran POP ini.'
+            'Anda tidak memiliki akses ke pembayaran Region ini.'
         );
 
         $payment->load(['invoice.internetPackage', 'customer', 'pop', 'receiver', 'collector']);
@@ -497,7 +497,7 @@ class PaymentController extends Controller
         abort_unless(
             Payment::query()->applyUserScope()->whereKey($payment->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke pembayaran POP ini.'
+            'Anda tidak memiliki akses ke pembayaran Region ini.'
         );
 
         // Aturan kapan pembayaran masih bisa dikembalikan tinggal di
@@ -537,7 +537,7 @@ class PaymentController extends Controller
         abort_unless(
             Payment::query()->applyUserScope()->whereKey($payment->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke pembayaran POP ini.'
+            'Anda tidak memiliki akses ke pembayaran Region ini.'
         );
 
         $payment->load(['invoice', 'customer', 'bankAccount', 'collectorDeposit', 'cashDeposit']);
@@ -679,7 +679,7 @@ class PaymentController extends Controller
         abort_unless(
             Payment::query()->applyUserScope()->whereKey($payment->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke pembayaran POP ini.'
+            'Anda tidak memiliki akses ke pembayaran Region ini.'
         );
 
         $payment->load(['collectorDeposit', 'cashDeposit', 'invoice', 'customer']);
@@ -778,7 +778,7 @@ class PaymentController extends Controller
         abort_unless(
             Invoice::query()->applyUserScope()->whereKey($invoice->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke tagihan POP ini.'
+            'Anda tidak memiliki akses ke tagihan Region ini.'
         );
     }
 }

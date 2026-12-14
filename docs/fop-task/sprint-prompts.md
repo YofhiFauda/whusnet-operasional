@@ -273,7 +273,7 @@ sorting (dari Task 8) yang jalan.
 ### Task 14
 ```
 Baca docs/fop-task/analisa-auto-team.md — Kebutuhan poin 14 & 15, SOLUSI poin 14,
-Sprint Backlog Task 14 (Lock Survey/Pemasangan + Auto-fill POP/Area).
+Sprint Backlog Task 14 (Lock Survey/Pemasangan + Auto-fill Region/Area).
 
 PENTING — SCOPE LEBIH SEMPIT DARI KELIHATANNYA: store() dan dropdown create SUDAH
 terguard benar (TaskType::manualValues(), manualCategoriesData) — JANGAN sentuh

@@ -227,9 +227,9 @@ erDiagram
 
 ## Tabel Infrastruktur Jaringan
 
-Diperbarui 2026-10-24 (ADHOC-213, Slot/PON sebagai node). Rancangan: `docs/superpowers/specs/2026-10-24-slot-pon-sebagai-node-design.md` (lihat bagian Koreksi D1-D5) dan `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md`.
+Diperbarui 2026-10-24 (ADHOC-213, Slot/PON sebagai node). Rancangan: `docs/superpowers/specs/2026-10-24-slot-pon-sebagai-node-design.md` (lihat bagian Koreksi D1-D5) dan `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md`.
 
-Hierarki `Mini POP -> OLT/Switch -> Slot -> PON/Port -> ODP` adalah satu pohon `network_nodes` (`parent_id`). POP diturunkan dari rantai induk lewat `NetworkNode::resolvePop()`; Slot/PON/Port tidak punya `anchor_pop_id`.
+Hierarki `POP -> OLT/Switch -> Slot -> PON/Port -> ODP` adalah satu pohon `network_nodes` (`parent_id`). Region diturunkan dari rantai induk lewat `NetworkNode::resolvePop()`; Slot/PON/Port tidak punya `anchor_pop_id`.
 
 ### `network_node_types` - tipe node dan aturan induk
 
@@ -241,7 +241,7 @@ Tipe node yang ada: `server`, `olt_chassis` (nama code historis, artinya OLT), `
 | `olt_pon` | PON | `olt_slot` |
 | `switch_slot` | Slot Switch | `switch_mini_pop` |
 | `switch_port` | Port Switch | `switch_slot` |
-| `odp` | ODP | `olt_pon` (rule anchor ODP ke Cabang/Mini POP dicabut; hanya menutup penempatan baru, baris lama tidak diubah - D2) |
+| `odp` | ODP | `olt_pon` (rule anchor ODP ke Region/POP dicabut; hanya menutup penempatan baru, baris lama tidak diubah - D2) |
 
 Tipe lama `odc`, `pon_port`, `olt_card`, `aggregation_switch`, `core_router` sudah dihapus (ADHOC-211/212) dan tidak dihidupkan lagi. Aturan induk ditegakkan di `NetworkNodeService::assertTypePlacement()`.
 

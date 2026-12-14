@@ -61,7 +61,7 @@ class TaskMaintenanceRollConsumptionTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->seed(ItemCategorySeeder::class);
 
-        $this->pop = Pop::create(['code' => 'MTN-ROLL', 'pop_code' => 'MTR', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Roll Maintenance Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'MTN-ROLL', 'pop_code' => 'MTR', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Roll Maintenance Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-MTN-ROLL-001',

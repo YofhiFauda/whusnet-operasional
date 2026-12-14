@@ -13,9 +13,9 @@ use Tests\TestCase;
 
 /**
  * ADHOC-107 T3/T4/T10 (R3): CID dulu ditulis beberapa jalur dengan rumus
- * berbeda — Edit `sprintf('%s00%s')` kalau distribusi kosong (Mini POP
+ * berbeda — Edit `sprintf('%s00%s')` kalau distribusi kosong (POP
  * diabaikan), modal/API `generateComplexCid()` — sehingga CID pelanggan yang
- * sama bolak-balik tiap disimpan (43 pelanggan dev), dan pindah POP lewat
+ * sama bolak-balik tiap disimpan (43 pelanggan dev), dan pindah Region lewat
  * import/tinker meninggalkan CID basi. Sekarang satu rumus (K3) lewat
  * CustomerCidService, dipicu CustomerObserver::updating().
  *
@@ -43,7 +43,7 @@ class CidSatuRumusEditModalApiTest extends TestCase
             'distribution_id' => null,
         ])->assertSessionHasNoErrors();
 
-        // Rumus K3: Mini POP C1X → segmen "1X", Distribusi kosong → "0".
+        // Rumus K3: POP C1X → segmen "1X", Distribusi kosong → "0".
         $this->assertSame('C1X0RQ000631', $customer->fresh()->cid);
 
         // Edit data lain (bukan jaringan) — dulu langkah 1b Edit menghitung
@@ -96,8 +96,8 @@ class CidSatuRumusEditModalApiTest extends TestCase
     #[Test]
     public function nomor_olt_teknisi_tidak_lagi_jadi_segmen_cid(): void
     {
-        // Fallback olt_number dihapus (K3): isinya teks bebas cabang lama dan
-        // jadi sumber CID campuran saat pindah POP.
+        // Fallback olt_number dihapus (K3): isinya teks bebas region lama dan
+        // jadi sumber CID campuran saat pindah Region.
         $customer = $this->pelangganAktifDiJetis(['mini_pop_id' => null, 'distribution_id' => null, 'cid' => null]);
         CustomerTechnicalDetail::create(['customer_id' => $customer->id, 'olt_number' => '1X']);
 

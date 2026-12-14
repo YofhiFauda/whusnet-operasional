@@ -95,7 +95,7 @@ class CsReportExportExcelTigaSheetTest extends TestCase
         $sales = User::factory()->create(['role_id' => Role::where('code', 'sales')->value('id'), 'status' => 'active']);
         $this->actingAs($sales)->get(route('reports.cs.export', ['period' => '2026-10']))->assertForbidden();
 
-        // CS punya export, tapi POP di luar scope → 403.
+        // CS punya export, tapi Region di luar scope → 403.
         $own = Pop::factory()->create();
         $other = Pop::factory()->create();
         $cs = User::factory()->create(['role_id' => Role::where('code', 'customer_service')->value('id'), 'status' => 'active']);

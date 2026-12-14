@@ -7,7 +7,7 @@
 {{--
     Scan QR Internal (2026-08-27) — WAJIB dipakai staf, GANTIKAN asumsi
     scan pakai app kamera/scanner pihak ketiga. Lihat docblock
-    QrInAppScanController + resources/js/qr-scan.js kenapa: cabang staf di
+    QrInAppScanController + resources/js/qr-scan.js kenapa: region staf di
     QrScanController::dispatch() gantung cookie sesi, app luar gak bawa itu.
 --}}
 <div class="max-w-md mx-auto">

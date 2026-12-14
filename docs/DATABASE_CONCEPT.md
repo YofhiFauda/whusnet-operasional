@@ -6,7 +6,7 @@ Database harus menjadikan pelanggan sebagai pusat relasi.
 
 Pelanggan terhubung ke:
 
-- POP/Cabang
+- Region
 - Paket/Layanan
 - Alamat
 - Survey
@@ -27,7 +27,7 @@ Menyimpan user internal sistem.
 
 Relasi:
 - users memiliki role.
-- users dapat memiliki akses ke banyak POP.
+- users dapat memiliki akses ke banyak Region.
 
 Field konseptual:
 - id
@@ -47,7 +47,7 @@ Menyimpan role user.
 Role utama:
 - Owner
 - Admin Pusat
-- Admin Cabang
+- Admin Region
 - Finance/Kasir
 - Teknisi
 - Customer Service
@@ -86,7 +86,7 @@ Field konseptual:
 ---
 
 ### 5. pops
-Menyimpan struktur POP/Cabang.
+Menyimpan struktur Region.
 
 Field konseptual:
 - id
@@ -106,20 +106,20 @@ Field konseptual:
 - created_at
 - updated_at
 
-Tipe POP:
+Tipe Region:
 - pusat
-- cabang
+- region
 - mini_pop
 
 Relasi:
-- POP dapat memiliki parent POP.
-- POP dapat memiliki banyak child POP.
-- POP memiliki banyak pelanggan.
+- Region dapat memiliki parent Region.
+- Region dapat memiliki banyak child Region.
+- Region memiliki banyak pelanggan.
 
 ---
 
 ### 6. user_pops
-Pivot user dan POP.
+Pivot user dan Region.
 
 Field konseptual:
 - id
@@ -129,8 +129,8 @@ Field konseptual:
 - updated_at
 
 Fungsi:
-- Membatasi user agar hanya melihat data POP tertentu.
-- Digunakan terutama untuk Admin Cabang, Finance cabang, CS cabang, dan Teknisi.
+- Membatasi user agar hanya melihat data Region tertentu.
+- Digunakan terutama untuk Admin Region, Finance region, CS region, dan Teknisi.
 
 ---
 
@@ -390,7 +390,7 @@ Status invoice:
 
 Aturan:
 - Invoice harus terhubung ke customer.
-- Invoice harus mengikuti POP customer.
+- Invoice harus mengikuti Region customer.
 - Invoice harus memiliki periode.
 - Invoice tidak boleh dobel untuk customer dan periode yang sama.
 
@@ -497,9 +497,9 @@ Relasi konseptual:
 
 - User memiliki Role.
 - Role memiliki banyak Permission.
-- User dapat memiliki akses ke banyak POP.
-- POP dapat memiliki parent POP.
-- POP memiliki banyak Customer.
+- User dapat memiliki akses ke banyak Region.
+- Region dapat memiliki parent Region.
+- Region memiliki banyak Customer.
 - Customer memiliki Address.
 - Customer memiliki Service.
 - Customer memiliki Survey.

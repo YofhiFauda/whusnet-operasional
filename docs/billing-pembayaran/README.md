@@ -14,7 +14,7 @@ Tagihan (`Invoice`) dan pembayaran (`Payment`) pelanggan ISP. Tagihan lahir dari
 
 **Payment status**: `valid` (default saat dicatat, semua jalur insert langsung valid — TAK ADA alur verifikasi bertahap), `ditolak` (via `POST /payments/{id}/reject`, wajib alasan). **`pending` sudah dihapus dari enum (2026-08-03)** — kalau menemukan referensi ke `pending` di kode lama, itu bug/sisa, bukan status yang valid.
 
-**Notifikasi in-app (2026-08-06/07)** — `PaymentController::reject()` notif ke pencatat pembayaran (`collected_by` kalau ada / fallback `received_by`), skip kalau yang reject = pencatat sendiri. `CollectorBatchController::store()` sukses notif role `pop_admin` di POP invoice yang kena (pengganti "Finance Pusat" — role itu gak ada di RBAC sistem ini, `pop_admin` dipilih karena pegang `payments.validate`/`reject` per POP). **Pesannya sengaja murni informatif** ("dicatat"), bukan "perlu direkonsiliasi" — selaras sama keputusan produk di atas (`PaymentBatch` BUKAN rekonsiliasi kas, fitur Setoran Kolektor formal di-drop dari scope). Detail: `docs/plan/analisa-status-implementasi-notifikasi.md` §8.3.
+**Notifikasi in-app (2026-08-06/07)** — `PaymentController::reject()` notif ke pencatat pembayaran (`collected_by` kalau ada / fallback `received_by`), skip kalau yang reject = pencatat sendiri. `CollectorBatchController::store()` sukses notif role `pop_admin` di Region invoice yang kena (pengganti "Finance Pusat" — role itu gak ada di RBAC sistem ini, `pop_admin` dipilih karena pegang `payments.validate`/`reject` per Region). **Pesannya sengaja murni informatif** ("dicatat"), bukan "perlu direkonsiliasi" — selaras sama keputusan produk di atas (`PaymentBatch` BUKAN rekonsiliasi kas, fitur Setoran Kolektor formal di-drop dari scope). Detail: `docs/plan/analisa-status-implementasi-notifikasi.md` §8.3.
 
 **Lebih bayar** (`payments.overpay_amount`, 2026-08-04): admin ketik SATU nominal total diterima, sistem otomatis pisah bagian yang menutup tagihan (`amount`, tetap tak pernah melebihi sisa tagihan) dari kelebihannya (`overpay_amount`). Sejak ADHOC-38 (2026-08-18) kelebihan itu **otomatis masuk ledger Saldo Pelanggan** (`customer_balance_mutations`, saldo = SUM(credit) − SUM(debit), lihat `CustomerBalanceService`) dan bisa dipakai **manual** lewat `use_balance_amount` saat bayar tagihan berikutnya. Tab khusus read-only di `/payments/overpay`.
 
@@ -68,7 +68,7 @@ Tagihan (`Invoice`) dan pembayaran (`Payment`) pelanggan ISP. Tagihan lahir dari
 | `/customers/{customer}/terminate` | POST | `customers.deactivate` | `CustomerTerminationController` (delegasi ke `CustomerTerminationService`, ADHOC-69) |
 | `/master/termination-reasons` (+ create/edit/toggle/destroy) | GET/POST/PUT/DELETE | `termination_reasons.*` | `Master\CustomerTerminationReasonController` |
 
-**POP scope:** semua query pakai `applyUserScope()` (trait `HasPopScope`) — admin non-owner cuma lihat invoice/payment di POP yang di-assign ke dia.
+**Region scope:** semua query pakai `applyUserScope()` (trait `HasPopScope`) — admin non-owner cuma lihat invoice/payment di Region yang di-assign ke dia.
 
 ## Console Command
 
@@ -93,23 +93,23 @@ Tagihan (`Invoice`) dan pembayaran (`Payment`) pelanggan ISP. Tagihan lahir dari
 
 Invoice gak punya unique index setara (data lama sebelum fix migrasi masih ada pelanggaran, dan invoice `batal` menempati slot periode — lihat catatan di `database-schema.md`) — guard invoice level DB tetap ditegakkan di `InvoiceObserver::creating()` (app-layer check), belum hard constraint.
 
-## Pelanggan Pindah POP — piutang lunas dulu, tagihan lama tetap (ADHOC-107, final 2026-09-29)
+## Pelanggan Pindah Region — piutang lunas dulu, tagihan lama tetap (ADHOC-107, final 2026-09-29)
 
 Keputusan user 2026-09-28 (rancangan: `docs/plan/rancangan-pindah-pop-lanjutan.md`). Satu sumber aturan: `App\Services\CustomerRelocationService`; ditegakkan validasi Edit **dan** `CustomerObserver` (semua jalur). Garis batasnya **bulan berjalan** — sama dengan garis kunci buku kalender (`BookPeriod::isLocked()`, bulan berjalan tidak pernah terkunci).
 
-| Tagihan | Saat pindah POP |
+| Tagihan | Saat pindah Region |
 |---|---|
 | **Piutang** — `belum_dibayar`/`sebagian` dengan `billing_period` < bulan berjalan (`Invoice::scopePiutang()`) | **Penghalang**: pindah ditolak sampai lunas |
-| Bulan berjalan/sesudahnya berstatus `sebagian`, atau sudah punya pembayaran `valid` | **Penghalang** (K8): kalau ikut pindah, cicilannya tercatat di cabang lama sementara tagihannya di cabang baru → laporan dua cabang tidak sinambung |
-| Bulan berjalan/sesudahnya `belum_dibayar` tanpa pembayaran valid | **Ikut pindah** ke POP baru (per model, tercatat di `audit_logs`) → pembayarannya masuk cabang baru (`payments.pop_id = invoice.pop_id`) |
-| Lunas / batal / write-off | **Tidak pernah dipindah** — laporan pembayaran & piutang tetap milik cabang lama |
-| Tagihan bulan berikutnya | Terbit di cabang baru (`GenerateMonthlyInvoicesCommand` memakai `customers.pop_id`) |
+| Bulan berjalan/sesudahnya berstatus `sebagian`, atau sudah punya pembayaran `valid` | **Penghalang** (K8): kalau ikut pindah, cicilannya tercatat di region lama sementara tagihannya di region baru → laporan dua region tidak sinambung |
+| Bulan berjalan/sesudahnya `belum_dibayar` tanpa pembayaran valid | **Ikut pindah** ke Region baru (per model, tercatat di `audit_logs`) → pembayarannya masuk region baru (`payments.pop_id = invoice.pop_id`) |
+| Lunas / batal / write-off | **Tidak pernah dipindah** — laporan pembayaran & piutang tetap milik region lama |
+| Tagihan bulan berikutnya | Terbit di region baru (`GenerateMonthlyInvoicesCommand` memakai `customers.pop_id`) |
 
 - Baris `payments` & `customer_balance_mutations` **tidak pernah disentuh**. Pembayaran `ditolak` tidak dihitung sebagai uang masuk (sama dengan laporan bulanan).
-- **Saldo lebih bayar terbawa** (K7): kredit dari cabang lama dipakai `billing:apply-balance` untuk tagihan cabang baru; debitnya ber-`pop_id` cabang baru, kredit asal tetap cabang lama — jejak lintas cabang jelas per baris ledger.
-- Hasilnya snapshot tutup buku (`PeriodClosing`) cabang lama tidak pernah *drift* karena pindah POP. Perilaku ADHOC-104 (semua outstanding ikut pindah) **dibatalkan** karena memecah rekonsiliasi dua cabang.
+- **Saldo lebih bayar terbawa** (K7): kredit dari region lama dipakai `billing:apply-balance` untuk tagihan region baru; debitnya ber-`pop_id` region baru, kredit asal tetap region lama — jejak lintas region jelas per baris ledger.
+- Hasilnya snapshot tutup buku (`PeriodClosing`) region lama tidak pernah *drift* karena pindah Region. Perilaku ADHOC-104 (semua outstanding ikut pindah) **dibatalkan** karena memecah rekonsiliasi dua region.
 
-Aturan pindah POP lengkap: [`../master/pop/business-logic.md` §7a](../master/pop/business-logic.md#7a-pindah-pop-adhoc-104--adhoc-107-final-2026-09-29).
+Aturan pindah Region lengkap: [`../master/pop/business-logic.md` §7a](../master/pop/business-logic.md#7a-pindah-pop-adhoc-104--adhoc-107-final-2026-09-29).
 
 ## Denda Putus Langganan (ADHOC-69)
 
@@ -125,7 +125,7 @@ Master alasan (`customer_termination_reasons`, `/master/termination-reasons`, pe
 
 ## Laporan Bulanan Admin Collector, Tutup Periode & Hapus Buku (ADHOC-90)
 
-Halaman `/reports/collector-monthly` (`collector_report.view`), export XLSX (`collector_report.export`). Logika di `CollectorMonthlyReportService` — **semua rumus kolom hanya di sana**. Satu baris = POP `pusat`/`cabang`; `mini_pop` dilipat ke induknya (`branchMap()`).
+Halaman `/reports/collector-monthly` (`collector_report.view`), export XLSX (`collector_report.export`). Logika di `CollectorMonthlyReportService` — **semua rumus kolom hanya di sana**. Satu baris = Region `pusat`/`cabang`; `mini_pop` dilipat ke induknya (`branchMap()`).
 
 **Dua basis yang sengaja dicampur:** Blok 1–3 basis *tagihan* dihitung "per akhir bulan P" (bayar dibatasi `payment_date` < awal bulan berikutnya, supaya hitung-ulang periode lama = snapshot). Blok 4 basis *kas* (`payment_date` di dalam P), sama dengan `/reports/payments` — piutang yang baru dibayar bulan ini masuk bulan ini.
 
@@ -133,7 +133,7 @@ Halaman `/reports/collector-monthly` (`collector_report.view`), export XLSX (`co
 |---|---|
 | Tagihan | **Tagihan Terbit** = Σ invoice bulanan P; **Bulanan** = bagian invoice yang dibayar kas; **Dibayar dari Saldo** (kode internal `dimuka`) = bagian invoice P yang dilunasi saldo; Diskon = Σ diskon; Total Pembayaran = Bulanan + Dibayar dari Saldo + Diskon; Piutang = sisa per akhir P. **Bayar Dimuka Diterima** = nominal fisik penuh dari transaksi valid bertanda bayar beberapa bulan di muka dengan `payment_date` pada P; metrik informasi ini tidak ditambahkan lagi ke Total Pembayaran. Persamaan Tagihan Terbit = Total Pembayaran + Piutang tetap berlaku. |
 | Piutang Bulan Lalu | pembuka = invoice `billing_period` < P yang masih bersisa pada awal P (dihitung ulang dari payment, tak bergantung snapshot bulan lalu); Sudah Dibayar = bayar bulan P atas invoice itu; Piutang tak Tertagih = Σ `written_off_amount` dengan `written_off_at` di P (dan belum dipulihkan sebelum akhir P); Tak Tertagih Dipulihkan = Σ `written_off_amount` hapus buku periode terkunci yang di-Kembalikan di P (ADHOC-105, pengurang; snapshot lama dibaca `?? 0`); Sisa Piutang = Belum Dibayar − Tak Tertagih + Tak Tertagih Dipulihkan |
-| Pelanggan | Dari invoice bulanan P: Belum Bayar = masih bersisa; **Lunas dari Saldo** (kode internal `dimuka`) = lunas seluruhnya dari saldo; Sudah Bayar = lunas lainnya. **Bayar Dimuka** = jumlah `customer_id` unik pada transaksi valid bertanda bayar beberapa bulan di muka dengan tanggal bayar dalam P, independen dari status invoice P; satu pelanggan dengan beberapa transaksi dihitung satu orang per POP. |
+| Pelanggan | Dari invoice bulanan P: Belum Bayar = masih bersisa; **Lunas dari Saldo** (kode internal `dimuka`) = lunas seluruhnya dari saldo; Sudah Bayar = lunas lainnya. **Bayar Dimuka** = jumlah `customer_id` unik pada transaksi valid bertanda bayar beberapa bulan di muka dengan tanggal bayar dalam P, independen dari status invoice P; satu pelanggan dengan beberapa transaksi dihitung satu orang per Region. |
 | Uang Diterima | payment VALID `payment_date` di P: Bulanan (invoice bulanan P), Piutang (invoice bulanan < P), Aktivasi (`awal`), Lainnya (`insidental`), Lebih Bayar (`overpay_amount`); Total = semuanya. Empat kolom selain Lebih Bayar = total `/reports/payments` |
 
 Persentase bernilai 0 (bukan `#DIV/0!`) saat pembagi 0. Pendapatan % dan Piutang % dihitung atas dasar **Tagihan Terbit**, bukan Bulanan.
@@ -143,7 +143,7 @@ Persentase bernilai 0 (bukan `#DIV/0!`) saat pembagi 0. Pendapatan % dan Piutang
 > **Klarifikasi 2026-10-29:** Bayar Dimuka Diterima menghitung uang fisik penuh pada bulan pembayaran, sedangkan Dibayar dari Saldo menghitung pemakaian saldo untuk invoice bulan laporan. Contoh bayar Rp400.000 atas invoice Rp100.000: Bayar Dimuka Diterima Rp400.000, Bulanan Rp100.000, Lebih Bayar Rp300.000; tidak ada penambahan Rp400.000 lagi ke total kas. Hanya transaksi yang ditandai eksplisit sebagai bayar beberapa bulan di muka yang masuk metrik ini. Riwayat lama tidak otomatis diklasifikasi dari `overpay_amount`. Lihat `docs/plan/billing/analisa-bayar-dimuka-laporan-bulanan-admin.md`.
 
 **Tutup buku otomatis & kunci permanen (2026-09-23, menggantikan tombol manual).** Tutup buku bukan aksi user: begitu bulan berganti, buku baru terbuka dan **semua periode < bulan berjalan terkunci permanen** — tidak ada buka ulang. Sumber tunggal: `App\Support\BookPeriod::isLocked()` (diturunkan dari kalender, **bukan** dari ada/tidaknya baris `period_closings`, supaya scheduler yang telat tidak membuka celah).
-- **Snapshot angka:** scheduler `billing:close-period` (tanggal 1, 00:10; `--period=YYYY-MM` untuk menambal bulan terlewat, idempoten) menyimpan angka live ke `period_closings.figures` untuk semua POP pusat/cabang, `closed_by = null` (sistem), audit `periode_ditutup`. Halaman membaca snapshot; bila angka live berbeda (mis. impor legacy) tampil ⚠, angka tetap snapshot.
+- **Snapshot angka:** scheduler `billing:close-period` (tanggal 1, 00:10; `--period=YYYY-MM` untuk menambal bulan terlewat, idempoten) menyimpan angka live ke `period_closings.figures` untuk semua Region pusat/region, `closed_by = null` (sistem), audit `periode_ditutup`. Halaman membaca snapshot; bila angka live berbeda (mis. impor legacy) tampil ⚠, angka tetap snapshot.
 - **Yang ditolak di periode terkunci:** catat pembayaran dengan `payment_date` di bulan terkunci (`PaymentService::record()`, input tanggal diberi `min`). **Batalkan hapus buku periode terkunci tidak lagi ditolak (ADHOC-105, opsi A2)** — lihat paragraf Hapus buku piutang di bawah.
 - **Kembalikan pembayaran (dulu "Tolak") tetap boleh untuk bulan terkunci.** Nama aksi & label diganti "Kembalikan"/"Dikembalikan" (nilai DB tetap `ditolak`, route/permission tetap `payments.reject`). Buku lama tidak bergeser: laporan menghitung pembayaran sah **per tanggal** (`CollectorMonthlyReportService::countedAsOf()` — VALID, atau dikembalikan pada/sesudah tanggal acuan), jadi hitung-ulang bulan lama = snapshot. Pengembaliannya dibukukan di bulan terjadinya sebagai kolom **Dikembalikan** Blok 4 (pengurang Total Uang Diterima; snapshot lama tanpa kolom ini dibaca `?? 0`). Pengembalian pembayaran bulan berjalan tidak jadi pengurang — pembayarannya cukup tak terhitung. Catatan: tagihan yang kembali jadi piutang karena pengembalian baru masuk *Piutang Bulan Lalu* bulan berikutnya (pembuka bulan pengembalian tetap = posisi penutupan bulan sebelumnya). Penjaga lama tetap: pembayaran dalam setoran kolektor terverifikasi tidak bisa dikembalikan.
 - **Pembayaran yang dikembalikan disembunyikan dari daftar** staf (`/payments` — filter status dihapus, detail invoice, tab pembayaran pelanggan). Detailnya tetap bisa dibuka (notifikasi/audit) dan tetap muncul di Laporan Pembayaran. Portal pelanggan TIDAK diubah — keputusan lama: pembayaran dikembalikan tetap tampil ke pelanggan dengan pesan generik.
@@ -151,7 +151,7 @@ Persentase bernilai 0 (bukan `#DIV/0!`) saat pembagi 0. Pendapatan % dan Piutang
 - Tombol "Tutup Periode"/"Buka Ulang" + route `reports.collector-monthly.close|reopen` + permission `collector_report.approve|cancel` **dihapus**. Salah input di bulan terkunci dikoreksi di periode berjalan, bukan dengan membuka periode lama.
 - Jalur impor legacy (`CustomerController` import) tidak diblokir — datanya memang historis; efeknya terlihat sebagai ⚠ drift.
 
-**Hapus buku piutang** (`invoices.approve`, `InvoiceWriteOffService`): hanya `isPiutang()` (bulan lalu ke belakang & bersisa) → status `tak_tertagih`, `written_off_amount` = snapshot `remaining_amount` (kolom `remaining_amount` sendiri tidak disentuh supaya bisa dibatalkan). Invoice `tak_tertagih` menolak pembayaran (controller, `PaymentService`, `CollectorPaymentService`), `recalculateFromPayments()` tidak menyentuhnya, dan keluar dari `scopePiutang()` otomatis. Ditolak bila periode berjalan POP-nya sudah ditutup. Bukan `batal`: tagihan sah tetap tercatat.
+**Hapus buku piutang** (`invoices.approve`, `InvoiceWriteOffService`): hanya `isPiutang()` (bulan lalu ke belakang & bersisa) → status `tak_tertagih`, `written_off_amount` = snapshot `remaining_amount` (kolom `remaining_amount` sendiri tidak disentuh supaya bisa dibatalkan). Invoice `tak_tertagih` menolak pembayaran (controller, `PaymentService`, `CollectorPaymentService`), `recalculateFromPayments()` tidak menyentuhnya, dan keluar dari `scopePiutang()` otomatis. Ditolak bila periode berjalan Region-nya sudah ditutup. Bukan `batal`: tagihan sah tetap tercatat.
 
 **Pembatalan hapus buku (`InvoiceWriteOffService::reverse()`, ADHOC-105 opsi A2):** selalu boleh, termasuk untuk hapus buku yang periodenya sudah terkunci — pelanggan putus harus tetap bisa membayar tagihannya kapan pun.
 - Hapus buku **periode berjalan** → kolom `written_off_*` dikosongkan (laporan tak terpengaruh), tapi `write_off_reversed_at/by` tetap diisi sebagai penanda "pernah dikembalikan".
@@ -159,11 +159,11 @@ Persentase bernilai 0 (bukan `#DIV/0!`) saat pembagi 0. Pendapatan % dan Piutang
 - Hapus buku **periode terkunci** → `written_off_at/amount/reason` **dipertahankan** sebagai riwayat; hanya `write_off_reversed_at/by` yang diisi. Laporan membacanya "sah per tanggal" (pola `payments.rejected_at`, `CollectorMonthlyReportService::notWrittenOffAsOf()`): angka bulan hapus bukunya tidak bergeser, pemulihannya dibukukan di bulan terjadinya (kolom **Tak Tertagih Dipulihkan** Blok 2), dan sisa piutangnya masuk pembuka bulan berikutnya.
 - Hapus buku ulang atas invoice yang sama (`writeOff()`) mengosongkan `write_off_reversed_*` — siklus baru. Riwayat siklus lama ada di audit log model Invoice.
 
-**Hapus buku otomatis pelanggan putus (ADHOC-105).** Scheduler `billing:write-off-terminated` (tanggal 1, 00:20, sesudah `billing:close-period`; `--dry-run`, `--as-of=`) menghapus buku SEMUA invoice `belum_dibayar`/`sebagian` milik pelanggan `terminated` yang masa tenggangnya habis: sisa bulan pemutusan (M) + seluruh bulan M+1, dieksekusi tanggal 1 bulan M+2, dihitung dari `customers.terminated_at` (satu bundel per pelanggan — denda putus & piutang lama). Logika di `TerminatedCustomerWriteOffService`, memakai `writeOff()` apa adanya (denda putus punya `billing_period` terisi = bulan pemutusan, jadi lolos guard `isPiutang()`); invoice yang ditolak `writeOff()` dilog dan dilewati. Notifikasi in-app satu kali per pelanggan ke pendaftar asli + user ber-`invoices.approve` dalam POP scope pelanggan. Detail pelanggan putus & gate Langganan Lagi: [`../customer-lifecycle/business-logic.md`](../customer-lifecycle/business-logic.md) §8.
+**Hapus buku otomatis pelanggan putus (ADHOC-105).** Scheduler `billing:write-off-terminated` (tanggal 1, 00:20, sesudah `billing:close-period`; `--dry-run`, `--as-of=`) menghapus buku SEMUA invoice `belum_dibayar`/`sebagian` milik pelanggan `terminated` yang masa tenggangnya habis: sisa bulan pemutusan (M) + seluruh bulan M+1, dieksekusi tanggal 1 bulan M+2, dihitung dari `customers.terminated_at` (satu bundel per pelanggan — denda putus & piutang lama). Logika di `TerminatedCustomerWriteOffService`, memakai `writeOff()` apa adanya (denda putus punya `billing_period` terisi = bulan pemutusan, jadi lolos guard `isPiutang()`); invoice yang ditolak `writeOff()` dilog dan dilewati. Notifikasi in-app satu kali per pelanggan ke pendaftar asli + user ber-`invoices.approve` dalam Region scope pelanggan. Detail pelanggan putus & gate Langganan Lagi: [`../customer-lifecycle/business-logic.md`](../customer-lifecycle/business-logic.md) §8.
 
 ### Laporan Bayar Kolektor (`/reports/collector-payments`, ADHOC-90)
 
-Laporan **lain** dari Laporan Bulanan Admin di atas: daftar transaksi per kolektor — pengganti tabel manual "Bayar Wifi Cash" (`docs/plan/billing/tabel-bayar-list-kolektor.md`). Permission sendiri `collector_payment_report.view` / `.export`; data dibatasi POP scope (`Payment::applyUserScope`). Logika di `CollectorPaymentReportService`.
+Laporan **lain** dari Laporan Bulanan Admin di atas: daftar transaksi per kolektor — pengganti tabel manual "Bayar Wifi Cash" (`docs/plan/billing/tabel-bayar-list-kolektor.md`). Permission sendiri `collector_payment_report.view` / `.export`; data dibatasi Region scope (`Payment::applyUserScope`). Logika di `CollectorPaymentReportService`.
 
 - Baris = payment VALID yang ditagih kolektor (`collected_by` ≠ null); semua metode, ada kolom Metode; filter kolektor, rentang tanggal, metode.
 - Tanggal = `COALESCE(collected_date, payment_date)` (tanggal uang diterima di lapangan).
@@ -229,7 +229,7 @@ Kolom DB sudah `decimal(12,2)` (eksak). Begitu nilainya masuk PHP ia jadi **floa
 0.1 + 0.2 === 0.3        →  FALSE
 ```
 
-Selisih sekecil itu tak pernah terlihat di layar — semuanya dibulatkan 2 desimal. Masalahnya bukan tampilan, tapi **cabang keputusan**:
+Selisih sekecil itu tak pernah terlihat di layar — semuanya dibulatkan 2 desimal. Masalahnya bukan tampilan, tapi **region keputusan**:
 
 | Perbandingan | Kalau meleset |
 |---|---|
@@ -237,7 +237,7 @@ Selisih sekecil itu tak pernah terlihat di layar — semuanya dibulatkan 2 desim
 | `difference == 0` | setoran pas ditandai **SELISIH** → kolektor ditagih uang yang sudah dia serahkan |
 | `overpay > 0` | "bayar pas" melahirkan lebih bayar Rp0,000001 — baris hantu yang tak bisa diselesaikan siapa pun |
 
-**`App\Support\Money`** mengerjakan semua operasi di **sen bulat** (int) lalu mengembalikan rupiah float, jadi pemanggil lama tak berubah bentuknya. Dipakai di titik-titik yang cabangnya ditentukan angka uang:
+**`App\Support\Money`** mengerjakan semua operasi di **sen bulat** (int) lalu mengembalikan rupiah float, jadi pemanggil lama tak berubah bentuknya. Dipakai di titik-titik yang regionnya ditentukan angka uang:
 
 | Berkas | Yang dijaga |
 |---|---|

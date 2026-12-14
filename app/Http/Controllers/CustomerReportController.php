@@ -32,11 +32,11 @@ class CustomerReportController extends Controller
         $startDate = $request->query('start_date', '');
         $endDate = $request->query('end_date', '');
 
-        // POP yang bisa diakses user
+        // Region yang bisa diakses user
         $pops = Pop::forUser()->orderBy('name')->get();
         $allowedPopIds = $pops->pluck('id')->toArray();
 
-        // Jika user memfilter POP tertentu, pastikan POP itu ada di dalam POP yang diizinkan untuknya
+        // Jika user memfilter Region tertentu, pastikan Region itu ada di dalam Region yang diizinkan untuknya
         if ($popId !== '') {
             if (! in_array((int) $popId, $allowedPopIds)) {
                 $popId = '';
@@ -110,7 +110,7 @@ class CustomerReportController extends Controller
         $startDate = $request->query('start_date', '');
         $endDate = $request->query('end_date', '');
 
-        // Pastikan input pop_id divalidasi dengan POP yang diizinkan untuk user ini
+        // Pastikan input pop_id divalidasi dengan Region yang diizinkan untuk user ini
         $allowedPopIds = Pop::forUser()->pluck('id')->toArray();
         if ($popId !== '') {
             if (! in_array((int) $popId, $allowedPopIds)) {
@@ -179,7 +179,7 @@ class CustomerReportController extends Controller
                 'No. HP',
                 'Gender',
                 'Email',
-                'POP/Cabang',
+                'Region',
                 'Paket Internet',
                 'Kecepatan Download',
                 'Kecepatan Upload',
@@ -261,7 +261,7 @@ class CustomerReportController extends Controller
             abort(403, 'Unauthorized action.');
         }
 
-        $query = Customer::with(['pop', 'internetPackage', 'customerService', 'salesUser', 'agent'])
+        $query = Customer::with(['pop', 'internetPackage', 'customerService', 'salesUser', 'referralAgent:id,name'])
             ->applyUserScope();
 
         if ($popId !== '') {
@@ -303,7 +303,7 @@ class CustomerReportController extends Controller
             'NPWP',
             'Alamat Email',
             'Tanggal Registrasi',
-            'POP Cabang',
+            'Region',
             'Alamat Instalasi Lengkap',
             'Latitude',
             'Longitude',
@@ -317,7 +317,7 @@ class CustomerReportController extends Controller
 
     /**
      * ID pelanggan untuk kolom A. Satu sumber aturan: `Pop::resolveDisplayId()`
-     * (dulu disalin di sini, lalu tidak sinkron kalau aturan berubah). Tanpa POP,
+     * (dulu disalin di sini, lalu tidak sinkron kalau aturan berubah). Tanpa Region,
      * tidak ada prefix maupun pemotongan REQ ID, jadi pakai kode mentah.
      */
     private function exportCustomerId(Customer $customer): string
@@ -334,7 +334,8 @@ class CustomerReportController extends Controller
     {
         $salesOrAgent = array_filter([
             $customer->salesUser?->name,
-            $customer->agent?->code,
+            // Akun agent penagih tak punya kode seperti master lama — pakai nama.
+            $customer->referralAgent?->name,
         ]);
 
         return [

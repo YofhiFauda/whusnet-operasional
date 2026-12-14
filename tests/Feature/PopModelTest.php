@@ -14,7 +14,7 @@ class PopModelTest extends TestCase
     {
         $pop = Pop::create([
             'code' => 'POP-PST-001',
-            'name' => 'POP Pusat Jakarta',
+            'name' => 'Pusat Jakarta',
             'type' => 'pusat',
             'address' => 'Jl. Merdeka No. 1',
             'village' => 'Gambir',
@@ -29,12 +29,12 @@ class PopModelTest extends TestCase
 
         $this->assertDatabaseHas('pops', [
             'code' => 'POP-PST-001',
-            'name' => 'POP Pusat Jakarta',
+            'name' => 'Pusat Jakarta',
             'type' => 'pusat',
             'status' => 'active',
         ]);
 
-        $this->assertEquals('POP Pusat Jakarta', $pop->name);
+        $this->assertEquals('Pusat Jakarta', $pop->name);
         $this->assertEquals(-6.1753924, (float) $pop->latitude);
         $this->assertEquals(106.8271528, (float) $pop->longitude);
     }
@@ -43,7 +43,7 @@ class PopModelTest extends TestCase
     {
         $pop = Pop::create([
             'code' => 'POP-SMN-001',
-            'name' => 'POP Sleman',
+            'name' => 'Region Sleman',
             'type' => 'cabang',
         ]);
 
@@ -54,25 +54,25 @@ class PopModelTest extends TestCase
 
     public function test_pop_parent_child_relationships(): void
     {
-        // 1. Create central POP
+        // 1. Create central Region
         $pusat = Pop::create([
             'code' => 'PST',
-            'name' => 'POP Pusat',
+            'name' => 'Pusat',
             'type' => 'pusat',
         ]);
 
-        // 2. Create branch POP under central
+        // 2. Create branch Region under central
         $cabang = Pop::create([
             'code' => 'CBG-YOG',
-            'name' => 'POP Cabang Yogyakarta',
+            'name' => 'Region Yogyakarta',
             'type' => 'cabang',
             'parent_id' => $pusat->id,
         ]);
 
-        // 3. Create mini POP under branch
+        // 3. Create POP under branch
         $mini = Pop::create([
             'code' => 'MINI-SLM',
-            'name' => 'Mini POP Sleman',
+            'name' => 'POP Sleman',
             'type' => 'mini_pop',
             'parent_id' => $cabang->id,
         ]);

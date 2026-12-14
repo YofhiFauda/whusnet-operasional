@@ -37,8 +37,8 @@ use Tests\TestCase;
  * segmen diuji dari titik ia benar-benar diisi, bukan disetel tangan di test.
  *
  * Skenario dasar Agustus 2026 (periode berjalan saat setUp):
- *  - Cabang A: homeA (paket Rumahan 100rb, lunas 100rb), bisnisA (paket Bisnis 500rb, bayar 200rb)
- *  - Cabang B: bisnisB (paket Bisnis 700rb, belum bayar)
+ *  - Region A: homeA (paket Rumahan 100rb, lunas 100rb), bisnisA (paket Bisnis 500rb, bayar 200rb)
+ *  - Region B: bisnisB (paket Bisnis 700rb, belum bayar)
  */
 class LaporanSegmenBisnisTest extends TestCase
 {
@@ -69,8 +69,8 @@ class LaporanSegmenBisnisTest extends TestCase
         Carbon::setTestNow('2026-08-20 10:00:00');
         $this->seedBase();
 
-        $this->branchA = $this->makePop('Cabang A');
-        $this->branchB = $this->makePop('Cabang B');
+        $this->branchA = $this->makePop('Region A');
+        $this->branchB = $this->makePop('Region B');
         $this->owner = $this->ownerUser();
 
         $this->bisnisCategory = PackageCategory::create([
@@ -486,7 +486,7 @@ class LaporanSegmenBisnisTest extends TestCase
     }
 
     // ------------------------------------------------------------------
-    // Hak akses & POP scope
+    // Hak akses & Region scope
     // ------------------------------------------------------------------
 
     #[Test]

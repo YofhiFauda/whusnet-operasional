@@ -44,7 +44,7 @@ class VerificationQueueMobileCardViewTest extends TestCase
             'pop_code' => 'QCD',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Queue Card Test',
+            'name' => 'Region Queue Card Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

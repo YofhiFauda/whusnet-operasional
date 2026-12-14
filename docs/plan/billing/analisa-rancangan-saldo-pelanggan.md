@@ -193,7 +193,7 @@ Tidak ada yang menghalangi implementasi. FIFO dan kolom `balance_used_amount` su
 - [x] Migration: `source`, unique ledger, `balance_used_amount` + backfill
 - [x] `PaymentMethod::SALDO`, enum `BalanceMutationSource`
 - [x] `CustomerBalanceService::applyToOpenInvoices()` + hook generator + command `billing:apply-balance`
-- [x] Perbaikan reject, laporan kas, observer append-only, POP scope ledger
+- [x] Perbaikan reject, laporan kas, observer append-only, Region scope ledger
 - [x] RBAC `customer_balance` + seed + `clearCache`
 - [x] UI: kartu Saldo (Detail Pelanggan), label SALDO (Detail Tagihan/Riwayat Pembayaran), kwitansi "Titip Saldo" — modal konfirmasi overpay reuse ADHOC-84, tidak dibuat ulang
 - [x] Test §4.4 hijau (`php artisan test --compact --filter=CustomerBalance`, 6 file baru + `AdvancePaymentOverpayCreditsBalanceWithSourceTest`/`PaymentRejectRefundsBalanceUsedTest`/`CashReportsExcludeSaldoPaymentsTest`/`ApplyBalanceCommandDryRunTest`)

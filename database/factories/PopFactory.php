@@ -20,11 +20,11 @@ class PopFactory extends Factory
     public function definition(): array
     {
         return [
-            'code' => $this->faker->unique()->bothify('POP-###'),
+            'code' => $this->faker->unique()->bothify('Region-###'),
             'pop_code' => $this->faker->unique()->bothify('??'),
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => $this->faker->city.' POP',
+            'name' => $this->faker->city.' Region',
             'type' => 'cabang',
             'status' => 'active',
         ];

@@ -51,7 +51,7 @@ class SurveyReportPackageCorrectionTest extends TestCase
             'pop_code' => 'SMN5',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 5',
+            'name' => 'Region Sooko 5',
             'type' => 'cabang',
             'status' => 'active',
         ]);

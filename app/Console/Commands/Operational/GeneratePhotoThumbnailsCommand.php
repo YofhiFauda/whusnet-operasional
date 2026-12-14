@@ -57,10 +57,31 @@ class GeneratePhotoThumbnailsCommand extends Command
         $skipped = 0;
         $failed = [];
 
-        $bar = $this->output->createProgressBar($work->count());
-        $bar->setFormat(" %current%/%max% [%bar%] %percent:3s%% · %elapsed:6s% berjalan · sisa ±%remaining:-6s%\n %message%");
-        $bar->setMessage('Dibuat 0 · sudah ada 0 · gagal 0');
-        $bar->start();
+        $total = $work->count();
+
+        // Bar yang menimpa barisnya sendiri HANYA bisa di terminal (TTY).
+        // `docker exec` tanpa `-t` atau output dialihkan ke file = tidak ada
+        // TTY: tiap pembaruan bar tercetak jadi baris baru dan layar banjir
+        // (prod 2026-12-11). Tanpa TTY → satu baris ringkas tiap 5% / 30 detik.
+        // Total 0 juga tanpa bar: ProgressBar dengan max 0 melempar exception
+        // saat menghitung `%remaining%`.
+        $interactive = $this->output->isDecorated() && $total > 0;
+        $bar = null;
+
+        if ($interactive) {
+            $bar = $this->output->createProgressBar($total);
+            $bar->setFormat(' %current%/%max% [%bar%] %percent:3s%% · %elapsed:6s% · sisa ±%remaining:-6s% · %message%');
+            $bar->setBarWidth(20);
+            $bar->setMessage('dibuat 0, ada 0, gagal 0');
+            $bar->start();
+        } else {
+            $this->line("Memproses {$total} foto…");
+        }
+
+        $startedAt = microtime(true);
+        $lastLogAt = $startedAt;
+        $lastLoggedPercent = 0;
+        $done = 0;
 
         foreach ($work as [$disk, $path]) {
             if (! $force && $this->isUpToDate($disk, $path)) {
@@ -71,11 +92,33 @@ class GeneratePhotoThumbnailsCommand extends Command
                 $failed[] = "[{$disk}] {$path}";
             }
 
-            $bar->setMessage("Dibuat {$created} · sudah ada {$skipped} · gagal ".count($failed));
-            $bar->advance();
+            $done++;
+            $summary = "dibuat {$created}, ada {$skipped}, gagal ".count($failed);
+
+            if ($bar) {
+                $bar->setMessage($summary);
+                $bar->advance();
+
+                continue;
+            }
+
+            $percent = (int) floor($done * 100 / max(1, $total));
+            $now = microtime(true);
+
+            if ($percent >= $lastLoggedPercent + 5 || $now - $lastLogAt >= 30 || $done === $total) {
+                $elapsed = (int) round($now - $startedAt);
+                $remaining = (int) round(($now - $startedAt) / $done * ($total - $done));
+                $this->line(sprintf('%d/%d (%d%%) · %s berjalan · sisa ±%s · %s',
+                    $done, $total, $percent, $this->duration($elapsed), $this->duration($remaining), $summary));
+                $lastLoggedPercent = $percent - ($percent % 5);
+                $lastLogAt = $now;
+            }
         }
 
-        $bar->finish();
+        if ($bar) {
+            $bar->finish();
+        }
+
         $this->newLine(2);
 
         // Dicetak SESUDAH bar selesai: baris peringatan di tengah jalan merusak
@@ -89,6 +132,11 @@ class GeneratePhotoThumbnailsCommand extends Command
         $this->info("{$prefix}: {$created} · sudah ada: {$skipped} · gagal: {$failed}");
 
         return self::SUCCESS;
+    }
+
+    private function duration(int $seconds): string
+    {
+        return $seconds >= 60 ? intdiv($seconds, 60).' mnt '.($seconds % 60).' dtk' : $seconds.' dtk';
     }
 
     private function isUpToDate(string $disk, string $path): bool

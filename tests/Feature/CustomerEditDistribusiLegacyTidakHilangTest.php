@@ -10,15 +10,15 @@ use Tests\TestCase;
 
 /**
  * ADHOC-107 T1 (regresi berat): migrasi legacy (MigrateLegacyDataCommand &
- * import) menempelkan Distribusi langsung ke CABANG kalau pelanggan belum
- * punya Mini POP. Dropdown Edit cuma memuat Distribusi anak Mini POP, jadi
+ * import) menempelkan Distribusi langsung ke REGION kalau pelanggan belum
+ * punya POP. Dropdown Edit cuma memuat Distribusi anak POP, jadi
  * select terkirim kosong dan `distribution_id` + CID hilang diam-diam hanya
  * karena admin mengganti nomor HP.
  *
  * Aturan (keputusan user no. 8 + ADHOC-109): nilai jaringan yang tidak disentuh
- * dibiarkan apa adanya walau di luar hierarki; Mini POP & Distribusi di Edit
- * cuma ditulis kalau Cabang ikut dipindah — dan saat itu nilai legacy milik
- * cabang lama memang dilepas.
+ * dibiarkan apa adanya walau di luar hierarki; POP & Distribusi di Edit
+ * cuma ditulis kalau Region ikut dipindah — dan saat itu nilai legacy milik
+ * region lama memang dilepas.
  */
 class CustomerEditDistribusiLegacyTidakHilangTest extends TestCase
 {
@@ -31,8 +31,8 @@ class CustomerEditDistribusiLegacyTidakHilangTest extends TestCase
         parent::setUp();
         $this->setUpPindahPop();
 
-        // Persis pola MigrateLegacyDataCommand: tanpa Mini POP → Distribusi
-        // menempel ke Cabang.
+        // Persis pola MigrateLegacyDataCommand: tanpa POP → Distribusi
+        // menempel ke Region.
         $this->distLegacyDiCabang = Distribution::create(['pop_id' => $this->jetis->id, 'code' => '9Z', 'name' => 'Legacy Jetis']);
     }
 

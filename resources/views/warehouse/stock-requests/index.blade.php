@@ -5,10 +5,10 @@
 
 @section('content')
 
-<x-warehouse.header active="stock-requests" title="Permintaan Stok Cabang" subtitle="Antrean permintaan barang dari Gudang Cabang — sinyal aktif biar Pusat gak perlu nunggu notice sendiri lewat badge Stok Rendah." />
+<x-warehouse.header active="stock-requests" title="Permintaan Stok Region" subtitle="Antrean permintaan barang dari Gudang Region — sinyal aktif biar Pusat gak perlu nunggu notice sendiri lewat badge Stok Rendah." />
 
 <div class="mb-5 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900 dark:border-sky-900 dark:bg-sky-950 dark:text-sky-100">
-    Barang merchandise Marketing memakai permintaan langsung ke Cabang.
+    Barang merchandise Marketing memakai permintaan langsung ke Region.
     <a href="{{ route('warehouse.marketing.index') }}" class="font-semibold underline">Buka Barang Nonoperasional</a>
 </div>
 <div class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-lg p-5 mb-6 shadow-xs">
@@ -46,7 +46,7 @@
             <thead class="bg-slate-50 dark:bg-slate-800/60">
                 <tr>
                     <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">No. Permintaan</th>
-                    <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cabang</th>
+                    <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Region</th>
                     <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Diajukan Oleh</th>
                     <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Barang</th>
                     <th class="px-6 py-3.5 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Status</th>

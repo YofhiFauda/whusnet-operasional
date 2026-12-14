@@ -1,8 +1,8 @@
 # Analisa In-App Notification untuk Permintaan Stok (2026-09-03)
 
-Lanjutan [ADHOC-57](../../TASKS.md) (Ambang Stok Rendah + Permintaan Stok Cabang→Pusat). Permintaan Stok sekarang masih **pull** — Pusat harus buka halaman buat lihat antrean. User tanya soal push notification biar Pusat gak perlu nunggu notice sendiri. Sebelum mutusin kanal (in-app / Telegram / Web Push), dokumen ini nge-audit **seberapa siap sistem in-app notification yang udah ada** (`App\Notifications\AppNotification` + Reverb/Echo) buat dijadiin fondasi.
+Lanjutan [ADHOC-57](../../TASKS.md) (Ambang Stok Rendah + Permintaan Stok Region→Pusat). Permintaan Stok sekarang masih **pull** — Pusat harus buka halaman buat lihat antrean. User tanya soal push notification biar Pusat gak perlu nunggu notice sendiri. Sebelum mutusin kanal (in-app / Telegram / Web Push), dokumen ini nge-audit **seberapa siap sistem in-app notification yang udah ada** (`App\Notifications\AppNotification` + Reverb/Echo) buat dijadiin fondasi.
 
-**Kesimpulan singkat:** sistemnya solid buat cakupannya sekarang (Task/FOP, Ticketing, Verifikasi, Billing, SLA breach, Customer lifecycle, Import) — udah 2 kali diaudit & dibenerin, py POP-scope, cache unread-count, sync antar-tab, pruning otomatis, ~40 test. Tapi ada **1 kesalahan asumsi desain yang cukup penting** + 1 pola disiplin yang belum konsisten, dua-duanya harus diperhitungkan SEBELUM dipakai buat alert Stock Request.
+**Kesimpulan singkat:** sistemnya solid buat cakupannya sekarang (Task/FOP, Ticketing, Verifikasi, Billing, SLA breach, Customer lifecycle, Import) — udah 2 kali diaudit & dibenerin, py Region-scope, cache unread-count, sync antar-tab, pruning otomatis, ~40 test. Tapi ada **1 kesalahan asumsi desain yang cukup penting** + 1 pola disiplin yang belum konsisten, dua-duanya harus diperhitungkan SEBELUM dipakai buat alert Stock Request.
 
 ---
 
@@ -34,7 +34,7 @@ Cuma 2 dari 6 Service yang manggil `notify()` (`CashDepositService`, `CollectorD
 
 ## 4. Apa yang SUDAH beres (biar gak dianggap semuanya rusak)
 
-- POP-scope query notifikasi udah bener (`EffectiveAccessService`, bukan `$user->pops()` lawas).
+- Region-scope query notifikasi udah bener (`EffectiveAccessService`, bukan `$user->pops()` lawas).
 - Unread-count di-cache 20 detik (`unreadNotificationsCountCached()`), gak query tiap page load.
 - Cross-tab sync pas mark-as-read (`NotificationsMarkedRead`, `ShouldBroadcastNow` — ini BENERAN sinkron, beda dari notif barunya).
 - Pruning otomatis: `notifications:prune-read --days=90`, jadwal harian, cuma hapus yang udah dibaca.

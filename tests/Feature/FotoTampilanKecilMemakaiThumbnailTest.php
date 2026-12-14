@@ -50,7 +50,7 @@ class FotoTampilanKecilMemakaiThumbnailTest extends TestCase
             'pop_code' => 'THB',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Thumbnail',
+            'name' => 'Region Thumbnail',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -268,5 +268,24 @@ class FotoTampilanKecilMemakaiThumbnailTest extends TestCase
         Storage::disk('local')->assertMissing(PhotoThumbnailService::thumbPath('tickets/1/lampiran.jpg'));
 
         $this->artisan('photos:thumbnails')->expectsOutputToContain('Dibuat: 0 · sudah ada: 3')->assertSuccessful();
+    }
+
+    /**
+     * Prod 2026-12-11: `docker exec` tanpa `-t` (tanpa TTY) membuat progress bar
+     * tercetak ulang sebagai baris baru tiap detik — layar banjir. Tanpa TTY
+     * keluarannya baris ringkas berpersen, bukan bar.
+     */
+    #[Test]
+    public function tanpa_tty_progres_dicetak_baris_ringkas_bukan_bar(): void
+    {
+        foreach (range(1, 3) as $i) {
+            Storage::disk('public')->put("legacy-{$i}.jpg", $this->jpegWithOrientation(100, 100, 1));
+        }
+
+        $this->artisan('photos:thumbnails')
+            ->expectsOutputToContain('Memproses 3 foto')
+            ->expectsOutputToContain('3/3 (100%)')
+            ->doesntExpectOutputToContain('[▓')
+            ->assertSuccessful();
     }
 }

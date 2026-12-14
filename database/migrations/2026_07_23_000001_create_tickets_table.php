@@ -18,9 +18,9 @@ return new class extends Migration
             $table->string('type', 20);
             $table->foreignId('customer_id')->constrained('customers')->restrictOnDelete();
 
-            // Snapshot POP pelanggan saat tiket dibuat — dipakai HasPopScope
+            // Snapshot Region pelanggan saat tiket dibuat — dipakai HasPopScope
             // (scope-nya baca kolom `pop_id` di tabel ini, bukan lewat join ke
-            // customers) dan tetap valid walau POP pelanggan dipindah nanti.
+            // customers) dan tetap valid walau Region pelanggan dipindah nanti.
             $table->foreignId('pop_id')->constrained('pops')->restrictOnDelete();
 
             $table->text('detail_keluhan');

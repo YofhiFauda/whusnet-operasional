@@ -65,7 +65,7 @@ enum WorkflowTransition: string
             // langsung — enum bilang "final", kode bilang sebaliknya, dan
             // jalur bypass itu tidak menulis customer_status_logs. Sekarang
             // diresmikan supaya lewat CustomerWorkflowService::transition().
-            // Cabang ditentukan `customer_devices.device_retrieved_at`:
+            // Region ditentukan `customer_devices.device_retrieved_at`:
             // belum diambil → ACTIVE langsung (modem lama masih terpasang,
             // tidak ada yang perlu disurvey ulang). Sudah diambil → WAITING_SURVEY
             // (modem sudah ditarik, pelanggan diproses ulang dari survey

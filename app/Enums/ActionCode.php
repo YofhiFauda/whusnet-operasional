@@ -71,7 +71,7 @@ enum ActionCode: string
     case BYPASS = 'bypass';
 
     /**
-     * Konfirmasi FISIK "barang sudah nyampe" (Transfer Pusat→Cabang). SENGAJA
+     * Konfirmasi FISIK "barang sudah nyampe" (Transfer Pusat→Region). SENGAJA
      * bukan APPROVE: itu keputusan setuju/tolak berbasis kebijakan, ini
      * pengakuan kejadian fisik oleh penerima sendiri (acknowledgment digital
      * — docs/plan/warehouse/kontrol-anti-manipulasi.md §4), gak ada opsi

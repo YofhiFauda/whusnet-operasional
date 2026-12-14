@@ -19,7 +19,7 @@
                         di sini; satu sumber per halaman.
 
     Isi drawer diambil dari endpoint `tickets.detail-json` (bercek `tickets.view`
-    + POP scope), bukan dari payload daftar — riwayat & lampiran cuma dibutuhin
+    + Region scope), bukan dari payload daftar — riwayat & lampiran cuma dibutuhin
     buat satu tiket yang dibuka.
 --}}
 {{--
@@ -205,7 +205,7 @@
                         `fop_task_orphan` dari server, JANGAN dicek lewat
                         `!fop_task && fop_task_number`: dua-duanya turunan relasi yang
                         sama, jadi begitu task-nya hilang dua-duanya null dan kondisi
-                        itu gak akan pernah nyala. Tanpa cabang ini, box FOP hilang
+                        itu gak akan pernah nyala. Tanpa region ini, box FOP hilang
                         gitu aja tanpa penjelasan.
                     --}}
                     <template x-if="ticket.fop_task_orphan">
@@ -276,7 +276,7 @@
                             </div>
 
                             <p class="text-[11px] text-text-muted">
-                                Insiden jaringan di POP <strong class="text-text-main" x-text="ticket.customer.pop || '—'"></strong> berdampak pada pelanggan berikut:
+                                Insiden jaringan di Region <strong class="text-text-main" x-text="ticket.customer.pop || '—'"></strong> berdampak pada pelanggan berikut:
                             </p>
 
                             <div class="space-y-1.5 max-h-60 overflow-y-auto custom-scrollbar pr-1">
@@ -358,7 +358,7 @@
                                 </div>
                                 <div class="grid grid-cols-2">
                                     <div class="p-2.5 border-r border-border">
-                                        <span class="block text-[10px] font-bold uppercase text-text-muted">POP / ODP</span>
+                                        <span class="block text-[10px] font-bold uppercase text-text-muted">Region / ODP</span>
                                         <span class="text-text-secondary"
                                               x-text="(ticket.customer.pop ?? '—') + ' / ' + (ticket.customer.odp ?? '—')"></span>
                                     </div>

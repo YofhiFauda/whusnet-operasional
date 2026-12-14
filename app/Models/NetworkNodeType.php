@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Master Tipe Node Jaringan — katalog jenis simpul di pohon `network_nodes`
- * (Core Router, Backbone, Agregasi POP, PON Port, ODC, ODP, dst). Flag
+ * (Core Router, Backbone, Agregasi Region, PON Port, ODC, ODP, dst). Flag
  * `has_ports`/`monitors_capacity`/`max_ports`/`red_zone_threshold` menentukan
  * perilaku node turunannya (apakah punya daftar port, apakah dipantau
  * kapasitasnya) — dipakai `NetworkNode` (Task 4) dan `getOdpSummary()`/

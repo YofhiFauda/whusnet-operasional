@@ -51,7 +51,7 @@
                 <tr class="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
                     <th scope="col" class="py-3.5 px-5">CID</th>
                     <th scope="col" class="py-3.5 px-4">Nama Pelanggan</th>
-                    <th scope="col" class="py-3.5 px-4">POP</th>
+                    <th scope="col" class="py-3.5 px-4">Region</th>
                     <th scope="col" class="py-3.5 px-4">Kontrak</th>
                     <th scope="col" class="py-3.5 px-4">
                         <a href="{{ request()->fullUrlWithQuery(['sort' => $sort === 'alasan' ? '' : 'alasan']) }}" class="hover:text-sky-600 dark:hover:text-sky-400">

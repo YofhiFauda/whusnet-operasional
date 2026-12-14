@@ -36,7 +36,7 @@ use Illuminate\Support\Collection;
  * (CLAUDE.md) tidak tersentuh.
  *
  * Semua query menempel ke satu FopTask/Task yang sudah lolos otorisasi
- * halaman pemanggilnya — tidak ada query lintas Cabang.
+ * halaman pemanggilnya — tidak ada query lintas Region.
  */
 class TaskWorkTrailService
 {
@@ -183,7 +183,7 @@ class TaskWorkTrailService
                 'label' => TaskInfrastructureActionService::ACTION_LABELS[$action->action_type] ?? $action->action_type,
                 'technician' => $action->technician?->name ?? 'Teknisi',
                 'performed_at' => $action->performed_at,
-                // Snapshot = lokasi persis saat dilaporkan (node/Slot/PON/POP).
+                // Snapshot = lokasi persis saat dilaporkan (node/Slot/PON/Region).
                 // Tindakan lama tanpa snapshot → breadcrumb node sekarang.
                 'location' => $snapshot['breadcrumb'] ?? $action->node?->breadcrumbLabel(),
                 'location_legacy' => $snapshot === null && $action->node !== null,

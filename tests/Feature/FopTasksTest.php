@@ -71,7 +71,7 @@ class FopTasksTest extends TestCase
         ]);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'branch',
             'address' => 'Polorejo',

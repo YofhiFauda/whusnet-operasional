@@ -49,7 +49,7 @@ class InstallationReportEditTest extends TestCase
             'pop_code' => 'INE',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Installation Edit Test',
+            'name' => 'Region Installation Edit Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

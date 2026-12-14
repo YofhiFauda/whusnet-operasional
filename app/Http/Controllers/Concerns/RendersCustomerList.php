@@ -60,8 +60,8 @@ trait RendersCustomerList
             fn ($v) => $v !== '' && $v !== null
         ));
         $packageId = $request->query('package_id', '');
-        // Fase 5.4b — filter POP multi (dropdown Cabang + Mini POP).
-        // pop_id[] = cabang (customers.pop_id), mini_pop_id[] = Mini POP (OLT).
+        // Fase 5.4b — filter Region multi (dropdown Region + POP).
+        // pop_id[] = region (customers.pop_id), mini_pop_id[] = POP (OLT).
         $popIds = array_values(array_filter(
             (array) $request->query('pop_id', []),
             fn ($v) => $v !== '' && $v !== null
@@ -159,7 +159,7 @@ trait RendersCustomerList
         // dan sebaliknya — orang mencari BY nama ATAU BY kode, bukan campur.
         //
         // Pengecualian (bug 2026-11-20, laporan user): nama pelanggan Bisnis
-        // lazim mengandung digit (nama usaha/kode cabang) TAPI tetap nama
+        // lazim mengandung digit (nama usaha/kode region) TAPI tetap nama
         // biasa, bukan kode — kode/CID/HP/NIK tidak pernah mengandung spasi.
         // Search berspasi + berdigit ("Testing110 Bisnis") dulu ikut
         // ke-reroute ke branch kode (semua kolom kosong → 0 hasil, pelanggan
@@ -227,12 +227,12 @@ trait RendersCustomerList
             $query->where('internet_package_id', $packageId);
         }
 
-        // POP filter (Cabang multi)
+        // Region filter (Region multi)
         if (! empty($popIds)) {
             $query->whereIn('pop_id', $popIds);
         }
 
-        // Mini POP filter (multi)
+        // POP filter (multi)
         if (! empty($miniPopIds)) {
             $query->whereIn('mini_pop_id', $miniPopIds);
         }
@@ -355,7 +355,7 @@ trait RendersCustomerList
 
             // Kolom Tagihan (ADHOC-105): invoice tak tertagih per pelanggan,
             // satu kueri untuk seluruh halaman (bukan per baris). Halaman ini
-            // sudah dibatasi POP scope lewat daftar `$customerIds` di atas.
+            // sudah dibatasi Region scope lewat daftar `$customerIds` di atas.
             $writtenOffByCustomer = Invoice::query()
                 ->whereIn('customer_id', $customerIds)
                 ->where('invoice_status', InvoiceStatus::TAK_TERTAGIH->value)
@@ -393,8 +393,8 @@ trait RendersCustomerList
             ? collect()
             : Village::whereIn('id', $villageIds)->with('district:id,name')->orderBy('name')->get(['id', 'name', 'district_id']);
         $packages = InternetPackage::orderBy('name')->get();
-        // Fase 5.4b — POP pakai dropdown filter (Cabang + Mini POP) via endpoint
-        // /api/pop/*, jadi TIDAK memuat seluruh POP. Resolve label yang terpilih
+        // Fase 5.4b — Region pakai dropdown filter (Region + POP) via endpoint
+        // /api/pop/*, jadi TIDAK memuat seluruh Region. Resolve label yang terpilih
         // saja untuk chip awal (tetap lewat forUser → aman scope).
         $selectedCabang = empty($popIds)
             ? collect()

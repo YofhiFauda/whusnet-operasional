@@ -125,7 +125,7 @@ class ActionQueueBadgeService
      * Laporan penarikan alat GAGAL yang menunggu keputusan FOP (Review
      * Penarikan Alat). Badge hanya untuk pemegang `device_retrieval_review.review`
      * — CS/BD yang cuma bisa melihat tidak perlu ditagih angka antrian yang
-     * tidak bisa mereka selesaikan. Query & POP scope satu sumber dengan
+     * tidak bisa mereka selesaikan. Query & Region scope satu sumber dengan
      * halaman (DeviceRetrievalReviewService::pendingForUser()).
      *
      * @return Builder<TaskDeviceRetrieval>
@@ -143,10 +143,10 @@ class ActionQueueBadgeService
 
     /**
      * Modem retur yang masih transit di teknisi, menunggu "Terima Retur" di
-     * gudang cabang. Basis query daftar `WarehouseReturnReceiveController::index()`
+     * gudang region. Basis query daftar `WarehouseReturnReceiveController::index()`
      * juga — kalau salah satu diubah sendiri, angka badge dan isi daftar beda.
      *
-     * `current_technician_id` wajib terisi: SN yang SUDAH diterima cabang (atau
+     * `current_technician_id` wajib terisi: SN yang SUDAH diterima region (atau
      * walk-in dari pelanggan) tetap `RETURNED` tapi teknisinya dilepas — itu
      * antrian "Kirim ke Pusat", bukan antrian ini, dan
      * `InventoryReassignService::confirmReturnedSerial()` menolak menerimanya lagi.
@@ -171,11 +171,11 @@ class ActionQueueBadgeService
     }
 
     /**
-     * Modem retur yang sudah dikirim Cabang dan menunggu konfirmasi "Terima di
+     * Modem retur yang sudah dikirim Region dan menunggu konfirmasi "Terima di
      * Pusat". SATU sumber query untuk badge DAN `WarehouseReturnPusatController`
      * (daftar + guard halaman create) — jangan salin lagi ke controller.
      *
-     * Dispatch retur dibedakan dari transfer stok biasa (Pusat→Cabang) murni
+     * Dispatch retur dibedakan dari transfer stok biasa (Pusat→Region) murni
      * lewat arah `to_pop.type = pusat` pada transfer IN_TRANSIT, tanpa kolom
      * penanda baru (lihat docblock `InventoryReturnTransferService`).
      *

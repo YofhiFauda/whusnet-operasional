@@ -34,7 +34,7 @@ Pola query mengikuti `TicketHistoryController` (`baseQuery()` / `activeFilters()
 - `index(Request $request)`; tab dari `?tab=`, default `masuk`, divalidasi ke
   `['masuk', 'assign_fop']` (nilai asing → `masuk`).
 - `private function baseQuery(Request $request, string $tab): Builder`
-  - **selalu** `Ticket::query()->applyUserScope()` (POP scope wajib).
+  - **selalu** `Ticket::query()->applyUserScope()` (Region scope wajib).
   - `masuk` → `where('handler', TicketHandler::NOC)->where('status', TicketHandlingStatus::OPEN)`
   - `assign_fop` → `where('handler', TicketHandler::FOP)` **AND** `whereHas('histories', fn ($h) =>
     $h->where('action', TicketHistoryAction::DIESKALASI)->where('to_status', TicketHandler::NOC->value))`
@@ -65,10 +65,10 @@ Pola query mengikuti `TicketHistoryController` (`baseQuery()` / `activeFilters()
   (`request()->query()` merge), masing-masing badge counter dari `$tabCounts`. Gaya
   segmented control mengikuti `tickets/create.blade.php:472-484`.
 - **Bar filter**: `<form method="GET">` seperti `tickets/history.blade.php:80-170` —
-  hidden input `tab`, field Cari, Dari/Sampai Tanggal, POP, Kategori, Tipe, Prioritas,
+  hidden input `tab`, field Cari, Dari/Sampai Tanggal, Region, Kategori, Tipe, Prioritas,
   Dikirim oleh + tombol Terapkan/Reset. Reuse class input yang sama (jangan bikin gaya baru).
 - **Tabel padat** `overflow-x-auto` (pola history), kolom:
-  `Masuk (tanggal) | Tiket | Nama / CID | HP | Desa | POP | Aduan (truncate) | Kategori | Prioritas | Umur`.
+  `Masuk (tanggal) | Tiket | Nama / CID | HP | Desa | Region | Aduan (truncate) | Kategori | Prioritas | Umur`.
   - Tab `masuk`: kolom **Umur** = `created_at->diffForHumans()` / jam-menit sejak masuk,
     diwarnai (>24 jam merah, >8 jam amber) — sinyal antrean menumpuk.
   - Tab `assign_fop`: kolom terakhir jadi **Diserahkan** (`resolved_at`) +
@@ -85,7 +85,7 @@ Pola query mengikuti `TicketHistoryController` (`baseQuery()` / `activeFilters()
   - Drawer pakai komponen yang sudah ada: `<x-ui.drawer name="noc-ticket" title="Detail Tiket" maxWidth="lg">`
     (`resources/views/components/ui/drawer.blade.php`, saat ini belum dipakai di mana pun —
     slot-nya dirender di dalam scope Alpine halaman jadi `x-text="selected?.…"` jalan).
-    Isi: identitas pelanggan, POP/desa/ODP/paket, keluhan penuh, kategori, prioritas,
+    Isi: identitas pelanggan, Region/desa/ODP/paket, keluhan penuh, kategori, prioritas,
     pengirim, waktu. Slot `footer` = tombol Selesai / Assign FOP / Kembalikan / Batalkan,
     masing-masing `x-show="selected?.actions.can_*"`.
   - JS aksi: **pindahkan apa adanya** `performTicketAction()` + `confirmTicketRowAction()`
@@ -115,7 +115,7 @@ Test **baru**:
 - tiket tab `masuk` tidak muncul di tab `assign_fop` dan sebaliknya;
 - `?q=` menemukan tiket via nomor tiket, nama pelanggan, dan desa; `?q=` yang tidak cocok → kosong;
 - filter `pop_id`, `issue_category_id`, `priority`, `date_from`/`date_to` masing-masing menyaring;
-- **POP scope**: user NOC dengan `selected_pop` tidak melihat tiket POP lain di kedua tab;
+- **Region scope**: user NOC dengan `selected_pop` tidak melihat tiket Region lain di kedua tab;
 - `?tab=ngawur` → jatuh ke `masuk` (bukan 500);
 - tab `assign_fop` tidak merender URL aksi (`tickets.close`/`tickets.cancel`);
 - counter kedua tab ikut menyesuaikan saat filter aktif.
@@ -149,7 +149,7 @@ tanpa perubahan `config/rbac.php`/seeder, tanpa menyentuh `TicketService`/`Ticke
 4. Manual (`composer dev`, login role `noc`): buka `/noc/worksheet` →
    - tab Tiket Masuk terisi, counter cocok; klik baris → drawer terbuka berisi detail benar;
    - tombol Assign FOP di drawer → toast sukses, drawer tutup, baris hilang, tiket pindah ke tab Assign FOP setelah refresh;
-   - isi Cari + POP + Prioritas → hasil tersaring, counter kedua tab ikut turun, paginasi
+   - isi Cari + Region + Prioritas → hasil tersaring, counter kedua tab ikut turun, paginasi
      tetap membawa query (`withQueryString`);
    - tab Assign FOP: tidak ada tombol aksi;
    - cek light & dark mode, dan lebar layar tablet (tabel scroll sendiri, halaman tidak melebar).
@@ -161,7 +161,7 @@ tanpa perubahan `config/rbac.php`/seeder, tanpa menyentuh `TicketService`/`Ticke
 
 **Permasalahan** : Permasalahanya adalah Kontent yang ada di Detail Drawer belum sama seperti pada halaman ticket/{id}
 
-Ada di dua-duanya: nomor tiket + prioritas, status badge, dibuat oleh + waktu, kategori issue, snapshot pelanggan (nama, CID, HP, paket, alamat, POP, ODP, perangkat), keluhan + catatan teknis, panel aksi, riwayat Ticketing, daftar lampiran.
+Ada di dua-duanya: nomor tiket + prioritas, status badge, dibuat oleh + waktu, kategori issue, snapshot pelanggan (nama, CID, HP, paket, alamat, Region, ODP, perangkat), keluhan + catatan teknis, panel aksi, riwayat Ticketing, daftar lampiran.
 
 Ada di halaman, TIDAK ada di drawer:
 

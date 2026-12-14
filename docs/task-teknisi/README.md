@@ -26,7 +26,7 @@ Task (1 pekerjaan lapangan)
 
 **Foto Bukti (`TaskEvidence`/`task_evidences`) dihapus total (2026-08-06)** — upload foto generik ini gak pernah gate completion (`canComplete()` udah lama hardcoded `true`) dan tumpang tindih sama foto WAJIB yang sudah ada di tiap Laporan per tipe task (Survey: `survey_photo`/`house_photo`; Pemasangan: `installation_photo`/`contract_photo`/`signature_photo`/`speedtest_photo`; Maintenance/lainnya: `opm_photo`/`speedtest_photo`). Model, controller, route, tabel `task_evidences`, dan section "Foto Bukti" di `/tasks/{id}` sudah dibuang — tile ringkasan yang dulu nampilin jumlah foto sekarang jadi **Durasi Aktual**. Detail apa yang teknisi kerjakan (kendala teknis + material terpakai + foto wajib) sekarang tampil balik di Detail Task lewat blok **"Laporan Pekerjaan Teknisi"** — lihat [business-logic.md § 5](business-logic.md#5-syarat-complete--laporan-pekerjaan-teknisi).
 
-- **Status**: `draft` → `terjadwal` → `in_progress` → `selesai` (+ `pending`, `dibatalkan` sebagai cabang). Lihat `App\Enums\TaskStatus`.
+- **Status**: `draft` → `terjadwal` → `in_progress` → `selesai` (+ `pending`, `dibatalkan` sebagai region). Lihat `App\Enums\TaskStatus`.
 - **1 teknisi cuma boleh pegang 1 Task `in_progress` di waktu bersamaan** — guard ini dicek di 3 tempat berbeda (start Task biasa, start Survey, start Pemasangan) karena Task teknisi dan proses Customer survey/install saling terhubung lewat `task_type`.
 - **Review FOP**: task `selesai` masuk status `fop_review_status=pending` — FOP approve/reject/pending ulang lewat `TaskController::review()`, yang untuk task tipe Survey/Pemasangan juga **trigger transisi status Customer** (lihat [business-logic.md](business-logic.md)).
 

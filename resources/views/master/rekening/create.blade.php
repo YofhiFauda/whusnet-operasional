@@ -19,7 +19,7 @@
     <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 shadow-sm col-span-1 lg:col-span-2 space-y-5">
         <div class="border-b border-slate-100 dark:border-slate-700/50 pb-3">
             <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Informasi Rekening</h3>
-            <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Rekening aktif muncul di dropdown "Rekening Tujuan" saat mencatat pembayaran metode Transfer, untuk semua POP.</p>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Rekening aktif muncul di dropdown "Rekening Tujuan" saat mencatat pembayaran metode Transfer, untuk semua Region.</p>
         </div>
 
         @include('master.rekening._form', ['account' => null])

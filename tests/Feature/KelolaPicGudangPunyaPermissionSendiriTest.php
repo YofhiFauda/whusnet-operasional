@@ -38,7 +38,7 @@ class KelolaPicGudangPunyaPermissionSendiriTest extends TestCase
             'pop_code' => 'PICX',
             'registration_prefix' => 'RX',
             'cid_prefix' => 'CX',
-            'name' => 'Cabang X',
+            'name' => 'Region X',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -162,7 +162,7 @@ class KelolaPicGudangPunyaPermissionSendiriTest extends TestCase
         $next = strpos($html, 'data-category-key="', $start + 1);
         $blokGudang = $next === false ? substr($html, $start) : substr($html, $start, $next - $start);
 
-        $this->assertStringContainsString('Kelola PIC Gudang per Cabang', $blokGudang);
+        $this->assertStringContainsString('Kelola PIC Gudang per Region', $blokGudang);
         $this->assertStringContainsString('Tunjuk user ber-role Teknisi PIC Gudang', $blokGudang);
     }
 

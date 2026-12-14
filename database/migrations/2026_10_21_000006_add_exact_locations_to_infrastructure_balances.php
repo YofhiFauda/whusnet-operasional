@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Saldo barang qty NON-kabel terpasang kini bisa berada di POP/Mini POP,
+     * Saldo barang qty NON-kabel terpasang kini bisa berada di Region/POP,
      * node, Slot, atau Port (§10.1, Task 7 "qty non-kabel tetap memakai aturan
      * saldo jenisnya"). Tepat satu kolom lokasi terisi per baris — ditegakkan
      * `InventoryService`. `network_node_id` jadi nullable; baris lama tetap

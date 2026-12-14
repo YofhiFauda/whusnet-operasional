@@ -2,8 +2,8 @@
     $hasChildren = $rootNodesByPop->has($treePop->id) || $topologyPopChildren->has($treePop->id);
     $popTypeLabel = match ($treePop->type) {
         'pusat' => 'Pusat / Server Utama',
-        'cabang' => 'Cabang',
-        default => 'Mini POP'
+        'cabang' => 'Region',
+        default => 'POP'
     };
 @endphp
 
@@ -17,7 +17,7 @@
                 </svg>
             </button>
 
-            {{-- POP Type Badge --}}
+            {{-- Region Type Badge --}}
             <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold rounded border bg-sky-600 text-white border-sky-600 shrink-0">
                 {{ $treePop->type === 'pusat' ? 'P' : ($treePop->type === 'cabang' ? 'C' : 'M') }}
             </span>
@@ -30,13 +30,13 @@
             </div>
         </div>
 
-        {{-- Right Side POP Detail Pill --}}
+        {{-- Right Side Region Detail Pill --}}
         <div class="flex items-center gap-1.5 shrink-0">
             @can('pops.view')
                 <a href="{{ route('master.pop.show', $treePop) }}"
                    @click.stop
                    class="text-[10px] font-semibold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-900 px-1.5 py-0.5 rounded opacity-90 group-hover:opacity-100 transition-colors hover:underline">
-                    Detail POP
+                    Detail Region
                 </a>
             @endcan
         </div>

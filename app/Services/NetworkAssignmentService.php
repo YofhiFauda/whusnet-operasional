@@ -28,14 +28,14 @@ use Illuminate\Support\Facades\DB;
  * dua method di satu class, BUKAN dua class terpisah, supaya infrastruktur
  * itu (terutama dedup & audit) tetap satu sumber kebenaran.
  *
- * Aturan validasi Mini POP/Distribusi WAJIB sejalan dengan
+ * Aturan validasi POP/Distribusi WAJIB sejalan dengan
  * `CustomerNetworkAssignmentController::update()` (jalur staf, `:67-140`) —
  * kalau salah satu diubah, cek yang lain (keputusan.md §4).
  */
 class NetworkAssignmentService
 {
     /**
-     * Status yang belum boleh di-assign Mini POP/Distribusi — pemasangan
+     * Status yang belum boleh di-assign POP/Distribusi — pemasangan
      * belum mulai, jadi belum ada dasar teknis buat nentuin OLT/Distribusi
      * mana.
      *
@@ -56,9 +56,9 @@ class NetworkAssignmentService
     ];
 
     /**
-     * Aturan hierarki jaringan `Cabang → Mini POP → Distribusi`, bagian 1:
-     * Mini POP sah untuk sebuah Cabang kalau `type = mini_pop` dan
-     * `parent_id` = Cabang itu. Satu sumber (ADHOC-107 R6) untuk validasi
+     * Aturan hierarki jaringan `Region → POP → Distribusi`, bagian 1:
+     * POP sah untuk sebuah Region kalau `type = mini_pop` dan
+     * `parent_id` = Region itu. Satu sumber (ADHOC-107 R6) untuk validasi
      * Edit, modal staf, endpoint API, dan CustomerObserver::updating().
      */
     public static function miniPopBelongsToPop(int|string|null $miniPopId, int|string|null $popId): bool
@@ -75,10 +75,10 @@ class NetworkAssignmentService
 
     /**
      * Aturan hierarki jaringan bagian 2: Distribusi sah kalau tergantung
-     * langsung di Cabang itu (`distributions.pop_id = pop_id`), BUKAN di
-     * Mini POP spesifik — satu Distribusi (ODP) lazim dipakai bareng oleh
-     * lebih dari satu Mini POP dalam Cabang yang sama (mis. Cabang Siman:
-     * D1/D2 dipakai lintas Mini POP). Dulu divalidasi ketat ke
+     * langsung di Region itu (`distributions.pop_id = pop_id`), BUKAN di
+     * POP spesifik — satu Distribusi (ODP) lazim dipakai bareng oleh
+     * lebih dari satu POP dalam Region yang sama (mis. Region Siman:
+     * D1/D2 dipakai lintas POP). Dulu divalidasi ketat ke
      * `mini_pop_id` (ADHOC-107 R6) — itu salah baca kenyataan lapangan,
      * dikoreksi (ADHOC-312, laporan user 2026-11-23). Segmen OLT di CID
      * tetap dari `customers.mini_pop_id` sendiri, tidak lewat Distribusi.
@@ -95,7 +95,7 @@ class NetworkAssignmentService
     }
 
     /**
-     * `POST /api/v1/installations/network-assignment`. Konfirmasi Mini POP +
+     * `POST /api/v1/installations/network-assignment`. Konfirmasi POP +
      * Distribusi untuk satu pelanggan — `mini_pop_code`+`distribution_code`
      * WAJIB bareng (tidak ada lagi mode "perangkat-saja" di endpoint ini
      * sejak dipecah, lihat `assignDevice()`).
@@ -140,7 +140,7 @@ class NetworkAssignmentService
     /**
      * `POST /api/v1/installations/network-device`. Memperbarui kredensial
      * PPPoE dan/atau detail titik sambung OLT untuk pelanggan yang SUDAH
-     * punya Mini POP/Distribusi tersimpan (lewat `assignNetwork()`
+     * punya POP/Distribusi tersimpan (lewat `assignNetwork()`
      * sebelumnya) — kredensial jaringan tidak ada gunanya tanpa itu
      * (business-logic.md §"Alur nyata").
      *
@@ -184,7 +184,7 @@ class NetworkAssignmentService
 
             if (! $customer->mini_pop_id || ! $customer->distribution_id) {
                 throw NetworkAssignmentException::unprocessable(
-                    'Belum ada assignment Mini POP/Distribusi tersimpan — konfirmasi lewat POST /api/v1/installations/network-assignment terlebih dahulu.'
+                    'Belum ada assignment POP/Distribusi tersimpan — konfirmasi lewat POST /api/v1/installations/network-assignment terlebih dahulu.'
                 );
             }
 
@@ -325,7 +325,7 @@ class NetworkAssignmentService
     {
         if (in_array($customer->status, self::BLOCKED_STATUSES, true)) {
             throw NetworkAssignmentException::unprocessable(
-                'Pelanggan belum masuk tahap pemasangan — Mini POP/Distribusi belum bisa di-assign.'
+                'Pelanggan belum masuk tahap pemasangan — POP/Distribusi belum bisa di-assign.'
             );
         }
 
@@ -336,7 +336,7 @@ class NetworkAssignmentService
 
         if (! $miniPop) {
             throw NetworkAssignmentException::unprocessable(
-                'Mini POP yang dipilih tidak valid untuk Cabang POP pelanggan ini.'
+                'POP yang dipilih tidak valid untuk Region pelanggan ini.'
             );
         }
 
@@ -346,7 +346,7 @@ class NetworkAssignmentService
 
         if (! $distribution) {
             throw NetworkAssignmentException::unprocessable(
-                'Distribusi yang dipilih tidak sesuai dengan Cabang POP pelanggan ini.'
+                'Distribusi yang dipilih tidak sesuai dengan Region pelanggan ini.'
             );
         }
 

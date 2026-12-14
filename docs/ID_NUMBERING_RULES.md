@@ -4,13 +4,13 @@
 
 ## Tujuan Dokumen
 
-Dokumen ini menjelaskan aturan penomoran ID pelanggan berdasarkan POP/Cabang.
+Dokumen ini menjelaskan aturan penomoran ID pelanggan berdasarkan Region.
 
 Aturan ini digunakan untuk:
 
 1. ID Request / Registrasi pelanggan.
 2. CID pelanggan aktif.
-3. Running number per POP.
+3. Running number per Region.
 4. Pencegahan ID duplikat.
 5. Konsistensi ID pelanggan dari input manual dan import.
 
@@ -50,13 +50,13 @@ Contoh:
 D-SMN-000001
 ```
 
-## 1.3 POP Code
+## 1.3 Region Code
 
-POP Code adalah kode unik untuk POP/Cabang.
+Region Code adalah kode unik untuk Region.
 
 Contoh:
 
-| POP           | POP Code |
+| Region           | Region Code |
 | ------------- | -------- |
 | Siman         | SMN      |
 | Jetis         | JTS      |
@@ -111,13 +111,13 @@ D-JTS-000001
 
 ---
 
-# 3. Contoh POP Siman
+# 3. Contoh Region Siman
 
 Konfigurasi:
 
 ```txt
-POP Name: Siman
-POP Code: SMN
+Region Name: Siman
+Region Code: SMN
 Registration Prefix: C
 CID Prefix: D
 Padding: 6
@@ -133,7 +133,7 @@ Hasil:
 
 ---
 
-# 4. Konfigurasi di Tabel POP
+# 4. Konfigurasi di Tabel Region
 
 Tabel `pops` harus memiliki field:
 
@@ -153,7 +153,7 @@ Contoh data:
 
 Catatan:
 
-Jika semua POP menggunakan prefix yang sama, tetap simpan prefix di tabel POP agar fleksibel untuk masa depan.
+Jika semua Region menggunakan prefix yang sama, tetap simpan prefix di tabel Region agar fleksibel untuk masa depan.
 
 ---
 
@@ -205,10 +205,10 @@ ID Request dibuat saat pelanggan pertama kali disimpan.
 Alur:
 
 ```txt
-Admin pilih POP
-→ Sistem membaca POP Code
+Admin pilih Region
+→ Sistem membaca Region Code
 → Sistem membaca registration_prefix
-→ Sistem membaca sequence registration POP tersebut
+→ Sistem membaca sequence registration Region tersebut
 → Sistem menaikkan nomor urut
 → Sistem membentuk ID Request
 → Sistem menyimpan pelanggan
@@ -217,7 +217,7 @@ Admin pilih POP
 Contoh:
 
 ```txt
-POP: Siman
+Region: Siman
 pop_code: SMN
 registration_prefix: C
 current_number: 0
@@ -232,10 +232,10 @@ C-SMN-000001
 
 1. ID Request wajib dibuat untuk setiap pelanggan baru.
 2. ID Request wajib unique.
-3. ID Request dibuat berdasarkan POP pelanggan.
-4. Running number berjalan per POP.
+3. ID Request dibuat berdasarkan Region pelanggan.
+4. Running number berjalan per Region.
 5. Running number registration berbeda dari running number CID.
-6. Jika pelanggan pindah POP, ID Request lama tidak otomatis berubah kecuali ada kebijakan khusus.
+6. Jika pelanggan pindah Region, ID Request lama tidak otomatis berubah kecuali ada kebijakan khusus.
 7. Jika gagal menyimpan pelanggan, sequence tidak boleh meloncat tanpa kontrol transaksi jika memungkinkan.
 
 ---
@@ -251,9 +251,9 @@ Admin buka detail pelanggan
 → Sistem cek kelengkapan data
 → Sistem cek status layanan
 → Admin klik Aktifkan Layanan
-→ Sistem membaca POP Code
+→ Sistem membaca Region Code
 → Sistem membaca cid_prefix
-→ Sistem membaca sequence CID POP tersebut
+→ Sistem membaca sequence CID Region tersebut
 → Sistem menaikkan nomor urut
 → Sistem membentuk CID
 → Sistem menyimpan CID
@@ -263,7 +263,7 @@ Admin buka detail pelanggan
 Contoh:
 
 ```txt
-POP: Siman
+Region: Siman
 pop_code: SMN
 cid_prefix: D
 current_number: 0
@@ -281,8 +281,8 @@ D-SMN-000001
 3. CID tidak boleh dibuat untuk pelanggan perlu dilengkapi.
 4. CID tidak boleh dibuat untuk pelanggan yang belum memiliki paket aktif.
 5. CID wajib unique.
-6. CID dibuat berdasarkan POP pelanggan.
-7. Running number CID berjalan per POP.
+6. CID dibuat berdasarkan Region pelanggan.
+7. Running number CID berjalan per Region.
 8. Jika pelanggan sudah memiliki CID, sistem tidak boleh membuat CID baru.
 9. Jika pelanggan berhenti, CID lama tetap disimpan untuk histori.
 10. Jika pelanggan aktif kembali, gunakan CID lama kecuali ada kebijakan baru.
@@ -296,7 +296,7 @@ D-SMN-000001
 | Dibuat saat                 | Pelanggan pertama disimpan | Pelanggan diaktifkan         |
 | Wajib untuk semua pelanggan | Ya                         | Tidak, hanya pelanggan aktif |
 | Contoh                      | C-SMN-000001               | D-SMN-000001                 |
-| Dasar pembuatan             | POP + registration prefix  | POP + CID prefix             |
+| Dasar pembuatan             | Region + registration prefix  | Region + CID prefix             |
 | Bisa kosong                 | Tidak                      | Bisa sebelum aktif           |
 | Digunakan untuk             | Registrasi, pencarian awal | Billing, operasional aktif   |
 
@@ -309,7 +309,7 @@ Saat import pelanggan lama:
 1. Sistem tetap menyimpan `old_customer_id`.
 2. Sistem tetap membuat `registration_number` baru.
 3. Sistem tidak langsung membuat CID kecuali pelanggan diaktifkan.
-4. Data hasil import harus tetap mengikuti aturan POP.
+4. Data hasil import harus tetap mengikuti aturan Region.
 5. Jika `pop_code` tidak ditemukan, ID tidak boleh dibuat.
 6. Jika import gagal, sequence tidak boleh membuat data tidak konsisten.
 
@@ -320,25 +320,25 @@ Import membuat registration_number.
 CID dibuat saat admin melakukan aktivasi layanan.
 ```
 
-**Migrasi multi-cabang (data legacy dari banyak instalasi/database berbeda):** `old_customer_id` dan `old_request_id` dari legacy TIDAK unik lintas cabang (tiap cabang punya counter sendiri mulai dari 1). Cek "sudah diimport belum" wajib di-scope per cabang (bandingkan lewat `pop_id`/relasi POP, bukan cek global ke seluruh tabel), begitu juga `customer_code` — lihat detail di 12.1.
+**Migrasi multi-region (data legacy dari banyak instalasi/database berbeda):** `old_customer_id` dan `old_request_id` dari legacy TIDAK unik lintas region (tiap region punya counter sendiri mulai dari 1). Cek "sudah diimport belum" wajib di-scope per region (bandingkan lewat `pop_id`/relasi Region, bukan cek global ke seluruh tabel), begitu juga `customer_code` — lihat detail di 12.1.
 
 ---
 
-# 10. Aturan Pindah POP
+# 10. Aturan Pindah Region
 
-Untuk MVP, pelanggan tidak disarankan pindah POP secara bebas.
+Untuk MVP, pelanggan tidak disarankan pindah Region secara bebas.
 
-Jika pelanggan pindah POP (keputusan user 2026-09-26 & 2026-09-28 — ADHOC-104, ADHOC-107; rancangan lengkap `docs/plan/rancangan-pindah-pop-lanjutan.md`):
+Jika pelanggan pindah Region (keputusan user 2026-09-26 & 2026-09-28 — ADHOC-104, ADHOC-107; rancangan lengkap `docs/plan/rancangan-pindah-pop-lanjutan.md`):
 
-1. **REQ ID (`customer_code`, mis. `RQ002231`) permanen** — tidak berubah saat pindah POP. Pindah ditolak kalau REQ ID yang sama sudah dipakai pelanggan lain di POP tujuan (unik per `pop_id, customer_code`).
-2. **CID boleh berubah.** CID = POP + Mini POP + Kode Distribusi, dibuat ulang otomatis oleh `CustomerObserver::updating()` begitu POP/Mini POP/Distribusi berganti (pelanggan `active`/`suspended`), dari jalur mana pun. Rumusnya satu (`CustomerCidService` → `Pop::generateComplexCid()`): segmen Mini POP/Distribusi yang kosong = `0`; fallback `pop_code` Cabang & `olt_number` teknisi sudah dihapus. CID lama tercatat di audit log.
-3. Mini POP & Distribusi milik POP lama **dilepas**, tidak ditebak penggantinya. Yang baru dipilih lewat dropdown Edit Pelanggan (hanya saat pindah Cabang, pasca-pemasangan, dan oleh pemegang `customers.detail.installation.validate`) atau modal "Atur Mini POP & Distribusi".
-4. **Piutang wajib lunas dulu.** Pindah ditolak selama ada tunggakan periode sebelum bulan berjalan (`Invoice::scopePiutang()`) atau tagihan yang sudah dicicil sebagian. Tagihan periode lalu tidak pernah dipindah — laporan pembayaran & piutang tetap milik cabang lama. Tagihan **bulan berjalan yang belum dibayar sama sekali** ikut pindah, sehingga pembayarannya masuk cabang baru. Tagihan bulan berikutnya terbit di cabang baru.
-5. **Kolektor selalu dilepas**, termasuk kolektor yang punya akses ke cabang baru; kolektor baru di-assign lewat Worksheet Kolektor.
-6. Saldo lebih bayar pelanggan terbawa dan dipakai untuk tagihan cabang baru (ledger saldo mencatat POP per baris).
-7. POP tujuan wajib berada dalam scope user yang memindahkan.
+1. **REQ ID (`customer_code`, mis. `RQ002231`) permanen** — tidak berubah saat pindah Region. Pindah ditolak kalau REQ ID yang sama sudah dipakai pelanggan lain di Region tujuan (unik per `pop_id, customer_code`).
+2. **CID boleh berubah.** CID = Region + POP + Kode Distribusi, dibuat ulang otomatis oleh `CustomerObserver::updating()` begitu Region/POP/Distribusi berganti (pelanggan `active`/`suspended`), dari jalur mana pun. Rumusnya satu (`CustomerCidService` → `Pop::generateComplexCid()`): segmen POP/Distribusi yang kosong = `0`; fallback `pop_code` Region & `olt_number` teknisi sudah dihapus. CID lama tercatat di audit log.
+3. POP & Distribusi milik Region lama **dilepas**, tidak ditebak penggantinya. Yang baru dipilih lewat dropdown Edit Pelanggan (hanya saat pindah Region, pasca-pemasangan, dan oleh pemegang `customers.detail.installation.validate`) atau modal "Atur POP & Distribusi".
+4. **Piutang wajib lunas dulu.** Pindah ditolak selama ada tunggakan periode sebelum bulan berjalan (`Invoice::scopePiutang()`) atau tagihan yang sudah dicicil sebagian. Tagihan periode lalu tidak pernah dipindah — laporan pembayaran & piutang tetap milik region lama. Tagihan **bulan berjalan yang belum dibayar sama sekali** ikut pindah, sehingga pembayarannya masuk region baru. Tagihan bulan berikutnya terbit di region baru.
+5. **Kolektor selalu dilepas**, termasuk kolektor yang punya akses ke region baru; kolektor baru di-assign lewat Worksheet Kolektor.
+6. Saldo lebih bayar pelanggan terbawa dan dipakai untuk tagihan region baru (ledger saldo mencatat Region per baris).
+7. Region tujuan wajib berada dalam scope user yang memindahkan.
 8. Username PPPoE **tidak** diubah otomatis (harus sama dengan akun Mikrotik); tampil peringatan kalau tidak lagi diawali CID baru.
-9. Perubahan POP, Mini POP, Distribusi, kolektor, CID & POP tagihan masuk audit log.
+9. Perubahan Region, POP, Distribusi, kolektor, CID & Region tagihan masuk audit log.
 
 ---
 
@@ -376,7 +376,7 @@ Karena rawan duplikat.
 Wajib unique:
 
 ```txt
-customers.registration_number  (kolom aktual: customer_code) — unique PER POP, bukan global. Lihat 12.1.
+customers.registration_number  (kolom aktual: customer_code) — unique PER Region, bukan global. Lihat 12.1.
 customers.cid
 pops.pop_code
 pop_number_sequences.pop_id + pop_number_sequences.sequence_type
@@ -384,27 +384,27 @@ pop_number_sequences.pop_id + pop_number_sequences.sequence_type
 
 Jika CID nullable, validasi unique hanya saat CID terisi.
 
-## 12.1 `customer_code` unique per POP, bukan global (sejak 2026-07-20)
+## 12.1 `customer_code` unique per Region, bukan global (sejak 2026-07-20)
 
 **Implementasi aktual berbeda dari desain awal dokumen ini.** Kolom `customers.customer_code` (nama kolom real untuk "registration_number" di atas) awalnya diberi `UNIQUE` constraint global satu kolom. Ini keliru dan sudah diperbaiki lewat migration `scope_customer_code_unique_to_pop`.
 
-**Kenapa salah:** ID request legacy (RQ dari `old_request_id`) sering dijadikan `customer_code` apa adanya saat migrasi. Tiap instalasi software cabang lama punya counter sendiri mulai dari 1 — jadi nomor yang sama (mis. `RQ000042`) bisa dipakai oleh 2 pelanggan berbeda di 2 cabang berbeda secara sah. Constraint unique GLOBAL pada `customer_code` memaksa salah satu pelanggan dapat nomor pengganti secara acak (tergantung urutan import), padahal `cid_prefix` sudah beda per cabang sehingga CID akhir (`{cid_prefix}{olt}{dist}{customer_code}...`) otomatis tetap unik walau `customer_code`-nya sama.
+**Kenapa salah:** ID request legacy (RQ dari `old_request_id`) sering dijadikan `customer_code` apa adanya saat migrasi. Tiap instalasi software region lama punya counter sendiri mulai dari 1 — jadi nomor yang sama (mis. `RQ000042`) bisa dipakai oleh 2 pelanggan berbeda di 2 region berbeda secara sah. Constraint unique GLOBAL pada `customer_code` memaksa salah satu pelanggan dapat nomor pengganti secara acak (tergantung urutan import), padahal `cid_prefix` sudah beda per region sehingga CID akhir (`{cid_prefix}{olt}{dist}{customer_code}...`) otomatis tetap unik walau `customer_code`-nya sama.
 
-**Kasus nyata**: pelanggan `Winda Ari Sulfia` (POP Jetis, `old_request_id=RQ000042`) dan `Endah Puji Rahayu` (POP Sandya, `old_request_id=RQ000042`) — dua pelanggan berbeda, kebetulan nomor request legacy sama. Sebelum fix, `customer_code` Winda dipaksa jadi `RQ002058` (bukan `RQ000042` aslinya) karena Endah "menang" duluan pas migrasi. Ini mempersulit audit — CID sistem baru gak cocok sama CID di sistem lama tanpa alasan yang jelas di permukaan.
+**Kasus nyata**: pelanggan `Winda Ari Sulfia` (Region Jetis, `old_request_id=RQ000042`) dan `Endah Puji Rahayu` (Region Sandya, `old_request_id=RQ000042`) — dua pelanggan berbeda, kebetulan nomor request legacy sama. Sebelum fix, `customer_code` Winda dipaksa jadi `RQ002058` (bukan `RQ000042` aslinya) karena Endah "menang" duluan pas migrasi. Ini mempersulit audit — CID sistem baru gak cocok sama CID di sistem lama tanpa alasan yang jelas di permukaan.
 
 **Fix**: constraint diganti jadi composite `UNIQUE(pop_id, customer_code)`. Dua konsekuensi:
 
-1. `customer_code` sekarang boleh sama ANTAR cabang berbeda (`pop_id` beda) — RQ number legacy bisa dipertahankan apa adanya tanpa perlu diganti, sepanjang gak dobel DALAM cabang yang sama.
-2. `Pop::generateRegistrationNumber()` dan proses dedup di `MigrateLegacyDataCommand.php` (`candidateCode`) di-scope ke seluruh subtree cabang (cabang + semua mini-POP anaknya) — bukan cuma exact `pop_id` — karena mini-POP dalam 1 cabang mewarisi `cid_prefix` cabangnya, jadi harus dianggap 1 "namespace" yang sama untuk keperluan cek duplikat ini.
-3. **Syarat wajib**: `cid_prefix` HARUS unik antar POP bertipe `cabang` (divalidasi di `PopController::store()`/`update()`). Kalau 2 cabang punya `cid_prefix` sama, poin 1 di atas jadi gak aman lagi (CID akhir bisa collide beneran). Mini-POP boleh — memang harus — mewarisi `cid_prefix` cabang induknya.
+1. `customer_code` sekarang boleh sama ANTAR region berbeda (`pop_id` beda) — RQ number legacy bisa dipertahankan apa adanya tanpa perlu diganti, sepanjang gak dobel DALAM region yang sama.
+2. `Pop::generateRegistrationNumber()` dan proses dedup di `MigrateLegacyDataCommand.php` (`candidateCode`) di-scope ke seluruh subtree region (region + semua POP anaknya) — bukan cuma exact `pop_id` — karena POP dalam 1 region mewarisi `cid_prefix` regionnya, jadi harus dianggap 1 "namespace" yang sama untuk keperluan cek duplikat ini.
+3. **Syarat wajib**: `cid_prefix` HARUS unik antar Region bertipe `cabang` (divalidasi di `PopController::store()`/`update()`). Kalau 2 region punya `cid_prefix` sama, poin 1 di atas jadi gak aman lagi (CID akhir bisa collide beneran). POP boleh — memang harus — mewarisi `cid_prefix` region induknya.
 
-Lihat juga: `docs/PLAN_MIGRASI_PELANGGAN_BILLING.md` dan `docs/ANALISA_KELENGKAPAN_MIGRASI_jetis_db.MD` untuk konteks migrasi legacy multi-cabang.
+Lihat juga: `docs/PLAN_MIGRASI_PELANGGAN_BILLING.md` dan `docs/ANALISA_KELENGKAPAN_MIGRASI_jetis_db.MD` untuk konteks migrasi legacy multi-region.
 
 ## 12.2 Konsekuensi ke tampilan REQ ID murni (List Pelanggan Putus/Gagal)
 
-`Pop::resolveDisplayId()` sengaja menampilkan REQ ID murni tanpa `cid_prefix` untuk status `terminated`/`failed`/`rejected`/`putus`/`gagal` (lihat `docs/master/pop/archive/spesifikasi-pop-distribusi-cid.md`). Setelah 12.1, `customer_code` (basis REQ ID) boleh sama antar cabang — jadi 2 pelanggan beda cabang, sama-sama status Putus/Gagal, bisa tampil dengan REQ ID identik (mis. `RQ000042`) di layar yang sama.
+`Pop::resolveDisplayId()` sengaja menampilkan REQ ID murni tanpa `cid_prefix` untuk status `terminated`/`failed`/`rejected`/`putus`/`gagal` (lihat `docs/master/pop/archive/spesifikasi-pop-distribusi-cid.md`). Setelah 12.1, `customer_code` (basis REQ ID) boleh sama antar region — jadi 2 pelanggan beda region, sama-sama status Putus/Gagal, bisa tampil dengan REQ ID identik (mis. `RQ000042`) di layar yang sama.
 
-**Fix**: `resources/views/customers/index.blade.php` — tabel "Pelanggan Gagal" dan "Pelanggan Putus" ditambah kolom **POP** (sama seperti tabel pelanggan aktif) supaya admin tetap bisa bedain walau REQ ID kebetulan sama. Format REQ ID sendiri TIDAK diubah — tetap sesuai spek asli.
+**Fix**: `resources/views/customers/index.blade.php` — tabel "Pelanggan Gagal" dan "Pelanggan Putus" ditambah kolom **Region** (sama seperti tabel pelanggan aktif) supaya admin tetap bisa bedain walau REQ ID kebetulan sama. Format REQ ID sendiri TIDAK diubah — tetap sesuai spek asli.
 
 ---
 
@@ -437,14 +437,14 @@ Sistem tidak boleh error hanya karena nomor lebih panjang dari padding.
 
 # 14. Contoh Skenario
 
-## 14.1 Pelanggan Baru POP Siman
+## 14.1 Pelanggan Baru Region Siman
 
 Input:
 
 ```txt
-POP: Siman
+Region: Siman
 Prefix Request: C
-POP Code: SMN
+Region Code: SMN
 Current registration sequence: 0
 ```
 
@@ -463,7 +463,7 @@ Input:
 
 ```txt
 Customer: C-SMN-000001
-POP: Siman
+Region: Siman
 CID Prefix: D
 Current CID sequence: 0
 ```
@@ -483,7 +483,7 @@ Input:
 
 ```txt
 old_customer_id = OLD9981
-POP = SMN
+Region = SMN
 ```
 
 Output:
@@ -502,21 +502,21 @@ CID dibuat nanti saat aktivasi.
 
 Fitur ID numbering dianggap selesai jika:
 
-* [ ] Setiap POP memiliki `pop_code`.
-* [ ] Setiap POP memiliki `registration_prefix`.
-* [ ] Setiap POP memiliki `cid_prefix`.
-* [ ] Sistem memiliki sequence registration per POP.
-* [ ] Sistem memiliki sequence CID per POP.
+* [ ] Setiap Region memiliki `pop_code`.
+* [ ] Setiap Region memiliki `registration_prefix`.
+* [ ] Setiap Region memiliki `cid_prefix`.
+* [ ] Sistem memiliki sequence registration per Region.
+* [ ] Sistem memiliki sequence CID per Region.
 * [ ] ID Request dibuat otomatis saat pelanggan disimpan.
 * [ ] CID dibuat otomatis saat pelanggan diaktifkan.
 * [ ] ID Request tidak duplikat.
 * [ ] CID tidak duplikat.
-* [ ] Nomor urut berjalan per POP.
+* [ ] Nomor urut berjalan per Region.
 * [ ] Nomor urut registration dan CID terpisah.
 * [ ] Import pelanggan menghasilkan ID Request.
 * [ ] CID tidak dibuat sebelum pelanggan siap billing/aktif.
 * [ ] Sistem aman dari duplikasi saat dua admin input bersamaan.
-* [ ] Perubahan POP/CID masuk audit log jika relevan.
+* [ ] Perubahan Region/CID masuk audit log jika relevan.
 
 ---
 

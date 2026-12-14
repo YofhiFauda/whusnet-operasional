@@ -4,17 +4,17 @@
 @section('page_title', 'Laporan Jual Beli per SN')
 
 @section('content')
-<x-warehouse.header active="branch-sales" title="Laporan Jual Beli per SN" subtitle="Rincian tiap unit: Cabang penjual dan pembeli, HPP, harga jual, serta status fisik." />
+<x-warehouse.header active="branch-sales" title="Laporan Jual Beli per SN" subtitle="Rincian tiap unit: Region penjual dan pembeli, HPP, harga jual, serta status fisik." />
 
 <div class="space-y-5">
     <a href="{{ route('warehouse.branch-sales.index') }}" class="text-sm font-semibold text-sky-700 hover:underline">← Daftar jual beli</a>
 
     <form method="GET" class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2 lg:grid-cols-4">
-        <select name="from_pop_id" aria-label="Cabang penjual" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+        <select name="from_pop_id" aria-label="Region penjual" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
             <option value="">Semua penjual</option>
             @foreach($pops as $pop)<option value="{{ $pop->id }}" @selected(request('from_pop_id') == $pop->id)>{{ $pop->name }}</option>@endforeach
         </select>
-        <select name="to_pop_id" aria-label="Cabang pembeli" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+        <select name="to_pop_id" aria-label="Region pembeli" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
             <option value="">Semua pembeli</option>
             @foreach($pops as $pop)<option value="{{ $pop->id }}" @selected(request('to_pop_id') == $pop->id)>{{ $pop->name }}</option>@endforeach
         </select>

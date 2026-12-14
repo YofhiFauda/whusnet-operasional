@@ -64,7 +64,7 @@ class FopAssignTimPsbAntreanLolosGuardCustodyTest extends TestCase
             'pop_code' => 'GQA',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Guard Antrean',
+            'name' => 'Region Guard Antrean',
             'type' => 'cabang',
             'status' => 'active',
         ]);

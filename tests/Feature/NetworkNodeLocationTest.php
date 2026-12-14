@@ -15,7 +15,7 @@ class NetworkNodeLocationTest extends TestCase
     {
         $pop = Pop::factory()->create([
             'type' => 'cabang',
-            'address' => 'Kantor cabang',
+            'address' => 'Kantor region',
             'village' => 'Desa Satu',
             'district' => 'Kecamatan Dua',
             'city' => 'Kota Tiga',

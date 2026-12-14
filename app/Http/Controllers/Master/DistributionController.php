@@ -41,9 +41,9 @@ class DistributionController extends Controller
 
         // Dropdown filter WAJIB dari Pop::forUser(), bukan Pop::where('status','active')
         // biasa — kalau enggak, user ber-scope selected_pop/pop_tree bisa pilih
-        // filter ke POP di luar cakupannya (gak bocor data, tapi bikin UI nawarin
+        // filter ke Region di luar cakupannya (gak bocor data, tapi bikin UI nawarin
         // pilihan yang percuma). Lihat docs/plan/analisa-celah-scope-pop.md temuan #10.
-        // `type = cabang` — Distribusi anak Cabang, bukan anak Mini POP (ADHOC-312).
+        // `type = cabang` — Distribusi anak Region, bukan anak POP (ADHOC-312).
         $pops = Pop::forUser()->where('status', 'active')->where('type', 'cabang')->orderBy('name')->get();
 
         return view('master.distribusi.index', compact('distributions', 'search', 'pop_id', 'pops'));
@@ -73,7 +73,7 @@ class DistributionController extends Controller
                 'string',
                 'max:50',
                 // Kode distribusi harus unik secara GLOBAL di seluruh sistem
-                // (bukan per POP) sesuai spesifikasi-pop-distribusi-cid.md
+                // (bukan per Region) sesuai spesifikasi-pop-distribusi-cid.md
                 Rule::unique('distributions', 'code'),
             ],
             'name' => 'required|string|max:150',
@@ -114,7 +114,7 @@ class DistributionController extends Controller
                 'string',
                 'max:50',
                 // Kode distribusi harus unik secara GLOBAL di seluruh sistem
-                // (bukan per POP) sesuai spesifikasi-pop-distribusi-cid.md
+                // (bukan per Region) sesuai spesifikasi-pop-distribusi-cid.md
                 Rule::unique('distributions', 'code')->ignore($distribusi->id),
             ],
             'name' => 'required|string|max:150',
@@ -148,7 +148,7 @@ class DistributionController extends Controller
     /**
      * Guard per-record — index() sudah di-scope applyUserScope(), tapi
      * edit/update/destroy diakses langsung lewat ID. Tanpa ini user ber-scope
-     * selected_pop/pop_tree bisa ubah/hapus distribusi POP lain lewat URL
+     * selected_pop/pop_tree bisa ubah/hapus distribusi Region lain lewat URL
      * langsung (lihat docs/plan/analisa-celah-scope-pop.md temuan #10).
      */
     private function authorizeDistributionPopScope(Distribution $distribusi): void
@@ -163,7 +163,7 @@ class DistributionController extends Controller
         abort_unless(
             in_array((int) $distribusi->pop_id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke Distribusi di POP ini.'
+            'Anda tidak memiliki akses ke Distribusi di Region ini.'
         );
     }
 

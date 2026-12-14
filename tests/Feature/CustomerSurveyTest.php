@@ -42,7 +42,7 @@ class CustomerSurveyTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko',
+            'name' => 'Region Sooko',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -129,7 +129,7 @@ class CustomerSurveyTest extends TestCase
             'pop_code' => 'SMN3',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 3',
+            'name' => 'Region Sooko 3',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -214,7 +214,7 @@ class CustomerSurveyTest extends TestCase
             'pop_code' => 'SMN2',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 2',
+            'name' => 'Region Sooko 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -253,7 +253,7 @@ class CustomerSurveyTest extends TestCase
             'pop_code' => 'SMN4',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 4',
+            'name' => 'Region Sooko 4',
             'type' => 'cabang',
             'status' => 'active',
         ]);

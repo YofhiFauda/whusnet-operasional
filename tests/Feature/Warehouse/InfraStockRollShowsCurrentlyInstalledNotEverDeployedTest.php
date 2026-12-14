@@ -65,7 +65,7 @@ class InfraStockRollShowsCurrentlyInstalledNotEverDeployedTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->seed(NetworkNodeTypeSeeder::class);
 
-        $this->cabang = Pop::factory()->create(['name' => 'Cabang Jetis', 'type' => 'cabang']);
+        $this->cabang = Pop::factory()->create(['name' => 'Region Jetis', 'type' => 'cabang']);
         $odcType = NetworkNodeType::where('code', 'odc')->first() ?? NetworkNodeType::firstOrFail();
         $this->odc = NetworkNode::factory()->create(['anchor_pop_id' => $this->cabang->id, 'node_type_id' => $odcType->id, 'name' => 'ODC Jetis 01', 'code' => 'ODC-JETIS-01']);
         $this->odp = NetworkNode::factory()->create(['anchor_pop_id' => $this->cabang->id, 'node_type_id' => $odcType->id, 'name' => 'ODP Jetis 07', 'code' => 'ODP-JETIS-07']);
@@ -166,12 +166,12 @@ class InfraStockRollShowsCurrentlyInstalledNotEverDeployedTest extends TestCase
     #[Test]
     public function kabel_dicabut_di_pop_cabang_ikut_berkurang(): void
     {
-        // Lokasi POP: DEPLOY mengisi `to_infrastructure_pop_id`, sedangkan
+        // Lokasi Region: DEPLOY mengisi `to_infrastructure_pop_id`, sedangkan
         // cabut cuma mengisi `from_pop_id` (positionOnly) — keduanya harus
         // jatuh ke baris lokasi yang sama.
         $pop = app(InfrastructureLocationResolver::class)->resolve(InfrastructureLocation::POP, $this->cabang->id);
         $source = app(InventoryService::class)->consumeInfrastructureRoll($this->roll, 20, $pop, [$this->technician], $this->fopTask, $this->technician);
-        app(InfrastructureMaterialService::class)->retrieve($source, 5, $this->fopTask, $this->technician, 'Rapikan POP', 'rollnet-retrieve-pop');
+        app(InfrastructureMaterialService::class)->retrieve($source, 5, $this->fopTask, $this->technician, 'Rapikan Region', 'rollnet-retrieve-pop');
 
         $rows = $this->rollRows();
 

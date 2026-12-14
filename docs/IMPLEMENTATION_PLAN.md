@@ -8,7 +8,7 @@ Urutan wajib:
 
 1. Pondasi sistem
 2. RBAC
-3. POP/Cabang
+3. Region
 4. Paket Internet
 5. Data Pelanggan
 6. Import
@@ -46,7 +46,7 @@ Membuat pondasi aplikasi agar user internal dapat login dan sistem memiliki stru
 - Route terlindungi berdasarkan permission.
 
 ### Tidak Boleh Dikerjakan
-- POP
+- Region
 - Paket
 - Pelanggan
 - Import
@@ -56,24 +56,24 @@ Membuat pondasi aplikasi agar user internal dapat login dan sistem memiliki stru
 
 ---
 
-## Sprint 2 — POP dan Paket
+## Sprint 2 — Region dan Paket
 
 ### Tujuan
 Membuat struktur wilayah operasional dan master paket internet.
 
 ### Fitur
-1. Master POP/Cabang.
-2. Parent-child POP.
-3. Assign user ke POP.
+1. Master Region.
+2. Parent-child Region.
+3. Assign user ke Region.
 4. Master paket internet.
 
 ### Output
-- POP bisa dibuat.
-- POP bisa memiliki parent.
-- POP bisa dinonaktifkan.
+- Region bisa dibuat.
+- Region bisa memiliki parent.
+- Region bisa dinonaktifkan.
 - Paket bisa dibuat.
 - Paket bisa dinonaktifkan.
-- User bisa dibatasi per POP.
+- User bisa dibatasi per Region.
 
 ### Tidak Boleh Dikerjakan
 - Input pelanggan
@@ -93,7 +93,7 @@ Membuat form input pelanggan lengkap secara manual.
 1. Form input pelanggan.
 2. Data identitas.
 3. Data alamat.
-4. Data POP.
+4. Data Region.
 5. Data paket/layanan.
 6. Data billing dasar.
 7. Status kelengkapan data.
@@ -211,9 +211,9 @@ Membuat dashboard operasional dan laporan sederhana.
 ### Output
 - Admin dapat melihat kondisi pelanggan dan billing.
 - Laporan dapat difilter berdasarkan tanggal.
-- Laporan dapat difilter berdasarkan POP.
+- Laporan dapat difilter berdasarkan Region.
 - Laporan bisa diexport.
-- Admin cabang hanya melihat laporan cabangnya.
+- Admin region hanya melihat laporan regionnya.
 
 ---
 

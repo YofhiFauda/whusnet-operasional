@@ -55,7 +55,7 @@ class SurveyReportMaterialLostWithoutFopTaskTest extends TestCase
             'pop_code' => 'FP',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Provisioning',
+            'name' => 'Region Provisioning',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -11,16 +11,16 @@ use InvalidArgumentException;
  * Satu sumber "lokasi ini berada di bawah apa" untuk SEMUA jalur (Task FOP,
  * laporan, Gudang, Master Node, Peta). Leluhur diturunkan berbasis ID:
  *
- * - POP/Mini POP → `pops.parent_id`.
+ * - Region/POP → `pops.parent_id`.
  * - Node (termasuk Slot, PON, Port Switch) → HANYA rantai `parent_id` sampai
- *   node ber-`anchor_pop_id`, lalu rantai POP. ODP kini anak langsung PON,
- *   jadi leluhurnya otomatis PON → Slot → OLT → Mini POP → Cabang tanpa
- *   lookup koneksi. ODP lama yang masih menempel langsung di POP tetap
+ *   node ber-`anchor_pop_id`, lalu rantai Region. ODP kini anak langsung PON,
+ *   jadi leluhurnya otomatis PON → Slot → OLT → POP → Region tanpa
+ *   lookup koneksi. ODP lama yang masih menempel langsung di Region tetap
  *   terselesaikan lewat `anchor_pop_id`.
  *
  * Koneksi (`infrastructure_connections`) sengaja TIDAK dipakai untuk menurunkan
  * lokasi: kalau dipakai lagi, pindah uplink akan diam-diam mengubah scope
- * cabang sebuah node. Pemakaian PON terverifikasi urusan `PonCapacityService`.
+ * region sebuah node. Pemakaian PON terverifikasi urusan `PonCapacityService`.
  */
 class InfrastructureLocationResolver
 {
@@ -44,7 +44,7 @@ class InfrastructureLocationResolver
         $guard = 0;
         while ($current !== null) {
             if (++$guard > self::MAX_DEPTH) {
-                throw new InvalidArgumentException('Rantai POP melingkar.');
+                throw new InvalidArgumentException('Rantai Region melingkar.');
             }
             $chain[] = [
                 'kind' => $current->type === 'mini_pop' ? InfrastructureLocation::MINI_POP : InfrastructureLocation::POP,
@@ -109,7 +109,7 @@ class InfrastructureLocationResolver
         }
 
         if ($current->anchor_pop_id === null) {
-            throw new InvalidArgumentException("Node {$node->code} belum ditambatkan ke POP mana pun.");
+            throw new InvalidArgumentException("Node {$node->code} belum ditambatkan ke Region mana pun.");
         }
 
         $pop = $this->forPop(Pop::findOrFail($current->anchor_pop_id));

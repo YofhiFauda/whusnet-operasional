@@ -56,7 +56,7 @@ class TaskOwnCardPartialTest extends TestCase
             'pop_code' => 'SMN4',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 4',
+            'name' => 'Region Sooko 4',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -107,7 +107,7 @@ class TaskOwnCardPartialTest extends TestCase
             'pop_code' => 'SMN5',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko 5',
+            'name' => 'Region Sooko 5',
             'type' => 'cabang',
             'status' => 'active',
         ]);

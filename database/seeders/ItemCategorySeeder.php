@@ -58,7 +58,7 @@ class ItemCategorySeeder extends Seeder
             // sort_order 35 — antara Patch Cord (30) dan Media Converter (40),
             // ONT itu titik akhir instalasi pelanggan, logis dekat urutan situ.
             ['code' => self::CODE_MODEM_ONT, 'name' => 'Modem/ONT Pelanggan', 'default_unit' => 'pcs', 'sort_order' => 35, 'equipment_class' => 'aktif'],
-            // sort_order 37 — OLT itu hulu FTTH (Gudang Pusat/POP), logis
+            // sort_order 37 — OLT itu hulu FTTH (Gudang Pusat/Region), logis
             // sebelum Media Converter (40).
             ['code' => self::CODE_OLT_MODULE, 'name' => 'OLT / OLT Module', 'default_unit' => 'pcs', 'sort_order' => 37, 'equipment_class' => 'aktif'],
             // sort_order 42-43 — Switch & SFP Transceiver, sekelompok infra

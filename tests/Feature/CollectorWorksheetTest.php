@@ -42,7 +42,7 @@ class CollectorWorksheetTest extends TestCase
 
     private function createAdmin(Pop $pop): User
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $user->pops()->attach($pop->id);
 
@@ -63,7 +63,7 @@ class CollectorWorksheetTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -255,9 +255,9 @@ class CollectorWorksheetTest extends TestCase
 
     /**
      * Panel kanan index cuma boleh memuat pelanggan tanpa kolektor DAN dalam
-     * POP scope admin. Tanpa applyUserScope() panel ini jadi jalur bocor
+     * Region scope admin. Tanpa applyUserScope() panel ini jadi jalur bocor
      * paling gampang: isinya "semua pelanggan yang belum di-assign", lintas
-     * cabang, tanpa filter apa pun.
+     * region, tanpa filter apa pun.
      */
     public function test_index_unassigned_panel_only_shows_in_scope_customers_without_collector(): void
     {
@@ -323,7 +323,7 @@ class CollectorWorksheetTest extends TestCase
     }
 
     /**
-     * Guard POP tetap berlaku di jalur body — bukan cuma di jalur
+     * Guard Region tetap berlaku di jalur body — bukan cuma di jalur
      * route-parameter. Kalau guard-nya cuma disalin ke salah satu, jalur yang
      * lain jadi pintu belakang.
      */
@@ -381,9 +381,9 @@ class CollectorWorksheetTest extends TestCase
 
     /**
      * Regresi (review Fase 1–3 temuan #1): `show()` dulu cuma memeriksa target
-     * ber-role kolektor. Admin POP A bisa membuka kolektor POP B dan membaca
+     * ber-role kolektor. Admin Region A bisa membuka kolektor Region B dan membaca
      * saldo, riwayat setoran, catatan verifikasi, sampai alasan hapus buku —
-     * `$balance`, `$outstandingShortfall`, dan daftar `$deposits` nol POP scope.
+     * `$balance`, `$outstandingShortfall`, dan daftar `$deposits` nol Region scope.
      */
     public function test_admin_cannot_open_cash_page_of_collector_from_another_pop(): void
     {
@@ -393,7 +393,7 @@ class CollectorWorksheetTest extends TestCase
         $adminA = $this->createAdmin($popA);
         $kolektorB = $this->createKolektorWithScope($popB);
 
-        // Jejak uang kolektor B ada di POP B.
+        // Jejak uang kolektor B ada di Region B.
         $this->createCustomer($popB, 'C-HUB-POPB', $kolektorB->id);
 
         $this->actingAs($adminA)
@@ -415,7 +415,7 @@ class CollectorWorksheetTest extends TestCase
     }
 
     /**
-     * Kolektor yang jejak uangnya melintasi dua POP hanya boleh dibuka admin
+     * Kolektor yang jejak uangnya melintasi dua Region hanya boleh dibuka admin
      * yang membawahi KEDUANYA — sama syaratnya dengan verifikasi setoran
      * (§14.2). Menyaring sebagian akan membuat angka total berbohong.
      */
@@ -509,7 +509,7 @@ class CollectorWorksheetTest extends TestCase
         $c2 = $this->createCustomer($popB, 'C-FLT-002', null);
         $c2->update(['district_id' => $districtB->id, 'village_id' => $villageB->id]);
 
-        // Filter by POP A
+        // Filter by Region A
         $response = $this->actingAs($owner)->get(route('collector-worksheet.index', [
             'pop_id' => [$popA->id],
         ]));
@@ -536,7 +536,7 @@ class CollectorWorksheetTest extends TestCase
 
     private function createAdminWithPops(array $pops): User
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $user->pops()->attach(array_map(fn ($p) => $p->id, $pops));
 

@@ -47,7 +47,7 @@ class PaymentMethodQrisRemovedAndLainnyaRequiresNoteTest extends TestCase
 
         $role = Role::where('name', 'Admin')->firstOrFail();
         $this->admin = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
-        $this->pop = $this->createPop('POP-QRIS-1', 'PQ1', 'POP QRIS Test');
+        $this->pop = $this->createPop('POP-QRIS-1', 'PQ1', 'Region QRIS Test');
         $this->admin->pops()->attach($this->pop->id);
         $scope = UserRoleScope::create(['user_id' => $this->admin->id, 'role_id' => $role->id, 'scope_type' => ScopeType::SELECTED_POP]);
         UserRoleScopeTarget::create(['user_role_scope_id' => $scope->id, 'pop_id' => $this->pop->id]);

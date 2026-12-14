@@ -54,13 +54,13 @@ Komponen upload yang dipakai ulang dihitung menurut halaman tempat ia muncul. In
 
 Saat ini berbagai modul menyimpan path di kolom masing-masing, misalnya `customer_surveys.survey_photo`, `customer_installations.installation_photo`, dan `task_maintenances.opm_photo`. Kolom lama **tidak boleh sementara diisi path file privat**: pembaca lama dapat menampilkannya sebagai URL publik yang rusak, dan worker dapat menimpa foto baru.
 
-**Pilihan rancangan yang direkomendasikan:** satu tabel metadata upload/media untuk status, path temp, path final, pemilik/POP, nama field, versi, ukuran, dan kegagalan. Kolom path lama tetap menunjuk **hanya** ke foto final yang siap dipakai, diperbarui secara atomik setelah job berhasil. Ini menjaga pembaca lama sambil memberi satu sumber status untuk 24 halaman. Sebelum coding, audit semua pembaca/penulis path serta pastikan cara mengikat media ke model dan field tidak membuka akses lintas POP. Opsi migrasi penuh ke tabel media polimorfik dapat dinilai terpisah; tidak diasumsikan sebagai perubahan otomatis.
+**Pilihan rancangan yang direkomendasikan:** satu tabel metadata upload/media untuk status, path temp, path final, pemilik/Region, nama field, versi, ukuran, dan kegagalan. Kolom path lama tetap menunjuk **hanya** ke foto final yang siap dipakai, diperbarui secara atomik setelah job berhasil. Ini menjaga pembaca lama sambil memberi satu sumber status untuk 24 halaman. Sebelum coding, audit semua pembaca/penulis path serta pastikan cara mengikat media ke model dan field tidak membuka akses lintas Region. Opsi migrasi penuh ke tabel media polimorfik dapat dinilai terpisah; tidak diasumsikan sebagai perubahan otomatis.
 
 ## Hubungan status foto dengan form dan tugas
 
 Form laporan **boleh disubmit ketika foto `pending`** agar staf tidak menunggu di lokasi. Status laporan/tugas yang sudah ada tetap harus mencatat bahwa bukti masih diproses; aksi yang benar-benar mensyaratkan bukti siap (misalnya validasi/penutupan yang memakai foto itu) hanya berjalan saat foto `ready` atau `over_target` yang diizinkan. UI menampilkan status dan alasan `failed`; kegagalan harus menghasilkan notifikasi/tindak lanjut yang dapat dilakukan tanpa mengulang laporan. Sebelum coding, petakan aturan ini untuk setiap modul karena status tugas dan syarat bukti berbeda.
 
-File sementara berada di disk **privat**. Akses pratinjau/status melalui controller yang memeriksa permission dan POP scope; jangan membangun URL publik ke file `pending`. File final juga perlu diaudit karena konfigurasi saat ini melayani `storage/app/public` langsung melalui nginx.
+File sementara berada di disk **privat**. Akses pratinjau/status melalui controller yang memeriksa permission dan Region scope; jangan membangun URL publik ke file `pending`. File final juga perlu diaudit karena konfigurasi saat ini melayani `storage/app/public` langsung melalui nginx.
 
 ## Kebijakan kualitas dan kapasitas
 
@@ -88,7 +88,7 @@ File sementara berada di disk **privat**. Akses pratinjau/status melalui control
 - Kolom foto lama tidak pernah berisi path temp; update final aman terhadap retry, job ganda, dan unggahan pengganti.
 - File asli hanya dihapus setelah final siap; file `failed` dapat di-retry atau ditangani admin sesuai retensi.
 - Scheduler memulihkan catatan `pending` yang kehilangan job; uji Redis restart dan worker mati.
-- Bukti tetap terbaca dan POP scope berlaku pada file sementara, status, pratinjau, serta file final.
+- Bukti tetap terbaca dan Region scope berlaku pada file sementara, status, pratinjau, serta file final.
 - Uji beban menentukan jumlah worker dalam batas CPU/RAM aktual sebelum cakupan diperluas.
 
 ## Urutan kerja kelak
@@ -138,7 +138,7 @@ Angka **15 menit, 1 jam, 7 hari, dan 24 jam adalah usulan**, belum diimplementas
 
 1. Jika worker terhenti, Redis sementara tidak tersedia, atau pembacaan/penulisan storage gagal sesaat, job dicoba **maksimal tiga kali ulang** setelah percobaan pertama, dengan jeda awal 1, 5, lalu 15 menit. Retry hanya untuk kegagalan sementara; job harus idempoten agar tidak membuat file ganda atau menimpa unggahan terbaru.
 2. File rusak/format tidak valid semestinya ditolak sebelum respons upload. Jika kerusakan baru terdeteksi di worker, atau sumber daya seperti disk penuh tetap bermasalah, jangan mengulang tanpa batas. Tandai `failed`, catat penyebab, dan beri tahu pengunggah serta admin.
-3. Selama `pending`, `processing`, maupun `failed`, **foto asli tetap di storage privat bersama**. Pengguna berizin dapat melihat atau mengunduh file asli melalui controller dengan pemeriksaan permission dan POP scope, sehingga bukti tidak hilang hanya karena kompresi gagal. Akses darurat perlu dicatat di audit log.
+3. Selama `pending`, `processing`, maupun `failed`, **foto asli tetap di storage privat bersama**. Pengguna berizin dapat melihat atau mengunduh file asli melalui controller dengan pemeriksaan permission dan Region scope, sehingga bukti tidak hilang hanya karena kompresi gagal. Akses darurat perlu dicatat di audit log.
 4. Sesudah semua retry otomatis habis, admin dapat menjalankan retry manual setelah penyebab diperbaiki. Bila bukti valid tetapi kompresor tetap gagal, admin perlu jalur penanganan manual yang menjaga file asli sebagai bukti privat dan menandai pengecualian secara tercatat; kebijakan apakah file asli itu boleh menjadi bukti final belum diputuskan.
 5. Laporan yang sudah disubmit tetap tersimpan. Status foto `failed` harus terlihat jelas dan memicu tindak lanjut; validasi/penutupan yang membutuhkan bukti siap mengikuti aturan workflow per modul, tanpa memaksa teknisi mengisi ulang seluruh laporan.
 6. Scheduler memeriksa record `pending`/`processing` yang kehilangan job dan mengirim ulang secara idempoten. Ini melindungi dari job yang hilang setelah Redis restart, tetapi tidak menggantikan backup/persistence Redis.

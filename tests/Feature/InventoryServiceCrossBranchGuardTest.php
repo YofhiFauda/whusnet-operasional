@@ -18,10 +18,10 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Barang (SN/roll/custody QUANTITY) yang diissue dari Cabang A BOLEH dipakai
- * (install/consume) untuk Task di Cabang B — keputusan user 2026-10-31:
- * teknisi di sini bersifat flexible lintas cabang, gak bisa di-strict scope
- * POP. Guard lintas-cabang yang tadinya ada di `installSerial()`/
+ * Barang (SN/roll/custody QUANTITY) yang diissue dari Region A BOLEH dipakai
+ * (install/consume) untuk Task di Region B — keputusan user 2026-10-31:
+ * teknisi di sini bersifat flexible lintas region, gak bisa di-strict scope
+ * Region. Guard lintas-region yang tadinya ada di `installSerial()`/
  * `consumeFromCustody()`/`consumeFromRoll()` (dipasang gara-gara laporan
  * "modem Jetis kepakai di Sandya") DICABUT PERMANEN — jangan dipasang balik
  * sebagian, lihat CLAUDE.md.
@@ -48,24 +48,24 @@ class InventoryServiceCrossBranchGuardTest extends TestCase
     {
         parent::setUp();
 
-        $this->cabangJetis = Pop::create(['code' => 'JETIS', 'pop_code' => 'JTS', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Jetis', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangSandya = Pop::create(['code' => 'SANDYA', 'pop_code' => 'SDY', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Sandya', 'type' => 'cabang', 'status' => 'active']);
-        $this->miniPopJetis = Pop::create(['code' => 'JETIS-MINI', 'pop_code' => 'JTM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Mini POP Jetis', 'type' => 'mini_pop', 'parent_id' => $this->cabangJetis->id, 'status' => 'active']);
+        $this->cabangJetis = Pop::create(['code' => 'JETIS', 'pop_code' => 'JTS', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Jetis', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangSandya = Pop::create(['code' => 'SANDYA', 'pop_code' => 'SDY', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sandya', 'type' => 'cabang', 'status' => 'active']);
+        $this->miniPopJetis = Pop::create(['code' => 'JETIS-MINI', 'pop_code' => 'JTM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Jetis', 'type' => 'mini_pop', 'parent_id' => $this->cabangJetis->id, 'status' => 'active']);
 
         $this->technician = User::factory()->create();
         $this->actor = User::factory()->create();
 
         $category = ItemCategory::where('code', 'media_converter')->first()
             ?? ItemCategory::create(['code' => 'media_converter', 'name' => 'Media Converter', 'default_unit' => 'pcs']);
-        $this->modem = Item::create(['code' => 'XBRANCH-MODEM', 'name' => 'Modem Lintas Cabang Test', 'unit' => 'pcs', 'item_category_id' => $category->id, 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);
-        $this->kabel = Item::create(['code' => 'XBRANCH-KABEL', 'name' => 'Kabel Lintas Cabang Test', 'unit' => 'meter', 'item_category_id' => $category->id, 'tracking_type' => 'quantity']);
+        $this->modem = Item::create(['code' => 'XBRANCH-MODEM', 'name' => 'Modem Lintas Region Test', 'unit' => 'pcs', 'item_category_id' => $category->id, 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);
+        $this->kabel = Item::create(['code' => 'XBRANCH-KABEL', 'name' => 'Kabel Lintas Region Test', 'unit' => 'meter', 'item_category_id' => $category->id, 'tracking_type' => 'quantity']);
     }
 
     private function customerAt(Pop $pop): Customer
     {
         return Customer::create([
             'customer_code' => 'TEST-XBR-'.$pop->id,
-            'full_name' => 'Pelanggan Lintas Cabang Test',
+            'full_name' => 'Pelanggan Lintas Region Test',
             'primary_phone' => '0812340005',
             'status' => 'active',
             'pop_id' => $pop->id,
@@ -80,7 +80,7 @@ class InventoryServiceCrossBranchGuardTest extends TestCase
             'task_number' => 'TFOP-XBR-'.($pop?->id ?? 'null'),
             'task_date' => now(),
             'category' => 'PSB',
-            'tugas' => 'Uji Lintas Cabang',
+            'tugas' => 'Uji Lintas Region',
             'pop_id' => $pop?->id,
             'issue' => 'Uji',
             'status' => 'draft',

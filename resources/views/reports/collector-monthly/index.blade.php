@@ -35,9 +35,9 @@
                 <input type="month" id="period" name="period" value="{{ $period }}" class="rounded-md border-slate-300 dark:border-slate-600 text-sm">
             </div>
             <div>
-                <label for="pop_id" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">POP / Cabang</label>
+                <label for="pop_id" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Region</label>
                 <select id="pop_id" name="pop_id" class="rounded-md border-slate-300 dark:border-slate-600 text-sm">
-                    <option value="">Semua POP Akses</option>
+                    <option value="">Semua Region Akses</option>
                     @foreach($branches as $branch)
                         <option value="{{ $branch->id }}" @selected((int) $popId === (int) $branch->id)>{{ $branch->name }}</option>
                     @endforeach
@@ -70,7 +70,7 @@
 
         @if($anyDrift)
             <div class="mb-3 text-xs rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800/50 text-amber-800 dark:text-amber-300 p-3">
-                Ada transaksi bertanggal periode ini yang tercatat <strong>setelah</strong> ditutup (mis. impor legacy). Pengembalian pembayaran tidak memicu tanda ini — dibukukan di bulan pengembaliannya. Angka yang tampil tetap snapshot; hitung ulang live berbeda untuk POP bertanda ⚠.
+                Ada transaksi bertanggal periode ini yang tercatat <strong>setelah</strong> ditutup (mis. impor legacy). Pengembalian pembayaran tidak memicu tanda ini — dibukukan di bulan pengembaliannya. Angka yang tampil tetap snapshot; hitung ulang live berbeda untuk Region bertanda ⚠.
             </div>
         @endif
 
@@ -90,7 +90,7 @@
                     @endif
                 </li>
             @empty
-                <li class="py-4 text-sm text-slate-500">Tidak ada POP dalam akses Anda.</li>
+                <li class="py-4 text-sm text-slate-500">Tidak ada Region dalam akses Anda.</li>
             @endforelse
         </ul>
         @error('period')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror

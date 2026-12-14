@@ -61,7 +61,7 @@ Expected: "Nothing to migrate" or a list of pending migrations that are safe.
 - [ ] **Step 2: Verify critical data presence (Seeders)**
 
 Run: `docker-compose exec app php artisan db:seed --class=DatabaseSeeder` (if safe to rerun) or manually check counts.
-Expected: Critical master data (Roles, Permissions, POPs, InternetPackages) remains intact.
+Expected: Critical master data (Roles, Permissions, Region, InternetPackages) remains intact.
 
 ---
 

@@ -73,7 +73,7 @@ Arsip task **status `selesai`** milik teknisi login, `TaskController::historyOwn
 Task complete (fop_review_status=pending)
         │
         ▼
-FOP notify (semua user role fop yang scope POP-nya cocok)
+FOP notify (semua user role fop yang scope Region-nya cocok)
         │
         ▼
 FOP review (approve/reject/pending) via TaskController::review()
@@ -106,7 +106,7 @@ FOP review (approve/reject/pending) via TaskController::review()
 
 Task tipe `C-REQ` pakai form yang **sama persis** dengan §7 di atas (`TaskMaintenanceController`), ditambah field khusus yang cuma tampil/divalidasi kalau `task_type = CREQ`:
 
-- Dropdown **Kategori C-REQ** (`App\Enums\CReqCategory`): `Pindah Lokasi`/`Pindah Kabel` (tikor lama+baru wajib), `Tambah Modem` (wajib pilih SN dari custody tim — memperketat `selected_inventory_serial_id` yang di form ini defaultnya opsional), `Migrasi` (pindah lokasi LINTAS POP — tikor lama+baru wajib SAMA seperti Pindah Lokasi, ditambah dropdown **POP Tujuan** wajib; lihat sub-bagian di bawah), `Lainnya` (nama kategori bebas wajib).
+- Dropdown **Kategori C-REQ** (`App\Enums\CReqCategory`): `Pindah Lokasi`/`Pindah Kabel` (tikor lama+baru wajib), `Tambah Modem` (wajib pilih SN dari custody tim — memperketat `selected_inventory_serial_id` yang di form ini defaultnya opsional), `Migrasi` (pindah lokasi LINTAS Region — tikor lama+baru wajib SAMA seperti Pindah Lokasi, ditambah dropdown **Region Tujuan** wajib; lihat sub-bagian di bawah), `Lainnya` (nama kategori bebas wajib).
 
   **"Tambah Modem" = NAMBAH, bukan GANTI (koreksi 2026-10-08).** Pelanggan dapat modem KEDUA yang aktif bersamaan (mis. repeater/ONT tambahan) — modem lama yang masih `INSTALLED` **TIDAK** ikut diretur. Ini SATU-SATUNYA kategori/task_type yang beda: MTN (maintenance biasa, field modem opsional) dan kategori C-REQ lain yang kebetulan pilih SN di field ini defaultnya tetap **GANTI** — modem lama otomatis diretur begitu SN baru diinstall (`InventoryService::installSerial($returnExistingSerial)`, `App\Enums\CReqCategory::addsModemWithoutReturningExisting()`). `customer_devices` cuma 1 baris per pelanggan (`hasOne`) — saat nambah, baris itu TETAP nunjuk modem pertama/utama; modem tambahan cuma tertrack di `inventory_serials` (customer_id terisi, status INSTALLED), gak tampil sebagai "device utama" di Detail Pelanggan. Test: `TaskCreqBillingReportTest::tambah_modem_tidak_meretur_modem_lama_pelanggan`, `TaskMaintenanceModemInstallTest::pilih_sn_baru_otomatis_meretur_modem_lama_pelanggan` (kontrol, buktikan MTN tetap ganti).
 - Checkbox **"Task ini berbayar"** + catatan biaya — kalau dicentang, tersimpan sebagai `TaskCreqDetail.is_billable=true`, `verification_status=pending`, masuk antrean **Verifikasi Biaya C-REQ**.
@@ -141,12 +141,12 @@ Kontrol race-condition: `approve()`/`reject()` (`TaskCreqBillingController`) men
 
 **Jenis Tagihan diturunkan dari Jenis Permintaan, bukan input CS.** `ManualInvoiceCategory` (enum FINAL 3 nilai, ADHOC-70) **tidak ditambah**; `CReqCategory::toManualInvoiceCategory()`: `pindah_lokasi`/`migrasi`→`pindah_lokasi`, `pindah_kabel`/`tambah_modem`→`perbaikan`, `lainnya`→`lainnya` (nama sub diisi awal dari `category_custom_name`). Konsekuensi: kategori salah pilih oleh teknisi = jenis tagihan ikut salah; koreksinya lewat **Tolak**, bukan ganti jenis tagihan.
 
-### Kategori `MIGRASI` — pindah lokasi lintas POP (ADHOC-108, 2026-10-08)
+### Kategori `MIGRASI` — pindah lokasi lintas Region (ADHOC-108, 2026-10-08)
 
-Beda dari `PINDAH_LOKASI`: `PINDAH_LOKASI` = alamat baru, POP pelanggan tetap sama; `MIGRASI` = alamat baru SEKALIGUS beda POP. Tagihannya tetap SAMA (`ManualInvoiceCategory::PINDAH_LOKASI`, "Tagihan Pindah Lokasi") — yang beda cuma penanganan lapangan & efek ke master data.
+Beda dari `PINDAH_LOKASI`: `PINDAH_LOKASI` = alamat baru, Region pelanggan tetap sama; `MIGRASI` = alamat baru SEKALIGUS beda Region. Tagihannya tetap SAMA (`ManualInvoiceCategory::PINDAH_LOKASI`, "Tagihan Pindah Lokasi") — yang beda cuma penanganan lapangan & efek ke master data.
 
-- Form teknisi tambah dropdown **POP Tujuan** (`creq_target_pop_id`, kolom `task_creq_details.target_pop_id` FK `pops`) — cuma tampil/wajib untuk kategori ini (`CReqCategory::requiresTargetPop()`). Opsinya SEMUA Cabang (`type=cabang`) berstatus aktif, **tanpa** batas POP scope teknisi — keputusan pindah POP datang dari CS/NOC, teknisi cuma eksekusi fisiknya. Validasi menolak kalau POP tujuan = POP pelanggan sekarang.
-- `TaskMaintenanceController::store()` mengeksekusi pindah `pop_id` pelanggan dengan `$customer->update(['pop_id' => $target])` **biasa** — bukan logic baru. Semua invariant Pindah Cabang (guard piutang wajib lunas dulu, kolektor dilepas, Mini POP/Distribusi dilepas kalau tidak cocok, CID dihitung ulang, tagihan bulan berjalan ikut pindah) satu sumber tetap di `CustomerObserver::updating()`/`CustomerRelocationService` (lihat CLAUDE.md § Pindah Cabang) — **TIDAK diduplikasi** di controller ini.
+- Form teknisi tambah dropdown **Region Tujuan** (`creq_target_pop_id`, kolom `task_creq_details.target_pop_id` FK `pops`) — cuma tampil/wajib untuk kategori ini (`CReqCategory::requiresTargetPop()`). Opsinya SEMUA Region (`type=cabang`) berstatus aktif, **tanpa** batas Region scope teknisi — keputusan pindah Region datang dari CS/NOC, teknisi cuma eksekusi fisiknya. Validasi menolak kalau Region tujuan = Region pelanggan sekarang.
+- `TaskMaintenanceController::store()` mengeksekusi pindah `pop_id` pelanggan dengan `$customer->update(['pop_id' => $target])` **biasa** — bukan logic baru. Semua invariant Pindah Region (guard piutang wajib lunas dulu, kolektor dilepas, POP/Distribusi dilepas kalau tidak cocok, CID dihitung ulang, tagihan bulan berjalan ikut pindah) satu sumber tetap di `CustomerObserver::updating()`/`CustomerRelocationService` (lihat CLAUDE.md § Pindah Region) — **TIDAK diduplikasi** di controller ini.
 - Kalau masih ada piutang, `CustomerObserver` melempar `CustomerRelocationBlockedException` — ditangkap catch umum `store()`, task **TIDAK** selesai, pop_id **TIDAK** berubah (seluruh `DB::transaction()` laporan rollback). Teknisi harus minta CS lunaskan piutang dulu, baru kirim ulang laporan.
 - Checkbox "Task ini berbayar" tetap pilihan manual, sama seperti kategori lain — tidak otomatis tercentang untuk `MIGRASI`.
 - Test: `TaskCreqMigrasiTest`.

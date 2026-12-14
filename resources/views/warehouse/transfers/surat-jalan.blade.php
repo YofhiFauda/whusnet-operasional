@@ -1,5 +1,5 @@
 {{--
-    Surat Jalan Transfer Pusat→Cabang — mengikuti template resmi
+    Surat Jalan Transfer Pusat→Region — mengikuti template resmi
     docs/plan/warehouse/laporan/Surat_Jalan_Transfer_Gudang_WHUSNET.{docx,md,png}
     apa adanya (banner WHUSNET, meta 2x2, blok Pengirim/Penerima, tabel
     barang, catatan, lembar pengesahan).
@@ -318,7 +318,7 @@
         <table class="parties">
             <tr>
                 <th>PENGIRIM (Gudang Pusat)</th>
-                <th>PENERIMA (Gudang Cabang)</th>
+                <th>PENERIMA (Gudang Region)</th>
             </tr>
             <tr>
                 <td>
@@ -378,8 +378,8 @@
         <div class="notes">
             <div class="notes-title">Catatan / Instruksi Pengiriman:</div>
             <ol>
-                <li>Surat jalan ini merupakan dokumen resmi transfer peralatan jaringan antar cabang WHUSNET.</li>
-                <li>Pihak Cabang wajib melakukan verifikasi, pemeriksaan fisik, dan penghitungan barang saat tiba.</li>
+                <li>Surat jalan ini merupakan dokumen resmi transfer peralatan jaringan antar region WHUSNET.</li>
+                <li>Pihak Region wajib melakukan verifikasi, pemeriksaan fisik, dan penghitungan barang saat tiba.</li>
                 <li>Apabila terdapat selisih atau kerusakan, harap dicatat pada kolom 'Keterangan' dan dikonfirmasi ke Gudang Pusat.</li>
                 <li>Update status penerimaan barang wajib diinput ke sistem WHUSNET Operasional setelah serah terima selesai.</li>
             </ol>
@@ -388,7 +388,7 @@
         <table class="signoff">
             <tr>
                 <th>Pengirim (Gudang Pusat)</th>
-                <th>Penerima (Gudang Cabang)</th>
+                <th>Penerima (Gudang Region)</th>
             </tr>
             <tr>
                 <td>

@@ -36,7 +36,7 @@ Permasalahan utama:
 3. Data bisa dimasukkan secara manual atau import Excel/CSV.
 4. Sistem baru harus mampu menampung data pelanggan lengkap, bukan hanya nama dan tagihan.
 5. Billing harus berdasarkan data pelanggan, bukan dibuat terpisah.
-6. Struktur POP/Cabang perlu ada sejak awal.
+6. Struktur Region perlu ada sejak awal.
 7. Hak akses pengguna perlu diatur menggunakan RBAC.
 8. Sistem harus bisa membedakan pelanggan yang datanya sudah lengkap dan belum lengkap.
 
@@ -50,7 +50,7 @@ Membangun sistem billing ISP baru yang menjadikan master data pelanggan lengkap 
 
 MVP adalah versi awal yang wajib dibuat terlebih dahulu. Fokus MVP:
 
-1. Mengelola POP/Cabang.
+1. Mengelola Region.
 2. Mengelola user dan hak akses.
 3. Mengelola paket internet.
 4. Menginput data pelanggan lengkap secara manual.
@@ -94,7 +94,7 @@ Pada tahap awal, sistem tidak perlu langsung memiliki:
 Tahap awal hanya fokus pada:
 
 ```text
-POP + RBAC + Paket + Data Pelanggan Lengkap + Import + Billing + Pembayaran
+Region + RBAC + Paket + Data Pelanggan Lengkap + Import + Billing + Pembayaran
 ```
 
 ## 6. Prinsip Utama Sistem
@@ -122,7 +122,7 @@ Data minimal:
 1. Nama pelanggan.
 2. Nomor HP.
 3. Alamat pemasangan.
-4. POP/Cabang.
+4. Region.
 5. Paket internet.
 6. Harga layanan.
 7. Tanggal aktivasi atau tanggal mulai tagihan.
@@ -155,47 +155,47 @@ Pelanggan baru bisa masuk proses billing jika status datanya sudah:
 Lengkap / Siap Billing
 ```
 
-## 7. Struktur POP/Cabang
+## 7. Struktur Region
 
-### 7.1 Tujuan POP/Cabang
+### 7.1 Tujuan Region
 
-POP/Cabang digunakan untuk mengelompokkan pelanggan berdasarkan wilayah operasional ISP.
+Region digunakan untuk mengelompokkan pelanggan berdasarkan wilayah operasional ISP.
 
-Fungsi POP/Cabang:
+Fungsi Region:
 
 1. Menentukan wilayah pelanggan.
-2. Membatasi akses admin cabang.
-3. Membuat laporan per cabang.
+2. Membatasi akses admin region.
+3. Membuat laporan per region.
 4. Mengelompokkan teknisi.
 5. Menjadi dasar pengembangan jaringan ke depan.
 
-### 7.2 Struktur POP yang Disarankan
+### 7.2 Struktur Region yang Disarankan
 
 ```text
 Perusahaan / Pusat
-└── POP Pusat
-    └── POP Cabang
-        └── Mini POP
+└── Pusat
+    └── Region
+        └── POP
             └── Pelanggan
 ```
 
-### 7.3 Field POP/Cabang
+### 7.3 Field Region
 
 | Field | Keterangan |
 |---|---|
-| ID POP | ID unik POP |
-| Nama POP | Nama cabang/POP |
-| Tipe POP | Pusat, Cabang, Mini POP |
-| Parent POP | Relasi ke POP di atasnya |
-| Alamat POP | Alamat lokasi POP |
+| ID Region | ID unik Region |
+| Nama Region | Nama cabang/Region |
+| Tipe Region | Pusat, Region, POP |
+| Parent Region | Relasi ke Region di atasnya |
+| Alamat Region | Alamat lokasi Region |
 | Desa/Kelurahan | Lokasi |
 | Kecamatan | Lokasi |
 | Kota/Kabupaten | Lokasi |
 | Latitude | Koordinat |
 | Longitude | Koordinat |
-| PIC POP | Penanggung jawab |
+| PIC Region | Penanggung jawab |
 | Nomor HP PIC | Kontak PIC |
-| Status POP | Aktif / Nonaktif |
+| Status Region | Aktif / Nonaktif |
 
 ## 8. Role dan Hak Akses
 
@@ -205,7 +205,7 @@ Sistem minimal memiliki role:
 
 1. Owner
 2. Admin Pusat
-3. Admin Cabang
+3. Admin Region
 4. Finance/Kasir
 5. Teknisi
 6. Customer Service
@@ -219,7 +219,7 @@ Memiliki akses penuh ke seluruh sistem.
 Hak akses:
 
 - Melihat semua data.
-- Mengelola semua POP.
+- Mengelola semua Region.
 - Mengelola semua user.
 - Mengelola role dan permission.
 - Mengelola pelanggan.
@@ -229,29 +229,29 @@ Hak akses:
 
 #### Admin Pusat
 
-Mengelola operasional utama lintas cabang.
+Mengelola operasional utama lintas region.
 
 Hak akses:
 
-- Mengelola POP.
-- Mengelola pelanggan semua cabang.
+- Mengelola Region.
+- Mengelola pelanggan semua region.
 - Mengelola paket.
 - Mengelola tagihan.
 - Mengelola pembayaran.
-- Melihat laporan semua cabang.
+- Melihat laporan semua region.
 
-#### Admin Cabang
+#### Admin Region
 
-Mengelola data pelanggan di cabangnya sendiri.
+Mengelola data pelanggan di regionnya sendiri.
 
 Hak akses:
 
-- Melihat pelanggan cabangnya.
-- Menambah pelanggan cabang.
-- Mengedit data pelanggan cabang.
-- Melihat tagihan cabang.
-- Melihat pembayaran cabang.
-- Tidak bisa melihat cabang lain.
+- Melihat pelanggan regionnya.
+- Menambah pelanggan region.
+- Mengedit data pelanggan region.
+- Melihat tagihan region.
+- Melihat pembayaran region.
+- Tidak bisa melihat region lain.
 
 #### Finance/Kasir
 
@@ -292,9 +292,9 @@ Hak akses:
 
 ### 8.3 Matriks Hak Akses
 
-| Fitur | Owner | Admin Pusat | Admin Cabang | Finance | Teknisi | CS |
+| Fitur | Owner | Admin Pusat | Admin Region | Finance | Teknisi | CS |
 |---|---|---|---|---|---|---|
-| Kelola POP | Ya | Ya | Tidak | Tidak | Tidak | Tidak |
+| Kelola Region | Ya | Ya | Tidak | Tidak | Tidak | Tidak |
 | Kelola User | Ya | Ya | Tidak | Tidak | Tidak | Tidak |
 | Kelola Role | Ya | Tidak | Tidak | Tidak | Tidak | Tidak |
 | Kelola Paket | Ya | Ya | Tidak | Tidak | Tidak | Tidak |
@@ -309,8 +309,8 @@ Hak akses:
 | Isi Survey | Ya | Ya | Tidak | Tidak | Ya | Tidak |
 | Isi Pemasangan | Ya | Ya | Tidak | Tidak | Ya | Tidak |
 | Isi Setting Modem | Ya | Ya | Tidak | Tidak | Ya | Tidak |
-| Lihat Laporan Semua Cabang | Ya | Ya | Tidak | Tidak | Tidak | Tidak |
-| Lihat Laporan Cabang Sendiri | Ya | Ya | Ya | Ya | Tidak | Ya |
+| Lihat Laporan Semua Region | Ya | Ya | Tidak | Tidak | Tidak | Tidak |
+| Lihat Laporan Region Sendiri | Ya | Ya | Ya | Ya | Tidak | Ya |
 
 ## 9. Status Data Pelanggan
 
@@ -339,7 +339,7 @@ Sistem harus membedakan status pelanggan dari sisi kelengkapan data dan status l
 
 ## 10. Modul Utama MVP
 
-### 10.1 Modul Master POP/Cabang
+### 10.1 Modul Master Region
 
 #### Deskripsi
 
@@ -347,18 +347,18 @@ Modul ini digunakan untuk membuat struktur wilayah operasional pelanggan.
 
 #### Requirement
 
-1. Admin dapat membuat POP Pusat.
-2. Admin dapat membuat POP Cabang.
-3. Admin dapat membuat Mini POP.
-4. Pelanggan wajib dihubungkan ke salah satu POP.
-5. User cabang dapat dibatasi hanya ke POP tertentu.
+1. Admin dapat membuat Pusat.
+2. Admin dapat membuat Region.
+3. Admin dapat membuat POP.
+4. Pelanggan wajib dihubungkan ke salah satu Region.
+5. User region dapat dibatasi hanya ke Region tertentu.
 
 #### Acceptance Criteria
 
-- POP dapat dibuat, diedit, dan dinonaktifkan.
-- POP dapat memiliki parent-child.
-- Pelanggan dapat difilter berdasarkan POP.
-- Admin Cabang hanya melihat pelanggan POP yang ditugaskan.
+- Region dapat dibuat, diedit, dan dinonaktifkan.
+- Region dapat memiliki parent-child.
+- Pelanggan dapat difilter berdasarkan Region.
+- Admin Region hanya melihat pelanggan Region yang ditugaskan.
 
 ### 10.2 Modul RBAC
 
@@ -372,13 +372,13 @@ Modul ini digunakan untuk mengatur akses user berdasarkan role dan permission.
 2. Sistem memiliki permission.
 3. User dapat memiliki role.
 4. Role dapat memiliki banyak permission.
-5. User dapat dibatasi berdasarkan POP.
+5. User dapat dibatasi berdasarkan Region.
 
 #### Acceptance Criteria
 
 - User hanya melihat menu sesuai hak akses.
 - User tidak bisa membuka URL fitur yang tidak diizinkan.
-- Admin cabang tidak bisa melihat data cabang lain.
+- Admin region tidak bisa melihat data region lain.
 - Teknisi tidak bisa membuka menu pembayaran.
 - Finance tidak bisa mengubah data modem.
 
@@ -425,7 +425,7 @@ Form pelanggan dibagi menjadi:
 
 1. Data Identitas.
 2. Data Alamat.
-3. Data POP/Cabang.
+3. Data Region.
 4. Data Paket/Layanan.
 5. Data Survey.
 6. Data Pemasangan.
@@ -479,7 +479,7 @@ Admin Upload File
 | Nama Lengkap | Ya | Nama pelanggan |
 | Nomor HP | Ya | Kontak pelanggan |
 | Alamat | Ya | Alamat pemasangan |
-| POP/Cabang | Ya | Cabang pelanggan |
+| Region | Ya | Region pelanggan |
 | Nama Paket | Ya | Paket pelanggan |
 | Harga Paket | Ya | Harga layanan |
 | Tanggal Aktivasi | Ya | Tanggal mulai layanan |
@@ -498,7 +498,7 @@ Sistem harus mengecek:
 1. ID pelanggan lama tidak duplikat.
 2. Nama pelanggan tidak kosong.
 3. Nomor HP tidak kosong.
-4. POP/Cabang tersedia di master POP.
+4. Region tersedia di master Region.
 5. Paket tersedia di master paket.
 6. Harga paket berupa angka.
 7. Tanggal valid.
@@ -552,15 +552,15 @@ Modul pelanggan adalah inti utama sistem. Semua billing, pembayaran, layanan, su
 | Foto KTP | Tidak | Opsional |
 | Foto Kontrak | Tidak | Opsional |
 
-#### 10.6.3 Data POP/Cabang Pelanggan
+#### 10.6.3 Data Region Pelanggan
 
 | Field | Wajib MVP | Keterangan |
 |---|---|---|
-| POP Pusat | Ya | Relasi ke POP |
-| POP Cabang | Ya | Relasi ke cabang |
-| Mini POP | Tidak | Jika ada |
+| Pusat | Ya | Relasi ke Region |
+| Region | Ya | Relasi ke region |
+| POP | Tidak | Jika ada |
 | Area/Wilayah | Tidak | Opsional |
-| PIC Cabang | Tidak | Bisa otomatis dari POP |
+| PIC Region | Tidak | Bisa otomatis dari Region |
 
 #### 10.6.4 Data Paket/Layanan Pelanggan
 
@@ -665,7 +665,7 @@ Pelanggan hanya bisa menjadi Siap Billing jika field berikut sudah terisi:
 4. Desa/Kelurahan.
 5. Kecamatan.
 6. Kota/Kabupaten.
-7. POP/Cabang.
+7. Region.
 8. Paket internet.
 9. Harga bulanan.
 10. Tanggal aktivasi.
@@ -735,7 +735,7 @@ Pelanggan Aktif + Paket Aktif + Harga Layanan + Periode Tagihan
 |---|---|
 | Nomor Invoice | Nomor tagihan |
 | Pelanggan | Relasi ke pelanggan |
-| POP/Cabang | Mengikuti pelanggan |
+| Region | Mengikuti pelanggan |
 | Paket | Paket pelanggan |
 | Periode Tagihan | Bulan/tahun tagihan |
 | Tanggal Terbit | Tanggal invoice dibuat |
@@ -772,7 +772,7 @@ Gunakan manual per pelanggan dahulu, lalu setelah stabil lanjut ke generate bula
 - Tagihan mengambil harga dari layanan pelanggan.
 - Tagihan memiliki periode.
 - Tagihan memiliki status.
-- Tagihan dapat difilter berdasarkan POP, periode, status, dan pelanggan.
+- Tagihan dapat difilter berdasarkan Region, periode, status, dan pelanggan.
 
 ### 10.10 Modul Pembayaran
 
@@ -787,7 +787,7 @@ Pembayaran digunakan untuk mencatat pelunasan tagihan pelanggan.
 | Nomor Pembayaran | ID pembayaran |
 | Nomor Invoice | Relasi ke tagihan |
 | Pelanggan | Relasi ke pelanggan |
-| POP/Cabang | Mengikuti pelanggan |
+| Region | Mengikuti pelanggan |
 | Tanggal Bayar | Tanggal pembayaran |
 | Metode Bayar | Cash, transfer, QRIS, dll |
 | Nominal Bayar | Jumlah pembayaran |
@@ -811,7 +811,7 @@ Pembayaran digunakan untuk mencatat pelunasan tagihan pelanggan.
 - Pembayaran muncul di detail pelanggan.
 - Status tagihan berubah sesuai nominal pembayaran.
 - Bukti pembayaran dapat diupload.
-- Pembayaran dapat difilter berdasarkan tanggal, POP, metode, dan status.
+- Pembayaran dapat difilter berdasarkan tanggal, Region, metode, dan status.
 
 ### 10.11 Modul Dashboard
 
@@ -825,7 +825,7 @@ Dashboard menampilkan ringkasan data pelanggan dan billing.
 2. Total pelanggan aktif.
 3. Total pelanggan belum lengkap.
 4. Total pelanggan siap billing.
-5. Total pelanggan per POP.
+5. Total pelanggan per Region.
 6. Total tagihan bulan ini.
 7. Total pembayaran bulan ini.
 8. Total tunggakan.
@@ -835,9 +835,9 @@ Dashboard menampilkan ringkasan data pelanggan dan billing.
 #### Acceptance Criteria
 
 - Owner melihat semua data.
-- Admin pusat melihat semua cabang.
-- Admin cabang hanya melihat cabangnya.
-- Dashboard dapat difilter berdasarkan POP dan periode.
+- Admin pusat melihat semua region.
+- Admin region hanya melihat regionnya.
+- Dashboard dapat difilter berdasarkan Region dan periode.
 
 ### 10.12 Modul Laporan
 
@@ -849,7 +849,7 @@ Laporan yang dibutuhkan:
 2. Laporan pelanggan belum lengkap.
 3. Laporan pelanggan aktif.
 4. Laporan pelanggan isolir.
-5. Laporan pelanggan per POP.
+5. Laporan pelanggan per Region.
 6. Laporan tagihan bulanan.
 7. Laporan pembayaran bulanan.
 8. Laporan tunggakan.
@@ -859,9 +859,9 @@ Laporan yang dibutuhkan:
 #### Acceptance Criteria
 
 - Laporan dapat difilter berdasarkan tanggal.
-- Laporan dapat difilter berdasarkan POP.
+- Laporan dapat difilter berdasarkan Region.
 - Laporan dapat diexport ke Excel/CSV.
-- Admin cabang hanya bisa export data cabangnya.
+- Admin region hanya bisa export data regionnya.
 
 ### 10.13 Modul Audit Log
 
@@ -883,7 +883,7 @@ Audit log menyimpan riwayat perubahan data penting.
 
 1. Pelanggan.
 2. Paket.
-3. POP.
+3. Region.
 4. Tagihan.
 5. Pembayaran.
 6. User.
@@ -908,7 +908,7 @@ Admin Login
 → Klik Tambah Pelanggan
 → Isi Data Identitas
 → Isi Data Alamat
-→ Pilih POP/Cabang
+→ Pilih Region
 → Pilih Paket
 → Isi Data Billing Dasar
 → Simpan
@@ -1002,16 +1002,16 @@ Isi:
 - Tagihan jatuh tempo.
 - Pelanggan yang datanya belum lengkap.
 
-### 12.2 POP/Cabang
+### 12.2 Region
 
 Isi:
 
-- Daftar POP.
-- Tambah POP.
-- Edit POP.
-- Detail POP.
-- Jumlah pelanggan per POP.
-- Status POP.
+- Daftar Region.
+- Tambah Region.
+- Edit Region.
+- Detail Region.
+- Jumlah pelanggan per Region.
+- Status Region.
 
 ### 12.3 User & Role
 
@@ -1020,7 +1020,7 @@ Isi:
 - Daftar user.
 - Tambah user.
 - Pilih role.
-- Assign POP.
+- Assign Region.
 - Permission role.
 
 ### 12.4 Paket Internet
@@ -1038,7 +1038,7 @@ Isi:
 
 - Daftar pelanggan.
 - Search nama/ID/nomor HP.
-- Filter POP.
+- Filter Region.
 - Filter status pelanggan.
 - Filter status kelengkapan data.
 - Tambah pelanggan manual.
@@ -1052,7 +1052,7 @@ Detail pelanggan sebaiknya memakai tab:
 1. Ringkasan.
 2. Identitas.
 3. Alamat.
-4. POP/Cabang.
+4. Region.
 5. Paket & Layanan.
 6. Survey.
 7. Pemasangan.
@@ -1082,7 +1082,7 @@ Isi:
 - Daftar invoice.
 - Filter periode.
 - Filter status.
-- Filter POP.
+- Filter Region.
 - Detail invoice.
 - Tombol input pembayaran.
 
@@ -1093,7 +1093,7 @@ Isi:
 - Daftar pembayaran.
 - Filter tanggal.
 - Filter metode.
-- Filter POP.
+- Filter Region.
 - Status pembayaran.
 - Bukti pembayaran.
 
@@ -1135,9 +1135,9 @@ Entitas utama:
 
 - User memiliki Role.
 - Role memiliki banyak Permission.
-- User dapat memiliki akses ke banyak POP.
-- POP memiliki banyak Customer.
-- POP dapat memiliki parent POP.
+- User dapat memiliki akses ke banyak Region.
+- Region memiliki banyak Customer.
+- Region dapat memiliki parent Region.
 - Customer memiliki Address.
 - Customer memiliki Service.
 - Customer memiliki Survey.
@@ -1158,7 +1158,7 @@ Entitas utama:
 
 1. Setiap pelanggan wajib memiliki ID pelanggan baru.
 2. Jika berasal dari data lama, pelanggan menyimpan ID pelanggan lama.
-3. Pelanggan wajib memiliki POP/Cabang.
+3. Pelanggan wajib memiliki Region.
 4. Pelanggan wajib memiliki paket sebelum masuk billing.
 5. Pelanggan belum lengkap tetap bisa disimpan.
 6. Pelanggan belum lengkap tidak bisa dibuatkan tagihan aktif.
@@ -1195,7 +1195,7 @@ Entitas utama:
 ### 15.5 Aturan RBAC
 
 1. User hanya bisa membuka fitur sesuai permission.
-2. User cabang hanya bisa melihat data POP yang ditugaskan.
+2. User region hanya bisa melihat data Region yang ditugaskan.
 3. Teknisi tidak boleh mencatat pembayaran.
 4. Finance tidak boleh mengubah data modem.
 5. Customer Service tidak boleh mengubah nominal tagihan.
@@ -1222,20 +1222,20 @@ Output:
 - Permission bisa digunakan.
 - Menu tampil berdasarkan role.
 
-### 16.2 Sprint 2 — POP dan Paket
+### 16.2 Sprint 2 — Region dan Paket
 
 Fitur:
 
-1. Master POP/Cabang.
-2. Parent-child POP.
-3. Assign user ke POP.
+1. Master Region.
+2. Parent-child Region.
+3. Assign user ke Region.
 4. Master paket internet.
 
 Output:
 
-- POP bisa dibuat.
+- Region bisa dibuat.
 - Paket bisa dibuat.
-- User bisa dibatasi per POP.
+- User bisa dibatasi per Region.
 
 ### 16.3 Sprint 3 — Master Data Pelanggan Manual
 
@@ -1244,7 +1244,7 @@ Fitur:
 1. Form input pelanggan.
 2. Data identitas.
 3. Data alamat.
-4. Data POP.
+4. Data Region.
 5. Data paket/layanan.
 6. Status kelengkapan data.
 
@@ -1335,7 +1335,7 @@ MVP final yang paling sesuai dengan masalah ini adalah:
 
 1. Login.
 2. RBAC.
-3. POP/Cabang.
+3. Region.
 4. User management.
 5. Paket internet.
 6. Input manual pelanggan.
@@ -1370,7 +1370,7 @@ Setelah MVP stabil, lanjutkan ke:
 | Data lama tidak rapi | Import banyak gagal | Buat validasi dan preview import |
 | Field pelanggan terlalu banyak | Admin bingung input | Gunakan form bertahap/tab |
 | Billing aktif saat data belum lengkap | Tagihan kacau | Buat status kelengkapan data |
-| POP belum rapi | Laporan cabang salah | Buat master POP sebelum import pelanggan |
+| Region belum rapi | Laporan region salah | Buat master Region sebelum import pelanggan |
 | Hak akses tidak jelas | Data bocor | Terapkan RBAC sejak awal |
 | Pembayaran bisa diedit sembarangan | Risiko manipulasi | Gunakan audit log dan pembatasan role |
 | Data teknis sensitif terlihat semua user | Risiko keamanan | Batasi akses password modem/PPPoE |
@@ -1386,8 +1386,8 @@ Sistem dianggap berhasil jika:
 5. Billing hanya berjalan untuk pelanggan yang datanya valid.
 6. Tagihan dibuat berdasarkan paket aktif pelanggan.
 7. Pembayaran bisa dicatat dan mengubah status tagihan.
-8. Pelanggan bisa difilter berdasarkan POP/Cabang.
-9. Admin cabang hanya melihat data cabangnya.
+8. Pelanggan bisa difilter berdasarkan Region.
+9. Admin region hanya melihat data regionnya.
 10. Laporan pelanggan, tagihan, dan pembayaran bisa digunakan.
 
 ## 21. Kesimpulan
@@ -1397,7 +1397,7 @@ Produk yang dibangun bukan sekadar aplikasi pembayaran, tetapi sistem billing IS
 Urutan logika sistem yang benar adalah:
 
 ```text
-POP/Cabang
+Region
 → RBAC
 → Paket Internet
 → Input/Import Data Pelanggan

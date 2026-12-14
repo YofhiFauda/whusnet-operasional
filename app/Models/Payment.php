@@ -254,7 +254,7 @@ class Payment extends Model
     }
 
     /**
-     * Get the POP associated with this payment.
+     * Get the Region associated with this payment.
      *
      * @return BelongsTo<Pop, $this>
      */

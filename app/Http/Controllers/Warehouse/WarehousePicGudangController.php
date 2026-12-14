@@ -13,9 +13,9 @@ use Illuminate\View\View;
 
 /**
  * Kelompok I3, docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §5.3
- * & §15.2 no. 6 — halaman TERPISAH ("Kelola PIC Gudang per Cabang"), bukan
+ * & §15.2 no. 6 — halaman TERPISAH ("Kelola PIC Gudang per Region"), bukan
  * panel di Edit User: penunjukan PIC itu keputusan gudang (satu layar
- * menampilkan "cabang X PIC-nya siapa saja"), bukan atribut biasa milik 1 user,
+ * menampilkan "region X PIC-nya siapa saja"), bukan atribut biasa milik 1 user,
  * dan field-nya sengaja beda nama dari `pop_ids` (scope) di form user supaya
  * dua konsep ini tidak tertukar.
  *
@@ -24,7 +24,7 @@ use Illuminate\View\View;
  * yang boleh edit user otomatis bisa menunjuk/mencabut PIC, Admin Gudang yang
  * gak pegang Manajemen User justru gak bisa, dan Role Matrix gak punya baris
  * untuk mengaturnya. Jangan dikembalikan ke `users.update`. Permission cuma
- * menjawab "boleh aksi ini"; "boleh di cabang mana" tetap dicek scope POP
+ * menjawab "boleh aksi ini"; "boleh di region mana" tetap dicek scope Region
  * actor di store()/destroy().
  */
 class WarehousePicGudangController extends Controller
@@ -52,22 +52,22 @@ class WarehousePicGudangController extends Controller
             'pop_id' => ['required', 'integer', 'exists:pops,id'],
             'user_id' => ['required', 'integer', 'exists:users,id'],
         ], [
-            'pop_id.required' => 'Cabang wajib dipilih.',
+            'pop_id.required' => 'Region wajib dipilih.',
             'user_id.required' => 'User PIC Gudang wajib dipilih.',
         ]);
 
         $pop = Pop::findOrFail($validated['pop_id']);
         $user = User::findOrFail($validated['user_id']);
 
-        // Actor harus berhak atas CABANG yang ditunjuk, bukan cuma punya
-        // users.update. Sama dengan destroy(): tanpa cek ini, admin cabang A
-        // bisa menunjuk PIC untuk cabang B lewat pop_id.
+        // Actor harus berhak atas REGION yang ditunjuk, bukan cuma punya
+        // users.update. Sama dengan destroy(): tanpa cek ini, admin region A
+        // bisa menunjuk PIC untuk region B lewat pop_id.
         $actor = $request->user();
         $actorInScope = $access->hasAllPopAccess($actor)
             || in_array($pop->id, $access->getAllowedPopIds($actor), true);
 
         if (! $actorInScope) {
-            return back()->with('error', "Cabang {$pop->name} di luar scope Anda — tidak bisa menunjuk PIC Gudang di sana.");
+            return back()->with('error', "Region {$pop->name} di luar scope Anda — tidak bisa menunjuk PIC Gudang di sana.");
         }
 
         if ($user->role?->code !== 'pic_gudang') {
@@ -75,17 +75,17 @@ class WarehousePicGudangController extends Controller
         }
 
         if (! $pop->isCabang()) {
-            return back()->with('error', "{$pop->name} bukan Gudang Cabang.");
+            return back()->with('error', "{$pop->name} bukan Gudang Region.");
         }
 
-        // Kelompok I4, §5.3.3 arah 1: cabang yang ditunjuk wajib ada dalam
+        // Kelompok I4, §5.3.3 arah 1: region yang ditunjuk wajib ada dalam
         // scope user kalau scope-nya selected_pop/pop_tree. Scope all_pop
-        // bebas ditunjuk ke cabang mana pun — menjawab kasus teknisi keliling
-        // yang PIC cuma di 1 cabang.
+        // bebas ditunjuk ke region mana pun — menjawab kasus teknisi keliling
+        // yang PIC cuma di 1 region.
         if (! $access->hasAllPopAccess($user) && ! in_array($pop->id, $access->getAllowedPopIds($user), true)) {
             return back()->with(
                 'error',
-                "{$user->name} scope-nya tidak mencakup {$pop->name} — penunjukan PIC akan macet (dia tidak akan pernah bisa membuka gudang itu). Perluas scope-nya dulu lewat Manajemen User, atau pilih cabang lain."
+                "{$user->name} scope-nya tidak mencakup {$pop->name} — penunjukan PIC akan macet (dia tidak akan pernah bisa membuka gudang itu). Perluas scope-nya dulu lewat Manajemen User, atau pilih region lain."
             );
         }
 
@@ -104,17 +104,17 @@ class WarehousePicGudangController extends Controller
         $pop = $picGudang->pop;
         $user = $picGudang->user;
 
-        // Actor harus berhak atas CABANG penunjukan ini, bukan cuma punya users.update.
+        // Actor harus berhak atas REGION penunjukan ini, bukan cuma punya users.update.
         // Scope PIC sendiri tidak relevan di sini (PIC global); yang dijaga adalah
-        // siapa yang boleh mencabut penunjukan di cabang tertentu. Tanpa cek ini,
-        // admin cabang A bisa mencabut PIC cabang B lewat id pivot.
+        // siapa yang boleh mencabut penunjukan di region tertentu. Tanpa cek ini,
+        // admin region A bisa mencabut PIC region B lewat id pivot.
         $access = app(EffectiveAccessService::class);
         $actor = auth()->user();
         $inScope = $access->hasAllPopAccess($actor)
             || in_array($picGudang->pop_id, $access->getAllowedPopIds($actor), true);
 
         if (! $inScope) {
-            return back()->with('error', 'Penunjukan PIC Gudang di cabang '.($pop?->name ?? 'ini').' di luar scope Anda — tidak bisa dicabut.');
+            return back()->with('error', 'Penunjukan PIC Gudang di region '.($pop?->name ?? 'ini').' di luar scope Anda — tidak bisa dicabut.');
         }
 
         $picGudang->delete();

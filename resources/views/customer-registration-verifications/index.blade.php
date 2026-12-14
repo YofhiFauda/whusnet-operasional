@@ -144,21 +144,21 @@
             </p>
         </div>
 
-        {{-- Sebaran POP --}}
+        {{-- Sebaran Region --}}
         <div class="p-3.5 sm:p-4">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Sebaran POP / Cabang (Hal. Ini)
+                Sebaran Region (Hal. Ini)
             </span>
             <div class="flex items-baseline gap-2 mt-1">
                 <span class="text-lg sm:text-xl font-bold font-mono text-slate-900 dark:text-slate-100">
                     {{ $uniquePopsCount }}
                 </span>
                 <span class="text-[11px] text-slate-400 dark:text-slate-500">
-                    titik POP
+                    titik Region
                 </span>
             </div>
             <p class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-medium truncate">
-                Scope cabang terdata
+                Scope region terdata
             </p>
         </div>
     </div>
@@ -190,13 +190,13 @@
                     @endif
                 </div>
 
-                {{-- POP Dropdown Filter (if available) --}}
+                {{-- Region Dropdown Filter (if available) --}}
                 @if(isset($pops) && $pops->count() > 1)
                     <div class="sm:w-48 shrink-0">
                         <select name="pop_id"
                                 onchange="this.form.submit()"
                                 class="w-full h-9 px-3 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all cursor-pointer shadow-2xs">
-                            <option value="">Semua POP / Cabang</option>
+                            <option value="">Semua Region</option>
                             @foreach($pops as $pop)
                                 <option value="{{ $pop->id }}" {{ $activePop == $pop->id ? 'selected' : '' }}>
                                     {{ $pop->name }}
@@ -253,9 +253,9 @@
                     </span>
                 @endif
                 @if($activePop && isset($pops))
-                    @php $currentPopName = $pops->firstWhere('id', $activePop)?->name ?? 'POP #'.$activePop; @endphp
+                    @php $currentPopName = $pops->firstWhere('id', $activePop)?->name ?? 'Region #'.$activePop; @endphp
                     <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60">
-                        <span>POP: <strong class="font-semibold">{{ $currentPopName }}</strong></span>
+                        <span>Region: <strong class="font-semibold">{{ $currentPopName }}</strong></span>
                         <a href="{{ route('customer-registration-verifications.index', array_filter(['search' => $activeSearch])) }}" class="hover:text-rose-600 dark:hover:text-rose-400 ml-0.5">
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                         </a>
@@ -275,7 +275,7 @@
                     <tr class="bg-slate-50/75 dark:bg-slate-800/80 border-b border-slate-200/80 dark:border-slate-700/80 text-slate-400 dark:text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                         <th class="px-4 py-3">ID REG</th>
                         <th class="px-4 py-3">Calon Pelanggan</th>
-                        <th class="px-4 py-3">POP &amp; Wilayah</th>
+                        <th class="px-4 py-3">Region &amp; Wilayah</th>
                         <th class="px-4 py-3">Paket &amp; Tagihan</th>
                         <th class="px-4 py-3">Waktu Registrasi</th>
                         <th class="px-4 py-3 text-center">Status</th>
@@ -344,7 +344,7 @@
                                 </div>
                             </td>
 
-                            {{-- POP & Wilayah --}}
+                            {{-- Region & Wilayah --}}
                             <td class="px-4 py-3 align-top">
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
                                     <svg class="w-3 h-3 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
@@ -450,7 +450,7 @@
                                 <div class="flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5">
                                     <span class="text-sky-600 dark:text-sky-400 font-semibold">{{ $customer->customer_code }}</span>
                                     <span>·</span>
-                                    <span>{{ $customer->pop?->name ?? 'Tanpa POP' }}</span>
+                                    <span>{{ $customer->pop?->name ?? 'Tanpa Region' }}</span>
                                 </div>
                             </div>
                         </div>

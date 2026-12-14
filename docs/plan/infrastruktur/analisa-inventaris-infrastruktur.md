@@ -15,13 +15,13 @@ difilter, dan diekspor.
 • ## Review infrastruktur
 
   Fondasinya sudah ada, tetapi peta HTML belum menjadi tampilan aplikasi. Peta Infrastruktur ISP (/home/yopi/whusnet/whusnet-operasional/docs/plan/infrastruktur/peta-infrastruktur-isp.html) adalah
-  prototipe yang menyimpan data di browser. Aplikasi memakai pohon network_nodes yang terhubung ke POP, port, dan ledger Gudang. Karena itu, tampilan Topologi dan Inventaris dari HTML dapat
+  prototipe yang menyimpan data di browser. Aplikasi memakai pohon network_nodes yang terhubung ke Region, port, dan ledger Gudang. Karena itu, tampilan Topologi dan Inventaris dari HTML dapat
   dijadikan acuan visual, sementara datanya harus dibaca dari sistem yang sudah ada. Analisis perbedaan desain dan kode (/home/yopi/whusnet/whusnet-operasional/docs/plan/infrastruktur/analisa-gap-
   peta-infrastruktur.md:9).
 
   | Kebutuhan | Kondisi saat ini |
   | :--- | :--- |
-  | Pohon lokasi yang dapat berbeda antar cabang | Sudah ada: tipe node dikelola sebagai master data, kedalaman pohon bebas, dan node dapat dipindah. |
+  | Pohon lokasi yang dapat berbeda antar region | Sudah ada: tipe node dikelola sebagai master data, kedalaman pohon bebas, dan node dapat dipindah. |
   | Barang Gudang yang terpasang | Sudah ada daftar `/network/inventaris`: SN, qty/roll, lokasi node, tanggal, teknisi, dan task dari ledger DEPLOY. Layanan inventaris (`/home/yopi/whusnet/whusnet-operasional/app/Services/NetworkInventoryService.php:13`). |
   | Tampilan seperti tab Inventaris pada HTML | Daftar aset sudah ada, tetapi belum menjadi seluruh pengalaman peta HTML, termasuk kanvas topologi dan ringkasan utilisasi berantai. |
   | Slot ODP dan kartu OLT | Ada pencatatan port ODP serta slot/kartu OLT secara manual. Pengisian port belum menyatu dengan laporan pemasangan pelanggan. Layanan port (`/home/yopi/whusnet/whusnet-operasional/app/Services/NetworkPortAssignmentService.php:15`), slot OLT (`/home/yopi/whusnet/whusnet-operasional/app/Http/Controllers/Network/OltSlotController.php:16`). |
@@ -29,7 +29,7 @@ difilter, dan diekspor.
   ### Apakah barang dari Gudang bisa terlacak?
 
   Bisa untuk barang yang dicatat melalui alur Gudang → custody teknisi → DEPLOY ke node. Dari barang dapat dicari lokasi terpasangnya; dari node dapat dilihat barang yang menempel. Saat SN dicabut,
-  status dan lokasi berubah melalui transaksi RETRIEVE_INFRA. Riwayat transaksi menyimpan cabang pada waktu kejadian, sehingga perpindahan node kemudian tidak mengubah catatan lama. Rancangan aset
+  status dan lokasi berubah melalui transaksi RETRIEVE_INFRA. Riwayat transaksi menyimpan region pada waktu kejadian, sehingga perpindahan node kemudian tidak mengubah catatan lama. Rancangan aset
   infrastruktur (/home/yopi/whusnet/whusnet-operasional/docs/superpowers/specs/2026-10-09-aset-infrastruktur-lokasi-design.md:185).
 
   Ada dua batas penting:
@@ -67,7 +67,7 @@ difilter, dan diekspor.
 
   Alur yang dapat dipakai:
 
-  1. Admin/FOP membuat Mini POP, node OLT/kartu, ODC/ODP, dan nomor port fisiknya.
+  1. Admin/FOP membuat POP, node OLT/kartu, ODC/ODP, dan nomor port fisiknya.
   2. Saat pemasangan, teknisi memilih ODP dan port kosong yang benar-benar dipakai; sistem mengaitkan port itu dengan pelanggan dan menolak pemakaian ganda.
   3. Nomor OLT, slot, dan PON port dicatat berdasarkan hasil pemasangan atau konfirmasi NOC. Sistem menampilkan kapasitas kartu/port dari master infrastruktur.
   4. API sistem lain mengirim hasil konfigurasi dengan identitas pelanggan dan titik sambung yang dapat dicocokkan. Jika berbeda dari laporan lapangan, tampilkan selisih untuk verifikasi, bukan
@@ -83,11 +83,11 @@ difilter, dan diekspor.
 
   ### Agar dinamis di berbagai tempat
 
-  Gunakan POP sebagai wilayah akses, network_nodes sebagai posisi/fungsi fisik, dan ledger Gudang sebagai identitas serta riwayat barang. Cabang boleh mempunyai susunan berbeda: ada yang langsung
-  OLT → ODP, ada yang melalui ODC dan feeder. Tipe node dan aturan induk–anak dapat dikelola dari master data; jangan memaksa setiap cabang mengikuti seluruh tingkat pada contoh HTML. Ketika OLT
+  Gunakan Region sebagai wilayah akses, network_nodes sebagai posisi/fungsi fisik, dan ledger Gudang sebagai identitas serta riwayat barang. Region boleh mempunyai susunan berbeda: ada yang langsung
+  OLT → ODP, ada yang melalui ODC dan feeder. Tipe node dan aturan induk–anak dapat dikelola dari master data; jangan memaksa setiap region mengikuti seluruh tingkat pada contoh HTML. Ketika OLT
   diganti, posisi node tetap dan SN barang yang berubah. Keputusan model dinamis (/home/yopi/whusnet/whusnet-operasional/docs/superpowers/specs/2026-10-09-aset-infrastruktur-lokasi-design.md:28).
 
-  Urutan kerja berikutnya yang paling masuk akal ialah menetapkan model chassis OLT versus Mini POP, membenahi aturan kapasitas port, menuntaskan laporan aksi fisik dan registrasi aset lama, lalu
+  Urutan kerja berikutnya yang paling masuk akal ialah menetapkan model chassis OLT versus POP, membenahi aturan kapasitas port, menuntaskan laporan aksi fisik dan registrasi aset lama, lalu
   menghubungkan pilihan port ke pemasangan. Setelah data dan alurnya konsisten, tab Topologi/Inventaris dapat mengikuti HTML dengan angka yang dapat dipercaya.
 
 ## 2. Yang sudah ada di sistem
@@ -97,7 +97,7 @@ difilter, dan diekspor.
 | SN terpasang | `inventory_serials`: `status = DEPLOYED`, `current_network_node_id` |
 | Qty kabel/aksesoris | `infrastructure_balances` (`item_id`, `lot_no`, `network_node_id`, `qty`) |
 | Lokasi (breadcrumb) | `NetworkNode::breadcrumbLabel()` |
-| Cabang untuk scope | `NetworkNode::resolvePop()`, `NetworkNode::scopeInPops()` |
+| Region untuk scope | `NetworkNode::resolvePop()`, `NetworkNode::scopeInPops()` |
 | Kapasitas & port | `network_node_ports`, `capacity` |
 | Bukti modem pelanggan (analog) | `inventory_serials.customer_id`, `installed_at` |
 | Halaman node + aset | `/network/nodes` (blok "Aset Terpasang" per node) |
@@ -169,7 +169,7 @@ Catatan: file 448 KB, sebagian besar bundle JS minified. Yang dibaca: token warn
   `network_nodes.view`, query lewat `scopeInPops()` dengan `EffectiveAccessService`.
 - Filter tipe dan sort: query string, bukan state klien saja, supaya bisa dibagikan.
 - Ekspor CSV/PDF untuk bukti: sesuai pola ekspor yang sudah ada di repo.
-- Test wajib: scope POP, filter tipe, pencarian serial, qty > 0 untuk ROLL/QUANTITY, dan
+- Test wajib: scope Region, filter tipe, pencarian serial, qty > 0 untuk ROLL/QUANTITY, dan
   urutan sort.
 
 ## 6. Keputusan user (2026-10-13)
@@ -179,21 +179,21 @@ Catatan: file 448 KB, sebagian besar bundle JS minified. Yang dibaca: token warn
 2. **Prototipe adalah desain resmi.** Ikuti layout tab Inventaris.
 3. **Cakupan:** lihat §7.
 
-## 7. Cakupan: per cabang vs lintas cabang
+## 7. Cakupan: per region vs lintas region
 
-- **Per cabang:** daftar hanya berisi node yang anchor-nya berada di satu cabang
-  (atau Mini POP di bawah cabang itu).
-- **Lintas cabang:** daftar berisi semua node dalam scope user. Owner dan atasan
-  (`all_pop`) melihat semua cabang. Admin cabang melihat cabangnya saja.
+- **Per region:** daftar hanya berisi node yang anchor-nya berada di satu region
+  (atau POP di bawah region itu).
+- **Lintas region:** daftar berisi semua node dalam scope user. Owner dan atasan
+  (`all_pop`) melihat semua region. Admin region melihat regionnya saja.
 
-Keduanya bukan dua halaman. Satu halaman dengan filter cabang. Default-nya cakupan
-scope user, dan user dengan scope lebih dari satu cabang dapat dropdown cabang.
+Keduanya bukan dua halaman. Satu halaman dengan filter region. Default-nya cakupan
+scope user, dan user dengan scope lebih dari satu region dapat dropdown region.
 
 Aturan pembeda:
-- **Posisi sekarang** memakai cabang saat ini (`resolvePop()` lewat anchor).
-- **Riwayat** memakai snapshot `to_pop_id` di ledger. Barang yang dipasang di cabang X
+- **Posisi sekarang** memakai region saat ini (`resolvePop()` lewat anchor).
+- **Riwayat** memakai snapshot `to_pop_id` di ledger. Barang yang dipasang di region X
   bulan lalu tetap tercatat di X walau node sudah dipindah ke Y.
 
-**Keputusan user (2026-10-13): lintas cabang.** Satu halaman, cakupan = semua node dalam
-scope user, dengan filter cabang sebagai opsi. Ekspor per cabang dilakukan lewat filter
-cabang yang sama (bukan fitur terpisah).
+**Keputusan user (2026-10-13): lintas region.** Satu halaman, cakupan = semua node dalam
+scope user, dengan filter region sebagai opsi. Ekspor per region dilakukan lewat filter
+region yang sama (bukan fitur terpisah).

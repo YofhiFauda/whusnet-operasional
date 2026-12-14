@@ -220,7 +220,7 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5 font-ui">Cabang</label>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-1.5 font-ui">Region</label>
                 <select name="pop_id" class="w-full text-xs border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-ui shadow-2xs">
                     <option value="">Semua</option>
                     @foreach($cabangPops as $p)
@@ -316,9 +316,9 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Cabang</label>
+                        <label class="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">Region</label>
                         <select name="pop_id" class="w-full text-sm border border-border rounded-lg px-3 py-2 bg-surface text-text-main focus:ring-1 focus:ring-primary outline-none">
-                            <option value="">Semua Cabang</option>
+                            <option value="">Semua Region</option>
                             @foreach($cabangPops as $p)
                                 <option value="{{ $p->id }}" {{ request('pop_id') == $p->id ? 'selected' : '' }}>{{ $p->name }}</option>
                             @endforeach
@@ -383,7 +383,7 @@
                              SALING NEMPEL dari kiri, jangan dibalik lagi ke urutan lama. --}}
                         <x-sortable-th sort-key="tugas" label="Tugas" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="task_date" label="Tanggal" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
-                        <x-sortable-th sort-key="area" label="Cabang" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
+                        <x-sortable-th sort-key="area" label="Region" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <x-sortable-th sort-key="issue" label="Issue" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
                         <th class="px-3 py-2.5">Teknisi</th>
                         <x-sortable-th sort-key="team" label="Team" class="px-3 py-2.5" :current-sort="$activeSort" :current-dir="$sortDir" />
@@ -743,12 +743,12 @@
                         </div>
                     </div>
 
-                    {{-- POP/Desa: cuma buat tipe non-Ticketing --}}
+                    {{-- Region/Desa: cuma buat tipe non-Ticketing --}}
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4" x-show="!isTicketMode">
                         <div>
-                            <label class="block text-xs font-semibold text-text-secondary mb-1">POP / Cabang <span class="text-error">*</span></label>
+                            <label class="block text-xs font-semibold text-text-secondary mb-1">Region <span class="text-error">*</span></label>
                             <select name="pop_id" x-model="modal.data.pop_id" @change="resetInfraScope(); infraScope.ready = true; if (isInfraCategory) loadInfraScopeLevel('mini_pop', modal.data.pop_id)" :disabled="isEditingLockedSurveyPsb" :required="!isTicketMode" class="w-full text-sm bg-surface text-text-main border border-border rounded-lg px-3 py-2 outline-none focus:border-primary focus:ring-1 focus:ring-primary disabled:bg-surface-muted disabled:text-text-muted">
-                                <option value="">Pilih Cabang</option>
+                                <option value="">Pilih Region</option>
                                 <template x-for="pop in (isInfraCategory ? cabangPopsData : popsData)" :key="pop.id">
                                     <option :value="String(pop.id)" x-text="pop.name"></option>
                                 </template>
@@ -770,7 +770,7 @@
                     {{-- Akar scope hanya INFR REQ (rancangan hierarki §10.3): pilihan
                          terdalam yang terisi menjadi batas subtree laporan teknisi.
                          Opsi dari server per induk; kosong = scope berhenti di tingkat atasnya.
-                         O-REQ tidak punya card ini — dikunci ke Cabang saja. --}}
+                         O-REQ tidak punya card ini — dikunci ke Region saja. --}}
                     <div x-show="isInfrPlanCategory && !isTicketMode" x-cloak class="border border-border rounded-lg px-3 py-3"
                          data-scope-options-url="{{ route('fop-tasks.infrastructure-scope-options') }}" x-ref="infraScopeBox">
                         {{-- Dulu "Lokasi kerja (akar scope)" + 5 dropdown wajib klik: istilah
@@ -807,7 +807,7 @@
                                             <span class="block text-[11px] text-text-muted" x-text="option.route + ' · ' + option.status"></span>
                                         </button>
                                     </template>
-                                    <p x-show="infraCable.searched && !infraCable.results.length" class="px-3 py-2 text-xs text-text-muted">Kabel tidak ditemukan di Cabang ini.</p>
+                                    <p x-show="infraCable.searched && !infraCable.results.length" class="px-3 py-2 text-xs text-text-muted">Kabel tidak ditemukan di Region ini.</p>
                                 </div>
                             </div>
                             <div class="mt-3" role="status" aria-live="polite">
@@ -823,7 +823,7 @@
                         </div>
                         <div x-show="infraWorkMode === 'point'">
                         <label for="infra-scope-search" class="block text-xs font-semibold text-text-secondary">Titik yang dikerjakan</label>
-                        <p class="mt-0.5 text-[11px] text-text-muted">Ketik nama Mini POP, OLT/Switch, Slot, PON, atau ODP tempat teknisi bekerja. Boleh beberapa kata, mis. "OLT4 PON 1".</p>
+                        <p class="mt-0.5 text-[11px] text-text-muted">Ketik nama POP, OLT/Switch, Slot, PON, atau ODP tempat teknisi bekerja. Boleh beberapa kata, mis. "OLT4 PON 1".</p>
                         <div class="relative mt-2" @click.outside="infraScopeSearch.open = false">
                             <input type="search" id="infra-scope-search" x-model="infraScopeSearch.q" @input.debounce.300ms="searchInfraScope()"
                                    @focus="infraScopeSearch.open = infraScopeSearch.results.length > 0" @keydown.enter.prevent @keydown.escape="infraScopeSearch.open = false"
@@ -841,7 +841,7 @@
                                 </template>
                                 <p x-show="infraScopeSearch.searched && !infraScopeSearch.results.length" class="px-3 py-2 text-xs text-text-muted">Tidak ditemukan. Coba ketik sebagian nama saja, mis. "I1-1".</p>
                             </div>
-                            <p x-show="!modal.data.pop_id" class="mt-1 text-[11px] text-text-muted">Pilih Cabang dulu.</p>
+                            <p x-show="!modal.data.pop_id" class="mt-1 text-[11px] text-text-muted">Pilih Region dulu.</p>
                         </div>
                         <div x-show="modal.data.pop_id" class="mt-3" role="status" aria-live="polite">
                             <p x-show="!infraScope.ready" class="text-[11px] text-text-muted">Memuat pilihan…</p>
@@ -871,7 +871,7 @@
                                 <p class="mt-1 opacity-80">Biarkan bila pekerjaannya memang di <span x-text="infraScopeChosen()?.title"></span> sendiri.</p>
                             </div>
                             <p x-show="infraScope.ready && !infraScopeChosen()" class="rounded-lg border border-border bg-surface-muted px-3 py-2 text-xs text-text-secondary">
-                                Belum dipilih. Tanpa pilihan, teknisi boleh mencatat di seluruh Cabang <span x-text="infraScopeCabangName()"></span>.
+                                Belum dipilih. Tanpa pilihan, teknisi boleh mencatat di seluruh Region <span x-text="infraScopeCabangName()"></span>.
                             </p>
                         </div>
                         <details class="mt-3 text-[11px] text-text-secondary">
@@ -917,7 +917,7 @@
                         {{-- Hidden scope HANYA dikirim setelah dropdown selesai dimuat
                              (infraScope.ready). Tanpa ini, simpan cepat di modal Edit
                              sebelum fetch async selesai mengirim semua tingkat kosong dan
-                             server melebarkan akar scope ke POP Cabang diam-diam. --}}
+                             server melebarkan akar scope ke Region diam-diam. --}}
                         <template x-if="isInfrPlanCategory && !isTicketMode && infraScope.ready">
                             <div>
                                 <template x-for="level in infraScopeLevels" :key="'hidden-'+level">
@@ -995,7 +995,7 @@
                                 <div><dt class="text-text-muted">Nama</dt><dd class="font-medium text-text-main" x-text="ticketSelectedCustomer?.nama || '—'"></dd></div>
                                 <div class="sm:col-span-2"><dt class="text-text-muted">Alamat</dt><dd class="font-medium text-text-main" x-text="ticketSelectedCustomer?.alamat || '—'"></dd></div>
                                 <div><dt class="text-text-muted">No. HP</dt><dd class="font-medium text-text-main" x-text="ticketSelectedCustomer?.no_hp || '—'"></dd></div>
-                                <div><dt class="text-text-muted">POP / Cabang</dt><dd class="font-medium text-text-main" x-text="ticketSelectedCustomer?.pop || '—'"></dd></div>
+                                <div><dt class="text-text-muted">Region</dt><dd class="font-medium text-text-main" x-text="ticketSelectedCustomer?.pop || '—'"></dd></div>
                                 <div><dt class="text-text-muted">ODP</dt><dd class="font-medium text-text-main" x-text="ticketSelectedCustomer?.odp || '—'"></dd></div>
                                 <div><dt class="text-text-muted">Paket</dt><dd class="font-medium text-text-main" x-text="ticketSelectedCustomer?.paket || '—'"></dd></div>
                                 <div><dt class="text-text-muted">Perangkat Pelanggan</dt><dd class="font-medium text-text-main" x-text="ticketSelectedCustomer?.perangkat || '—'"></dd></div>
@@ -1366,7 +1366,7 @@
                 <p class="text-xs text-text-muted">Task akan dibatalkan. Tindakan ini tidak dapat dibatalkan.</p>
                 <div>
                     <label class="block text-xs font-semibold text-text-secondary mb-1">Alasan Pembatalan <span class="text-error">*</span></label>
-                    <textarea x-model="cancelModal.reason" rows="3" class="w-full text-xs border border-border rounded-lg px-3 py-2 bg-surface text-text-main outline-none focus:ring-1 focus:ring-primary" placeholder="Contoh: Data ganda, pelanggan batal, salah input POP, dll."></textarea>
+                    <textarea x-model="cancelModal.reason" rows="3" class="w-full text-xs border border-border rounded-lg px-3 py-2 bg-surface text-text-main outline-none focus:ring-1 focus:ring-primary" placeholder="Contoh: Data ganda, pelanggan batal, salah input Region, dll."></textarea>
                 </div>
             </div>
             
@@ -1812,7 +1812,7 @@
 
             // ── Akar scope O-REQ/INFR-REQ ─────────────────────────────
             infraScopeLevels: ['mini_pop', 'device', 'slot', 'port', 'odp'],
-            infraScopeNames: { mini_pop: 'Mini POP', device: 'Perangkat (OLT/Switch)', slot: 'Slot kartu', port: 'PON / Port', odp: 'ODP' },
+            infraScopeNames: { mini_pop: 'POP', device: 'Perangkat (OLT/Switch)', slot: 'Slot kartu', port: 'PON / Port', odp: 'ODP' },
             infraScope: {
                 ready: false,
                 values: { mini_pop: '', device: '', slot: '', port: '', odp: '' },
@@ -1846,11 +1846,11 @@
                     this.infraScope.values[level] = '';
                     this.infraScope.states[level] = { options: [], disabled: false };
                 });
-                // Reset penuh = ganti Cabang/Tipe Task/buka modal: hasil cari
+                // Reset penuh = ganti Region/Tipe Task/buka modal: hasil cari
                 // lama milik pilihan sebelumnya, dibuang.
                 if (fromIndex === 0) {
                     this.infraScopeSearch = { q: '', results: [], open: false, searched: false };
-                    // Kabel milik Cabang tertentu — ganti Cabang/Tipe = pilihan kabel gugur.
+                    // Kabel milik Region tertentu — ganti Region/Tipe = pilihan kabel gugur.
                     this.infraCable = { q: '', results: [], open: false, searched: false, picked: null };
                 }
             },
@@ -1895,7 +1895,7 @@
 
             infraScopeTypeName(type) {
                 return {
-                    mini_pop: 'Mini POP', olt_chassis: 'OLT', switch_mini_pop: 'Switch',
+                    mini_pop: 'POP', olt_chassis: 'OLT', switch_mini_pop: 'Switch',
                     olt_slot: 'Slot', switch_slot: 'Slot', olt_pon: 'PON', switch_port: 'Port', odp: 'ODP',
                 }[type] || 'Titik';
             },

@@ -63,7 +63,7 @@ class FasilitasTagihanNolTidakTerbitBulananTest extends TestCase
             'pop_code' => 'SLHFAS',
             'registration_prefix' => 'E',
             'cid_prefix' => 'E',
-            'name' => 'POP Slahung Fasilitas',
+            'name' => 'Region Slahung Fasilitas',
             'type' => 'cabang',
             'status' => 'active',
         ]);

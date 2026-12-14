@@ -21,7 +21,7 @@ return new class extends Migration
      * disentuh sama sekali.
      *
      * Keputusan user 2026-11-06 (REVISI dari 2026-11-05): auto-expire
-     * langsung mengkredit stok Gudang Cabang TANPA konfirmasi fisik —
+     * langsung mengkredit stok Gudang Region TANPA konfirmasi fisik —
      * gak realistis minta PIC/teknisi tap tombol tengah malam. Lihat
      * docblock `TechnicianCustodyExpiryService` buat mitigasi risikonya.
      *

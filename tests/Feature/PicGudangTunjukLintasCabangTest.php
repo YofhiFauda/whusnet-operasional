@@ -15,9 +15,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Menunjuk PIC Gudang hanya boleh untuk cabang yang masuk scope actor.
+ * Menunjuk PIC Gudang hanya boleh untuk region yang masuk scope actor.
  * Dulu store() hanya menilai scope user yang ditunjuk, bukan actor — admin
- * cabang A bisa menunjuk PIC untuk cabang B lewat pop_id. Sama dengan destroy().
+ * region A bisa menunjuk PIC untuk region B lewat pop_id. Sama dengan destroy().
  */
 class PicGudangTunjukLintasCabangTest extends TestCase
 {
@@ -50,8 +50,8 @@ class PicGudangTunjukLintasCabangTest extends TestCase
         ]);
         UserRoleScopeTarget::create(['user_role_scope_id' => $scope->id, 'pop_id' => $this->popA->id]);
 
-        // Calon PIC juga harus punya scope ke cabang A — aturan existing: PIC yang
-        // scope-nya tidak mencakup cabang itu akan macet (store() menolak).
+        // Calon PIC juga harus punya scope ke region A — aturan existing: PIC yang
+        // scope-nya tidak mencakup region itu akan macet (store() menolak).
         $this->calon = User::factory()->create([
             'role_id' => Role::where('code', 'pic_gudang')->firstOrFail()->id,
             'status' => 'active',
@@ -71,7 +71,7 @@ class PicGudangTunjukLintasCabangTest extends TestCase
             'pop_code' => 'PT'.$suffix,
             'registration_prefix' => 'R'.$suffix,
             'cid_prefix' => 'C'.$suffix,
-            'name' => 'Cabang '.$suffix,
+            'name' => 'Region '.$suffix,
             'type' => 'cabang',
             'status' => 'active',
         ]);

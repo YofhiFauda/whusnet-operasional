@@ -41,7 +41,7 @@ class CustomerBalanceCreditOnOverpayTest extends TestCase
     public function test_overpay_creates_active_customer_balance_credit(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-OVP-1', 'OVP1', 'POP Overpay Test');
+        $pop = $this->createPop('POP-OVP-1', 'OVP1', 'Region Overpay Test');
         $invoice = $this->createInvoice($pop, 'INV-OVP-0001');
 
         $response = $this->actingAs($admin)->post(route('invoices.payments.store', $invoice->id), [
@@ -70,7 +70,7 @@ class CustomerBalanceCreditOnOverpayTest extends TestCase
     public function test_rejecting_overpay_payment_reverses_the_credit(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-OVP-2', 'OVP2', 'POP Overpay Test 2');
+        $pop = $this->createPop('POP-OVP-2', 'OVP2', 'Region Overpay Test 2');
         $invoice = $this->createInvoice($pop, 'INV-OVP-0002');
 
         $this->actingAs($admin)->post(route('invoices.payments.store', $invoice->id), [

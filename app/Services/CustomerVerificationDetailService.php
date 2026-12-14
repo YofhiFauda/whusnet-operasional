@@ -87,7 +87,7 @@ class CustomerVerificationDetailService
 
         // Tagihan Awal SUDAH terbit (pelanggan non-Bisnis, atau pelanggan
         // Bisnis yang BD-nya sudah selesai) — dipakai tab "Verifikasi"
-        // cabang BD supaya BD melihat hasil verifikasi CS yang sesungguhnya
+        // region BD supaya BD melihat hasil verifikasi CS yang sesungguhnya
         // (tanggal aktivasi, prorata, total tagihan real dari DB), bukan
         // cuma "Ringkasan Layanan" statis dari master paket.
         $initialInvoice = Invoice::where('customer_id', $customer->id)

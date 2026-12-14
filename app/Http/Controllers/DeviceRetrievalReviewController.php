@@ -16,7 +16,7 @@ use Illuminate\View\View;
  * Halaman "Review Penarikan Alat" — laporan DEAC gagal per pelanggan,
  * diputuskan FOP (approve/tolak) dan dipantau CS/BD (komentar).
  * Semua logic di DeviceRetrievalReviewService; controller ini cuma
- * validasi, cek POP scope, dan redirect PRG.
+ * validasi, cek Region scope, dan redirect PRG.
  *
  * Aksi tersedia di DUA tempat (keputusan user Q7): baris List (inline) dan
  * Detail per pelanggan — keduanya POST ke endpoint yang sama. Tujuan

@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 /**
  * Q3: foto penarikan alat privat (disk local) — hanya lewat controller yang
- * mengecek permission + POP scope. Foto lama di disk public tetap terbaca
+ * mengecek permission + Region scope. Foto lama di disk public tetap terbaca
  * sampai dipindah command one-off.
  */
 class DeviceRetrievalPhotoPrivateAccessTest extends TestCase

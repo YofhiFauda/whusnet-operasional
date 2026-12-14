@@ -357,7 +357,7 @@ Status proses yang sedang berjalan atau gagal boleh ditampilkan sebagai badge/su
 | ID pelanggan | ID customer |
 | ID layanan | ID service/langganan yang terkena isolir |
 | Nama pelanggan | Nama pemilik layanan |
-| POP/Cabang | Lokasi operasional layanan |
+| Region | Lokasi operasional layanan |
 | Periode tagihan | Periode kewajiban yang menjadi dasar isolir |
 | Total piutang | Saldo kewajiban terkait |
 | Status tagihan | Belum lunas, sebagian, atau lunas |
@@ -381,7 +381,7 @@ Pencarian minimal:
 
 Filter yang disarankan:
 
-- POP/Cabang.
+- Region.
 - Status proses.
 - Status tagihan.
 - Status layanan.
@@ -396,7 +396,7 @@ Filter yang disarankan:
 Halaman/detail drawer kasus minimal menampilkan:
 
 1. Identitas pelanggan dan layanan.
-2. Informasi POP/Cabang.
+2. Informasi Region.
 3. Invoice dan periode tagihan yang menjadi dasar isolir.
 4. Rincian piutang saat kasus dibuat dan saldo terbaru.
 5. Status tagihan aktual.
@@ -700,7 +700,7 @@ erDiagram
 - Unique index pada `idempotency_key`.
 - Foreign key untuk relasi pelanggan, layanan, invoice, kasus, event, dan action.
 - Guard/constraint untuk mencegah lebih dari satu kasus aktif per layanan.
-- Index gabungan sesuai kebutuhan filter POP/Cabang jika field tersebut disimpan atau tersedia melalui relasi layanan.
+- Index gabungan sesuai kebutuhan filter Region jika field tersebut disimpan atau tersedia melalui relasi layanan.
 
 Untuk MySQL, strategi mencegah kasus aktif ganda perlu mengikuti versi dan desain skema yang digunakan. Jika partial unique index tidak tersedia, gunakan mekanisme transaksi/locking dan kolom kunci aktif yang dapat diberi unique constraint.
 
@@ -728,7 +728,7 @@ Untuk MySQL, strategi mencegah kasus aktif ganda perlu mengikuti versi dan desai
 Jika aplikasi menggunakan Laravel Reverb/WebSocket:
 
 - Broadcast event setelah perubahan database berhasil di-commit.
-- Channel harus memiliki otorisasi sesuai role dan cakupan POP/Cabang.
+- Channel harus memiliki otorisasi sesuai role dan cakupan Region.
 - UI memperbarui badge, KPI, dan daftar terkait ketika event diterima.
 - Jika koneksi terputus, halaman mengambil ulang data dari API/database ketika tersambung kembali.
 - Event broadcast tidak boleh menjadi satu-satunya penyimpanan perubahan.
@@ -772,7 +772,7 @@ Setelah data lifecycle tersedia, sistem dapat menyediakan laporan berikut:
 - Rata-rata waktu dari masuk antrean sampai isolir.
 - Rata-rata waktu dari pembayaran terverifikasi sampai pemulihan berhasil.
 - Jumlah kasus yang melewati SLA internal.
-- Distribusi kasus berdasarkan POP/Cabang dan pelaksana NOC.
+- Distribusi kasus berdasarkan Region dan pelaksana NOC.
 
 Definisi SLA, target waktu, dan rumus laporan perlu disepakati secara operasional sebelum dijadikan KPI kinerja.
 
@@ -844,7 +844,7 @@ Implementasi dapat dianggap memenuhi rancangan awal apabila skenario berikut ber
 ### AC-10 — Pencarian dan skala data
 
 - Pengguna dapat mencari pelanggan berdasarkan ID, nama, layanan, dan nomor kasus.
-- Filter POP/Cabang dan status berfungsi.
+- Filter Region dan status berfungsi.
 - Tabel menggunakan pagination dan tidak perlu memuat seluruh data sekaligus.
 
 ---
@@ -908,7 +908,7 @@ Implementasi dapat dianggap memenuhi rancangan awal apabila skenario berikut ber
 - Uji event pembayaran duplikat.
 - Uji pembayaran bersamaan dengan eksekusi isolir.
 - Uji isolir/pemulihan gagal.
-- Uji volume data dan hak akses POP/Cabang.
+- Uji volume data dan hak akses Region.
 - Jalankan pilot pada cakupan terbatas sebelum digunakan secara penuh.
 
 **Output:** hasil UAT, daftar perbaikan, dan keputusan rollout.

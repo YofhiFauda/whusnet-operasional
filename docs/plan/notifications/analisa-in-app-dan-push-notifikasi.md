@@ -11,7 +11,7 @@ Sistem operasional ISP melibatkan banyak peran (*roles*) dengan kebutuhan mobili
 
 | Kanal Notifikasi | Karakteristik Utama | Target Pengguna Utama | Kasus Penggunaan (Use Case) |
 | :--- | :--- | :--- | :--- |
-| **In-App Notification** *(Lonceng Web App, Dropdown Alert, Real-time Toast & Sound via WebSockets/Reverb)* | • Aktif saat pengguna sedang **buka/login di dashboard web**.<br>• Memiliki riwayat (history/unread badge).<br>• Terhubung langsung dengan `action_url` (drawer/halaman detail). | Admin Pusat, Admin POP, Finance, NOC, CS/Helpdesk, FOP Dispatcher. | Perubahan status data, review dokumen, approval transaksi, alert batasan validasi data. |
+| **In-App Notification** *(Lonceng Web App, Dropdown Alert, Real-time Toast & Sound via WebSockets/Reverb)* | • Aktif saat pengguna sedang **buka/login di dashboard web**.<br>• Memiliki riwayat (history/unread badge).<br>• Terhubung langsung dengan `action_url` (drawer/halaman detail). | Admin Pusat, Admin Region, Finance, NOC, CS/Helpdesk, FOP Dispatcher. | Perubahan status data, review dokumen, approval transaksi, alert batasan validasi data. |
 | **Push Notification** *(Web Push API / PWA, Mobile Push FCM, & Telegram Bot Alert)* | • Muncul di **HP/Desktop pengguna bahkan saat browser/aplikasi ditutup**.<br>• Beresiko *spamming* jika tidak difilter, khusus pesan high-priority & butuh respons cepat. | Teknisi Lapangan (FOP), Supervisor/Atasan, NOC On-Call, Collector Lapangan. | Penugasan task baru di lapangan, perubahan jadwal mendadak, SLA Breach warning, tiket gangguan darurat. |
 
 ---
@@ -21,7 +21,7 @@ Sistem operasional ISP melibatkan banyak peran (*roles*) dengan kebutuhan mobili
 ### A. Modul Customer Onboarding & Lifecycle (Registrasi → Survey → Pemasangan → Aktivasi)
 
 1. **Pendaftaran Pelanggan Baru**
-   - **In-App (Admin POP & FOP):** Pemberitahuan ada pendaftaran pelanggan baru yang masuk dan perlu diperiksa/ditugaskan.
+   - **In-App (Admin Region & FOP):** Pemberitahuan ada pendaftaran pelanggan baru yang masuk dan perlu diperiksa/ditugaskan.
    - **In-App (Sales):** Pemberitahuan bahwa pelanggan yang didaftarkan berhasil diverifikasi atau ditolak.
 
 2. **Survey Lapangan**
@@ -33,7 +33,7 @@ Sistem operasional ISP melibatkan banyak peran (*roles*) dengan kebutuhan mobili
    - **In-App (FOP & NOC):** Alert ketika Pemasangan selesai (Redup kabel OK, Perangkat terpasang) dan pelanggan siap diverifikasi admin/NOC.
 
 4. **Aktivasi & Kesiapan Billing**
-   - **In-App (Sales & Admin POP):** Alert saat status pelanggan resmi berubah dari *Verification* menjadi **Active / Ready for Billing**, dan tagihan prorata terbit.
+   - **In-App (Sales & Admin Region):** Alert saat status pelanggan resmi berubah dari *Verification* menjadi **Active / Ready for Billing**, dan tagihan prorata terbit.
 
 ---
 
@@ -56,20 +56,20 @@ Sistem operasional ISP melibatkan banyak peran (*roles*) dengan kebutuhan mobili
    - **In-App (NOC & Helpdesk):** Alert real-time di lonceng dashboard saat tiket gangguan baru di-submit oleh CS/Helpdesk.
 
 2. **Eskalasi Tiket (Helpdesk → NOC / Field)**
-   - **In-App + Push (NOC / Teknisi Field):** Notifikasi eskalasi tiket dengan tingkat prioritas *High/Critical* (misal: Kabel FO Putus / Mass Outage POP) ke grup/HP teknisi on-call.
+   - **In-App + Push (NOC / Teknisi Field):** Notifikasi eskalasi tiket dengan tingkat prioritas *High/Critical* (misal: Kabel FO Putus / Mass Outage Region) ke grup/HP teknisi on-call.
 
 3. **Resolusi & Close Ticket**
    - **In-App (Helpdesk / CS):** Alert bahwa penanganan tiket telah diselesaikan oleh NOC/Teknisi, memicu CS untuk melakukan konfirmasi akhir ke pelanggan.
 
 ---
 
-### D. Modul Billing, Pembayaran, & Collector (Finance, Admin POP, & Collector)
+### D. Modul Billing, Pembayaran, & Collector (Finance, Admin Region, & Collector)
 
 1. **Tagihan & Batch Invoice**
-   - **In-App (Finance & Admin POP):** Notifikasi ringkasan setelah sistem selesai melakukan *generate* tagihan bulanan massal (jumlah invoice berhasil & gagal).
+   - **In-App (Finance & Admin Region):** Notifikasi ringkasan setelah sistem selesai melakukan *generate* tagihan bulanan massal (jumlah invoice berhasil & gagal).
 
 2. **Setoran / Pembayaran Lapangan (Collector)**
-   - **In-App (Finance Pusat):** Notification saat Collector / Admin POP mengajukan setoran pembayaran tunai dari lapangan yang memerlukan konfirmasi/rekonsiliasi Finance Pusat.
+   - **In-App (Finance Pusat):** Notification saat Collector / Admin Region mengajukan setoran pembayaran tunai dari lapangan yang memerlukan konfirmasi/rekonsiliasi Finance Pusat.
    - **In-App + Push (Collector):** Notification ke Collector saat setoran mereka telah disetujui (Approved) atau ditolak (Rejected) oleh Finance.
 
 3. **Pengajuan Penyesuaian / Diskon Tagihan**
@@ -93,13 +93,13 @@ Sistem operasional ISP melibatkan banyak peran (*roles*) dengan kebutuhan mobili
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- |
 | **New Task Assignment (Survey/PSB/Ticket)** | FOP / System | Teknisi Lapangan | `YES` | `YES` *(Telegram/Push)* | `INFO` | `/tasks/{id}` |
 | **Task Cancelled saat In-Progress** | FOP / Admin | Teknisi Lapangan | `YES` | `YES` *(Push)* | `ERROR` / `WARNING` | `/tasks/{id}` |
-| **Laporan Survey/Pemasangan Selesai** | Teknisi | FOP / Admin POP | `YES` | `NO` | `SUCCESS` | `/tasks/{id}/review` |
+| **Laporan Survey/Pemasangan Selesai** | Teknisi | FOP / Admin Region | `YES` | `NO` | `SUCCESS` | `/tasks/{id}/review` |
 | **SLA Warning / SLA Overdue** | System (Cron Job) | FOP & Supervisor | `YES` | `YES` *(Push)* | `WARNING` | `/fop-tasks?status=overdue` |
 | **Tiket Gangguan Prioritas High/Critical** | CS / Helpdesk | NOC & Teknisi | `YES` | `YES` *(Push)* | `ERROR` | `/tickets/{id}` |
 | **Setoran Collector Di-Submit** | Collector | Finance Pusat | `YES` | `NO` | `INFO` | `/payments/collector-deposits` |
 | **Setoran Collector Approved/Rejected** | Finance | Collector | `YES` | `YES` *(Push)* | `SUCCESS`/`ERROR` | `/payments/my-deposits` |
 | **Import Data Pelanggan Selesai** | Queue Job | Admin Import | `YES` | `NO` | `INFO` | `/customers/import-batches/{id}` |
-| **Pengajuan Diskon/Adjustment Invoice** | Admin POP | Owner / Finance Lead | `YES` | `NO` | `WARNING` | `/invoices/{id}/adjustments` |
+| **Pengajuan Diskon/Adjustment Invoice** | Admin Region | Owner / Finance Lead | `YES` | `NO` | `WARNING` | `/invoices/{id}/adjustments` |
 
 ---
 

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Satu baris bukti rekonsiliasi cutover per Cabang per eksekusi (§16.4 #6).
+ * Satu baris bukti rekonsiliasi cutover per Region per eksekusi (§16.4 #6).
  */
 #[Fillable(['run_key', 'period', 'pop_id', 'legacy_metrics', 'projection_metrics', 'diff', 'is_zero', 'created_by', 'trigger', 'kind', 'observed_at', 'evidence_version'])]
 class InfrastructureReconciliationRun extends Model

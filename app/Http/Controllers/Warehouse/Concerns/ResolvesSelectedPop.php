@@ -7,8 +7,8 @@ use App\Services\EffectiveAccessService;
 use Illuminate\Http\Request;
 
 /**
- * Konteks cabang global (analisa-ui-ux-warehouse.md §S1) — switcher di header
- * nyimpen pilihan cabang ke session (`WarehouseSwitchPopController`), dibaca
+ * Konteks region global (analisa-ui-ux-warehouse.md §S1) — switcher di header
+ * nyimpen pilihan region ke session (`WarehouseSwitchPopController`), dibaca
  * BALIK di sini jadi default filter tiap halaman list gudang.
  *
  * ATURAN KERAS biar TIDAK mengubah perilaku lama satu pun: `pop_id` di query

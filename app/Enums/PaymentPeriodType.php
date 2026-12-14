@@ -22,7 +22,7 @@ enum PaymentPeriodType: string
     case LEBIH_BAYAR = 'lebih_bayar';
 
     // ADHOC-84 §8.1 — label KEEMPAT dipakai badge majemuk Payment::classification(),
-    // BUKAN cabang periodType() (yang tetap 3 nilai lama, saling lepas). Cicilan
+    // BUKAN region periodType() (yang tetap 3 nilai lama, saling lepas). Cicilan
     // itu independen dari bulanan/piutang: bisa cicilan tagihan berjalan MAUPUN
     // cicilan piutang lama sekaligus (tampil sebagai dua pil bersebelahan).
     case CICILAN = 'cicilan';

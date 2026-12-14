@@ -38,7 +38,7 @@ return new class extends Migration
      * 'inactive' (aktif tidaknya baris), sedangkan `record_status` status
      * pendataan (belum_didata, dst); mencampurnya merusak filter lama.
      *
-     * Aturan anchor ODP ke Cabang/Mini POP dicabut: hanya menutup penempatan
+     * Aturan anchor ODP ke Region/POP dicabut: hanya menutup penempatan
      * BARU (ODP wajib di bawah PON). Baris `network_nodes` lama TIDAK diubah.
      */
     public function up(): void

@@ -1,8 +1,8 @@
 # Audit Transisi Hierarki Infrastruktur (Task 1, read-only)
 
 Tanggal: 21 Oktober 2026
-Rencana: `docs/superpowers/plans/2026-10-21-hierarki-infrastruktur-server-pop-mini-pop.md` Task 1
-Rancangan: `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-mini-pop.md` (§7, §14, §16.4)
+Rencana: `docs/superpowers/plans/2026-10-21-hierarki-infrastruktur-server-pop-POP.md` Task 1
+Rancangan: `docs/plan/infrastruktur/rancangan-hierarki-infrastruktur-server-pop-POP.md` (§7, §14, §16.4)
 
 ## 1. Lingkungan dan cara pengambilan
 
@@ -29,14 +29,14 @@ DB::table('audit_logs')->whereIn('module',['Node Jaringan','Slot OLT'])->count()
 DB::table('fop_tasks')->whereIn('category',['O-REQ','INFR REQ'])->get();
 ```
 
-## 2. Baseline per POP
+## 2. Baseline per Region
 
-| POP | Tipe | Node di bawahnya | Slot | Port | Assignment aktif | Aset DEPLOYED | Saldo infra |
+| Region | Tipe | Node di bawahnya | Slot | Port | Assignment aktif | Aset DEPLOYED | Saldo infra |
 |---|---|---|---|---|---|---|---|
 | WHUSNET (1) | pusat | `server` CORE-WHUSNET-PUSAT (21) + 2 `backbone` (22, 28) | 0 | 0 | 0 | 0 | 0 |
-| Jetis (4) | cabang | `aggregation_switch` AGG-JETIS-01 (23) langsung di Cabang | 0 | 0 | 0 | 0 | 0 |
+| Jetis (4) | region | `aggregation_switch` AGG-JETIS-01 (23) langsung di Region | 0 | 0 | 0 | 0 | 0 |
 | C1 (5) | mini_pop | `olt_chassis` OLT-JETIS-01 (24) → `pon_port` PON-JETIS-01 (25) → `feeder` FDR-JETIS-01 (26, 20 port) & TEST-FEEDER-2 (38, 24 port) → `odp` ODP-JETIS-01 (27, 30 port) & ODP-JETIS-02 (37, 24 port) | 64 (chassis 24, semua tanpa kartu) | 98 | 7 (5 pelanggan di ODP 27, 2 sambungan feeder 26 → ODP 27/37) | 0 | 0 |
-| Sandya (2) | cabang | `aggregation_switch` AGG-SANDYA-01 (29) langsung di Cabang | 0 | 0 | 0 | 0 | 0 |
+| Sandya (2) | region | `aggregation_switch` AGG-SANDYA-01 (29) langsung di Region | 0 | 0 | 0 | 0 | 0 |
 | D1 (3) | mini_pop | `olt_chassis` OLT-SANDYA-01 (30) → `pon_port` PON-SANDYA-01 (31) → `feeder` FDR-SANDYA-01 (32, 8 port) → `odp` ODP-SANDYA-01 (33, 8 port) | 8 (chassis 30, tanpa kartu) | 16 | 0 | 0 | 0 |
 
 Ringkas global:
@@ -49,14 +49,14 @@ Ringkas global:
 - Transaksi ledger: 802 total, **0 yang menyentuh `from/to_network_node_id`**.
 - `task_infrastructure_actions`: 0. Audit node/slot: 108 baris.
 - Pelanggan: 1.978; 1.691 memiliki teks `customer_technical_details.odp_number` (legacy, belum terhubung ID).
-- Task FOP O-REQ/INFR-REQ: 2 (TFOP-20261016-000003/-000004, Cabang Jetis, status `lapor_nanti`, belum ada aksi infrastruktur).
+- Task FOP O-REQ/INFR-REQ: 2 (TFOP-20261016-000003/-000004, Region Jetis, status `lapor_nanti`, belum ada aksi infrastruktur).
 
 ## 3. Orphan, duplikat, dan kasus ambigu
 
-| ID asal | POP | Temuan | Alasan | Keputusan pemetaan |
+| ID asal | Region | Temuan | Alasan | Keputusan pemetaan |
 |---|---|---|---|---|
-| node 23 AGG-JETIS-01 | Jetis (Cabang) | Switch langsung di POP Cabang (`aggregation_switch`) | §2/§16.2: Switch operasional hanya di Mini POP; Mini POP tujuan tidak dapat dibuktikan dari data | **Menunggu operator** — tidak dipindah otomatis, tidak dibuat Mini POP fiktif. Tetap terbaca sebagai tipe lama. |
-| node 29 AGG-SANDYA-01 | Sandya (Cabang) | Sama seperti di atas | Sama | **Menunggu operator** |
+| node 23 AGG-JETIS-01 | Jetis (Region) | Switch langsung di Region (`aggregation_switch`) | §2/§16.2: Switch operasional hanya di POP; POP tujuan tidak dapat dibuktikan dari data | **Menunggu operator** — tidak dipindah otomatis, tidak dibuat POP fiktif. Tetap terbaca sebagai tipe lama. |
+| node 29 AGG-SANDYA-01 | Sandya (Region) | Sama seperti di atas | Sama | **Menunggu operator** |
 | node 25 PON-JETIS-01 | C1 | `pon_port` sebagai node, anak langsung chassis 24 (tanpa kartu/slot) | Nomor slot dan nomor PON tidak tercatat; tidak ada FK ke `olt_slots` | **Ambigu → daftar manual** (`infrastructure_legacy_mappings` status `ambiguous`). Tidak dibuatkan PON baru otomatis. |
 | node 31 PON-SANDYA-01 | D1 | Sama | Sama | **Ambigu → daftar manual** |
 | node 26/38 feeder; node 27/37/33 ODP | C1/D1 | ODP berada di bawah feeder → PON node lama, bukan koneksi PON terverifikasi | Uplink PON tidak bisa dibuktikan dengan FK posisi baru | ODP **tidak** disambungkan otomatis ke PON baru; ditampilkan "uplink belum terverifikasi" sampai operator memetakan. |
@@ -74,7 +74,7 @@ Tidak ditemukan slot/kartu ganda, port yatim, atau serial DEPLOYED tanpa node.
 
 Baseline rekonsiliasi (dipakai Task 10/11):
 
-| POP | ODP | Pelanggan terhubung (assignment aktif) | Port aktif (terpakai) | Aset DEPLOYED |
+| Region | ODP | Pelanggan terhubung (assignment aktif) | Port aktif (terpakai) | Aset DEPLOYED |
 |---|---|---|---|---|
 | Jetis + C1 | 2 | 5 | 7 | 0 |
 | Sandya + D1 | 1 | 0 | 0 | 0 |
@@ -83,20 +83,20 @@ Baseline rekonsiliasi (dipakai Task 10/11):
 ## 5. Temuan untuk dilaporkan
 
 1. **Topologi dummy terhubung pelanggan nyata** — reset dummy seperti yang diizinkan §16.4 tidak aman di lingkungan ini (lihat §4).
-2. **Dua Task FOP O-REQ/INFR-REQ berstatus `lapor_nanti`** tanpa akar scope terstruktur. Saat aturan "akar scope minimum" berlaku, task lama ini memakai fallback akar = POP Cabang task (`fop_tasks.pop_id`) supaya laporan tetap bisa dikirim; snapshot scope dicatat saat laporan disimpan.
+2. **Dua Task FOP O-REQ/INFR-REQ berstatus `lapor_nanti`** tanpa akar scope terstruktur. Saat aturan "akar scope minimum" berlaku, task lama ini memakai fallback akar = Region task (`fop_tasks.pop_id`) supaya laporan tetap bisa dikirim; snapshot scope dicatat saat laporan disimpan.
 3. **1.691 pelanggan hanya punya teks `odp_number`** — tidak boleh di-join ke ODP berdasarkan teks (§4.3). Tidak dibackfill.
 4. `pops.uplink_node_id` menunjuk node `backbone`/`aggregation_switch` lama — tetap dibaca untuk garis uplink Peta; tidak diubah.
 
 ## 6. Status review
 
-Hasil read-only ini menjadi masukan Task 2–3: hanya `olt_slots` yang dibackfill otomatis; PON node, Switch di Cabang, dan uplink ODP lama masuk daftar manual.
+Hasil read-only ini menjadi masukan Task 2–3: hanya `olt_slots` yang dibackfill otomatis; PON node, Switch di Region, dan uplink ODP lama masuk daftar manual.
 
 
 ## 7. Task 11 - audit cutover sementara (21 Oktober 2026)
 
 - Migration aditif 000007 diterapkan pada database aplikasi. Rekonsiliasi terakhir untuk 2026-10 mencatat selisih nol: WHUSNET 0/0/0/0, Jetis 2 ODP/5 pelanggan/7 port aktif/0 aset, Sandya 1/0/0/0. Eksekusi pertama yang menghitung hanya 5 port ODP di Jetis tidak dipakai sebagai bukti karena 2 port feeder aktif terlewat; tes regresi dan perhitungan diperbaiki sebelum eksekusi kedua.
 - Tujuh bukti cutover bagian 16.4: (1) guard tulis legacy tersedia, saklar tetap terbuka untuk data nyata; (2) serial/kabel diuji pada Task 6-8; (3) proyeksi Master Node/Peta diuji pada Task 10; (4) dropdown bertingkat diuji, form legacy tetap terbuka; (5) seeder baru tidak membuat node legacy, seeder contoh lama dinonaktifkan; (6) snapshot saat ini nol, tetapi belum satu siklus tutup periode penuh; (7) histori legacy tetap dibaca, bukti cutover akhir belum ada. Cutover belum selesai.
-- Tujuh mapping menunggu keputusan operator: PON node #25/#31 (Slot dan nomor PON), switch #23/#29 (Mini POP fisik), uplink ODP #27/#33/#37 (PON tujuan). Tidak dipetakan otomatis. Lihat perintah infrastructure:legacy-mappings.
+- Tujuh mapping menunggu keputusan operator: PON node #25/#31 (Slot dan nomor PON), switch #23/#29 (POP fisik), uplink ODP #27/#33/#37 (PON tujuan). Tidak dipetakan otomatis. Lihat perintah infrastructure:legacy-mappings.
 - Reset dummy tetap ditolak untuk node yang memiliki assignment pelanggan, audit node, ledger/aset, aksi atau ujung koneksi laporan, maupun relasi lain. Topologi aplikasi mengandung assignment nyata; reset tidak dijalankan.
 - Migration 000005 sudah berstatus Ran pada database aplikasi. Perubahan nama FK di worktree adalah perbaikan untuk bootstrap skema baru/rollback; migration tidak dijalankan ulang pada database yang sudah ada.
 

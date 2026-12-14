@@ -155,7 +155,7 @@
                     {{ $villageRelation?->name ?? '—' }}
                 </span>
             @else
-                <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cabang</span>
+                <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Region</span>
                 <span class="font-medium text-slate-800 dark:text-slate-200 truncate block mt-0.5" title="{{ $popRelation?->name ?? '—' }}">
                     {{ $popRelation?->name ?? '—' }}
                 </span>

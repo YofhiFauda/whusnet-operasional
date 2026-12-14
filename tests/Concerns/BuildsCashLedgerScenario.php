@@ -20,7 +20,7 @@ use App\Services\AdminCashBalanceService;
 use App\Services\CollectorDepositService;
 
 /**
- * Bahan baku skenario kas: POP, kolektor, admin, tagihan, penagihan, setoran.
+ * Bahan baku skenario kas: Region, kolektor, admin, tagihan, penagihan, setoran.
  *
  * Dipakai bersama oleh test saldo, verifikasi, dan titik nol supaya ketiganya
  * berangkat dari data yang identik — kalau tiap file menyusun datanya sendiri,
@@ -47,11 +47,11 @@ trait BuildsCashLedgerScenario
     protected function createPop(string $code): Pop
     {
         return Pop::create([
-            'code' => 'POP-'.$code,
+            'code' => 'Region-'.$code,
             'pop_code' => $code,
             'registration_prefix' => 'K'.substr($code, -1),
             'cid_prefix' => 'S'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);

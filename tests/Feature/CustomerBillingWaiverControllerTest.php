@@ -25,7 +25,7 @@ use Tests\TestCase;
 /**
  * "Cuti Berlangganan" (ADHOC-87) — pintu kedua ke `BillingPeriodWaiverService`,
  * HTTP-level: permission `billing_waivers.*` terpisah dari `customers.deactivate`,
- * POP scope, dan status pelanggan TIDAK berubah.
+ * Region scope, dan status pelanggan TIDAK berubah.
  */
 class CustomerBillingWaiverControllerTest extends TestCase
 {
@@ -47,11 +47,11 @@ class CustomerBillingWaiverControllerTest extends TestCase
 
         $this->popA = Pop::create([
             'code' => 'POP-CBW-A', 'pop_code' => 'CBA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Cuti A', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Cuti A', 'type' => 'cabang', 'status' => 'active',
         ]);
         $this->popB = Pop::create([
             'code' => 'POP-CBW-B', 'pop_code' => 'CBB', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Cuti B', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Cuti B', 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 
@@ -98,7 +98,7 @@ class CustomerBillingWaiverControllerTest extends TestCase
             // tanpa ini getAllowedPopIds() balikin array kosong (deny-by-
             // default), bukan akses penuh, walau role-nya admin/owner (lihat
             // TestCase::giveAllPopScope()). Test permission murni (bukan
-            // test POP scope) butuh access lintas POP biar gak 403 gara-gara
+            // test Region scope) butuh access lintas Region biar gak 403 gara-gara
             // scope, bukan gara-gara permission.
             $this->giveAllPopScope($user);
         }
@@ -152,7 +152,7 @@ class CustomerBillingWaiverControllerTest extends TestCase
 
         $this->actingAs($popAdminB)->post(route('billing-waivers.store', $customerInPopA), [
             'periods' => [$period],
-            'reason' => 'Coba lintas POP',
+            'reason' => 'Coba lintas Region',
         ])->assertForbidden();
     }
 

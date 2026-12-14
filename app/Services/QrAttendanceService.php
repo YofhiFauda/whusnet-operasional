@@ -76,7 +76,7 @@ class QrAttendanceService
 
     /**
      * Mulai task lewat absen QR. Dipanggil SETELAH controller memastikan
-     * token, POP scope, dan penugasan — service ini hanya menjaga radius &
+     * token, Region scope, dan penugasan — service ini hanya menjaga radius &
      * mendelegasikan transisi ke TaskService.
      */
     public function start(Task $task, User $user, ?float $latitude, ?float $longitude, ?int $accuracyMeters): Task

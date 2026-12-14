@@ -70,9 +70,9 @@ class BusinessCustomerSeeder extends Seeder
             $category->update(['installation_fee_approval_role_id' => $busdevRoleId]);
         }
 
-        // `MasterPopSeeder` sengaja tidak dipanggil DatabaseSeeder (POP diisi
-        // admin lewat UI), jadi POP bisa saja belum ada di DB baru.
-        $pop = Pop::first() ?? Pop::factory()->create(['name' => 'POP Demo Bisnis']);
+        // `MasterPopSeeder` sengaja tidak dipanggil DatabaseSeeder (Region diisi
+        // admin lewat UI), jadi Region bisa saja belum ada di DB baru.
+        $pop = Pop::first() ?? Pop::factory()->create(['name' => 'Region Demo Bisnis']);
 
         $items = $this->items();
 

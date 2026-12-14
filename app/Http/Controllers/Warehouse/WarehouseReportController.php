@@ -35,7 +35,7 @@ use Spatie\SimpleExcel\SimpleExcelWriter;
  * channel tambahan. Reload manual cukup, sama pola Dashboard Gudang.
  *
  * SATU halaman, DUA tab (movement + adjustment) — bukan dua route terpisah,
- * biar filter periode/POP-nya konsisten satu form buat dua-duanya.
+ * biar filter periode/Region-nya konsisten satu form buat dua-duanya.
  */
 class WarehouseReportController extends Controller
 {
@@ -60,7 +60,7 @@ class WarehouseReportController extends Controller
         // Tab "Barang Terjual" (sub-permission TERPISAH dari warehouse_report.view,
         // lihat routes/web.php) — data cuma dihitung kalau user benar-benar
         // punya izinnya, bukan cuma disembunyikan di view. Ikut filter
-        // periode/POP yang sama dengan tab Mutasi/Kerugian (keputusan user
+        // periode/Region yang sama dengan tab Mutasi/Kerugian (keputusan user
         // 2026-10-12), bukan "semua waktu" seperti halaman standalone lama.
         $soldToCustomerSales = collect();
         if ($user->hasPermission('warehouse_report.sold_to_customer.view')) {
@@ -157,11 +157,11 @@ class WarehouseReportController extends Controller
      *
      * Halaman standalone ini dan tab "Barang Terjual" di `index()` berbagi
      * `buildSoldToCustomerSales()` yang sama (2026-10-12) — filter
-     * periode/POP konsisten di dua tempat, bukan dua sumber kebenaran.
+     * periode/Region konsisten di dua tempat, bukan dua sumber kebenaran.
      *
-     * POP scope: SATU-SATUNYA cara data sale beda cabang bisa dibedakan di
+     * Region scope: SATU-SATUNYA cara data sale beda region bisa dibedakan di
      * sini cuma lewat `customer->pop_id` (sale itu sendiri gak punya kolom
-     * pop_id) — pelanggan yang beli-nya menentukan cabang mana baris ini
+     * pop_id) — pelanggan yang beli-nya menentukan region mana baris ini
      * "milik". `accessibleWarehousePops()` sudah menegakkan deny-by-default
      * (array kosong = filter `whereIn('pop_id', [])` = kosong, bukan "semua"),
      * jadi tidak perlu ditafsirkan ulang di sini.
@@ -185,9 +185,9 @@ class WarehouseReportController extends Controller
     }
 
     /**
-     * POP yang statusnya Gudang (`Pop::WAREHOUSE_TYPES`) DAN terjangkau user
+     * Region yang statusnya Gudang (`Pop::WAREHOUSE_TYPES`) DAN terjangkau user
      * — satu fungsi dipakai `index()` dan `soldToCustomer()` biar dua laporan
-     * ini selalu sepakat soal "cabang mana yang keliatan", bukan dihitung
+     * ini selalu sepakat soal "region mana yang keliatan", bukan dihitung
      * ulang dengan logic yang bisa menyimpang pelan-pelan.
      */
     private function accessibleWarehousePops(EffectiveAccessService $access, $user): Collection
@@ -201,7 +201,7 @@ class WarehouseReportController extends Controller
     }
 
     /**
-     * Baris `InventorySerialSale` terpotong POP (lewat `customer.pop_id`,
+     * Baris `InventorySerialSale` terpotong Region (lewat `customer.pop_id`,
      * sale sendiri gak punya kolom pop_id) dan periode — pola `$scopedPops`
      * yang sama dengan `buildMovementSummary()`/`buildAdjustmentSummary()`.
      */
@@ -219,7 +219,7 @@ class WarehouseReportController extends Controller
 
     /**
      * Download Excel (ADHOC-79, direvisi 2026-09-17 — laporan DI-PLOT PER
-     * POP, satu SHEET per POP, bukan satu sheet flat gabungan semua gudang.
+     * Region, satu SHEET per Region, bukan satu sheet flat gabungan semua gudang.
      * Niru cara baca laporan manual lama (`docs/plan/warehouse/laporan/
      * laporan_admin_gudang_per_pop.md`) — satu blok/tabel per cabang, baris
      * TOTAL di bawahnya, SEKARANG termasuk **Stok Awal & Stok Akhir**
@@ -237,9 +237,9 @@ class WarehouseReportController extends Controller
      *
      * Baris kerugian custody teknisi (`pop_id` null — barang lagi di tangan
      * teknisi, bukan gudang manapun, lihat docblock `buildAdjustmentSummary()`)
-     * gak bisa diplot ke sheet POP manapun — dikumpulkan ke SATU sheet
+     * gak bisa diplot ke sheet Region manapun — dikumpulkan ke SATU sheet
      * terpisah "Custody Teknisi" di akhir, bukan dipaksa masuk salah satu
-     * POP (nebak gudang asalnya salah lebih bahaya daripada jujur pisah).
+     * Region (nebak gudang asalnya salah lebih bahaya daripada jujur pisah).
      */
     public function export(Request $request, EffectiveAccessService $access, WarehouseStockAsOfService $stockAsOf)
     {
@@ -274,7 +274,7 @@ class WarehouseReportController extends Controller
         ];
 
         // Gabung movement + kerugian (RUSAK/HILANG doang, sejalan tab
-        // Kerugian di layar) jadi SATU baris per item per POP — kategori
+        // Kerugian di layar) jadi SATU baris per item per Region — kategori
         // lain (quarantine/scrapped/shrinkage/opname) SENGAJA gak diplot ke
         // sini (bukan nilai rugi, di luar lingkup ADHOC-79), tetap kebaca
         // lengkap di layar tab Kerugian. Item dikunci `item_id`, bukan nama
@@ -329,7 +329,7 @@ class WarehouseReportController extends Controller
         // BULAN INI tapi tetap py saldo (nongkrong di rak, gak disentuh)
         // tetap wajib keliatan Stok Awal/Akhirnya (ini laporan closing
         // bulanan, bukan cuma daftar aktivitas). Dicari dari SELURUH
-        // riwayat ledger POP itu sampai akhir periode — bukan cuma bulan
+        // riwayat ledger Region itu sampai akhir periode — bukan cuma bulan
         // ini — supaya barang idle ikut ketemu.
         $itemIdsEverTouchedByPop = [];
         foreach ($scopedPops as $popId) {
@@ -342,7 +342,7 @@ class WarehouseReportController extends Controller
 
         // Satu batch fetch Item buat SELURUH item yang bakal disentuh
         // (movement + kerugian + idle-universe di atas) — bukan `find()`
-        // berulang per item per POP.
+        // berulang per item per Region.
         $allItemIds = collect($itemIdsEverTouchedByPop)->flatten()
             ->merge(collect($popSheets)->flatMap(fn ($sheet) => array_keys($sheet['items'] ?? [])))
             ->unique();
@@ -363,7 +363,7 @@ class WarehouseReportController extends Controller
         }
 
         // Barang Masuk/Stok Awal/Akhir dihitung buat SETIAP item yang
-        // sekarang ada di tiap sheet POP (baik dari movement/kerugian bulan
+        // sekarang ada di tiap sheet Region (baik dari movement/kerugian bulan
         // ini maupun item idle di atas).
         foreach ($popSheets as $popId => &$sheet) {
             $pop = $sheet['pop'];
@@ -397,7 +397,7 @@ class WarehouseReportController extends Controller
         $isFirstSheet = true;
         foreach ($pops as $pop) {
             if (! isset($popSheets[$pop->id])) {
-                continue; // POP tanpa pergerakan/kerugian/saldo apapun — gak usah bikin sheet kosong.
+                continue; // Region tanpa pergerakan/kerugian/saldo apapun — gak usah bikin sheet kosong.
             }
 
             if (! $isFirstSheet) {
@@ -466,7 +466,7 @@ class WarehouseReportController extends Controller
                 }
 
                 // Barang idle yang semua nilainya nol (gak pernah beneran
-                // ada aktivitas/saldo di POP ini) gak usah tampil — "item
+                // ada aktivitas/saldo di Region ini) gak usah tampil — "item
                 // tanpa transaksi/saldo gak muncul, bukan baris nol"
                 // (fase-2-adaptasi-wms.md P2, prinsip sama movement).
                 $adaData = $row['barang_masuk']['nilai'] + $row['stok_awal']['nilai'] + $row['issue']
@@ -542,7 +542,7 @@ class WarehouseReportController extends Controller
             if (! $isFirstSheet) {
                 $writer->addNewSheetAndMakeItCurrent();
             }
-            $writer->nameCurrentSheet('Custody Teknisi (Tanpa POP)');
+            $writer->nameCurrentSheet('Custody Teknisi (Tanpa Region)');
             $writer->addHeader(['Kategori', 'Barang', 'Satuan', 'Jumlah Transaksi', 'Total Qty', 'Harga Satuan Terakhir (Rp)', 'Nilai Rugi (Rp)']);
             foreach ($custodyRows as $row) {
                 $writer->addRow([
@@ -608,7 +608,7 @@ class WarehouseReportController extends Controller
      * sistem, keputusan eksplisit user buat skip). "Barang Masuk" gabung
      * RECEIVE+TRANSFER-confirm jadi satu (bukan 2 kolom Transfer Masuk/
      * Keluar terpisah kayak revisi sebelumnya) — niru cara laporan manual
-     * lama nyatet "Stok Beli" buat SEMUA cabang (bukan cuma Pusat yang
+     * lama nyatet "Stok Beli" buat SEMUA region (bukan cuma Pusat yang
      * RECEIVE langsung dari distributor).
      *
      * 23 kolom (indeks 0-22) — urutan HARUS PERSIS sama dengan `addRow()`
@@ -826,7 +826,7 @@ class WarehouseReportController extends Controller
         $transferOutByItem = $itemBreakdown(InventoryTransactionType::TRANSFER->value, 'from');
         $issueByItem = $itemBreakdown(InventoryTransactionType::ISSUE->value, 'from');
 
-        // Item universe: ambil semua item yang pernah ada transaksi di POP ini sampai akhir periode
+        // Item universe: ambil semua item yang pernah ada transaksi di Region ini sampai akhir periode
         $itemIdsEverTouchedByPop = [];
         foreach ($scopedPops as $popId) {
             $itemIdsEverTouchedByPop[$popId] = InventoryTransaction::query()
@@ -854,7 +854,7 @@ class WarehouseReportController extends Controller
         return $reportPops
             ->map(function (Pop $pop) use ($receive, $transferIn, $transferOut, $issue, $receiveByItem, $transferInByItem, $transferOutByItem, $issueByItem, $itemsById, $stockAsOf, $start, $nextPeriodStart, $itemIdsEverTouchedByPop) {
                 // Union pergerakan BULAN INI + item yang PERNAH disentuh di
-                // POP ini (idle stock, gak ada transaksi bulan ini tapi
+                // Region ini (idle stock, gak ada transaksi bulan ini tapi
                 // punya Stok Awal/Akhir) — tanpa union ini, barang yang
                 // nongkrong di rak tanpa pergerakan bulan ini gak akan
                 // pernah muncul sama sekali, Stok Awal-nya keliatan
@@ -905,7 +905,7 @@ class WarehouseReportController extends Controller
                     }
 
                     // Barang idle (gak ada Stok Awal/Akhir/pergerakan sama
-                    // sekali bulan ini di POP ini) gak usah tampil — sama
+                    // sekali bulan ini di Region ini) gak usah tampil — sama
                     // prinsip "item tanpa data gak muncul" kayak export().
                     $adaData = $stokAwalQty + $receiveQty + $transferInQty + $transferOutQty + $issueQty + $stokAkhirQty > 0;
                     if (! $adaData) {
@@ -937,7 +937,7 @@ class WarehouseReportController extends Controller
                 ];
             })
             // Pop ditampilkan kalau ADA item dengan data (movement bulan ini
-            // ATAU idle stock) — bukan cuma movement, biar POP yang stoknya
+            // ATAU idle stock) — bukan cuma movement, biar Region yang stoknya
             // diam tapi ada Stok Awal/Akhir tetap kebaca.
             ->filter(fn ($row) => $row['items']->isNotEmpty())
             ->values()
@@ -962,8 +962,8 @@ class WarehouseReportController extends Controller
                     ->orWhereHas('roll', fn ($rollQuery) => $rollQuery->whereIn('issued_from_pop_id', $scopedPops))
                     ->orWhereHas('transfer', fn ($transferQuery) => $transferQuery->whereIn('from_pop_id', $scopedPops))
                     // Custody teknisi (from_pop_id null) TETAP ikut kalau gak
-                    // ada filter POP eksplisit — kerugian custody tetap
-                    // relevan dipantau HQ walau gak bisa diatribusi ke cabang.
+                    // ada filter Region eksplisit — kerugian custody tetap
+                    // relevan dipantau HQ walau gak bisa diatribusi ke region.
                     ->when(! $popFilter, fn ($qq) => $qq->orWhere(fn ($qqq) => $qqq->whereNull('to_pop_id')->whereNull('from_pop_id')));
             })
             ->whereBetween('created_at', [$start, $end])
@@ -1057,7 +1057,7 @@ class WarehouseReportController extends Controller
             return [
                 'reason' => $category,
                 'reason_label' => $reasonLabels[$category] ?? $category,
-                'pop_id' => $first->to_pop_id ?? $first->from_pop_id ?? $first->roll?->issued_from_pop_id ?? $first->transfer?->from_pop_id, // null = custody teknisi, gak bisa diatribusi ke POP mana pun (dipakai export() buat plotting per-POP)
+                'pop_id' => $first->to_pop_id ?? $first->from_pop_id ?? $first->roll?->issued_from_pop_id ?? $first->transfer?->from_pop_id, // null = custody teknisi, gak bisa diatribusi ke Region mana pun (dipakai export() buat plotting per-Region)
                 'pop_label' => $popLabel,
                 'item_id' => $first->item_id,
                 'item_name' => $first->item->name ?? '(item dihapus)',

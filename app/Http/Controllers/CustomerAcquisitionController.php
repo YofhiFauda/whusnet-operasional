@@ -51,8 +51,8 @@ class CustomerAcquisitionController extends Controller
         $recordsQuery = CustomerAcquisition::query()
             ->with(['customer.customerService.internetPackage', 'customer.pop', 'customer.salesUser.role', 'installationFeeInvoice'])
             ->where('periode', $periode)
-            // Wajib lewat POP scope (CLAUDE.md) — pop_admin/role ber-scope
-            // cuma boleh lihat pelanggan di POP yang diizinkan.
+            // Wajib lewat Region scope (CLAUDE.md) — pop_admin/role ber-scope
+            // cuma boleh lihat pelanggan di Region yang diizinkan.
             ->when(! $access->hasAllPopAccess($user), function ($query) use ($access, $user) {
                 $query->whereHas('customer', function ($q) use ($access, $user) {
                     $q->whereIn('pop_id', $access->getAllowedPopIds($user));
@@ -199,7 +199,7 @@ class CustomerAcquisitionController extends Controller
         $access = app(EffectiveAccessService::class);
         $user = $request->user();
         if (! $access->hasAllPopAccess($user) && ! in_array($customerAcquisition->customer->pop_id, $access->getAllowedPopIds($user), true)) {
-            abort(403, 'Pelanggan ini di luar POP scope Anda.');
+            abort(403, 'Pelanggan ini di luar Region scope Anda.');
         }
 
         $validated = $request->validate([

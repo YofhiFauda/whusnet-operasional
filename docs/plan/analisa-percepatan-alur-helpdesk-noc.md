@@ -75,12 +75,12 @@ Hasil diskusi lanjutan (2026-08-05), menajamkan poin #4 di §3 jadi spec konkret
 | Ticket ID & Time | Ya | `ticket_number` (kode tiket, TKT-2026-0001 dst — alfanumerik, BUKAN `created_at`) |
 | Status / Issue | Ya | `issue_category` (nama kategori issue, BUKAN `status_label`) |
 | Pelanggan (CID & Contact) | **Tidak** — sengaja gak sortable | — |
-| Lokasi / POP / ODP | Ya | `odp` (kode ODP, BUKAN nama POP) |
+| Lokasi / Region / ODP | Ya | `odp` (kode ODP, BUKAN nama Region) |
 
 - Clientside, atas array `filteredTasks` (cap 30 baris, ringan).
 - Klik header pertama kali → ASC; klik lagi di header yang sama → DESC; klik header lain → pindah kolom sort, mulai dari ASC lagi.
 - Manual sort OVERRIDE default sort priority/SLA (§3 poin #2) — berlaku sampai user ganti tab (lihat §6.3) atau reload halaman.
-- Kolom Lokasi/POP/ODP cuma keliatan ≥2xl (disembunyiin di layar sempit, lihat komentar existing di `create.blade.php`) — sort-nya tetep jalan di belakang layar walau kolomnya lagi disembunyiin, cuma indikator visual arah sort gak keliatan di layar sempit.
+- Kolom Lokasi/Region/ODP cuma keliatan ≥2xl (disembunyiin di layar sempit, lihat komentar existing di `create.blade.php`) — sort-nya tetep jalan di belakang layar walau kolomnya lagi disembunyiin, cuma indikator visual arah sort gak keliatan di layar sempit.
 
 ### 6.2 Shortcut buka panel + fokus search (poin #2)
 
@@ -137,13 +137,13 @@ Semua spec §6 diimplementasi di `resources/views/tickets/create.blade.php` (Wor
 **Gejala:** Row Focus → Enter (buka drawer) → Escape (tutup drawer) → Arrow gak ngefek lagi, fokus keyboard "kececer" ke field Search Customer Data.
 
 **Akar masalah, dua lapis:**
-1. `handleShortcut()` (worksheet) punya cabang Escape sendiri yang SELALU manggil `resetForm()` (efek sampingnya fokus ke `$refs.searchInput`) — TANPA cek drawer lagi kebuka atau enggak. Drawer detail JUGA punya listener Escape sendiri (`x-on:keydown.escape.window="close()"`, di `detail-drawer.blade.php`). Satu keypress Escape → DUA listener nembak: drawer ketutup, TAPI form ikut kereset dan fokus dipaksa pindah ke search box.
+1. `handleShortcut()` (worksheet) punya region Escape sendiri yang SELALU manggil `resetForm()` (efek sampingnya fokus ke `$refs.searchInput`) — TANPA cek drawer lagi kebuka atau enggak. Drawer detail JUGA punya listener Escape sendiri (`x-on:keydown.escape.window="close()"`, di `detail-drawer.blade.php`). Satu keypress Escape → DUA listener nembak: drawer ketutup, TAPI form ikut kereset dan fokus dipaksa pindah ke search box.
 2. Lebih dalam: state `drawerOpen` yang gue tambahin di sesi sebelumnya cuma dengerin event `open-ticket-drawer`/`close-ticket-drawer` — itu event **PERMINTAAN** ("tolong buka/tutup"), bukan **notifikasi state**. `close()` internal drawer (dipicu tombol X, klik backdrop, ATAU Escape) cuma nyetel `shown = false` langsung, gak pernah dispatch `close-ticket-drawer`. Efeknya: `drawerOpen` di worksheet nyangkut `true` SELAMANYA abis drawer ditutup manual lewat cara apa pun selain aksi (Close/Escalate) — bukan cuma soal Escape doang.
 
 **Perbaikan:**
 - `detail-drawer.blade.php` — `x-effect` di root drawer sekarang JUGA `window.dispatchEvent(new CustomEvent(shown ? 'ticket-drawer-shown' : 'ticket-drawer-hidden'))` tiap `shown` beneran berubah — nangkep SEMUA jalur tutup (X, backdrop, Escape, atau `close-ticket-drawer` dari luar) secara seragam, karena semuanya ujungnya nyetel `shown` yang sama.
 - `create.blade.php` (worksheet) — listener `drawerOpen` pindah dari `@open-ticket-drawer.window`/`@close-ticket-drawer.window` (event permintaan, gak reliable) ke `@ticket-drawer-shown.window`/`@ticket-drawer-hidden.window` (event state, akurat).
-- `handleShortcut()` — cabang Escape ditambah guard `if (this.drawerOpen) return;` sebelum `resetForm()`, buat nutup celah SATU tick keypress yang sama (event Alpine `x-effect` jalan via microtask, jadi `drawerOpen` belum ke-update pas dua listener Escape nembak bareng di tick yang sama — guard ini nutup celah itu, listener event yang baru nutup celah buat keypress-keypress SETELAHNYA).
+- `handleShortcut()` — region Escape ditambah guard `if (this.drawerOpen) return;` sebelum `resetForm()`, buat nutup celah SATU tick keypress yang sama (event Alpine `x-effect` jalan via microtask, jadi `drawerOpen` belum ke-update pas dua listener Escape nembak bareng di tick yang sama — guard ini nutup celah itu, listener event yang baru nutup celah buat keypress-keypress SETELAHNYA).
 
 **Test:** 94 test relevan (`TicketingTest`, `TicketDetailDrawerTest`, `TicketCloseEscalateTest`) — semua pass, gak ada regresi.
 

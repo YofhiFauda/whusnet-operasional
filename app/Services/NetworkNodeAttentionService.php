@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 /**
  * Penanda "ada perangkat baru terpasang" di Master Node. Node dianggap baru
  * untuk user selama ada aksi pasang/ganti/sambung port yang lebih baru dari
- * terakhir kali user membuka node itu. Hanya node di POP scope user yang dihitung.
+ * terakhir kali user membuka node itu. Hanya node di Region scope user yang dihitung.
  */
 class NetworkNodeAttentionService
 {

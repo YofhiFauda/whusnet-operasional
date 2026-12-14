@@ -62,7 +62,7 @@ class ModemSaleReconciliationService
     /**
      * `$filters` (semua opsional): search (SN / nama / CID pelanggan),
      * pop_id, status, date_from & date_to (Y-m-d, tanggal jual). Filter
-     * Cabang tetap dipotong POP scope di bawah — memilih Cabang luar scope
+     * Region tetap dipotong Region scope di bawah — memilih Region luar scope
      * lewat URL hasilnya kosong, bukan bocor. Status dihitung per baris
      * (bukan kolom DB), jadi filternya diterapkan setelah map.
      *
@@ -184,7 +184,7 @@ class ModemSaleReconciliationService
     /**
      * Status baris yang belum tertagih + keterangan singkat penyebabnya.
      * Keterangan HANYA diisi untuk Anomali — itu yang perlu ditindaklanjuti,
-     * dan tiap cabang di bawah menunjuk ke hal berbeda yang harus dicek
+     * dan tiap region di bawah menunjuk ke hal berbeda yang harus dicek
      * admin (tagihan pelanggan vs keputusan CS di task). Baris "Menunggu …"
      * sudah cukup dijelaskan oleh label statusnya.
      *

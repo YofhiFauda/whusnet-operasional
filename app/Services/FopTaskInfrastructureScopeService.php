@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Akar scope Task FOP O-REQ/INFR-REQ sebagai batas subtree (§10.3).
  *
- * Lokasi aksi sah = izin POP aktor ∩ Cabang task ∩ subtree akar scope.
+ * Lokasi aksi sah = izin Region aktor ∩ Region task ∩ subtree akar scope.
  * SEMUA jalur tulis laporan (baris aksi jamak, form tunggal lama, koreksi,
  * ujung sambungan, SN lama) wajib lewat `assertLocationInTaskScope()` —
  * filter dropdown di browser hanya membantu, bukan pengaman.
@@ -26,7 +26,7 @@ class FopTaskInfrastructureScopeService
 {
     /**
      * Urutan dropdown form FOP. Tingkat yang lebih dalam hanya sah bila
-     * tingkat di atasnya terisi — celah (mis. perangkat tanpa Mini POP)
+     * tingkat di atasnya terisi — celah (mis. perangkat tanpa POP)
      * adalah request buatan dan ditolak.
      */
     public const INPUT_LEVELS = ['scope_mini_pop_id', 'scope_device_id', 'scope_slot_id', 'scope_port_id', 'scope_odp_id'];
@@ -87,7 +87,7 @@ class FopTaskInfrastructureScopeService
 
         $miniPop = Pop::find($values['scope_mini_pop_id']);
         if ($miniPop === null || $miniPop->type !== 'mini_pop' || Pop::resolveCabangId($miniPop->id) !== $taskCabang) {
-            $this->fail('scope_mini_pop_id', 'Mini POP harus berada di Cabang task.');
+            $this->fail('scope_mini_pop_id', 'POP harus berada di Region task.');
         }
         if ($values['scope_device_id'] === null) {
             return $this->resolver->forPop($miniPop);
@@ -96,14 +96,14 @@ class FopTaskInfrastructureScopeService
         $device = NetworkNode::query()->with('nodeType')->find($values['scope_device_id']);
         if ($device === null || $device->placementPopId() !== $miniPop->id
             || InfrastructureSlotKind::forDeviceTypeCode($device->nodeType?->code) === null) {
-            $this->fail('scope_device_id', 'Perangkat harus OLT atau Switch di Mini POP terpilih.');
+            $this->fail('scope_device_id', 'Perangkat harus OLT atau Switch di POP terpilih.');
         }
         if ($values['scope_slot_id'] === null) {
             return $this->resolver->forNode($device);
         }
 
         $slot = NetworkNode::query()->with('nodeType')->find($values['scope_slot_id']);
-        // Slot kini node anak langsung perangkat; "milik perangkat lain/cabang lain" cukup dicek lewat parent_id.
+        // Slot kini node anak langsung perangkat; "milik perangkat lain/region lain" cukup dicek lewat parent_id.
         if ($slot === null || ! $slot->isSlot() || $slot->parent_id !== $device->id) {
             $this->fail('scope_slot_id', 'Slot harus milik perangkat terpilih.');
         }
@@ -137,12 +137,12 @@ class FopTaskInfrastructureScopeService
      * bersama terdekat kedua ujung, supaya teknisi boleh mencatat di ujung A
      * maupun B. FOP tidak memilih area manual — area salah pilih (mis. cuma
      * ODP A) adalah akar kebuntuan TASK-20261124-000327. Tanpa leluhur node
-     * bersama: Mini POP bersama, lalu Cabang.
+     * bersama: POP bersama, lalu Region.
      */
     public function resolveCableRoot(Pop $taskPop, InfrastructureCable $cable): InfrastructureLocation
     {
         if ($cable->pop_id !== Pop::resolveCabangId($taskPop->id)) {
-            $this->fail(self::CABLE_INPUT, 'Kabel harus milik Cabang task.');
+            $this->fail(self::CABLE_INPUT, 'Kabel harus milik Region task.');
         }
         if ($cable->status === CableStatus::DIBONGKAR) {
             $this->fail(self::CABLE_INPUT, "Kabel {$cable->code} sudah dibongkar — tidak ada yang bisa dikerjakan.");
@@ -174,7 +174,7 @@ class FopTaskInfrastructureScopeService
             $fopTask->scope_infrastructure_slot_id !== null => $this->resolver->resolve(InfrastructureLocation::SLOT, $fopTask->scope_infrastructure_slot_id),
             $fopTask->scope_network_node_id !== null => $this->resolver->resolve(InfrastructureLocation::NODE, $fopTask->scope_network_node_id),
             $fopTask->scope_pop_id !== null => $this->resolver->resolve(InfrastructureLocation::POP, $fopTask->scope_pop_id),
-            // Task lama (sebelum akar scope ada) — akar jatuh ke Cabang task.
+            // Task lama (sebelum akar scope ada) — akar jatuh ke Region task.
             default => $this->resolver->resolve(InfrastructureLocation::POP, (int) $fopTask->pop_id),
         };
     }
@@ -187,7 +187,7 @@ class FopTaskInfrastructureScopeService
 
         $taskCabang = Pop::resolveCabangId($fopTask->pop_id);
         if ($taskCabang === null || $root->cabangId !== $taskCabang) {
-            $this->fail('scope_mini_pop_id', 'Akar scope harus berada di Cabang task.');
+            $this->fail('scope_mini_pop_id', 'Akar scope harus berada di Region task.');
         }
         $this->assertActorCanReach($root, $actor, 'scope_mini_pop_id');
 
@@ -228,13 +228,13 @@ class FopTaskInfrastructureScopeService
     }
 
     /**
-     * Irisan wajib: Cabang task ∩ POP scope aktor ∩ subtree akar scope.
+     * Irisan wajib: Region task ∩ Region scope aktor ∩ subtree akar scope.
      */
     public function assertLocationInTaskScope(FopTask $fopTask, InfrastructureLocation $location, User $actor, string $field = 'infra_actions'): void
     {
         $taskCabang = Pop::resolveCabangId($fopTask->pop_id);
         if ($taskCabang === null || $location->cabangId !== $taskCabang) {
-            $this->fail($field, "Lokasi {$location->label()} berada di luar Cabang task.");
+            $this->fail($field, "Lokasi {$location->label()} berada di luar Region task.");
         }
 
         $this->assertActorCanReach($location, $actor, $field);
@@ -253,7 +253,7 @@ class FopTaskInfrastructureScopeService
 
         $popId = $location->deepestPopId();
         if ($popId === null || ! in_array($popId, $this->access->getAllowedPopIds($actor), true)) {
-            $this->fail($field, 'Lokasi berada di luar POP scope Anda.');
+            $this->fail($field, 'Lokasi berada di luar Region scope Anda.');
         }
     }
 

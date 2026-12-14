@@ -40,7 +40,7 @@ class ReconcileInvoiceStatusCommandTest extends TestCase
             'pop_code' => 'RECON',
             'registration_prefix' => 'CR',
             'cid_prefix' => 'DR',
-            'name' => 'POP Reconcile Test',
+            'name' => 'Region Reconcile Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -180,7 +180,7 @@ class ReconcileInvoiceStatusCommandTest extends TestCase
             'pop_code' => 'RECOK',
             'registration_prefix' => 'CO',
             'cid_prefix' => 'DO',
-            'name' => 'POP Reconcile OK',
+            'name' => 'Region Reconcile OK',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -137,7 +137,7 @@ class AgentAssignmentService
 
     /**
      * Kolektor hanya boleh mengatur agent miliknya sendiri. Admin (bukan
-     * kolektor) boleh agent kolektor mana pun — batasnya POP scope
+     * kolektor) boleh agent kolektor mana pun — batasnya Region scope
      * pelanggan, dicek per pelanggan.
      */
     private function assertActorMayManage(User $agent, User $actor): void
@@ -165,7 +165,7 @@ class AgentAssignmentService
         $name = $customer->full_name;
 
         if (! in_array($customer->id, $visibleIds, true)) {
-            return ["{$name}: di luar cakupan cabang Anda."];
+            return ["{$name}: di luar cakupan region Anda."];
         }
 
         // Pelanggan harus sudah dipegang kolektor induk agent. Kalau tidak,
@@ -176,7 +176,7 @@ class AgentAssignmentService
         }
 
         if (! $hasAllPop && ! in_array((int) $customer->pop_id, $agentPopIds, true)) {
-            return ["{$name}: cabangnya di luar akses agent {$agent->name}."];
+            return ["{$name}: regionnya di luar akses agent {$agent->name}."];
         }
 
         return [];

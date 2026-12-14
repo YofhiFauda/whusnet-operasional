@@ -5,7 +5,7 @@ Modul Pendaftaran Pelanggan melibatkan modifikasi dan pembuatan relasi pada tabe
 ## `customers`
 Tabel utama untuk master pelanggan.
 - `id` (PK)
-- `cid` (ID unik pelanggan, di-generate dari gabungan POP dan urutan ketika verifikasi akhir selesai)
+- `cid` (ID unik pelanggan, di-generate dari gabungan Region dan urutan ketika verifikasi akhir selesai)
 - `status` — nilai dari `App\Enums\WorkflowTransition` (14 state): `registered`, `waiting_survey`, `survey_in_progress`, `surveyed`, `waiting_acc`, `waiting_installation`, `installation_in_progress`, `installed`, `verification_admin`, `revision_installation`, `active`, `suspended`, `terminated`, `rejected`. Registrasi normal langsung set `waiting_survey`; **Skip Survey** langsung set `waiting_acc` (lompat `waiting_survey`/`survey_in_progress`/`surveyed`) — lihat `WorkflowTransition::REGISTERED->allowedNextTransitions()`.
 - `pop_id` (FK to `pops`)
 

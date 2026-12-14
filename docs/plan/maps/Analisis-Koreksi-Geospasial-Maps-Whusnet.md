@@ -196,7 +196,7 @@ Peta Aset Akurat
 class GeoInferOdpLocationsCommand extends Command
 {
     protected $signature = 'geo:infer-odp-locations 
-                            {--pop= : Filter per POP ID}
+                            {--pop= : Filter per Region ID}
                             {--min-customers=3 : Minimum pelanggan untuk inferensi}
                             {--dry-run : Preview tanpa menyimpan}';
 
@@ -498,9 +498,9 @@ Pekerjaan:
 
 ### Wajib Sebelum Go-Live Peta
 
-- [ ] Semua endpoint GeoJSON punya `applyUserScope()` — tidak ada kebocoran lintas POP
+- [ ] Semua endpoint GeoJSON punya `applyUserScope()` — tidak ada kebocoran lintas Region
 - [ ] `throttle` aktif di semua endpoint geo
-- [ ] Test: login sebagai `pop_admin` → `/api/geo/network` → nol titik dari POP lain
+- [ ] Test: login sebagai `pop_admin` → `/api/geo/network` → nol titik dari Region lain
 - [ ] `maxBounds` dikunci ke wilayah operasional (Jawa Timur / per region)
 
 ---

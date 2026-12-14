@@ -39,7 +39,7 @@
             <dl class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div><dt class="text-slate-400">Ujung A (pemasok)</dt><dd class="text-slate-700 dark:text-slate-300">{{ $cable->endA->path_label ?? $cable->endA->code }}</dd></div>
                 <div><dt class="text-slate-400">Ujung B (penerima)</dt><dd class="text-slate-700 dark:text-slate-300">{{ $cable->endB->path_label ?? $cable->endB->code }}</dd></div>
-                <div><dt class="text-slate-400">Cabang</dt><dd class="text-slate-700 dark:text-slate-300">{{ $cable->pop?->name }}</dd></div>
+                <div><dt class="text-slate-400">Region</dt><dd class="text-slate-700 dark:text-slate-300">{{ $cable->pop?->name }}</dd></div>
                 <div><dt class="text-slate-400">Dibuat</dt><dd class="text-slate-700 dark:text-slate-300">{{ $cable->creator?->name ?? '—' }} · {{ \App\Helpers\FormatHelper::datetime($cable->created_at) }}</dd></div>
             </dl>
             @if($cable->notes)

@@ -50,15 +50,15 @@ class BranchInventorySaleController extends Controller
 
         $canSeePrice = $user->hasPermission('warehouse_branch_sale_price.view');
 
-        // User ber-scope banyak Cabang melihat dokumen dua arah. Satu angka gabungan
+        // User ber-scope banyak Region melihat dokumen dua arah. Satu angka gabungan
         // bukan penjualan maupun pembelian siapa pun, jadi dipisah per arah.
         $posted = (clone $query)->whereNotNull('posted_at');
         $crossCheck = match (true) {
             ! $canSeePrice => null,
             $allowedPopIds === null => ['Total nominal final sesuai filter' => $posted->sum('posted_total')],
             default => [
-                'Penjualan (Cabang Anda sebagai penjual)' => (clone $posted)->whereIn('from_pop_id', $allowedPopIds)->sum('posted_total'),
-                'Pembelian (Cabang Anda sebagai pembeli)' => (clone $posted)->whereIn('to_pop_id', $allowedPopIds)->sum('posted_total'),
+                'Penjualan (Region Anda sebagai penjual)' => (clone $posted)->whereIn('from_pop_id', $allowedPopIds)->sum('posted_total'),
+                'Pembelian (Region Anda sebagai pembeli)' => (clone $posted)->whereIn('to_pop_id', $allowedPopIds)->sum('posted_total'),
             ],
         };
 
@@ -253,7 +253,7 @@ class BranchInventorySaleController extends Controller
             return back()->with('error', $exception->getMessage());
         }
 
-        return redirect()->route('warehouse.branch-sales.show', $sale)->with('success', 'Semua SN telah diterima dan masuk stok Cabang pembeli.');
+        return redirect()->route('warehouse.branch-sales.show', $sale)->with('success', 'Semua SN telah diterima dan masuk stok Region pembeli.');
     }
 
     private function assertVisible(BranchInventorySale $sale, Request $request, EffectiveAccessService $access): void

@@ -87,8 +87,8 @@ class PengajuanBarangService
     }
 
     /**
-     * Semua FOP (role 'fop') ALL_POP — Scope POP gak bisa membedakan "siapa
-     * di antara role yang sama" (itu gunanya buat cabang). Keputusan user
+     * Semua FOP (role 'fop') ALL_POP — Scope Region gak bisa membedakan "siapa
+     * di antara role yang sama" (itu gunanya buat region). Keputusan user
      * 2026-11-07: cuma 1 FOP tertentu yang berwenang approve/reject, 3 FOP
      * lain cuma create+view. Gate ini DI SERVICE (bukan cuma controller/view)
      * supaya berlaku dari semua jalur masuk (artisan, tinker, dll) — sama

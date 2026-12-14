@@ -150,17 +150,17 @@
             </p>
         </div>
 
-        {{-- Cakupan POP --}}
+        {{-- Cakupan Region --}}
         <div class="p-2.5 sm:p-4">
             <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                Sebaran Cabang / POP
+                Sebaran Region
             </span>
             <div class="flex items-baseline gap-2 mt-1">
                 <span class="text-sm sm:text-xl font-bold font-mono text-slate-900 dark:text-slate-100 truncate">
                     {{ $popCount }}
                 </span>
                 <span class="hidden sm:inline text-[11px] text-slate-400 dark:text-slate-500">
-                    POP terlibat
+                    Region terlibat
                 </span>
             </div>
             <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
@@ -193,7 +193,7 @@
         <div class="relative flex-1 max-w-md">
             <input type="text"
                    x-model="searchQuery"
-                   placeholder="Cari nama pelanggan, ID/Kode, POP, paket..."
+                   placeholder="Cari nama pelanggan, ID/Kode, Region, paket..."
                    class="w-full h-9 pl-9 pr-8 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all shadow-2xs">
             <svg class="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-2.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
@@ -224,7 +224,7 @@
                 <thead>
                     <tr class="bg-slate-50/75 dark:bg-slate-800/80 border-b border-slate-200/80 dark:border-slate-700/80 text-slate-400 dark:text-slate-500 uppercase text-[10px] font-bold tracking-wider">
                         <th class="px-4 py-3 min-w-[220px]">Pelanggan</th>
-                        <th class="px-4 py-3 min-w-[160px]">POP &amp; Lokasi</th>
+                        <th class="px-4 py-3 min-w-[160px]">Region &amp; Lokasi</th>
                         <th class="px-4 py-3 min-w-[180px]">Paket Layanan</th>
                         <th class="px-4 py-3 text-right min-w-[130px]">Biaya Langganan</th>
                         <th class="px-4 py-3 text-right min-w-[130px]">Instalasi Bawaan</th>
@@ -278,7 +278,7 @@
                                 </div>
                             </td>
 
-                            {{-- POP & Lokasi --}}
+                            {{-- Region & Lokasi --}}
                             <td class="px-4 py-3">
                                 <div class="space-y-0.5">
                                     <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
@@ -378,7 +378,7 @@
                 @endphp
                 <div x-show="matchesQuery({{ json_encode($rowPayload) }})"
                      class="p-4 space-y-3">
-                    {{-- Header Row: Avatar + Name + Code + POP Chip --}}
+                    {{-- Header Row: Avatar + Name + Code + Region Chip --}}
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <div class="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-800/60 font-bold text-xs flex items-center justify-center shrink-0">
@@ -392,7 +392,7 @@
                                 <div class="flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500 font-mono">
                                     <span>{{ $customer->customer_code ?? $customer->customer_id ?? 'No CID' }}</span>
                                     <span>·</span>
-                                    <span>{{ $customer->pop?->name ?? 'No POP' }}</span>
+                                    <span>{{ $customer->pop?->name ?? 'No Region' }}</span>
                                 </div>
                             </div>
                         </div>

@@ -28,7 +28,7 @@ Keputusan yang disambung: breakdown per-item (jawaban Gap 2) dibikin GENERIK sej
 
 ### 3.1 `task_maintenance_billing_details` (baru)
 
-Mirror subset generik `task_creq_details` — TANPA field spesifik C-REQ (kategori, tikor, target POP).
+Mirror subset generik `task_creq_details` — TANPA field spesifik C-REQ (kategori, tikor, target Region).
 
 ```php
 $table->id();
@@ -124,7 +124,7 @@ Task 6 kemarin nambah field `modem_price`/`service_fee` di `approve()` + UI 2-fi
 - MTN: checkbox berbayar → masuk antrean, approve dengan breakdown N-baris → invoice `ManualInvoiceCategory::PERBAIKAN` terbit, `task_maintenance_billing_details` jadi VERIFIED.
 - MTN: task biasa (gak ditandai berbayar) — gak masuk antrean sama sekali, perilaku existing gak keganggu.
 - `index()` nampilin task dari KEDUA sumber (C-REQ + MTN) dalam 1 daftar, status filter jalan buat dua-duanya.
-- POP scope tetap ketat di semua query baru (ikut `applyUserScope()` yang sudah ada di `index()`).
+- Region scope tetap ketat di semua query baru (ikut `applyUserScope()` yang sudah ada di `index()`).
 
 ## 9. Pertanyaan Terbuka (kalau ada, isi sebelum eksekusi)
 

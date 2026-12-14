@@ -25,7 +25,7 @@ use Tests\TestCase;
 
 /**
  * ADHOC-205 — daftar pemantauan Kabel Melintang Jalan: butuh permission
- * `customer_cable_crossings.view` dan hanya menampilkan rute di POP scope user.
+ * `customer_cable_crossings.view` dan hanya menampilkan rute di Region scope user.
  */
 class CustomerCableCrossingIndexTest extends TestCase
 {
@@ -52,8 +52,8 @@ class CustomerCableCrossingIndexTest extends TestCase
             }
         }
 
-        $this->popDalam = Pop::create(['code' => 'CCI-DALAM', 'pop_code' => 'CID', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'POP Dalam Scope', 'type' => 'cabang', 'status' => 'active']);
-        $this->popLuar = Pop::create(['code' => 'CCI-LUAR', 'pop_code' => 'CIL', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'POP Luar Scope', 'type' => 'cabang', 'status' => 'active']);
+        $this->popDalam = Pop::create(['code' => 'CCI-DALAM', 'pop_code' => 'CID', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'Region Dalam Scope', 'type' => 'cabang', 'status' => 'active']);
+        $this->popLuar = Pop::create(['code' => 'CCI-LUAR', 'pop_code' => 'CIL', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'Region Luar Scope', 'type' => 'cabang', 'status' => 'active']);
     }
 
     private function makeUser(string $roleCode, string $scopeType = ScopeType::ALL_POP->value, ?Pop $allowedPop = null): User

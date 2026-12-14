@@ -4,12 +4,12 @@
 
 ## Tujuan Sprint 11
 Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarchical RBAC yang mendukung:
-- **Role utama**: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, POP Admin.
-- **Feature Tree**: fitur utama, cabang fitur, mini fitur.
+- **Role utama**: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, Region Admin.
+- **Feature Tree**: fitur utama, region fitur, mini fitur.
 - **Action Permission**: view, create, update, delete, import, export, print, validate, activate, cancel, upload, download, view_sensitive, update_sensitive.
 - **User Scope**: all_pop, selected_pop, pop_tree, assigned_only, own_created.
-- Pemisahan antara Role dan Scope agar tidak perlu membuat role per cabang.
-- **Contoh target**: User: NOC Pusat | Role: NOC | Scope: Semua POP/ all_pop
+- Pemisahan antara Role dan Scope agar tidak perlu membuat role per region.
+- **Contoh target**: User: NOC Pusat | Role: NOC | Scope: Semua Region/ all_pop
 
 **Catatan**: Sprint ini fokus memperbaiki dokumen, desain, dan task planning sebelum implementasi database/kode Advanced RBAC.
 
@@ -51,18 +51,18 @@ Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarc
 - [ ] Tambahkan role baru: FOP.
 - [ ] Tambahkan role baru: Teknisi.
 - [ ] Tambahkan role baru: Sales.
-- [ ] Tambahkan role baru: POP Admin.
+- [ ] Tambahkan role baru: Region Admin.
 - [ ] Tambahkan konsep Feature Tree.
 - [ ] Tambahkan konsep Action Permission.
 - [ ] Tambahkan konsep User Scope.
-- [ ] Tambahkan aturan bahwa Role tidak boleh dibuat per cabang.
+- [ ] Tambahkan aturan bahwa Role tidak boleh dibuat per region.
 - [ ] Tambahkan aturan bahwa Scope menentukan cakupan data.
 - [ ] Tambahkan contoh NOC Pusat: role NOC, scope all_pop.
-- [ ] Tambahkan contoh POP Admin Siman: role POP Admin, scope selected_pop.
+- [ ] Tambahkan contoh Region Admin Siman: role Region Admin, scope selected_pop.
 - [ ] Tambahkan matrix permission per role.
 - [ ] Tambahkan field-level permission untuk data sensitif.
 - [ ] Tambahkan aturan route middleware.
-- [ ] Tambahkan aturan query POP scope.
+- [ ] Tambahkan aturan query Region scope.
 
 **Acceptance Criteria**:
 - [ ] `docs/RBAC_MATRIX.md` menjelaskan role baru.
@@ -70,8 +70,8 @@ Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarc
 - [ ] `docs/RBAC_MATRIX.md` menjelaskan action permission.
 - [ ] `docs/RBAC_MATRIX.md` menjelaskan user scope.
 - [ ] Role dan scope dipisahkan dengan jelas.
-- [ ] Tidak ada rekomendasi membuat role per cabang.
-- [ ] Permission NOC, Helpdesk, FOP, Teknisi, Sales, POP Admin tertulis jelas.
+- [ ] Tidak ada rekomendasi membuat role per region.
+- [ ] Permission NOC, Helpdesk, FOP, Teknisi, Sales, Region Admin tertulis jelas.
 
 ---
 
@@ -120,22 +120,22 @@ Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarc
 - [ ] Tambahkan aturan FOP.
 - [ ] Tambahkan aturan Teknisi.
 - [ ] Tambahkan aturan Sales.
-- [ ] Tambahkan aturan POP Admin.
-- [ ] Tambahkan aturan NOC Pusat bisa scope semua POP.
-- [ ] Tambahkan aturan NOC Cabang hanya selected POP.
-- [ ] Tambahkan aturan POP Admin wajib selected POP.
+- [ ] Tambahkan aturan Region Admin.
+- [ ] Tambahkan aturan NOC Pusat bisa scope semua Region.
+- [ ] Tambahkan aturan NOC Region hanya selected Region.
+- [ ] Tambahkan aturan Region Admin wajib selected Region.
 - [ ] Tambahkan aturan Sales bisa own_created atau selected_pop.
 - [ ] Tambahkan aturan Teknisi bisa selected_pop atau assigned_only.
 - [ ] Tambahkan larangan Teknisi mengakses pembayaran.
 - [ ] Tambahkan larangan Helpdesk mengubah nominal tagihan.
 - [ ] Tambahkan larangan Sales mengakses laporan pembayaran.
-- [ ] Tambahkan larangan POP Admin melihat POP lain.
+- [ ] Tambahkan larangan Region Admin melihat Region lain.
 
 **Acceptance Criteria**:
 - [ ] Business rules role baru tersedia.
 - [ ] Scope data per role tertulis jelas.
 - [ ] Larangan role sensitif tertulis jelas.
-- [ ] NOC Pusat, POP Admin, Teknisi, Sales memiliki aturan akses yang jelas.
+- [ ] NOC Pusat, Region Admin, Teknisi, Sales memiliki aturan akses yang jelas.
 
 ---
 
@@ -178,18 +178,18 @@ Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarc
 - [ ] Tambahkan DoD untuk User Form Role Scope.
 - [ ] Tambahkan DoD untuk Effective Permission Preview.
 - [ ] Tambahkan DoD untuk Middleware Feature Action Permission.
-- [ ] Tambahkan DoD untuk POP Scope Helper.
+- [ ] Tambahkan DoD untuk Region Scope Helper.
 - [ ] Tambahkan DoD untuk Sidebar berbasis permission.
 - [ ] Tambahkan DoD untuk test Advanced RBAC.
 - [ ] Tambahkan larangan menandai task Done jika route belum aman.
-- [ ] Tambahkan larangan menandai task Done jika POP scope bocor.
+- [ ] Tambahkan larangan menandai task Done jika Region scope bocor.
 - [ ] Tambahkan larangan menandai task Done jika user bisa akses URL langsung tanpa permission.
 
 **Acceptance Criteria**:
 - [ ] DoD Advanced RBAC tersedia.
 - [ ] Setiap task Advanced RBAC punya standar selesai.
 - [ ] Route middleware menjadi syarat Done.
-- [ ] POP scope menjadi syarat Done.
+- [ ] Region scope menjadi syarat Done.
 - [ ] Test RBAC menjadi syarat Done.
 
 ---
@@ -204,13 +204,13 @@ Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarc
 - [ ] Tambahkan checklist permission berbasis feature-action tersedia.
 - [ ] Tambahkan checklist user role scope tersedia.
 - [ ] Tambahkan checklist NOC Pusat all_pop.
-- [ ] Tambahkan checklist POP Admin selected_pop.
+- [ ] Tambahkan checklist Region Admin selected_pop.
 - [ ] Tambahkan checklist Teknisi tidak bisa pembayaran.
 - [ ] Tambahkan checklist Helpdesk tidak bisa ubah nominal tagihan.
 - [ ] Tambahkan checklist Sales tidak bisa laporan pembayaran.
 - [ ] Tambahkan checklist route direct access aman.
 - [ ] Tambahkan checklist field sensitive aman.
-- [ ] Tambahkan checklist POP scope tidak bocor.
+- [ ] Tambahkan checklist Region scope tidak bocor.
 
 **Acceptance Criteria**:
 - [ ] MVP checklist memuat Advanced RBAC.
@@ -233,15 +233,15 @@ Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarc
 - [ ] Tambahkan Prompt User Role Scope.
 - [ ] Tambahkan Prompt User Form Role Scope.
 - [ ] Tambahkan Prompt Middleware Permission.
-- [ ] Tambahkan Prompt POP Scope.
+- [ ] Tambahkan Prompt Region Scope.
 - [ ] Tambahkan Prompt RBAC Test.
-- [ ] Tambahkan prompt cegah role per cabang.
+- [ ] Tambahkan prompt cegah role per region.
 - [ ] Tambahkan prompt cegah permission hardcode sembarangan.
 
 **Acceptance Criteria**:
 - [ ] Prompt Advanced RBAC tersedia.
 - [ ] Prompt mengunci role dan scope tetap terpisah.
-- [ ] Prompt melarang role per cabang.
+- [ ] Prompt melarang role per region.
 - [ ] Prompt mewajibkan scope check sebelum coding.
 
 ---
@@ -251,7 +251,7 @@ Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarc
 **Tujuan**: Memastikan AI Agent membaca dan mengikuti aturan Advanced RBAC.  
 **Checklist**:
 - [ ] Tambahkan Advanced RBAC ke Required Reading.
-- [ ] Tambahkan aturan role tidak boleh dibuat per cabang.
+- [ ] Tambahkan aturan role tidak boleh dibuat per region.
 - [ ] Tambahkan aturan role dan scope harus dipisah.
 - [ ] Tambahkan aturan permission berbasis feature-action.
 - [ ] Tambahkan aturan format permission.
@@ -260,13 +260,13 @@ Meningkatkan desain RBAC dari role-permission sederhana menjadi Advanced Hierarc
 - [ ] Tambahkan aturan scope `pop_tree`.
 - [ ] Tambahkan aturan scope `assigned_only`.
 - [ ] Tambahkan aturan scope `own_created`.
-- [ ] Tambahkan stop condition jika AI ingin membuat role cabang seperti NOC Siman.
+- [ ] Tambahkan stop condition jika AI ingin membuat role region seperti NOC Siman.
 - [ ] Tambahkan stop condition jika AI ingin memberi permission langsung ke user tanpa alasan.
-- [ ] Tambahkan stop condition jika perubahan RBAC bisa membocorkan data POP.
+- [ ] Tambahkan stop condition jika perubahan RBAC bisa membocorkan data Region.
 
 **Acceptance Criteria**:
 - [ ] `AGENTS.md` memahami Advanced RBAC.
-- [ ] AI dilarang membuat role per cabang.
+- [ ] AI dilarang membuat role per region.
 - [ ] AI wajib memakai role + scope.
 - [ ] AI wajib memakai permission berbasis feature-action.
 - [ ] Stop condition Advanced RBAC tersedia.
@@ -282,7 +282,7 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 
 ### S12-T001 — Migration dan Model Feature Tree
 **Status**: Todo  
-**Tujuan**: Membuat struktur fitur utama, cabang fitur, dan mini fitur.  
+**Tujuan**: Membuat struktur fitur utama, region fitur, dan mini fitur.  
 **Checklist**:
 - [ ] Buat tabel `features`.
 - [ ] Tambahkan field `parent_id`.
@@ -313,7 +313,7 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 **Tujuan**: Mengisi data feature tree awal sesuai fitur MVP dan Advanced RBAC.  
 **Checklist**:
 - [ ] Seed feature Dashboard.
-- [ ] Seed feature POP/Cabang.
+- [ ] Seed feature Region.
 - [ ] Seed feature User Management.
 - [ ] Seed feature Role & Permission.
 - [ ] Seed feature Paket Internet.
@@ -322,7 +322,7 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 - [ ] Seed feature Pelanggan > Detail Pelanggan.
 - [ ] Seed feature Detail Pelanggan > Identitas.
 - [ ] Seed feature Detail Pelanggan > Alamat.
-- [ ] Seed feature Detail Pelanggan > POP/Cabang.
+- [ ] Seed feature Detail Pelanggan > Region.
 - [ ] Seed feature Detail Pelanggan > Paket & Layanan.
 - [ ] Seed feature Detail Pelanggan > Billing.
 - [ ] Seed feature Detail Pelanggan > Tagihan.
@@ -446,9 +446,9 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 - [ ] Tambahkan role FOP.
 - [ ] Tambahkan role Teknisi.
 - [ ] Tambahkan role Sales.
-- [ ] Tambahkan role POP Admin.
+- [ ] Tambahkan role Region Admin.
 - [ ] Mapping role lama Admin Pusat ke Admin dengan scope `all_pop`.
-- [ ] Mapping role lama Admin Cabang ke POP Admin dengan scope `selected_pop`.
+- [ ] Mapping role lama Admin Region ke Region Admin dengan scope `selected_pop`.
 - [ ] Mapping role lama Customer Service ke Helpdesk.
 - [ ] Mapping role lama Finance/Kasir ke role yang disepakati.
 - [ ] Pastikan role lama tidak langsung dihapus sebelum migrasi aman.
@@ -459,7 +459,7 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 - [ ] Role lama memiliki strategi migrasi.
 - [ ] User existing tidak kehilangan akses login.
 - [ ] Mapping role lama terdokumentasi.
-- [ ] Tidak ada role per cabang.
+- [ ] Tidak ada role per region.
 
 **Catatan**: Untuk Finance/Kasir, tentukan keputusan:
 - Opsi A: dimasukkan ke role Admin dengan permission pembayaran.
@@ -481,7 +481,7 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 - [ ] Buat mapping permission FOP.
 - [ ] Buat mapping permission Teknisi.
 - [ ] Buat mapping permission Sales.
-- [ ] Buat mapping permission POP Admin.
+- [ ] Buat mapping permission Region Admin.
 - [ ] Pastikan Owner memiliki semua permission.
 - [ ] Pastikan Atasan fokus dashboard/laporan/audit terbatas.
 - [ ] Pastikan Admin fokus operasional.
@@ -490,7 +490,7 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 - [ ] Pastikan FOP fokus survey/pemasangan lapangan.
 - [ ] Pastikan Teknisi fokus survey/pemasangan/perangkat.
 - [ ] Pastikan Sales fokus registrasi/follow-up.
-- [ ] Pastikan POP Admin fokus operasional POP.
+- [ ] Pastikan Region Admin fokus operasional Region.
 - [ ] Pastikan Teknisi tidak mendapat payment permission.
 - [ ] Pastikan Helpdesk tidak mendapat update nominal tagihan.
 - [ ] Pastikan Sales tidak mendapat laporan pembayaran.
@@ -520,7 +520,7 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 - [ ] Buat model `UserRoleScope`.
 - [ ] Buat relasi user ke user role scope.
 - [ ] Buat relasi role ke user role scope.
-- [ ] Buat relasi POP ke user role scope.
+- [ ] Buat relasi Region ke user role scope.
 - [ ] Migrasikan `user_pops` lama jika diperlukan.
 
 **Scope Type**:
@@ -530,8 +530,8 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 - [ ] User dapat memiliki role dengan scope.
 - [ ] Role dan scope terpisah.
 - [ ] NOC Pusat dapat dibuat dengan role NOC dan scope `all_pop`.
-- [ ] POP Admin dapat dibuat dengan role POP Admin dan scope `selected_pop`.
-- [ ] Tidak perlu membuat role per cabang.
+- [ ] Region Admin dapat dibuat dengan role Region Admin dan scope `selected_pop`.
+- [ ] Tidak perlu membuat role per region.
 
 ---
 
@@ -557,8 +557,8 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 **Acceptance Criteria**:
 - [ ] Permission efektif user dapat dihitung.
 - [ ] Scope efektif user dapat dihitung.
-- [ ] NOC `all_pop` melihat semua POP.
-- [ ] POP Admin `selected_pop` hanya melihat POP tertentu.
+- [ ] NOC `all_pop` melihat semua Region.
+- [ ] Region Admin `selected_pop` hanya melihat Region tertentu.
 - [ ] Service dapat digunakan middleware dan query.
 
 ---
@@ -590,7 +590,7 @@ Sprint ini mulai menyentuh database dan core logic, tetapi belum fokus ke UI mat
 # Sprint 13 — Advanced RBAC UI, Middleware, Scope Enforcement & Tests
 
 ## Tujuan Sprint 13
-Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permission matrix, middleware feature-action, sidebar, tombol aksi, POP scope query, dan test keamanan.
+Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permission matrix, middleware feature-action, sidebar, tombol aksi, Region scope query, dan test keamanan.
 
 ### S13-T001 — Form Tambah/Edit User dengan Role dan Scope
 **Status**: Todo  
@@ -600,12 +600,12 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 - [ ] Tambahkan pilihan scope type.
 - [ ] Jika role Owner, default scope `all_pop`.
 - [ ] Jika role NOC, boleh `all_pop`, `selected_pop`, atau `pop_tree`.
-- [ ] Jika role POP Admin, wajib `selected_pop`.
+- [ ] Jika role Region Admin, wajib `selected_pop`.
 - [ ] Jika role Teknisi, boleh `selected_pop` atau `assigned_only`.
 - [ ] Jika role Sales, boleh `selected_pop` atau `own_created`.
-- [ ] Jika scope `selected_pop`, POP wajib dipilih.
-- [ ] Jika scope `pop_tree`, POP parent wajib dipilih.
-- [ ] Jika scope `all_pop`, POP tidak wajib.
+- [ ] Jika scope `selected_pop`, Region wajib dipilih.
+- [ ] Jika scope `pop_tree`, Region parent wajib dipilih.
+- [ ] Jika scope `all_pop`, Region tidak wajib.
 - [ ] Validasi kombinasi role dan scope.
 - [ ] Simpan ke `user_role_scopes`.
 - [ ] Tampilkan error jika kombinasi tidak valid.
@@ -613,7 +613,7 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 **Acceptance Criteria**:
 - [ ] Admin dapat membuat user dengan role dan scope.
 - [ ] NOC Pusat bisa dibuat dengan scope `all_pop`.
-- [ ] POP Admin tidak bisa dibuat tanpa POP.
+- [ ] Region Admin tidak bisa dibuat tanpa Region.
 - [ ] Teknisi bisa dibatasi `selected_pop`/`assigned_only`.
 - [ ] Sales bisa dibatasi `own_created`/`selected_pop`.
 - [ ] Validasi role-scope berjalan.
@@ -626,7 +626,7 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 **Checklist**:
 - [ ] Tampilkan role yang dipilih.
 - [ ] Tampilkan scope yang dipilih.
-- [ ] Tampilkan POP yang dipilih jika ada.
+- [ ] Tampilkan Region yang dipilih jika ada.
 - [ ] Tampilkan ringkasan fitur yang bisa diakses.
 - [ ] Tampilkan ringkasan action penting.
 - [ ] Tampilkan warning jika scope `all_pop`.
@@ -654,7 +654,7 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 - [ ] Tampilkan kolom action.
 - [ ] Tampilkan checkbox permission.
 - [ ] Tampilkan fitur utama.
-- [ ] Tampilkan cabang fitur.
+- [ ] Tampilkan region fitur.
 - [ ] Tampilkan mini fitur.
 - [ ] Simpan perubahan ke `role_permissions`.
 - [ ] Batasi akses hanya Owner atau role yang diizinkan.
@@ -697,7 +697,7 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 
 ---
 
-### S13-T005 — POP Scope Query Enforcement
+### S13-T005 — Region Scope Query Enforcement
 **Status**: Todo  
 **Tujuan**: Memastikan query data mengikuti scope user.  
 **Checklist**:
@@ -713,17 +713,17 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 - [ ] Terapkan ke import batch jika relevan.
 - [ ] Terapkan ke audit log jika perlu.
 - [ ] Test NOC `all_pop`.
-- [ ] Test POP Admin `selected_pop`.
+- [ ] Test Region Admin `selected_pop`.
 - [ ] Test Sales `own_created`.
 - [ ] Test Teknisi `assigned_only` jika data assignment tersedia.
 
 **Acceptance Criteria**:
-- [ ] `all_pop` melihat semua POP.
-- [ ] `selected_pop` hanya melihat POP yang dipilih.
-- [ ] `pop_tree` melihat parent dan child POP.
+- [ ] `all_pop` melihat semua Region.
+- [ ] `selected_pop` hanya melihat Region yang dipilih.
+- [ ] `pop_tree` melihat parent dan child Region.
 - [ ] `own_created` hanya melihat data buatan sendiri jika diterapkan.
 - [ ] `assigned_only` hanya melihat data assignment jika diterapkan.
-- [ ] Tidak ada data cabang bocor.
+- [ ] Tidak ada data region bocor.
 
 ---
 
@@ -811,17 +811,17 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 - [ ] Test Atasan bisa dashboard/laporan.
 - [ ] Test Admin operasional.
 - [ ] Test NOC Pusat scope `all_pop`.
-- [ ] Test NOC Cabang scope `selected_pop`.
+- [ ] Test NOC Region scope `selected_pop`.
 - [ ] Test Helpdesk tidak bisa ubah nominal tagihan.
 - [ ] Test FOP bisa survey/pemasangan.
 - [ ] Test Teknisi tidak bisa pembayaran.
 - [ ] Test Sales hanya registrasi/follow-up.
-- [ ] Test POP Admin hanya POP yang dipilih.
+- [ ] Test Region Admin hanya Region yang dipilih.
 - [ ] Test direct URL forbidden.
 - [ ] Test field sensitive forbidden.
 - [ ] Test menu visibility.
 - [ ] Test button visibility.
-- [ ] Test POP scope tidak bocor.
+- [ ] Test Region scope tidak bocor.
 
 **Acceptance Criteria**:
 - [ ] Semua role baru memiliki test.
@@ -840,7 +840,7 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 **Tujuan**: Memastikan Advanced RBAC tidak merusak fitur lama.  
 **Checklist**:
 - [ ] Jalankan test login/auth.
-- [ ] Jalankan test POP.
+- [ ] Jalankan test Region.
 - [ ] Jalankan test paket internet.
 - [ ] Jalankan test pelanggan.
 - [ ] Jalankan test import.
@@ -868,7 +868,7 @@ Menerapkan Advanced RBAC ke UI dan keamanan aplikasi: form tambah user, permissi
 # Sprint 14 — PRD Compliance Audit & Hardening
 
 ## Tujuan Sprint 14
-Menguji apakah implementasi dari Sprint 1 sampai Sprint 13 benar-benar sesuai PRD, business rules, Advanced RBAC, POP scope, status flow, database rules, dan definition of done.  
+Menguji apakah implementasi dari Sprint 1 sampai Sprint 13 benar-benar sesuai PRD, business rules, Advanced RBAC, Region scope, status flow, database rules, dan definition of done.  
 Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 
 ### S14-T001 — Audit Implementasi Terhadap PRD
@@ -877,7 +877,7 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 **Checklist**:
 - [ ] Audit modul Login.
 - [ ] Audit modul Advanced RBAC.
-- [ ] Audit modul POP/Cabang.
+- [ ] Audit modul Region.
 - [ ] Audit modul Paket Internet.
 - [ ] Audit modul Input Manual Pelanggan.
 - [ ] Audit modul Import Excel/CSV.
@@ -904,9 +904,9 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 
 ---
 
-### S14-T002 — Audit POP Scope Semua Modul
+### S14-T002 — Audit Region Scope Semua Modul
 **Status**: Todo  
-**Tujuan**: Memastikan data cabang tidak bocor antar POP setelah Advanced RBAC.  
+**Tujuan**: Memastikan data region tidak bocor antar Region setelah Advanced RBAC.  
 **Checklist**:
 - [ ] Audit daftar pelanggan.
 - [ ] Audit detail pelanggan.
@@ -920,30 +920,30 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 - [ ] Audit laporan import.
 - [ ] Audit audit log jika perlu dibatasi.
 - [ ] Audit NOC `all_pop`.
-- [ ] Audit POP Admin `selected_pop`.
+- [ ] Audit Region Admin `selected_pop`.
 - [ ] Audit Sales `own_created`.
 - [ ] Audit Teknisi `assigned_only` jika diterapkan.
 
 **Acceptance Criteria**:
 - [ ] `all_pop` benar-benar melihat semua.
-- [ ] `selected_pop` hanya melihat POP tertentu.
-- [ ] `pop_tree` hanya melihat parent-child POP yang valid.
+- [ ] `selected_pop` hanya melihat Region tertentu.
+- [ ] `pop_tree` hanya melihat parent-child Region yang valid.
 - [ ] `own_created` tidak melihat data user lain jika diterapkan.
 - [ ] `assigned_only` tidak melihat data tidak ditugaskan jika diterapkan.
-- [ ] Tidak ada query global bocor ke role cabang.
+- [ ] Tidak ada query global bocor ke role region.
 
 ---
 
 ### S14-T003 — Audit Status Flow dan Constant/Enum
 **Status**: Todo  
-**Tujuan**: Memastikan status pelanggan, layanan, invoice, pembayaran, import, POP, dan paket tidak ditulis sembarangan.  
+**Tujuan**: Memastikan status pelanggan, layanan, invoice, pembayaran, import, Region, dan paket tidak ditulis sembarangan.  
 **Checklist**:
 - [ ] Audit status kelengkapan pelanggan.
 - [ ] Audit status layanan pelanggan.
 - [ ] Audit status invoice.
 - [ ] Audit status payment.
 - [ ] Audit status import batch.
-- [ ] Audit status POP.
+- [ ] Audit status Region.
 - [ ] Audit status paket.
 - [ ] Pastikan status menggunakan constant/enum/helper jika tersedia.
 - [ ] Catat hardcoded string status yang berulang.
@@ -978,7 +978,7 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 - [ ] Audit relasi permission ke feature/action.
 - [ ] Audit relasi role-permission.
 - [ ] Audit relasi user-role-scope.
-- [ ] Audit relasi customer ke POP.
+- [ ] Audit relasi customer ke Region.
 - [ ] Audit relasi invoice/payment.
 - [ ] Audit index untuk filter penting.
 - [ ] Audit snapshot harga layanan dan invoice.
@@ -996,25 +996,25 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 
 ### S14-T005 — Audit ID Numbering dan Race Condition
 **Status**: Todo  
-**Tujuan**: Memastikan ID Request dan CID aman, unik, berjalan per POP, dan tidak rawan duplikasi.  
+**Tujuan**: Memastikan ID Request dan CID aman, unik, berjalan per Region, dan tidak rawan duplikasi.  
 **Checklist**:
 - [ ] Audit format ID Request.
 - [ ] Audit format CID.
-- [ ] Audit sequence registration per POP.
-- [ ] Audit sequence CID per POP.
+- [ ] Audit sequence registration per Region.
+- [ ] Audit sequence CID per Region.
 - [ ] Audit generator ID Request.
 - [ ] Audit generator CID.
 - [ ] Pastikan ID tidak dibuat dengan `count(customers) + 1`.
 - [ ] Pastikan ada transaction/lock/retry jika diperlukan.
-- [ ] Test dua pelanggan POP sama.
-- [ ] Test dua pelanggan POP berbeda.
+- [ ] Test dua pelanggan Region sama.
+- [ ] Test dua pelanggan Region berbeda.
 - [ ] Test CID tidak dibuat sebelum aktivasi.
 - [ ] Test CID tidak dibuat dua kali.
 
 **Acceptance Criteria**:
 - [ ] ID Request unik.
 - [ ] CID unik.
-- [ ] Running number berjalan per POP.
+- [ ] Running number berjalan per Region.
 - [ ] Running number registration dan CID terpisah.
 - [ ] CID hanya dibuat saat aktivasi.
 - [ ] Tidak ada potensi duplikasi sederhana.
@@ -1030,7 +1030,7 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 - [ ] Audit preview import.
 - [ ] Audit validasi field wajib.
 - [ ] Audit validasi duplikasi.
-- [ ] Audit validasi POP.
+- [ ] Audit validasi Region.
 - [ ] Audit validasi paket.
 - [ ] Audit validasi harga.
 - [ ] Audit validasi tanggal.
@@ -1061,7 +1061,7 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 - [ ] Audit tab Ringkasan.
 - [ ] Audit tab Identitas.
 - [ ] Audit tab Alamat.
-- [ ] Audit tab POP/Cabang.
+- [ ] Audit tab Region.
 - [ ] Audit tab Paket & Layanan.
 - [ ] Audit tab Survey.
 - [ ] Audit tab Pemasangan.
@@ -1084,7 +1084,7 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 - [ ] Status kelengkapan terlihat.
 - [ ] Tombol aksi sesuai permission.
 - [ ] Field sensitif aman.
-- [ ] Admin/POP Admin tidak bisa membuka pelanggan di luar scope.
+- [ ] Admin/Region Admin tidak bisa membuka pelanggan di luar scope.
 
 ---
 
@@ -1093,7 +1093,7 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 **Tujuan**: Memastikan audit log mencatat perubahan data penting.  
 **Checklist**:
 - [ ] Audit log perubahan pelanggan.
-- [ ] Audit log perubahan POP.
+- [ ] Audit log perubahan Region.
 - [ ] Audit log perubahan paket.
 - [ ] Audit log perubahan invoice.
 - [ ] Audit log perubahan payment.
@@ -1167,26 +1167,26 @@ Sprint ini fokus audit, test, dan hardening. Bukan membuat fitur besar baru.
 # Sprint 15 — UAT, Operational Readiness, dan Final MVP Review
 
 ## Tujuan Sprint 15
-Menguji MVP dari sudut pandang pengguna operasional: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, dan POP Admin.  
+Menguji MVP dari sudut pandang pengguna operasional: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, dan Region Admin.  
 Sprint ini memastikan aplikasi tidak hanya lulus test teknis, tetapi juga layak digunakan secara operasional.
 
 ### S15-T001 — Buat Dataset UAT Realistis
 **Status**: Todo  
 **Tujuan**: Membuat data dummy/UAT realistis agar semua flow bisa diuji.  
 **Checklist**:
-- [ ] Buat minimal 1 POP Pusat.
-- [ ] Buat minimal 2 POP Cabang.
-- [ ] Buat minimal 1 Mini POP.
+- [ ] Buat minimal 1 Pusat.
+- [ ] Buat minimal 2 Region.
+- [ ] Buat minimal 1 POP.
 - [ ] Buat user Owner.
 - [ ] Buat user Atasan.
 - [ ] Buat user Admin.
 - [ ] Buat user NOC Pusat dengan scope `all_pop`.
-- [ ] Buat user NOC Cabang dengan scope `selected_pop`.
+- [ ] Buat user NOC Region dengan scope `selected_pop`.
 - [ ] Buat user Helpdesk.
 - [ ] Buat user FOP.
 - [ ] Buat user Teknisi.
 - [ ] Buat user Sales.
-- [ ] Buat user POP Admin.
+- [ ] Buat user Region Admin.
 - [ ] Buat beberapa paket internet aktif.
 - [ ] Buat pelanggan lengkap.
 - [ ] Buat pelanggan belum lengkap.
@@ -1214,7 +1214,7 @@ Sprint ini memastikan aplikasi tidak hanya lulus test teknis, tetapi juga layak 
 **Checklist**:
 - [ ] Login sebagai Owner.
 - [ ] Cek akses semua menu.
-- [ ] Cek kelola POP.
+- [ ] Cek kelola Region.
 - [ ] Cek kelola user.
 - [ ] Cek kelola role.
 - [ ] Cek kelola permission matrix.
@@ -1223,14 +1223,14 @@ Sprint ini memastikan aplikasi tidak hanya lulus test teknis, tetapi juga layak 
 - [ ] Cek lihat semua pelanggan.
 - [ ] Cek lihat semua invoice.
 - [ ] Cek lihat semua payment.
-- [ ] Cek laporan semua cabang.
+- [ ] Cek laporan semua region.
 - [ ] Cek audit log.
 - [ ] Cek field sensitif.
 
 **Acceptance Criteria**:
 - [ ] Owner dapat mengakses semua fitur MVP.
 - [ ] Owner dapat mengelola RBAC.
-- [ ] Owner dapat melihat semua POP.
+- [ ] Owner dapat melihat semua Region.
 - [ ] Owner dapat melihat audit log.
 - [ ] Tidak ada menu utama MVP yang error.
 
@@ -1282,25 +1282,25 @@ Sprint ini memastikan aplikasi tidak hanya lulus test teknis, tetapi juga layak 
 
 ---
 
-### S15-T005 — UAT Flow NOC Pusat dan NOC Cabang
+### S15-T005 — UAT Flow NOC Pusat dan NOC Region
 **Status**: Todo  
 **Tujuan**: Menguji role NOC dengan scope `all_pop` dan `selected_pop`.  
 **Checklist**:
 - [ ] Login sebagai NOC Pusat.
-- [ ] Pastikan NOC Pusat melihat semua POP.
+- [ ] Pastikan NOC Pusat melihat semua Region.
 - [ ] Cek dashboard teknis/operasional yang diizinkan.
-- [ ] Cek daftar pelanggan semua POP jika permission mengizinkan.
+- [ ] Cek daftar pelanggan semua Region jika permission mengizinkan.
 - [ ] Cek data perangkat jika permission mengizinkan.
-- [ ] Login sebagai NOC Cabang.
-- [ ] Pastikan NOC Cabang hanya melihat `selected_pop`.
-- [ ] Cek tidak bisa membuka pelanggan POP lain lewat URL.
+- [ ] Login sebagai NOC Region.
+- [ ] Pastikan NOC Region hanya melihat `selected_pop`.
+- [ ] Cek tidak bisa membuka pelanggan Region lain lewat URL.
 - [ ] Cek tidak bisa mencatat pembayaran jika tidak diizinkan.
 - [ ] Cek tidak bisa mengubah nominal tagihan.
 
 **Acceptance Criteria**:
 - [ ] NOC Pusat `all_pop` berjalan.
 - [ ] NOC Cabang `selected_pop` berjalan.
-- [ ] NOC tidak bocor scope POP.
+- [ ] NOC tidak bocor scope Region.
 - [ ] NOC tidak bisa melakukan aksi billing/payment jika tidak diberi permission.
 
 ---
@@ -1388,7 +1388,7 @@ Sprint ini memastikan aplikasi tidak hanya lulus test teknis, tetapi juga layak 
 - [ ] Cek ID Request dibuat.
 - [ ] Cek pelanggan yang dibuat sendiri terlihat.
 - [ ] Cek pelanggan user lain tidak terlihat jika scope `own_created`.
-- [ ] Cek `selected_pop` jika Sales dibatasi POP.
+- [ ] Cek `selected_pop` jika Sales dibatasi Region.
 - [ ] Cek tidak bisa aktivasi layanan jika tidak diberi permission.
 - [ ] Cek tidak bisa membuat invoice.
 - [ ] Cek tidak bisa input pembayaran.
@@ -1404,28 +1404,28 @@ Sprint ini memastikan aplikasi tidak hanya lulus test teknis, tetapi juga layak 
 
 ---
 
-### S15-T010 — UAT Flow POP Admin
+### S15-T010 — UAT Flow Region Admin
 **Status**: Todo  
-**Tujuan**: Menguji POP Admin sebagai admin operasional untuk POP tertentu.  
+**Tujuan**: Menguji Region Admin sebagai admin operasional untuk Region tertentu.  
 **Checklist**:
-- [ ] Login sebagai POP Admin.
+- [ ] Login sebagai Region Admin.
 - [ ] Pastikan scope `selected_pop` wajib.
-- [ ] Cek dashboard hanya POP sendiri.
-- [ ] Cek pelanggan hanya POP sendiri.
-- [ ] Cek detail pelanggan POP sendiri.
-- [ ] Cek tidak bisa membuka pelanggan POP lain lewat URL.
-- [ ] Cek invoice hanya POP sendiri.
-- [ ] Cek payment hanya POP sendiri.
-- [ ] Cek laporan hanya POP sendiri.
-- [ ] Cek export hanya POP sendiri.
+- [ ] Cek dashboard hanya Region sendiri.
+- [ ] Cek pelanggan hanya Region sendiri.
+- [ ] Cek detail pelanggan Region sendiri.
+- [ ] Cek tidak bisa membuka pelanggan Region lain lewat URL.
+- [ ] Cek invoice hanya Region sendiri.
+- [ ] Cek payment hanya Region sendiri.
+- [ ] Cek laporan hanya Region sendiri.
+- [ ] Cek export hanya Region sendiri.
 - [ ] Cek tidak bisa mengelola role global.
 - [ ] Cek tidak bisa melihat audit log global jika tidak diizinkan.
 
 **Acceptance Criteria**:
-- [ ] POP Admin tidak melihat data POP lain.
+- [ ] Region Admin tidak melihat data Region lain.
 - [ ] URL langsung tetap aman.
 - [ ] Export laporan tidak bocor.
-- [ ] POP scope benar di pelanggan, invoice, payment, dashboard, dan laporan.
+- [ ] Region scope benar di pelanggan, invoice, payment, dashboard, dan laporan.
 
 ---
 
@@ -1498,7 +1498,7 @@ Sprint ini memastikan aplikasi tidak hanya lulus test teknis, tetapi juga layak 
 - [ ] Review checklist fitur post-MVP tidak dibuat.
 - [ ] Review checklist login/user.
 - [ ] Review checklist Advanced RBAC.
-- [ ] Review checklist POP/Cabang.
+- [ ] Review checklist Region.
 - [ ] Review checklist ID numbering.
 - [ ] Review checklist paket.
 - [ ] Review checklist pelanggan manual.
@@ -1559,10 +1559,10 @@ Sprint 11 sampai Sprint 15 adalah sprint lanjutan setelah fitur MVP utama selesa
 
 **Aturan**:
 1. Jangan mengerjakan Sprint 11 sebelum **S8-T006 — Import Data Legacy sand_db_sandya.sql** selesai.
-2. Jangan membuat role per cabang seperti NOC Siman, NOC Jetis, atau Teknisi Siman.
+2. Jangan membuat role per region seperti NOC Siman, NOC Jetis, atau Teknisi Siman.
 3. Gunakan pola **Role + Scope**.
 4. Contoh benar: Role NOC, Scope `all_pop`.
-5. Contoh benar: Role POP Admin, Scope `selected_pop`, POP Siman.
+5. Contoh benar: Role Region Admin, Scope `selected_pop`, Region Siman.
 6. Permission harus berbasis feature-action.
 7. Format permission: `{feature_code}.{action_code}`.
 8. Query data wajib mengikuti user scope.

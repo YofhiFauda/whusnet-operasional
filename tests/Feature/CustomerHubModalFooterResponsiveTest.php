@@ -31,7 +31,7 @@ class CustomerHubModalFooterResponsiveTest extends TestCase
     {
         return Pop::firstOrCreate(['pop_code' => 'FTR1'], [
             'code' => 'POP-FTR-1',
-            'name' => 'POP Footer',
+            'name' => 'Region Footer',
             'type' => 'cabang',
             'status' => 'active',
             'registration_prefix' => 'RQ',

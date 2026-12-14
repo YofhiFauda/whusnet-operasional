@@ -36,7 +36,7 @@ class WarehouseReverseTransferTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class, PermissionSeeder::class, WarehouseFeatureSeeder::class, RolePermissionSeeder::class, ItemCategorySeeder::class]);
         $owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
         $pusat = Pop::create(['code' => 'REV-PUSAT', 'pop_code' => 'RVP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Reverse', 'type' => 'pusat', 'status' => 'active']);
-        $cabang = Pop::create(['code' => 'REV-CABANG', 'pop_code' => 'RVC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Reverse', 'type' => 'cabang', 'status' => 'active']);
+        $cabang = Pop::create(['code' => 'REV-CABANG', 'pop_code' => 'RVC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Reverse', 'type' => 'cabang', 'status' => 'active']);
         $item = Item::create(['code' => 'REV-KABEL', 'name' => 'Kabel Reverse', 'item_category_id' => ItemCategory::where('code', 'kabel_dropcore')->firstOrFail()->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
         app(InventoryReceiveService::class)->receiveQuantity($pusat, $item, 100, 770, $owner);
         $service = app(InventoryTransferService::class);
@@ -56,7 +56,7 @@ class WarehouseReverseTransferTest extends TestCase
         $this->assertSame(TransferStatus::RECEIVED, $reverse->fresh()->status);
         $this->assertEquals(80, InventoryBalance::where('pop_id', $pusat->id)->where('item_id', $item->id)->value('qty'));
         $this->actingAs($owner)->get(route('warehouse.transfers.create', ['direction' => 'reverse']))
-            ->assertOk()->assertSee('Cabang → Pusat');
+            ->assertOk()->assertSee('Region → Pusat');
 
         $this->post(route('warehouse.transfers.store'), [
             'direction' => 'reverse',

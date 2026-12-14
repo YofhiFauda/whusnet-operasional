@@ -192,7 +192,7 @@ class PortalStaffTicketStoreTest extends TestCase
     public function staf_di_luar_pop_scope_pelanggan_ditolak_403(): void
     {
         $staff = $this->staffWithTicketQrPermission();
-        // Persempit scope staf ke POP lain — customer di POP berbeda.
+        // Persempit scope staf ke Region lain — customer di Region berbeda.
         UserRoleScope::query()->where('user_id', $staff->id)->update(['scope_type' => ScopeType::SELECTED_POP]);
         $scope = UserRoleScope::where('user_id', $staff->id)->firstOrFail();
         $popLain = $this->seedPop('LNQ');

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
  * saat mencatat pembayaran Transfer, pengganti input teks bebas.
  *
  * GLOBAL, sengaja tanpa `pop_id`: satu daftar rekening company-wide, semua
- * POP pakai daftar yang sama (docs/plan/billing/analisa-rancangan-master-
+ * Region pakai daftar yang sama (docs/plan/billing/analisa-rancangan-master-
  * rekening-transfer.md §1 keputusan #1).
  */
 return new class extends Migration

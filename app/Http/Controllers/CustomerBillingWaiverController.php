@@ -68,7 +68,7 @@ class CustomerBillingWaiverController extends Controller
         abort_unless(
             Customer::query()->applyUserScope()->whereKey($customer->id)->exists(),
             403,
-            'Anda tidak memiliki akses ke pelanggan di POP ini.'
+            'Anda tidak memiliki akses ke pelanggan di Region ini.'
         );
     }
 }

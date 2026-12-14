@@ -172,7 +172,7 @@ class AgentWorksheetController extends Controller
     /**
      * Kanal realtime halaman ini. Kolektor cukup kanal pribadinya: setoran
      * agent (recipient) dan aktivitas agent (CollectorActivityUpdated →
-     * induk) sudah dikirim ke sana. Admin mendengar kanal POP-nya, sama
+     * induk) sudah dikirim ke sana. Admin mendengar kanal Region-nya, sama
      * dengan Worksheet Admin (CollectorWorksheetController::activityChannels()).
      *
      * @return array<int, string>
@@ -203,8 +203,8 @@ class AgentWorksheetController extends Controller
         $viewer = $request->user();
 
         // Khusus kolektor induk. Admin menolak lewat halaman Pembayaran
-        // (gerbang POP-nya sendiri) — jalur ini tak dibuka untuk admin supaya
-        // tak ada pintu kedua tanpa guard POP.
+        // (gerbang Region-nya sendiri) — jalur ini tak dibuka untuk admin supaya
+        // tak ada pintu kedua tanpa guard Region.
         abort_unless($viewer->hasRole('kolektor'), 403);
         $this->authorizeViewer($viewer, $agent);
         abort_unless((int) $payment->collected_by === $agent->id, 404, 'Pembayaran ini bukan milik agent ini.');
@@ -269,7 +269,7 @@ class AgentWorksheetController extends Controller
     /**
      * Kolektor: hanya agent anaknya (selain itu 404 — keberadaan agent
      * kolektor lain bukan urusannya). Admin: pemegang
-     * `collector_worksheet.view` yang membawahi seluruh POP jejak uang agent
+     * `collector_worksheet.view` yang membawahi seluruh Region jejak uang agent
      * (all-or-nothing, sama dengan halaman kas kolektor).
      */
     private function authorizeViewer(User $viewer, User $agent): void
@@ -286,7 +286,7 @@ class AgentWorksheetController extends Controller
         abort_unless(
             $this->balance->isVisibleTo($agent, $viewer),
             403,
-            'Agent ini menagih di POP di luar scope Anda.'
+            'Agent ini menagih di Region di luar scope Anda.'
         );
     }
 }

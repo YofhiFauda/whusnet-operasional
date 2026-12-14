@@ -4,12 +4,12 @@ Dokumen ini merangkum poin-poin krusial yang wajib diimplementasikan dan dijaga 
 
 ---
 
-## 1. Proteksi Kebocoran Data Wilayah (Strict POP Scoping)
-*   **Modul Terkait:** Master POP/Cabang, Pelanggan, Tagihan, Tugas Teknisi.
-*   **Tantangan:** Admin Cabang atau teknisi di POP Ponorogo tidak boleh melihat data dari POP Madiun. Kebocoran data antar wilayah operasional melanggar batasan RBAC.
+## 1. Proteksi Kebocoran Data Wilayah (Strict Region Scoping)
+*   **Modul Terkait:** Master Region, Pelanggan, Tagihan, Tugas Teknisi.
+*   **Tantangan:** Admin Region atau teknisi di Region Ponorogo tidak boleh melihat data dari Region Madiun. Kebocoran data antar wilayah operasional melanggar batasan RBAC.
 *   **Solusi & Best Practice:**
     *   Terapkan **Laravel Global Query Scopes** pada model utama: `Customer`, `FopTask`, `Invoice`, `Payment`.
-    *   Gunakan trait scope global yang secara otomatis membatasi data query berdasarkan POP yang ditugaskan ke user login:
+    *   Gunakan trait scope global yang secara otomatis membatasi data query berdasarkan Region yang ditugaskan ke user login:
         ```php
         // Contoh implementasi global scope Laravel
         static::addGlobalScope('pop_scope', function (Builder $builder) {

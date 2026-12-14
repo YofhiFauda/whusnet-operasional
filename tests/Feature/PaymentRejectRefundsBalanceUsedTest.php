@@ -45,7 +45,7 @@ class PaymentRejectRefundsBalanceUsedTest extends TestCase
             'pop_code' => 'RJ1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Reject Test',
+            'name' => 'Region Reject Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

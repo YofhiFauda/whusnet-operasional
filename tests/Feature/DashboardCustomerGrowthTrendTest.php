@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Pertumbuhan Pelanggan per Bulan di Dashboard Utama: owner harus bisa
- * melihat tren aktif baru vs putus 6 bulan terakhir, dan cabang mana
+ * melihat tren aktif baru vs putus 6 bulan terakhir, dan region mana
  * penyumbang terbanyak pada periode filter — tanpa membuka cabang di luar
  * scope user.
  */
@@ -80,14 +80,14 @@ class DashboardCustomerGrowthTrendTest extends TestCase
             ->assertOk()
             ->viewData('stats')['top_growth_branches'];
 
-        $this->assertSame('POP CGA', $top['new_active'][0]['name']);
+        $this->assertSame('Region CGA', $top['new_active'][0]['name']);
         $this->assertSame(2, $top['new_active'][0]['total']);
-        $this->assertSame('POP CGB', $top['new_active'][1]['name']);
+        $this->assertSame('Region CGB', $top['new_active'][1]['name']);
         $this->assertSame(1, $top['new_active'][1]['total']);
 
-        $this->assertSame('POP CGB', $top['terminated'][0]['name']);
+        $this->assertSame('Region CGB', $top['terminated'][0]['name']);
         $this->assertSame(2, $top['terminated'][0]['total']);
-        $this->assertSame('POP CGA', $top['terminated'][1]['name']);
+        $this->assertSame('Region CGA', $top['terminated'][1]['name']);
         $this->assertSame(1, $top['terminated'][1]['total']);
     }
 
@@ -103,7 +103,7 @@ class DashboardCustomerGrowthTrendTest extends TestCase
             ->assertOk()
             ->viewData('stats')['top_growth_branches'];
 
-        $this->assertSame(['POP CGA'], array_column($top['new_active'], 'name'));
+        $this->assertSame(['Region CGA'], array_column($top['new_active'], 'name'));
     }
 
     #[Test]
@@ -115,7 +115,7 @@ class DashboardCustomerGrowthTrendTest extends TestCase
             ->get(route('dashboard', ['period_from' => '2026-06', 'period_to' => '2026-06']))
             ->assertOk()
             ->assertSee('Pertumbuhan Pelanggan per Bulan')
-            ->assertSee('Cabang Penyumbang Terbanyak')
+            ->assertSee('Region Penyumbang Terbanyak')
             ->assertSee('id="chart-customer-growth-trend"', false);
     }
 

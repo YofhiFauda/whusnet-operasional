@@ -131,8 +131,17 @@ class User extends Authenticatable
     }
 
     /**
-     * Cabang gudang yang jadi tanggung jawab user ini sebagai PIC (tabel
-     * `warehouse_pop_pics`) — TERPISAH dari scope POP-nya (`roleScopes()`).
+     * Query scope: akun agent penagih (role `agent`) — satu-satunya identitas
+     * agent sejak 2026-12-12 (rancangan-satu-master-agent.md).
+     */
+    public function scopeAgentAccounts(Builder $query): Builder
+    {
+        return $query->whereHas('role', fn ($q) => $q->where('code', 'agent'));
+    }
+
+    /**
+     * Region gudang yang jadi tanggung jawab user ini sebagai PIC (tabel
+     * `warehouse_pop_pics`) — TERPISAH dari scope Region-nya (`roleScopes()`).
      * Lihat docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §5.3.
      *
      * @return BelongsToMany<Pop, $this>
@@ -194,7 +203,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Get the POPs assigned to the user.
+     * Get the Region assigned to the user.
      *
      * @return BelongsToMany<Pop, $this>
      */
@@ -212,6 +221,27 @@ class User extends Authenticatable
     public function assignedCustomers()
     {
         return $this->hasMany(Customer::class, 'collector_id');
+    }
+
+    /**
+     * Pelanggan yang dibawa (referral) akun agent ini —
+     * `customers.referral_agent_user_id` (rancangan-satu-master-agent.md).
+     *
+     * @return HasMany<Customer, $this>
+     */
+    public function referredCustomers(): HasMany
+    {
+        return $this->hasMany(Customer::class, 'referral_agent_user_id');
+    }
+
+    /**
+     * Pelanggan yang ditagih akun agent ini — `customers.collecting_agent_id`.
+     *
+     * @return HasMany<Customer, $this>
+     */
+    public function collectedCustomers(): HasMany
+    {
+        return $this->hasMany(Customer::class, 'collecting_agent_id');
     }
 
     /**

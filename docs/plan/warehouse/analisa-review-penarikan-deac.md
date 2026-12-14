@@ -93,15 +93,15 @@ Aturan:
   - `device_retrieval_review.view` → FOP, CS, BD (+ owner/atasan lewat wildcard)
   - `device_retrieval_review.review` → **FOP saja** (approve/tolak)
   - `device_retrieval_review.comment` → FOP, CS, BD
-- **Wajib POP scope** lewat `EffectiveAccessService` (`customers.pop_id`).
+- **Wajib Region scope** lewat `EffectiveAccessService` (`customers.pop_id`).
 - Satu baris per **pelanggan**, collapse/expand (Alpine `x-collapse`):
   ```
-  ▾ C1X4ARQ000702_Budi     │ Percobaan 5 ⚑ boleh ditoleransi │ ⏳ Menunggu Review │ POP Jetis
+  ▾ C1X4ARQ000702_Budi     │ Percobaan 5 ⚑ boleh ditoleransi │ ⏳ Menunggu Review │ Region Jetis
       #1 12 Nov  Tidak ditemukan  "rumah kosong"   [foto dihapus]  ❌ FOP: alasan kurang
       #2 …
       #5 16 Nov  Pelanggan menolak "modem dibeli"  [foto]  ⏳  [Approve] [Tolak]
          💬 CS Rina: pelanggan konfirmasi via WA modem dibeli putus
-  ▾ C1X4ARQ000631_Masudah  │ Percobaan 3                     │ ⏳ Menunggu Review │ POP Siman
+  ▾ C1X4ARQ000631_Masudah  │ Percobaan 3                     │ ⏳ Menunggu Review │ Region Siman
       #3 17 Nov  Tidak ditemukan  "rumah dijual, pemilik pindah luar kota"  [foto]  ⏳
          [Approve — catatan wajib (< 5 percobaan)] [Tolak]
   ```
@@ -116,7 +116,7 @@ Aturan:
 - Foto disajikan lewat controller yang mengecek permission + scope (§3.6).
 
 ### 3.4 Badge
-`ActionQueueBadgeService::pendingRetrievalReviews(User)` → hitung `review_status = menunggu` dalam POP scope. Ditampilkan di menu halaman ini, hanya untuk pemegang `device_retrieval_review.review`.
+`ActionQueueBadgeService::pendingRetrievalReviews(User)` → hitung `review_status = menunggu` dalam Region scope. Ditampilkan di menu halaman ini, hanya untuk pemegang `device_retrieval_review.review`.
 
 ### 3.5 Retensi foto (30 hari)
 - Command terjadwal `device-retrieval:prune-photos` (harian), mengikuti pola `notifications:prune-read`.
@@ -127,7 +127,7 @@ Aturan:
 
 ### 3.6 Foto privat (D6, keputusan Q3)
 - `FileUploadService::uploadDeviceRetrievalPhoto()` menyimpan ke disk **`local`** (bukan `public`). Berlaku untuk **semua** foto DEAC, termasuk `diambil` (foto `diambil` permanen, tidak ikut retensi).
-- Route baru `GET` foto laporan DEAC → controller cek: login + (`device_retrieval_review.view` **atau** boleh melihat task itu lewat `TaskPolicy`) + pelanggan dalam POP scope. Pola `TicketController::download()`.
+- Route baru `GET` foto laporan DEAC → controller cek: login + (`device_retrieval_review.view` **atau** boleh melihat task itu lewat `TaskPolicy`) + pelanggan dalam Region scope. Pola `TicketController::download()`.
 - Ganti `foto_publik($retrieval->condition_photo)` di `tasks/partials/device-retrieval-report.blade.php` dan `fop_tasks/history_detail.blade.php` → URL route tersebut.
 - Command one-off `OneOff` memindahkan file `device-retrieval/*` dari `public` ke `local` (path di kolom tetap sama, cuma disknya pindah). Ada `--dry-run`. Di dev folder ini kosong; jumlah di produksi belum dicek, jalankan dry-run dulu di sana.
 - Di luar scope: foto kabel melintang (`penarikan`, ADHOC-205) dan foto lain yang masih `public`.
@@ -163,7 +163,7 @@ Tidak ada (keputusan user 2026-11-17, Q2): fitur baru dan belum ada laporan DEAC
 - `DeviceRetrievalReviewReturnToWhitelistTest` — `return_to` di luar dua route resmi diabaikan (tidak jadi open redirect).
 - `DeviceRetrievalPhotoPrivateAccessTest` — foto baru tersimpan di disk `local`; tanpa permission / luar scope → 403; URL `/storage/device-retrieval/…` tidak lagi dipakai di view.
 - `DeviceRetrievalCaseResetsAfterReactivateTest` — Langganan Lagi → keluar dari antrian, `retrieval_waived_at` null; putus lagi → hitungan percobaan mulai dari 1.
-- `DeviceRetrievalReviewBadgeCountsPendingInScopeTest` — badge hanya menghitung `menunggu` dalam POP scope.
+- `DeviceRetrievalReviewBadgeCountsPendingInScopeTest` — badge hanya menghitung `menunggu` dalam Region scope.
 
 ## 7. File yang Akan Disentuh (perkiraan)
 Migration (2 alter + 1 create), `app/Enums/DeviceRetrievalReviewStatus.php`, `TaskDeviceRetrieval`, `CustomerDevice`, model `DeviceRetrievalComment`, service baru `DeviceRetrievalReviewService`, controller baru `DeviceRetrievalReviewController`, `TaskDeviceRetrievalController` (validasi foto), `TaskController::review()` (guard D4), `tasks/show.blade.php` (panel review DEAC gagal), `CustomerController::retrieveDevice()` (blok saat menunggu/dibebaskan) + `reactivate()` (reset `retrieval_waived_at`), `ActionQueueBadgeService`, `layouts/app.blade.php` (menu + badge), view list + detail halaman baru, `customers/terminated.blade.php`, `FileUploadService` (disk `local`), `tasks/partials/device-retrieval-report.blade.php` & `fop_tasks/history_detail.blade.php` (URL foto), controller/route foto privat, seeder feature/permission (`RolePermissionSeeder`: fop, customer_service, business_development), command prune + `routes/console.php`, command one-off pindah foto, dokumen modul `docs/task-teknisi/` & `docs/warehouse/`, `docs/TASKS.md`.

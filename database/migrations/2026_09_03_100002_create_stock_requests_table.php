@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Permintaan Stok Cabang→Pusat (2026-09-03) — jawaban gap "cabang habis
+     * Permintaan Stok Region→Pusat (2026-09-03) — jawaban gap "region habis
      * stok, Pusat gak sadar" (dulu cuma bisa ketauan lewat badge Stok Rendah
      * PASIF di dashboard, gak ada yang dorong sinyal ke Pusat). Header aja,
      * baris barangnya di `stock_request_items`.

@@ -82,7 +82,7 @@ class CustomerInstallationOwnershipTest extends TestCase
     private function setupInstallingCustomer(string $contractType, ?InternetPackage $package = null): array
     {
         $pusat = Pop::create(['code' => 'PUSAT-OWN', 'pop_code' => 'PST', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Ownership Test', 'type' => 'pusat', 'status' => 'active']);
-        $pop = Pop::create(['code' => 'CABANG-OWN', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Cabang Ownership Test', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CABANG-OWN', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'E', 'name' => 'Region Ownership Test', 'type' => 'cabang', 'status' => 'active']);
 
         $role = Role::where('code', 'teknisi')->firstOrFail();
         $technician = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);

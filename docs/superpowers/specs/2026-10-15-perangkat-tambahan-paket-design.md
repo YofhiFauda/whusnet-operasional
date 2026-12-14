@@ -98,7 +98,7 @@ batas N perangkat tambahan untuk paket ini".
 **Pindah/ganti paket ke paket dengan limit lebih kecil**: kalau pelanggan
 punya device tambahan lebih banyak dari limit paket baru, pindah paket
 **ditolak** sampai admin hapus device tambahan sampai pas limit — pola
-guard ini konsisten dengan "Pindah Cabang wajib lunas piutang dulu"
+guard ini konsisten dengan "Pindah Region wajib lunas piutang dulu"
 (`CustomerRelocationService`): satu sumber aturan, ditegakkan di tempat
 ganti paket terjadi (observer atau service ganti paket — perlu
 diidentifikasi titik tepatnya di tahap plan, lihat Open Question #2).

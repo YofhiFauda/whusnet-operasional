@@ -62,7 +62,7 @@ use Tests\TestCase;
  * Lokasi kerja bertingkat per baris laporan O-REQ/INFR-REQ (§10.1–10.4,
  * Task 8). Dikosongkan (`none`) = null eksplisit dan seluruh anak null;
  * Belum dipilih (kosong) BUKAN izin memasang di induk. Semua lokasi dicek
- * server: izin aktor ∩ Cabang task ∩ subtree akar scope.
+ * server: izin aktor ∩ Region task ∩ subtree akar scope.
  */
 class TaskInfrastructureHierarchicalLocationTest extends TestCase
 {
@@ -104,7 +104,7 @@ class TaskInfrastructureHierarchicalLocationTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->seed(ItemCategorySeeder::class);
 
-        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang C1']);
+        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region C1']);
         $this->miniA1 = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabang->id, 'name' => 'C1-M1']);
         $this->miniA2 = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabang->id, 'name' => 'C1-M2']);
 
@@ -548,8 +548,8 @@ class TaskInfrastructureHierarchicalLocationTest extends TestCase
     #[Test]
     public function ujung_kabel_di_luar_area_task_ditolak_tanpa_memotong_roll(): void
     {
-        // OLT di Mini POP lain tidak bisa jadi anak ODP (aturan tipe) → tetap
-        // di luar area Mini POP 1 → seluruh laporan rollback.
+        // OLT di POP lain tidak bisa jadi anak ODP (aturan tipe) → tetap
+        // di luar area POP 1 → seluruh laporan rollback.
         $outside = $this->node('olt_chassis', $this->miniA2, 'OLT-M2');
         $cable = $this->cableAB($outside);
         $task = $this->task(['scope_mini_pop_id' => $this->miniA1->id]);
@@ -834,7 +834,7 @@ class TaskInfrastructureHierarchicalLocationTest extends TestCase
     /**
      * Temuan user 2026-11-25 (TASK-20261124-000327 s/d 331): FOP ingin
      * menyambung kabel ODP A → ODP B (bersaudara di PON 1). Ditolak di area
-     * PON, Slot, OLT, Mini POP, sampai Cabang — sambung port mensyaratkan
+     * PON, Slot, OLT, POP, sampai Region — sambung port mensyaratkan
      * tujuan = anak langsung, sementara Master Node melarang ODP di bawah ODP.
      * Sekarang ODP B diadopsi jadi anak ODP A (ODP bertingkat, ADHOC-325),
      * dan cukup area "ODP A" yang dipilih FOP.
@@ -1008,7 +1008,7 @@ class TaskInfrastructureHierarchicalLocationTest extends TestCase
 
     /**
      * Regresi review ADHOC-318: dulu "Cari lokasi" mengambil 20 baris
-     * dulu baru menyaring scope POP teknisi di PHP — teknisi ber-scope
+     * dulu baru menyaring scope Region teknisi di PHP — teknisi ber-scope
      * sempit bisa dapat hasil kosong walau titik miliknya cocok.
      */
     #[Test]

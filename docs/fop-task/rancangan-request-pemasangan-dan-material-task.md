@@ -295,7 +295,7 @@ Schema::create('items', function (Blueprint $table) {
 ```
 
 Master data ini dikelola di **Master Data** (`/master/...`) mengikuti pola master lain
-di repo (POP, Paket Internet, Kategori Masalah Tiket): CRUD + seeder isi awal +
+di repo (Region, Paket Internet, Kategori Masalah Tiket): CRUD + seeder isi awal +
 permission `items.view|create|update|delete` hasil generate `features` × `actions`,
 **bukan** hardcode.
 
@@ -415,7 +415,7 @@ Inventory ada.
 
 ### 2.7 RBAC & scope
 
-- Data material ikut task → ikut POP scope task. Tidak ada query material tanpa
+- Data material ikut task → ikut Region scope task. Tidak ada query material tanpa
   join ke `fop_tasks.pop_id`.
 - Belum perlu permission halaman baru (belum ada halaman berdiri sendiri). Kalau
   nanti ada laporan material tersendiri, feature code baru: `materials.*` — **bukan**
@@ -427,7 +427,7 @@ Inventory ada.
 |---|---|
 | `SurveyMaterialEstimateTest` | baris estimasi tersimpan; `cable_estimation_meter` menghasilkan baris dropcore; sync mengganti bukan menggandakan |
 | `InstallationMaterialUsageTest` | baris terpakai tersimpan; prefill dari estimasi; wajib ≥1 baris saat `completed`; tidak wajib saat `failed` |
-| `TaskMaterialScopeTest` | user POP lain tidak bisa membaca material task luar scope |
+| `TaskMaterialScopeTest` | user Region lain tidak bisa membaca material task luar scope |
 | `TaskMaterialVarianceTest` | perhitungan selisih estimasi vs terpakai |
 
 ---

@@ -31,7 +31,7 @@ Sebagian besar data utama pelanggan bisa terisi, terutama:
 
 - identitas pelanggan,
 - alamat,
-- POP / cabang,
+- Region / region,
 - paket,
 - status layanan,
 - histori survey,
@@ -107,7 +107,7 @@ Jika migrasi berhasil dengan mapping yang tersedia, Detail Pelanggan biasanya me
 
 - identitas pelanggan,
 - alamat,
-- POP / cabang,
+- Region / region,
 - status kelengkapan data,
 - layanan aktif,
 - paket internet,

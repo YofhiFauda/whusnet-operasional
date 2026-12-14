@@ -19,7 +19,7 @@ use InvalidArgumentException;
 
 /**
  * Memindahkan sebuah `NetworkNode` ke penempatan baru — ke dalam node induk
- * lain (`parent_id`) ATAU ditambatkan ke POP (`anchor_pop_id`), tidak pernah
+ * lain (`parent_id`) ATAU ditambatkan ke Region (`anchor_pop_id`), tidak pernah
  * dua-duanya (aturan XOR, lihat komentar di `NetworkNode`). Satu-satunya
  * titik di aplikasi yang boleh mengubah penempatan node setelah dibuat —
  * `assertPlacement()` dipakai juga oleh create/update supaya aturan XOR
@@ -29,7 +29,7 @@ class NetworkNodeService
 {
     /**
      * Pindahkan `$node` ke `$newParent` (di dalam node lain) atau `$newPop`
-     * (ditambatkan ke POP) — persis salah satu, tidak pernah dua-duanya.
+     * (ditambatkan ke Region) — persis salah satu, tidak pernah dua-duanya.
      *
      * Seluruh mutasi (lock baris, cek siklus, update, tulis audit) terjadi
      * dalam satu `DB::transaction()` — kalau ada yang melempar exception
@@ -67,7 +67,7 @@ class NetworkNodeService
             // ODP → PON ditegakkan EKSPLISIT, bukan cuma lewat
             // `network_node_type_rules`: tabel aturan bersifat opt-in (kosong =
             // bebas), jadi DB yang barisnya terhapus/belum di-seed akan
-            // meloloskan ODP pindah ke POP atau ke ODP lain. Sama dengan guard
+            // meloloskan ODP pindah ke Region atau ke ODP lain. Sama dengan guard
             // di `NetworkNodeController::store()`.
             // ADHOC-325: ODP bertingkat — induk boleh ODP lain asal rantainya
             // tetap berakhir di PON (`uplinkPon()`), supaya kapasitas PON &
@@ -90,7 +90,7 @@ class NetworkNodeService
                         || (in_array($fromPopId, $allowedPopIds, true)
                             && in_array($toPopIdBeforeMove, $allowedPopIds, true))),
                 403,
-                'Aktor harus memiliki scope cabang asal dan tujuan.'
+                'Aktor harus memiliki scope region asal dan tujuan.'
             );
             if ($fromPopId !== $toPopIdBeforeMove) {
                 $this->assertCrossBranchSubtreeIsEmpty($node->id);
@@ -117,11 +117,11 @@ class NetworkNodeService
             // (Open Item #6, RESOLVED) — ditulis manual dengan $actor->id
             // EKSPLISIT, bukan AuditLog::log() yang hardcode auth()->id(),
             // karena $actor pemanggil move() bisa berbeda dari user yang
-            // sedang login (mis. artisan command). pop_id = cabang hasil
+            // sedang login (mis. artisan command). pop_id = region hasil
             // resolvePop() (bisa null kalau subtree belum punya anchor di
             // puncak), parent_id/anchor_pop_id = kolom mentah sebelum &
-            // sesudah, supaya "pindah dalam cabang yang sama" (pop_id tetap,
-            // parent_id berubah) bisa dibedakan dari "pindah lintas cabang".
+            // sesudah, supaya "pindah dalam region yang sama" (pop_id tetap,
+            // parent_id berubah) bisa dibedakan dari "pindah lintas region".
             AuditLog::create([
                 'user_id' => $actor->id,
                 'module' => 'Network Node',
@@ -170,11 +170,11 @@ class NetworkNodeService
     public static function assertPlacement(?NetworkNode $parent, ?Pop $anchor): void
     {
         if ($parent !== null && $anchor !== null) {
-            throw new InvalidArgumentException('Node tidak boleh punya parent dan anchor POP sekaligus.');
+            throw new InvalidArgumentException('Node tidak boleh punya parent dan anchor Region sekaligus.');
         }
 
         if ($parent === null && $anchor === null) {
-            throw new InvalidArgumentException('Node wajib punya parent atau anchor POP — tidak boleh keduanya kosong.');
+            throw new InvalidArgumentException('Node wajib punya parent atau anchor Region — tidak boleh keduanya kosong.');
         }
     }
 
@@ -188,7 +188,7 @@ class NetworkNodeService
      */
     /**
      * Rules are opt-in for existing custom types. Once a child type has at least
-     * one rule, every new placement must match a managed parent or POP type.
+     * one rule, every new placement must match a managed parent or Region type.
      */
     public function assertTypePlacement(NetworkNodeType $type, ?NetworkNode $parent, ?Pop $anchor): void
     {
@@ -213,10 +213,10 @@ class NetworkNodeService
 
         if (! $allowed) {
             if ($parent === null && $anchor?->type === 'mini_pop' && InfrastructureSlotKind::forDeviceTypeCode($type->code) !== null) {
-                throw new InvalidArgumentException("{$type->name} di Mini POP wajib dipasang di dalam Rak. Buat Rak dulu, lalu pilih Rak tersebut.");
+                throw new InvalidArgumentException("{$type->name} di POP wajib dipasang di dalam Rak. Buat Rak dulu, lalu pilih Rak tersebut.");
             }
 
-            throw new InvalidArgumentException("Tipe {$type->name} tidak boleh ditempatkan di induk atau POP tersebut.");
+            throw new InvalidArgumentException("Tipe {$type->name} tidak boleh ditempatkan di induk atau Region tersebut.");
         }
     }
 
@@ -234,7 +234,7 @@ class NetworkNodeService
      * `infrastructure_slots`/`infrastructure_ports` lagi, karena tabel itu
      * sudah dihapus (migrasi retarget FK, Task 5/6). Query ke tabel itu
      * yang sebelumnya bikin guard ini melempar "no such table" di setiap
-     * pemindahan lintas cabang (bug yang diperbaiki Task 10).
+     * pemindahan lintas region (bug yang diperbaiki Task 10).
      */
     private function assertCrossBranchSubtreeIsEmpty(int $nodeId): void
     {
@@ -282,7 +282,7 @@ class NetworkNodeService
 
         if ($hasAssignments || $hasSerials || $hasBalances || $hasConnections) {
             throw new InvalidArgumentException(
-                'Node dengan koneksi pelanggan, sambungan jaringan, atau aset terpasang tidak boleh dipindah lintas cabang.'
+                'Node dengan koneksi pelanggan, sambungan jaringan, atau aset terpasang tidak boleh dipindah lintas region.'
             );
         }
     }

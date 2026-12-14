@@ -27,7 +27,7 @@ bersama PIN (§6.6.2). DIREVISI 2026-08-26 — dulu pakai `registration_prefix`,
 
 ### Kenapa bukan `cid`
 
-`cid` terlihat seperti pilihan alami — unik per-POP, tercetak di kwitansi
+`cid` terlihat seperti pilihan alami — unik per-Region, tercetak di kwitansi
 (`ReceiptPresenter.php:76`), tidak berubah. Tapi sebagai kunci login ia gagal di dua
 titik yang keduanya berakhir buruk:
 
@@ -35,16 +35,16 @@ titik yang keduanya berakhir buruk:
   `customers_cid_idx` (`2026_07_24_145737_add_customer_search_prefix_indexes.php:27`).
   Yang benar-benar unique adalah composite `(pop_id, customer_code)`
   (`2026_07_20_141841_scope_customer_code_unique_to_pop.php`). CLAUDE.md sendiri
-  memperingatkan risiko tabrakan ID legacy lintas cabang. Sebuah
+  memperingatkan risiko tabrakan ID legacy lintas region. Sebuah
   `where('cid', $x)->first()` yang menerbitkan token untuk baris pertama yang cocok
   adalah pengambilalihan akun yang menunggu terjadi.
 - **Nullable.** Pelanggan yang belum aktif belum punya CID, padahal sudah punya
   tagihan pemasangan yang justru ingin ia lihat.
 
-`login_id` menutup keduanya: `customer_code` unik per POP, dan `cid_prefix`
-(WAJIB unik per cabang, `Rule::unique('pops','cid_prefix')->where('type','cabang')`)
+`login_id` menutup keduanya: `customer_code` unik per Region, dan `cid_prefix`
+(WAJIB unik per region, `Rule::unique('pops','cid_prefix')->where('type','cabang')`)
 yang melengkapinya jadi unik global — BUKAN `registration_prefix`, yang SENGAJA
-boleh sama di banyak POP (DIREVISI 2026-08-26, lihat `keputusan.md` §3 poin 1). Ia
+boleh sama di banyak Region (DIREVISI 2026-08-26, lihat `keputusan.md` §3 poin 1). Ia
 juga bukan `display_id` — `display_id` berubah RQ↔CID seiring lifecycle, jadi login
 ID yang memakainya akan basi begitu pelanggan aktif; formula `login_id` di sini
 sengaja tidak menyentuh kolom `cid`/status supaya tetap permanen.
@@ -143,7 +143,7 @@ balikin objek flat (`{access_token, ...}` atau `{message}`), **BUKAN** envelope
 
 **`GET /qr/resolve?code={token.sig}`** — BARU (2026-08-27, keputusan eksplisit
 user: scan QR pelanggan SELALU diarahkan ke Portal, gerbang tagihan internal
-`QrBillingController` DICABUT total). `QrScanController::dispatch()` cabang
+`QrBillingController` DICABUT total). `QrScanController::dispatch()` region
 tamu sekarang `redirect()->away("{PORTAL_BASE_URL}/klaim?code={code}")` —
 Portal manggil endpoint ini pakai `code` yang sama buat dapetin `login_id`
 (prefill halaman klaim), TANPA minta/dapat PIN sama sekali (PIN tetap cuma
@@ -410,7 +410,7 @@ internal, dan tiga kuncinya adalah data pegawai:
 | Kunci presenter | Nasib di API |
 |---|---|
 | `penerima` (`:99`) | **Dibuang** — nama pegawai penerima |
-| `penagih` (`:100-101`) | **Dibuang** — nama kolektor, atau "Kasir POP X" |
+| `penagih` (`:100-101`) | **Dibuang** — nama kolektor, atau "Kasir Region X" |
 | `catatan` (`:106`) | **Dibuang** — `payments.note`, catatan kerja internal |
 | `nomor`, `tanggal_bayar`, `metode`, `pelanggan`, `invoice`, `dibayar`, `lebih_bayar`, `keterangan_cicilan`, `status`, `status_valid` | Keluar |
 
@@ -549,7 +549,7 @@ semua — ikut `FopTaskPriority` enum). Response 201:
 {"data": {"ticket_number": "TKT-2026-0123", "status": "open"}}
 ```
 Error: 401 (token tidak ada/salah/kedaluwarsa/sudah dipakai/purpose salah);
-403 (staf tanpa permission `tickets.qr.create`, atau pelanggan di luar POP
+403 (staf tanpa permission `tickets.qr.create`, atau pelanggan di luar Region
 scope staf); **409** `{"message": "...", "existing_ticket_number": "TKT-..."}`
 — pelanggan masih punya tiket terbuka, **kirim ulang** dengan
 `confirmed_duplicate: true` buat tetap bikin baru (dedup guard, §1.2 dokumen

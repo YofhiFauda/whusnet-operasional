@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Satu baris aksi laporan O-REQ/INFR-REQ. Lokasi kerja tepat: tepat satu dari
- * `work_pop_id` (POP/Mini POP), `network_node_id`, `work_infrastructure_slot_id`,
+ * `work_pop_id` (Region/POP), `network_node_id`, `work_infrastructure_slot_id`,
  * `work_infrastructure_port_id` — atau semuanya null untuk inspeksi O-REQ
  * nonjaringan. Ditulis hanya oleh `TaskInfrastructureActionService`.
  */

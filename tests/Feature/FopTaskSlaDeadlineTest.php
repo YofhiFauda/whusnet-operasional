@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
- * Regresi ANALISA_REDUNDANSI_LOGIC.md §6: FopTask::slaDeadline() cabang
+ * Regresi ANALISA_REDUNDANSI_LOGIC.md §6: FopTask::slaDeadline() region
  * PEMASANGAN pakai Collection::where('task_type'/'status', ...) di memory,
  * dibandingin ke ->value string — padahal task_type & status di-cast enum.
  * Enum vs string loose-compare gak pernah match, jadi $surveyTask SELALU
@@ -51,7 +51,7 @@ class FopTaskSlaDeadlineTest extends TestCase
             'pop_code' => 'SMN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sooko',
+            'name' => 'Region Sooko',
             'type' => 'cabang',
             'status' => 'active',
         ]);

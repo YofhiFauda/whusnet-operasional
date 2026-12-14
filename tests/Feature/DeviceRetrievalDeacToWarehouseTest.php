@@ -103,15 +103,15 @@ class DeviceRetrievalDeacToWarehouseTest extends TestCase
         $this->owner->roleScopes()->create(['role_id' => $ownerRole->id, 'scope_type' => ScopeType::ALL_POP->value]);
 
         $this->pusat = Pop::create(['code' => 'DR-PUSAT', 'pop_code' => 'DRP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Retur Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'DR-CABANG', 'pop_code' => 'DRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Retur Test', 'type' => 'cabang', 'status' => 'active']);
-        $this->miniPop = Pop::create(['code' => 'DR-MINI', 'pop_code' => 'DRM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Mini POP Retur Test', 'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $this->cabang->id]);
+        $this->cabang = Pop::create(['code' => 'DR-CABANG', 'pop_code' => 'DRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Retur Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->miniPop = Pop::create(['code' => 'DR-MINI', 'pop_code' => 'DRM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Retur Test', 'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $this->cabang->id]);
 
         $cat = ItemCategory::where('equipment_class', 'aktif')->firstOrFail();
         $this->modem = Item::create(['code' => 'DR-MODEM', 'name' => 'Modem Retur Test', 'item_category_id' => $cat->id, 'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);
         $this->modemLegacy = Item::create(['code' => 'MODEM-PELANGGAN-LAMA', 'name' => 'Modem Pelanggan Lama (Belum Teridentifikasi)', 'item_category_id' => $cat->id, 'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);
 
-        // Task DEAC ber-POP mini_pop (kasus nyata) — gudang tujuan harus
-        // ditelusuri naik ke cabang induknya.
+        // Task DEAC ber-Region mini_pop (kasus nyata) — gudang tujuan harus
+        // ditelusuri naik ke region induknya.
         $this->customer = Customer::factory()->create(['pop_id' => $this->miniPop->id, 'status' => 'terminated']);
         CustomerDevice::create(['customer_id' => $this->customer->id, 'device_type' => 'ONT', 'brand' => 'ZTE', 'model' => 'F609']);
 
@@ -167,9 +167,9 @@ class DeviceRetrievalDeacToWarehouseTest extends TestCase
     }
 
     /**
-     * ADHOC-108 (2026-10-08): Tahap 1 "Terima dari Teknisi" di Cabang
+     * ADHOC-108 (2026-10-08): Tahap 1 "Terima dari Teknisi" di Region
      * BUKAN LAGI titik final — SN tetap `RETURNED`, gate kondisi tetap
-     * tertutup, `to_pop_id` ledger tetap kosong (gak keitung stok Cabang).
+     * tertutup, `to_pop_id` ledger tetap kosong (gak keitung stok Region).
      * Kelanjutan ke Pusat (Tahap 2/3) dicakup `WarehouseReturnToPusatTest`.
      */
     #[Test]
@@ -192,8 +192,8 @@ class DeviceRetrievalDeacToWarehouseTest extends TestCase
         $this->assertEquals(DeviceRetrievalOutcome::DIAMBIL, $this->task->deviceRetrieval->outcome);
         $this->assertEquals(['adaptor'], $this->task->deviceRetrieval->accessories);
 
-        // Gudang Cabang terima DARI TEKNISI — masih transit, BUKAN stok
-        // Cabang. Kondisi final & stok nambah nanti di Pusat (Tahap 3).
+        // Gudang Region terima DARI TEKNISI — masih transit, BUKAN stok
+        // Region. Kondisi final & stok nambah nanti di Pusat (Tahap 3).
         $this->actingAs($this->owner)
             ->post(route('warehouse.returns.receive.store', $serial), ['condition' => 'used_good'])
             ->assertRedirect(route('warehouse.returns.index'))
@@ -209,7 +209,7 @@ class DeviceRetrievalDeacToWarehouseTest extends TestCase
         $this->assertFalse($serial->isClearedForIssue());
 
         // Dua baris RETURN, KEDUANYA tanpa to_pop_id — belum ada yang
-        // keitung stok di mana pun: pelanggan→teknisi, lalu teknisi→Cabang
+        // keitung stok di mana pun: pelanggan→teknisi, lalu teknisi→Region
         // (cuma penanda lokasi fisik, bukan stok).
         $ledger = InventoryTransaction::where('serial_id', $serial->id)->where('type', InventoryTransactionType::RETURN->value)->orderBy('id')->get();
         $this->assertCount(2, $ledger);
@@ -230,12 +230,12 @@ class DeviceRetrievalDeacToWarehouseTest extends TestCase
         $this->assertEquals(SerialStatus::RETURNED, $serial->status);
         $this->assertEquals($this->modemLegacy->id, $serial->item_id);
         $this->assertEquals($this->customer->id, $serial->customer_id);
-        // Task ber-POP mini_pop → gudang tujuan = cabang induknya.
+        // Task ber-Region mini_pop → gudang tujuan = region induknya.
         $this->assertEquals($this->cabang->id, $serial->issued_from_pop_id);
         $this->assertStringContainsString('SN pelanggan lama', InventoryTransaction::where('serial_id', $serial->id)->value('notes'));
         $this->assertNotNull($this->customer->customerDevice->refresh()->device_retrieved_at);
 
-        // Staf gudang Cabang mengoreksi model saat menerima dari teknisi
+        // Staf gudang Region mengoreksi model saat menerima dari teknisi
         // (observasi awal, masih bisa ditimpa lagi Pusat di Tahap 3).
         $this->actingAs($this->owner)
             ->post(route('warehouse.returns.receive.store', $serial), ['condition' => 'used_damaged', 'item_id' => $this->modem->id])

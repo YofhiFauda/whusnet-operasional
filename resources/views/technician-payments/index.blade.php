@@ -31,7 +31,7 @@
                 </span>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Pencatatan langsung tagihan pelanggan dalam POP Anda (tanpa antrean penugasan rute).
+                Pencatatan langsung tagihan pelanggan dalam Region Anda (tanpa antrean penugasan rute).
             </p>
         </div>
 
@@ -175,7 +175,7 @@
         <div id="batch-alert" class="hidden rounded-xl border p-4 text-sm"></div>
         <form method="GET" action="{{ route('technician-payments.index') }}" class="flex flex-wrap gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
             <input type="hidden" name="tab" value="catat">
-            <label for="technician-search" class="w-full text-sm font-semibold text-slate-700 dark:text-slate-200">Cari pelanggan atau tagihan dalam POP Anda</label>
+            <label for="technician-search" class="w-full text-sm font-semibold text-slate-700 dark:text-slate-200">Cari pelanggan atau tagihan dalam Region Anda</label>
             <input id="technician-search" name="search" type="search" minlength="3" value="{{ $search }}" placeholder="Nama, CID, kode pelanggan, atau nomor tagihan" class="min-w-0 flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white">
             <button type="submit" class="rounded-xl bg-sky-600 px-5 py-2 text-sm font-semibold text-white">Cari</button>
         </form>
@@ -183,7 +183,7 @@
             @include('partials.collector-pay-table', [
                 'invoices' => $invoices,
                 'canLogVisit' => false,
-                'emptyMessage' => 'Tidak ada tagihan pelanggan dalam POP Anda yang cocok.',
+                'emptyMessage' => 'Tidak ada tagihan pelanggan dalam Region Anda yang cocok.',
             ])
             @push('scripts')
                 @include('partials.collector-pay-script', [
@@ -191,7 +191,7 @@
                     'keyPrefix' => 'teknisi-' . auth()->id(),
                     'colspan' => 9,
                     'reloadOnSuccess' => true,
-                    'emptyMessage' => 'Tidak ada tagihan pelanggan dalam POP Anda yang cocok.',
+                    'emptyMessage' => 'Tidak ada tagihan pelanggan dalam Region Anda yang cocok.',
                 ])
             @endpush
         @else

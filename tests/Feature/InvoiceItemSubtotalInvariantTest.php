@@ -59,7 +59,7 @@ class InvoiceItemSubtotalInvariantTest extends TestCase
             'pop_code' => 'INV',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Invariant',
+            'name' => 'Region Invariant',
             'type' => 'cabang',
             'status' => 'active',
         ]);

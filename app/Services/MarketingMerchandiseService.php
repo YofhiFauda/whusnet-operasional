@@ -56,7 +56,7 @@ class MarketingMerchandiseService
     public function request(Pop $pusat, Pop $cabang, Item $item, float $qty, User $actor, string $requestKey, ?string $notes = null): StockRequest
     {
         if (! $pusat->isPusat() || ! $cabang->isCabang()) {
-            throw new InvalidArgumentException('Barang nonoperasional hanya dapat dipindahkan dari Pusat ke Cabang.');
+            throw new InvalidArgumentException('Barang nonoperasional hanya dapat dipindahkan dari Pusat ke Region.');
         }
 
         if (! $item->isNonOperational() || $item->tracking_type !== TrackingType::QUANTITY || ! $item->is_active) {

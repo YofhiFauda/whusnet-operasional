@@ -15,7 +15,7 @@
 - `OwnershipMode` enum (installable/company_asset) TIDAK disentuh/ditumpangi — axis berbeda, sudah ditegaskan 3x di dokumen existing.
 - Skema `Invoice`/`ManualInvoiceCategory` TIDAK diubah — breakdown jual modem di C-REQ tetap 1 nominal akhir ke `ManualCategoryInvoiceService::issue()`.
 - Permission baru pakai konvensi codebase: sub-feature `warehouse_report.sold_to_customer` (parent ROOT `warehouse_report` yang sudah ada, SINGULAR — bukan `warehouse_reports` seperti draft awal spec).
-- Semua query laporan baru wajib lewat `EffectiveAccessService::getAllowedPopIds()`/`hasAllPopAccess()` — tidak boleh bocor lintas cabang.
+- Semua query laporan baru wajib lewat `EffectiveAccessService::getAllowedPopIds()`/`hasAllPopAccess()` — tidak boleh bocor lintas region.
 - `inventory_serials.ownership` default `company`, `customer_devices.acquisition_source` default `sewa` — data lama dibiarkan, tidak ada backfill.
 - FK ke tabel keuangan/inventory baru pakai `restrictOnDelete()` konsisten aturan proyek.
 - Jalankan `vendor/bin/pint --dirty --format agent` sebelum tiap commit yang menyentuh PHP.
@@ -606,7 +606,7 @@ git commit -m "feat: badge Sewa/Beli Sendiri/Beli dari Gudang di Detail & List P
 #[Test]
 public function laporan_sold_to_customer_terpotong_pop_scope(): void
 {
-    // user scope selected_pop = POP A, sale ada di POP A dan POP B
+    // user scope selected_pop = Region A, sale ada di Region A dan Region B
     $response = $this->actingAs($user)->get(route('warehouse.reports.sold-to-customer'));
     $response->assertSee($saleDiPopA->customer->name);
     $response->assertDontSee($saleDiPopB->customer->name);
@@ -626,7 +626,7 @@ public function tanpa_permission_sold_to_customer_ditolak(): void
 
 - [ ] **Step 4: Implement route** — group baru di `routes/web.php` dekat baris 941-946: `Route::middleware('permission:warehouse_report.sold_to_customer.view')->group(fn () => Route::get('/warehouse/reports/sold-to-customer', [WarehouseReportController::class, 'soldToCustomer'])->name('warehouse.reports.sold-to-customer'));`
 
-- [ ] **Step 5: Implement `soldToCustomer()`** — query `InventorySerialSale::with(['inventorySerial.item', 'customer', 'fopTask'])`, filter POP pelanggan pakai `EffectiveAccessService::getAllowedPopIds()`/`hasAllPopAccess()` (pola sama laporan gudang lain — baca implementasi `WarehouseReportController::index()` existing sebelum menulis query baru), kembalikan view dengan kolom sesuai spec §8 (tanggal, SN, nama barang, pelanggan, cabang, harga, sumber PSB/C-REQ-MTN dari `fop_task_id` null-check, `created_by`).
+- [ ] **Step 5: Implement `soldToCustomer()`** — query `InventorySerialSale::with(['inventorySerial.item', 'customer', 'fopTask'])`, filter Region pelanggan pakai `EffectiveAccessService::getAllowedPopIds()`/`hasAllPopAccess()` (pola sama laporan gudang lain — baca implementasi `WarehouseReportController::index()` existing sebelum menulis query baru), kembalikan view dengan kolom sesuai spec §8 (tanggal, SN, nama barang, pelanggan, region, harga, sumber PSB/C-REQ-MTN dari `fop_task_id` null-check, `created_by`).
 
 - [ ] **Step 6: Implement view** `sold-to-customer.blade.php` — tabel sederhana, pola sama halaman laporan gudang lain yang sudah ada (ikuti struktur `resources/views/warehouse/reports/index.blade.php` existing).
 
@@ -638,7 +638,7 @@ Run: `php artisan test --compact tests/Feature/WarehouseSoldToCustomerReportScop
 
 ```bash
 git add database/seeders/WarehouseFeatureSeeder.php config/rbac.php database/seeders/RolePermissionSeeder.php routes/web.php app/Http/Controllers/Warehouse/WarehouseReportController.php resources/views/warehouse/reports/sold-to-customer.blade.php tests/Feature/WarehouseSoldToCustomerReportScopedByPopTest.php
-git commit -m "feat: Laporan Barang Terjual ke Pelanggan dengan POP scope"
+git commit -m "feat: Laporan Barang Terjual ke Pelanggan dengan Region scope"
 ```
 
 ---

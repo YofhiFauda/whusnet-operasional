@@ -80,7 +80,7 @@ class InfraAssetRegistrationController extends Controller
     }
 
     /**
-     * 403 kalau node di luar scope POP user — definisi SAMA dengan
+     * 403 kalau node di luar scope Region user — definisi SAMA dengan
      * `NetworkNodeController::authorizeNodeScope()` (`scopeInPops()`, bukan
      * `resolvePop()`; lihat docblock aslinya untuk alasannya), supaya lihat
      * dan ubah node memakai satu definisi "dalam scope" yang sama.

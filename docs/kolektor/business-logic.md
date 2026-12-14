@@ -6,7 +6,7 @@ Semua logika uang ada di service, bukan controller. Controller tipis: validasi r
 |---|---|
 | `CollectorWorklistService` | Satu-satunya sumber "tagihan mana yang boleh ditagih" — `dueInvoices()` (kolektor, periode sudah berjalan) & `outstandingInvoices()` (admin, tanpa filter periode) |
 | `CollectorPaymentService` | Pencatatan batch pembayaran: validasi baris, transaksi all-or-nothing, idempotency, notifikasi pop_admin |
-| `CollectorBalanceService` | Dua angka uang (saldo & kurang setor) + jejak POP kolektor untuk gerbang visibilitas |
+| `CollectorBalanceService` | Dua angka uang (saldo & kurang setor) + jejak Region kolektor untuk gerbang visibilitas |
 | `CollectorDepositService` | Siklus hidup setoran: setor → cross check → terverifikasi / kurang setor / lebih setor → lunas / hapus buku |
 | `CollectorVisitService` | Catatan kunjungan (termasuk yang gagal) + laporan aging |
 | `App\Traits\RecordsCollectorBatch` | Bentuk I/O batch pembayaran, dipakai bersama controller admin & kolektor |
@@ -86,7 +86,7 @@ Tabel bayar kolektor dan worksheet admin memakai markup yang sama (`partials/col
 
 | Jalur | Endpoint | Aturan |
 |---|---|---|
-| Teknisi | `POST /technician-payments` | Sama dengan kolektor, tanpa cek `collector_id`. Batas POP scope tetap. Tidak menulis buku kunjungan. |
+| Teknisi | `POST /technician-payments` | Sama dengan kolektor, tanpa cek `collector_id`. Batas Region scope tetap. Tidak menulis buku kunjungan. |
 | Portal staf (QR) | `POST /customer-portal/kolektor/payments`, `…/teknisi/payments` | Token one-shot, aturan batch yang sama. Worklist mengirim `customer.balance` dan `bank_accounts` untuk form. |
 | Worksheet admin | `POST /payment-batches/{collector}` | Memakai tabel bayar yang sama, jadi juga tidak menerima lebih bayar. Untuk kelebihan, pakai Tagihan admin. |
 
@@ -147,7 +147,7 @@ Satu tabel `collector_deposits`, dibedakan `recipient_id`:
 
 - Agent tanpa kolektor induk ditolak menyetor ("Akun agent belum punya kolektor induk").
 - Setoran kolektor **menautkan** setoran agent yang sudah ia hitung (`forwarded_deposit_id`, di bawah `lockForUpdate` yang sama dengan payment) dan `computedAmount()`-nya ikut menjumlahkan `physicalReceivedAmount()` mereka. Kolektor tanpa tagihan sendiri tetap bisa menyetor selama ada setoran agent terhitung.
-- Guard POP verifikasi ikut memeriksa pembayaran di dalam setoran agent yang diteruskan — tanpa itu setoran kolektor yang isinya cuma setoran agent lolos dengan "0 dari 0 terlihat".
+- Guard Region verifikasi ikut memeriksa pembayaran di dalam setoran agent yang diteruskan — tanpa itu setoran kolektor yang isinya cuma setoran agent lolos dengan "0 dari 0 terlihat".
 - Kas admin (`AdminCashBalanceService`) dan antrian verifikasi admin (`ActionQueueBadgeService`) memakai `toAdmin()`: setoran agent juga ber-`verified_by` (kolektor), tapi uangnya belum sampai kantor.
 - Notifikasi setoran agent hanya ke kolektor induk; broadcast `CollectorDepositUpdated` ikut ke `App.Models.User.{recipient_id}`.
 - Cross check admin di Detail Kolektor tab Setoran merinci per sumber: "Tagihan sendiri" + tiap setoran agent (nama, nomor, jumlah pelanggan, uang fisik, badge kurang/lebih setor, daftar pelanggan).
@@ -194,7 +194,7 @@ Waktu keduanya berbagi status `selisih`, lebih setor nyangkut: badge merah perma
 
 ### Hapus buku
 
-Titik di mana kerugian diakui. Owner saja, wajib beralasan, dan tetap tunduk pada guard "bukan penyetor sendiri" + guard POP yang sama dengan verifikasi.
+Titik di mana kerugian diakui. Owner saja, wajib beralasan, dan tetap tunduk pada guard "bukan penyetor sendiri" + guard Region yang sama dengan verifikasi.
 
 ---
 
@@ -210,7 +210,7 @@ Alasannya bukan teknis: setoran terverifikasi adalah dokumen serah-terima uang y
 
 Implementasinya bersandar pada `DepositStatus::isVerified()` (`!== MENUNGGU_VERIFIKASI`), jadi status baru apa pun otomatis ikut terkunci.
 
-Aturan ini tinggal di **`PaymentRejectionService`** (dipindah dari `PaymentController::reject()`, Fase 10/3) dan dipakai dua jalur: admin di halaman Pembayaran (gerbang POP), dan **kolektor** untuk pembayaran agent anaknya (`POST /agent-worksheet/{agent}/payments/{payment}/reject`, tab "Sudah Bayar"; pembayaran wajib `collected_by = agent`, kolektor wajib induknya — selain itu 404). Notifikasi ke kolektor/agent menaut ke Worklist, bukan halaman Pembayaran yang tak bisa mereka buka.
+Aturan ini tinggal di **`PaymentRejectionService`** (dipindah dari `PaymentController::reject()`, Fase 10/3) dan dipakai dua jalur: admin di halaman Pembayaran (gerbang Region), dan **kolektor** untuk pembayaran agent anaknya (`POST /agent-worksheet/{agent}/payments/{payment}/reject`, tab "Sudah Bayar"; pembayaran wajib `collected_by = agent`, kolektor wajib induknya — selain itu 404). Notifikasi ke kolektor/agent menaut ke Worklist, bukan halaman Pembayaran yang tak bisa mereka buka.
 
 ### Batalkan verifikasi setoran (Fase 10/3, mencabut sebagian "final")
 
@@ -224,7 +224,7 @@ Keputusan lama "setoran terverifikasi = dokumen final" **direvisi**: final dimul
 | `settled_amount = 0` | batalkan setoran pelunasnya dulu |
 | Setoran agent belum diteruskan (`forwarded_deposit_id` NULL) | batalkan dari tingkat atas dulu |
 | Setoran ke admin belum masuk Setoran Kas (`cash_deposit_id` NULL) | final |
-| Pelaku = verifikator, atau pemegang `collector_worksheet.validate` (admin lain, Owner) — lolos guard POP | kolektor lain / admin cabang lain ditolak |
+| Pelaku = verifikator, atau pemegang `collector_worksheet.validate` (admin lain, Owner) — lolos guard Region | kolektor lain / admin region lain ditolak |
 | Pelaku ≠ penyetor | kolektor tak bisa menghapus catatan kurang setor miliknya |
 | Alasan wajib | |
 
@@ -269,15 +269,15 @@ Satu baris belum tentu berarti apa-apa — **pengulangannya** yang layak diaudit
 
 ---
 
-## 7. RBAC & POP Scope
+## 7. RBAC & Region Scope
 
 ### Gerbang halaman kas kolektor — all-or-nothing
 
-`CollectorWorksheetController::show()` menolak penonton yang tidak membawahi **seluruh** POP jejak uang kolektor. Jejak POP dihitung `CollectorBalanceService::popFootprint()` dari gabungan: pelanggan yang dipegang + payment yang ditagih + setoran yang diserahkan.
+`CollectorWorksheetController::show()` menolak penonton yang tidak membawahi **seluruh** Region jejak uang kolektor. Jejak Region dihitung `CollectorBalanceService::popFootprint()` dari gabungan: pelanggan yang dipegang + payment yang ditagih + setoran yang diserahkan.
 
 Sengaja **bukan** "saring yang boleh": halaman ini menyajikan **angka total** (saldo, kurang setor, nilai setoran). Total yang diam-diam disaring bukan menyembunyikan baris — ia **berbohong**, dan admin menghitung uang fisik dengan patokan yang salah.
 
-Sejalan dengan syarat verifikasi: kalau seorang admin tak berwenang menutup setoran karena ada POP di luar jangkauannya, dia juga tak berkepentingan membaca posisi kasnya.
+Sejalan dengan syarat verifikasi: kalau seorang admin tak berwenang menutup setoran karena ada Region di luar jangkauannya, dia juga tak berkepentingan membaca posisi kasnya.
 
 Kolektor tanpa jejak uang (baru dibuat) boleh dibuka — halaman kosong tak membocorkan apa pun.
 
@@ -290,13 +290,13 @@ Kolektor tanpa jejak uang (baru dibuat) boleh dibuka — halaman kosong tak memb
 | Pelunasan divalidasi ulang terhadap baris terkunci | di dalam `DB::transaction()` `verify()` |
 | Nomor setoran digenerate di bawah lock | `lockForUpdate()` saat membaca nomor terakhir — tanpa itu dua setoran bersamaan menabrak unique index, dan kolektor menerima error tepat saat menyerahkan uang |
 | Kolektor tak bisa dinonaktifkan saat pegang saldo / punya kurang setor | `UserController::update()` |
-| Pelanggan milik kolektor itu **dan** dalam POP scope-nya | `validateRows()`, `dueInvoices()`, `assertCustomerBelongsToCollector()` |
+| Pelanggan milik kolektor itu **dan** dalam Region scope-nya | `validateRows()`, `dueInvoices()`, `assertCustomerBelongsToCollector()` |
 
-> Guard POP `writeOff()` terasa mubazir hari ini (hanya Owner memegang `collector_worksheet.approve`), tapi permission itu digenerate dan bisa diberikan ke role ber-scope lewat Role Matrix kapan saja. **Menutup kerugian adalah kewenangan yang lebih besar dari memverifikasi, jadi guard-nya tak boleh lebih longgar.**
+> Guard Region `writeOff()` terasa mubazir hari ini (hanya Owner memegang `collector_worksheet.approve`), tapi permission itu digenerate dan bisa diberikan ke role ber-scope lewat Role Matrix kapan saja. **Menutup kerugian adalah kewenangan yang lebih besar dari memverifikasi, jadi guard-nya tak boleh lebih longgar.**
 
 ### Dua lapis scope di worklist kolektor
 
-`collector_id = auth()->id()` **dan** `applyUserScope()`. Assign yang benar menjamin keduanya sejalan, tapi scope POP bisa dipersempit belakangan (kolektor dipindah cabang) tanpa assign lamanya dibersihkan — tanpa lapis kedua, pelanggan cabang lama tetap muncul dan bisa ditagih.
+`collector_id = auth()->id()` **dan** `applyUserScope()`. Assign yang benar menjamin keduanya sejalan, tapi scope Region bisa dipersempit belakangan (kolektor dipindah region) tanpa assign lamanya dibersihkan — tanpa lapis kedua, pelanggan region lama tetap muncul dan bisa ditagih.
 
 ---
 
@@ -309,7 +309,7 @@ Dua jalur masuk, **satu method dan satu blok guard**:
 | Panel index | `POST /collector-worksheet/assign` | `collector_id` di body |
 | Tab Atur Pelanggan | `POST /collector-worksheet/{collector}/assign` | route parameter |
 
-Guard yang berlaku di kedua jalur: target wajib ber-role `kolektor`, dan **POP tiap pelanggan wajib masuk scope kolektor** — gagal satu pelanggan ⇒ seluruh batch dibatalkan.
+Guard yang berlaku di kedua jalur: target wajib ber-role `kolektor`, dan **Region tiap pelanggan wajib masuk scope kolektor** — gagal satu pelanggan ⇒ seluruh batch dibatalkan.
 
 > Menyalin guard ke method kedua dilarang. Dua jalur tulis dengan dua salinan guard adalah cara tercepat salah satunya ketinggalan.
 
@@ -317,19 +317,19 @@ Guard yang berlaku di kedua jalur: target wajib ber-role `kolektor`, dan **POP t
 
 Satu service, satu guard: `AgentAssignmentService::assign()` / `release()` — dipakai Worksheet Agent (kolektor) dan admin (dibuka dari Detail Kolektor tab Atur Pelanggan).
 
-- Satu pelanggan = satu agent (`customers.collecting_agent_id`). Pelanggan wajib milik kolektor induk agent (`collector_id = parent_collector_id`) dan di dalam POP scope agent; gagal satu ⇒ seluruh batch batal.
+- Satu pelanggan = satu agent (`customers.collecting_agent_id`). Pelanggan wajib milik kolektor induk agent (`collector_id = parent_collector_id`) dan di dalam Region scope agent; gagal satu ⇒ seluruh batch batal.
 - Kandidat hanya pelanggan kolektor yang **belum** dibagikan. Pindah antar-agent = lepas dulu.
-- Ganti kolektor atau pindah cabang ⇒ agent **selalu** dilepas (`CustomerObserver::updating()`, semua jalur).
+- Ganti kolektor atau pindah region ⇒ agent **selalu** dilepas (`CustomerObserver::updating()`, semua jalur).
 - Kolektor tidak bisa menagih pelanggan yang sedang dipegang agent (`CollectorPaymentService::validateRows`); Worklist kolektor menyembunyikan pelanggan itu.
 - Kolektor induk agent tak bisa diganti selama agent masih memegang uang (saldo, setoran menunggu, atau setoran terhitung yang belum diteruskan). Kolektor yang masih punya agent aktif tak bisa dinonaktifkan.
 
-### Pelanggan pindah POP — kolektor selalu dilepas (ADHOC-107, final 2026-09-29)
+### Pelanggan pindah Region — kolektor selalu dilepas (ADHOC-107, final 2026-09-29)
 
-Kalau `customers.pop_id` berganti, `CustomerObserver::updating()` men-NULL-kan `collector_id` **tanpa syarat** — termasuk kolektor ber-`all_pop` atau yang scope-nya mencakup POP baru (keputusan user 2026-09-28: "pelanggan A di JETIS dengan kolektor Wahyu pindah ke SANDYA → lepas dari Wahyu"). Pelanggan tidak terikat kolektor siapa pun sampai admin cabang baru meng-assign lewat Worksheet Kolektor (daftar pelanggan tanpa kolektor). Dulu (ADHOC-104) kolektor cuma dilepas kalau tidak punya akses POP baru.
+Kalau `customers.pop_id` berganti, `CustomerObserver::updating()` men-NULL-kan `collector_id` **tanpa syarat** — termasuk kolektor ber-`all_pop` atau yang scope-nya mencakup Region baru (keputusan user 2026-09-28: "pelanggan A di JETIS dengan kolektor Wahyu pindah ke SANDYA → lepas dari Wahyu"). Pelanggan tidak terikat kolektor siapa pun sampai admin region baru meng-assign lewat Worksheet Kolektor (daftar pelanggan tanpa kolektor). Dulu (ADHOC-104) kolektor cuma dilepas kalau tidak punya akses Region baru.
 
-Aman terhadap uang: piutang wajib lunas dulu sebelum pindah, dan tagihan bulan berjalan yang belum dibayar ikut pindah ke cabang baru (lihat `docs/billing-pembayaran/README.md` §Pelanggan Pindah POP) — kolektor lama tidak meninggalkan tagihan yang belum tertagih di cabangnya. Konsekuensi: tagihan bulan pertama di cabang baru tidak masuk worklist siapa pun sampai kolektor baru di-assign.
+Aman terhadap uang: piutang wajib lunas dulu sebelum pindah, dan tagihan bulan berjalan yang belum dibayar ikut pindah ke region baru (lihat `docs/billing-pembayaran/README.md` §Pelanggan Pindah Region) — kolektor lama tidak meninggalkan tagihan yang belum tertagih di regionnya. Konsekuensi: tagihan bulan pertama di region baru tidak masuk worklist siapa pun sampai kolektor baru di-assign.
 
-Ini bukan salinan guard assign: arahnya **melepas**, bukan memberi, dan jalan dari semua jalur pindah POP. Perubahan `collector_id` tercatat di `audit_logs` (save yang sama). **Belum ada:** notifikasi ke kolektor yang dilepas (`kabariPerubahanRute()` tidak dipanggil dari observer).
+Ini bukan salinan guard assign: arahnya **melepas**, bukan memberi, dan jalan dari semua jalur pindah Region. Perubahan `collector_id` tercatat di `audit_logs` (save yang sama). **Belum ada:** notifikasi ke kolektor yang dilepas (`kabariPerubahanRute()` tidak dipanggil dari observer).
 
 ---
 
@@ -337,8 +337,8 @@ Ini bukan salinan guard assign: arahnya **melepas**, bukan memberi, dan jalan da
 
 | Peristiwa | Penerima | Sifat |
 |---|---|---|
-| Batch pembayaran tercatat | `pop_admin` di POP terkait | informatif |
-| Setoran menunggu verifikasi | `admin` + `pop_admin` di POP setoran | menuntut tindakan (uang sudah pindah tangan, belum dihitung) |
+| Batch pembayaran tercatat | `pop_admin` di Region terkait | informatif |
+| Setoran menunggu verifikasi | `admin` + `pop_admin` di Region setoran | menuntut tindakan (uang sudah pindah tangan, belum dihitung) |
 | Hasil verifikasi setoran | kolektor penyetor | judul mengikuti `status->label()` |
 | Hapus buku | kolektor penyetor | menutup kewajibannya — wajib tahu (2026-08-11) |
 | Pembayaran ditolak | pencatatnya (kolektor kalau ada) | — |
@@ -365,9 +365,9 @@ Disiarkan ke **dua kanal sekaligus**, satu per audiens:
 
 | Kanal | Audiens | Otorisasi |
 |---|---|---|
-| `collector-activity.{popId}` | admin (Worksheet index & detail) | `collector_worksheet.view` + POP scope lewat `EffectiveAccessService` |
+| `collector-activity.{popId}` | admin (Worksheet index & detail) | `collector_worksheet.view` + Region scope lewat `EffectiveAccessService` |
 | `App.Models.User.{collectorId}` | kolektor (Worklist) | kanal yang sudah dipakai notifikasi — penerimanya persis satu orang |
-| `cash-deposits` (2026-08-21) | Owner/atasan (Setoran Kas) — `App\Events\CashDepositUpdated` | `cash_deposit.view`. Global, BUKAN per-POP: pemeriksanya sudah bypass scope POP |
+| `cash-deposits` (2026-08-21) | Owner/atasan (Setoran Kas) — `App\Events\CashDepositUpdated` | `cash_deposit.view`. Global, BUKAN per-Region: pemeriksanya sudah bypass scope Region |
 | `App.Models.User.{adminId}` (2026-08-21) | admin penyetor sendiri (Worksheet, setoran kasnya SENDIRI ke Owner) — `App\Events\CashDepositUpdated` | kanal generik yang sama, ditambahkan ke `activityChannels()` |
 
 > Kanalnya sempat bernama `collector-deposits.{popId}`, diganti begitu isinya melampaui setoran. Nama yang berbohong tentang isinya adalah utang yang menyesatkan orang berikutnya — sama kelasnya dengan `firstPageToPng()` yang cuma membaca halaman 1.
@@ -499,7 +499,7 @@ pembayaran** (satu PDF multi-halaman) — itulah bentuk yang dipakai verifikasi 
 jumlah halamannya sekarang mengikuti jumlah kwitansi, bukan dibagi 8.
 
 Konsekuensinya di data **tidak berubah**: satu baris `payment_receipts` **per nomor**. Model "satu
-baris = satu pembayaran" tetap utuh, sehingga UI, POP scope, pencocokan manual, dan `detach`
+baris = satu pembayaran" tetap utuh, sehingga UI, Region scope, pencocokan manual, dan `detach`
 bekerja tanpa perubahan. Berkas satuan lewat jalur yang sama persis — daftarnya cuma berisi satu.
 
 ### Berkas unggahan = arsip LEMBAR, bukan dokumen kwitansi
@@ -587,29 +587,29 @@ upload → queue → TEKS PDF ─ kosong ─→ QR (khanamiryan) ─ gagal ─�
 
 ### Override manual wajib ada
 
-Status dokumen tak boleh disandera keberhasilan mesin. QR sobek/buram adalah kejadian normal, dan kwitansinya tetap harus sampai ke pelanggan yang benar. Admin bisa mencocokkan berkas `MISMATCH`/`FAILED` ke pembayaran mana pun **dalam POP scope-nya**, dan melepas kaitan yang keliru (dicatat di audit log).
+Status dokumen tak boleh disandera keberhasilan mesin. QR sobek/buram adalah kejadian normal, dan kwitansinya tetap harus sampai ke pelanggan yang benar. Admin bisa mencocokkan berkas `MISMATCH`/`FAILED` ke pembayaran mana pun **dalam Region scope-nya**, dan melepas kaitan yang keliru (dicatat di audit log).
 
 ### Aturan berkas
 
 | Aturan | Alasan |
 |---|---|
-| Disk **`local`** (privat), tak pernah `public` | kwitansi memuat nama & nominal pelanggan; akses hanya lewat controller bercek permission + POP scope |
+| Disk **`local`** (privat), tak pernah `public` | kwitansi memuat nama & nominal pelanggan; akses hanya lewat controller bercek permission + Region scope |
 | Checksum SHA-256 **unique** | memilih folder scan dua kali tidak melahirkan dua pekerjaan untuk dokumen identik |
 | Maks 8 MB/berkas, 100 berkas/upload | batas praktis; sisanya dibagi beberapa kali |
 | Pembacaan di **queue**, `tries = 3` | admin tak menunggu; berkas yang tak terbaca berhenti membebani queue dan segera jadi urusan manusia |
-| `pop_id` disalin dari payment saat cocok | berkas ikut POP scope begitu diketahui pemiliknya |
+| `pop_id` disalin dari payment saat cocok | berkas ikut Region scope begitu diketahui pemiliknya |
 
 ### Siapa boleh melihat berkas mana
 
 | Keadaan berkas | Gerbang |
 |---|---|
-| Punya `pop_id` (pernah tercocokkan) | POP scope penuh |
-| Belum pernah tercocokkan (`pop_id` null) | **hanya pengunggahnya**, atau pemegang akses seluruh POP |
+| Punya `pop_id` (pernah tercocokkan) | Region scope penuh |
+| Belum pernah tercocokkan (`pop_id` null) | **hanya pengunggahnya**, atau pemegang akses seluruh Region |
 
 Dua koreksi yang lahir dari review dan penting dipahami:
 
-1. **`detach()` TIDAK menolkan `pop_id`.** Melepas kaitan tidak membuat dokumen kembali "tak diketahui miliknya" — POP-nya sudah pernah diketahui. Menolkannya justru **melebarkan** akses, karena gerbang melewatkan berkas ber-`pop_id` null.
-2. **Berkas yatim dibatasi ke pengunggahnya**, bukan ke semua pemegang permission halaman. Tanpa itu, daftar kwitansi membeberkan seluruh berkas yatim di sistem — nama berkas, pengunggah, nomor yang terbaca — ke tiap admin, lintas cabang.
+1. **`detach()` TIDAK menolkan `pop_id`.** Melepas kaitan tidak membuat dokumen kembali "tak diketahui miliknya" — Region-nya sudah pernah diketahui. Menolkannya justru **melebarkan** akses, karena gerbang melewatkan berkas ber-`pop_id` null.
+2. **Berkas yatim dibatasi ke pengunggahnya**, bukan ke semua pemegang permission halaman. Tanpa itu, daftar kwitansi membeberkan seluruh berkas yatim di sistem — nama berkas, pengunggah, nomor yang terbaca — ke tiap admin, lintas region.
 
 ### Batas yang belum tertutup
 
@@ -645,8 +645,8 @@ Review 2026-08-08 atas Fase 1–3 menemukan 9 temuan fungsional + 2 sisa dari pe
 | Satu komponen yang gagal tidak boleh menghentikan **rantai fallback** — justru fallback itu alasan rantainya ada | pembaca QR meledak ⇒ jalur berikutnya tak pernah dicoba (kasus OCR, sebelum dihapus) |
 | Pemeriksaan ketersediaan harus mencerminkan **semua** jalur yang dipakai library, bukan satu yang kita ingat | cek GD saja padahal decoder pakai Imagick bila ada |
 | Mencabut kaitan tak boleh **melebarkan** akses; informasi yang sudah diketahui jangan dibuang | `detach()` menolkan `pop_id` |
-| Data tanpa pemilik tetap butuh gerbang — "belum bisa di-scope" bukan berarti "boleh dilihat semua orang" | daftar berkas yatim bocor lintas cabang |
-| Kewenangan menulis ke sebuah catatan tak boleh lebih longgar daripada kewenangan membacanya | setoran target pelunasan tak diotorisasi POP |
+| Data tanpa pemilik tetap butuh gerbang — "belum bisa di-scope" bukan berarti "boleh dilihat semua orang" | daftar berkas yatim bocor lintas region |
+| Kewenangan menulis ke sebuah catatan tak boleh lebih longgar daripada kewenangan membacanya | setoran target pelunasan tak diotorisasi Region |
 | Nomor berurut yang dibaca tanpa lock akan tabrakan tepat di saat tersibuk | `deposit_number` `max + 1` |
 | Konfigurasi yang menjanjikan perilaku (`$tries`) harus benar-benar terjadi, atau dihapus | service menelan semua exception |
 

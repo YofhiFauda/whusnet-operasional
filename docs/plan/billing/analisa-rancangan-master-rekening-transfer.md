@@ -25,8 +25,8 @@ manual.
 
 ### Keputusan Desain (sudah dikonfirmasi user)
 
-1. **Scope rekening: GLOBAL**, bukan per-POP/cabang. Satu daftar rekening
-   company-wide, semua POP pakai daftar yang sama. Model `BankAccount` **tidak**
+1. **Scope rekening: GLOBAL**, bukan per-Region/region. Satu daftar rekening
+   company-wide, semua Region pakai daftar yang sama. Model `BankAccount` **tidak**
    pakai `HasPopScope`.
 2. **Payment simpan FK + snapshot**, bukan FK saja. `payments.bank_account_id`
    (FK, nullable) ditambah, TAPI kolom `payments.bank_name` /

@@ -15,7 +15,7 @@ Pertanyaan awal: apakah alur sistem (siapa boleh melakukan apa) bisa diatur lewa
 
 Kekhawatiran yang muncul selama diskusi:
 1. Ada alur proses yang terasa "pasti hardcode" (contoh: registrasi → survey → FOP menjadwalkan teknisi).
-2. Role di project ini **belum final** — ada kemungkinan tambah/kurang role di kemudian hari (lihat daftar role di `Sprint 11 — Advanced Hierarchical RBAC Planning & Documentation.md`: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, POP Admin).
+2. Role di project ini **belum final** — ada kemungkinan tambah/kurang role di kemudian hari (lihat daftar role di `Sprint 11 — Advanced Hierarchical RBAC Planning & Documentation.md`: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, Region Admin).
 3. Kalau role belum pasti, apakah RBAC dinamis tetap mungkin diterapkan?
 
 **Kesimpulan inti:** Bisa, dan justru kondisi "role belum pasti" adalah alasan **utama** untuk pakai RBAC dinamis, bukan alasan untuk hardcode.
@@ -28,7 +28,7 @@ Kekhawatiran yang muncul selama diskusi:
 |---|---|---|---|
 | **Workflow / State Machine** | "Apa yang terjadi dan urutannya?" | Tetap (fixed business logic) | Kode (`CustomerWorkflowService`, enum status) |
 | **RBAC (Role + Permission)** | "Siapa boleh memicu aksi ini?" | Dinamis (berubah sesuai kebutuhan organisasi) | Database |
-| **Scope** | "Data wilayah/cabang mana yang boleh dilihat?" | Dinamis, terpisah dari Role | Database |
+| **Scope** | "Data wilayah/region mana yang boleh dilihat?" | Dinamis, terpisah dari Role | Database |
 
 Kesalahan paling umum: menulis kode seperti ini —
 
@@ -58,7 +58,7 @@ if (!$user->hasPermission('customer.survey.validate')) {
 
 ---
 
-## 3. Kenapa "Role per Cabang" adalah Jebakan
+## 3. Kenapa "Role per Region" adalah Jebakan
 
 Pola yang **harus dihindari**: membuat role baru setiap kali ada unit organisasi baru.
 
@@ -66,13 +66,13 @@ Pola yang **harus dihindari**: membuat role baru setiap kali ada unit organisasi
 ❌ NOC Siman, NOC Jetis, Teknisi Siman, Teknisi Jetis, ...
 ```
 
-Ini meledak jumlahnya seiring penambahan cabang/POP, dan tetap butuh sentuh kode/seeder tiap kali cabang baru dibuka.
+Ini meledak jumlahnya seiring penambahan cabang/Region, dan tetap butuh sentuh kode/seeder tiap kali region baru dibuka.
 
 **Solusi: Role + Scope dipisah.**
 
 ```
 Role  = kemampuan apa yang dimiliki        → FOP boleh assign teknisi
-Scope = wilayah data mana yang terlihat    → FOP ini hanya untuk Cabang Jetis
+Scope = wilayah data mana yang terlihat    → FOP ini hanya untuk Region Jetis
 ```
 
 Satu user = kombinasi (1 atau lebih) Role + 1 Scope assignment.
@@ -80,10 +80,10 @@ Satu user = kombinasi (1 atau lebih) Role + 1 Scope assignment.
 Contoh dari `Sprint 11 — Advanced Hierarchical RBAC Planning & Documentation.md`:
 ```
 User: NOC Pusat   | Role: NOC       | Scope: all_pop
-User: Admin Siman | Role: POP Admin | Scope: selected_pop (POP Siman)
+User: Admin Siman | Role: Region Admin | Scope: selected_pop (Region Siman)
 ```
 
-Role `NOC` dan `POP Admin` cukup didefinisikan **sekali**. Penambahan cabang baru = data baru di tabel scope, **bukan** role baru.
+Role `NOC` dan `Region Admin` cukup didefinisikan **sekali**. Penambahan region baru = data baru di tabel scope, **bukan** role baru.
 
 ---
 
@@ -152,7 +152,7 @@ CREATE TABLE user_role_scopes (
 
 CREATE TABLE user_role_scope_targets (
     user_role_scope_id BIGINT REFERENCES user_role_scopes(id),
-    pop_id BIGINT REFERENCES pops(id),   -- Cabang POP atau Mini POP
+    pop_id BIGINT REFERENCES pops(id),   -- Region atau POP
     PRIMARY KEY (user_role_scope_id, pop_id)
 );
 ```
@@ -173,9 +173,9 @@ CREATE TABLE user_permission_overrides (
 
 | scope_type | Arti | Contoh pemakaian |
 |---|---|---|
-| `all_pop` | Lihat semua Cabang/POP/Mini POP | NOC Pusat |
-| `selected_pop` | Hanya POP tertentu yang dipilih manual | POP Admin Siman, FOP Cabang Jetis |
-| `pop_tree` | Satu Cabang POP beserta seluruh Mini POP di bawahnya | NOC Cabang |
+| `all_pop` | Lihat semua Region/POP | NOC Pusat |
+| `selected_pop` | Hanya Region tertentu yang dipilih manual | Region Admin Siman, FOP Region Jetis |
+| `pop_tree` | Satu Region beserta seluruh POP di bawahnya | NOC Region |
 | `assigned_only` | Hanya data yang ditugaskan ke user tsb | Teknisi (hanya survey/instalasi yang di-assign ke dia) |
 | `own_created` | Hanya data yang dibuat sendiri oleh user | Sales (hanya pelanggan yang dia daftarkan) |
 
@@ -241,7 +241,7 @@ public function start(Survey $survey)
 ```
 
 ### 7.4 Scope Enforcement via Eloquent Global Scope
-Permission menjawab "boleh ngapain", scope menjawab "data mana yang kelihatan". Ini wajib jadi Global Scope, bukan filter manual yang ditulis ulang di tiap query (rawan lupa/bocor data antar-cabang).
+Permission menjawab "boleh ngapain", scope menjawab "data mana yang kelihatan". Ini wajib jadi Global Scope, bukan filter manual yang ditulis ulang di tiap query (rawan lupa/bocor data antar-region).
 
 ```php
 // app/Models/Scopes/PopScope.php
@@ -278,7 +278,7 @@ protected static function booted()
 | Perubahan | Yang disentuh | Yang TIDAK disentuh |
 |---|---|---|
 | Tambah role baru (mis. "Koordinator Wilayah") | Insert ke `roles` + `role_permissions` lewat UI | Controller, Middleware, Route |
-| FOP Cabang Jetis dipindah ke Cabang Siman | Update `user_role_scope_targets` | Kode, Migration |
+| FOP Region Jetis dipindah ke Region Siman | Update `user_role_scope_targets` | Kode, Migration |
 | Teknisi tidak lagi boleh lihat data sensitif | Hapus 1 baris di `role_permissions` | Tidak ada |
 | Role lama dihapus (mis. "Teknisi Lepas" dibubarkan) | Soft-delete/hapus row di `roles` | Tidak ada referensi nama role di kode yang perlu dicari |
 | Fitur benar-benar baru (mis. "Export Laporan BUMN") | Insert row baru di `features` + `permissions`, assign ke role; **plus** 1 controller baru ditulis | Wajar disentuh — ini logic baru, bukan masalah RBAC |
@@ -291,7 +291,7 @@ Prinsip: kode hanya berubah saat ada **kapabilitas/logic baru**, bukan saat ada 
 
 Dokumen roadmap Advanced RBAC sudah menetapkan aturan yang selaras dengan analisa ini, di antaranya:
 
-- Role tidak boleh dibuat per cabang (lihat Notes Sprint 11–13, poin 2).
+- Role tidak boleh dibuat per region (lihat Notes Sprint 11–13, poin 2).
 - Format permission wajib `{feature_code}.{action_code}` (poin 7).
 - Query data wajib mengikuti user scope (poin 8) — dipenuhi lewat Global Scope di §7.4.
 - Route wajib dilindungi middleware permission (poin 9) — dipenuhi di §7.2.
@@ -314,4 +314,4 @@ Advanced RBAC ini dijadwalkan dikerjakan **setelah** S8-T006 (Import Data Legacy
 
 ## 11. Ringkasan Satu Kalimat
 
-**Workflow (urutan proses) boleh dan memang wajar tetap eksplisit di kode sebagai state machine; yang harus dinamis dari database adalah *siapa* yang berhak memicu tiap transisi (Role + Permission) dan *data wilayah mana* yang boleh mereka lihat (Scope) — keduanya dipisah agar penambahan/pengurangan role atau cabang tidak pernah memerlukan deploy ulang kode.**
+**Workflow (urutan proses) boleh dan memang wajar tetap eksplisit di kode sebagai state machine; yang harus dinamis dari database adalah *siapa* yang berhak memicu tiap transisi (Role + Permission) dan *data wilayah mana* yang boleh mereka lihat (Scope) — keduanya dipisah agar penambahan/pengurangan role atau region tidak pernah memerlukan deploy ulang kode.**

@@ -237,7 +237,7 @@ class FileUploadService
      * 7. Bukti Fisik Klaim Kerugian Gudang (Fase 2 Prioritas 1,
      * kontrol-anti-manipulasi.md §2) — foto kondisi barang rusak, BAP
      * kehilangan, atau foto stock opname. Beda dari method lain di file ini:
-     * gak terikat `Customer` (klaim gudang berbasis Item/POP/teknisi, bukan
+     * gak terikat `Customer` (klaim gudang berbasis Item/Region/teknisi, bukan
      * pelanggan) — makanya nama file pakai timestamp+random, bukan
      * identitas pelanggan.
      * Aturan folder: warehouse/evidence/{type} (type: lost/damaged/opname)

@@ -41,8 +41,8 @@ class CashDepositUpdated implements ShouldBroadcastNow
     /**
      * Dua kanal — satu per audiens, sama pola `CollectorDepositUpdated`:
      *   - `cash-deposits` — pemeriksa (Owner/atasan), gerbang `cash_deposit.view`
-     *     di routes/channels.php. Global, gak per-POP: Owner/atasan bypass
-     *     scope POP (CLAUDE.md § RBAC).
+     *     di routes/channels.php. Global, gak per-Region: Owner/atasan bypass
+     *     scope Region (CLAUDE.md § RBAC).
      *   - `App.Models.User.{depositor_id}` — admin penyetor sendiri, kanal
      *     generik yang sudah ada, dipakai Worksheet Admin (lihat
      *     CollectorWorksheetController::activityChannels()).

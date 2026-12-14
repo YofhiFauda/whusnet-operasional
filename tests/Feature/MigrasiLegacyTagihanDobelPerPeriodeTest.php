@@ -36,8 +36,8 @@ class MigrasiLegacyTagihanDobelPerPeriodeTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->loginAsAdmin();
 
-        // Cabang baru dari command wajib nempel ke Pop type=pusat yang sudah
-        // ada — di produksi ini dibuat manual lewat Master POP sebelum import.
+        // Region baru dari command wajib nempel ke Pop type=pusat yang sudah
+        // ada — di produksi ini dibuat manual lewat Master Region sebelum import.
         Pop::create([
             'code' => 'PST',
             'pop_code' => 'PST',

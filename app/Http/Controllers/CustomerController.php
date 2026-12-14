@@ -18,7 +18,6 @@ use App\Exceptions\CustomerRelocationBlockedException;
 use App\Http\Controllers\Concerns\RedirectsToCustomer;
 use App\Http\Controllers\Concerns\RendersCustomerList;
 use App\Http\Requests\CustomerRegistrationRequest;
-use App\Models\Agent;
 use App\Models\AuditLog;
 use App\Models\BankAccount;
 use App\Models\City;
@@ -52,6 +51,7 @@ use App\Models\User;
 use App\Models\Village;
 use App\Notifications\AppNotification;
 use App\Notifications\AppPushNotification;
+use App\Rules\ReferralAgentAccount;
 use App\Services\BillingPeriodWaiverService;
 use App\Services\CableCrossingService;
 use App\Services\CustomerBalanceService;
@@ -214,7 +214,7 @@ class CustomerController extends Controller
         }
 
         if (! $customer->pop_id || ! $customer->village_id) {
-            return redirect()->back()->with('error', 'Pelanggan ini belum lengkap POP/Desa — lengkapi dulu datanya sebelum membuat task pengambilan alat.');
+            return redirect()->back()->with('error', 'Pelanggan ini belum lengkap Region/Desa — lengkapi dulu datanya sebelum membuat task pengambilan alat.');
         }
 
         $hasOpenTask = FopTask::where('customer_id', $customer->id)
@@ -234,7 +234,7 @@ class CustomerController extends Controller
     /**
      * Aktifkan kembali pelanggan yang putus langganan ("Langganan Lagi").
      *
-     * Cabang ditentukan status pengambilan alat (`customer_devices.
+     * Region ditentukan status pengambilan alat (`customer_devices.
      * device_retrieved_at`), BUKAN pilihan manual admin — modem lama yang
      * masih terpasang di lokasi berarti tidak ada yang perlu disurvey ulang:
      * - Belum diambil → langsung `active` (perilaku asli sebelum branch ini).
@@ -251,12 +251,12 @@ class CustomerController extends Controller
         }
 
         // Gate utang (ADHOC-105): pelanggan wajib lunas dulu sebelum Langganan
-        // Lagi, di KEDUA cabang (langsung active maupun lewat waiting_survey).
+        // Lagi, di KEDUA region (langsung active maupun lewat waiting_survey).
         // `tak_tertagih` ikut dicek walau sudah keluar dari tab Tagihan —
         // statusnya cuma label pembukuan, utangnya masih ada. Adminnya harus
         // menekan Kembalikan di List Putus Langganan dulu, lalu melunasi.
-        // Sengaja tanpa filter POP scope: ini penjaga per pelanggan, bukan
-        // daftar — invoice di POP lain milik pelanggan yang sama tetap utang.
+        // Sengaja tanpa filter Region scope: ini penjaga per pelanggan, bukan
+        // daftar — invoice di Region lain milik pelanggan yang sama tetap utang.
         $hasOutstandingInvoice = Invoice::query()
             ->where('customer_id', $customer->id)
             ->whereIn('invoice_status', [...Invoice::OUTSTANDING_STATUSES, InvoiceStatus::TAK_TERTAGIH->value])
@@ -627,7 +627,7 @@ class CustomerController extends Controller
         });
 
         // Customer Lifecycle: siapa pun yang berwenang approve pendaftaran di
-        // POP ini (customer_registration_verification.approve — lihat gate di
+        // Region ini (customer_registration_verification.approve — lihat gate di
         // CustomerRegistrationVerificationController) dikasih tau ada
         // pendaftaran baru masuk (docs/plan/notifications/analisa-status-
         // implementasi-notifikasi.md §5, Tahap 3). Skip Survey tidak melewati
@@ -651,9 +651,9 @@ class CustomerController extends Controller
 
     /**
      * Penerima = siapa pun yang pegang permission
-     * `customer_registration_verification.approve` DAN scope POP-nya nyakup
-     * POP pelanggan ini (ALL_POP, atau SELECTED_POP/POP_TREE dengan target
-     * POP yang sama) — bukan role hardcode (Admin POP/FOP/Sales di dokumen),
+     * `customer_registration_verification.approve` DAN scope Region-nya nyakup
+     * Region pelanggan ini (ALL_POP, atau SELECTED_POP/POP_TREE dengan target
+     * Region yang sama) — bukan role hardcode (Admin Region/FOP/Sales di dokumen),
      * karena siapa yang benar-benar berwenang approve ditentukan Role Matrix,
      * bukan nama role. Actor sendiri dikecualikan (dia sudah tahu dia baru
      * daftar).
@@ -751,13 +751,13 @@ class CustomerController extends Controller
         }
         $cities = City::orderBy('name')->get();
         $pops = Pop::forUser()->where('type', 'cabang')->get();
-        // Dropdown POP → Mini POP dan POP → Distribusi (dua cabang paralel,
-        // BUKAN berantai lewat Mini POP — Distribusi adalah anak Cabang,
-        // bukan anak Mini POP, ADHOC-312: satu Distribusi lazim dipakai
-        // bareng lebih dari satu Mini POP dalam Cabang yang sama). Dulu
-        // Distribusi memuat SEMUA baris lintas cabang (bocor ke pop_admin
-        // cabang lain, dan tetap pre-select distribusi lama saat pindah
-        // POP). Sekarang cuma Mini POP/Distribusi di bawah Cabang dalam
+        // Dropdown Region → POP dan Region → Distribusi (dua cabang paralel,
+        // BUKAN berantai lewat POP — Distribusi adalah anak Region,
+        // bukan anak POP, ADHOC-312: satu Distribusi lazim dipakai
+        // bareng lebih dari satu POP dalam Region yang sama). Dulu
+        // Distribusi memuat SEMUA baris lintas region (bocor ke pop_admin
+        // region lain, dan tetap pre-select distribusi lama saat pindah
+        // Region). Sekarang cuma POP/Distribusi di bawah Region dalam
         // scope user — penyaringan per pilihan dilakukan di klien lewat
         // data-* option, validasi aslinya tetap di update().
         $miniPops = Pop::where('type', 'mini_pop')
@@ -765,14 +765,14 @@ class CustomerController extends Controller
             ->orderBy('name')
             ->get(['id', 'parent_id', 'name', 'pop_code']);
         $distributions = Distribution::whereIn('pop_id', $pops->pluck('id'))->orderBy('code')->get();
-        // Dropdown Mini POP & Distribusi dikunci kalau pra-pemasangan atau
+        // Dropdown POP & Distribusi dikunci kalau pra-pemasangan atau
         // user tanpa izin atur jaringan — rumus yang sama dengan update().
         $networkLockReason = $this->networkLockReason($customer, $user);
         $networkLockMessage = $networkLockReason !== null
-            ? 'Mini POP & Distribusi '.self::NETWORK_LOCK_MESSAGES[$networkLockReason]
+            ? 'POP & Distribusi '.self::NETWORK_LOCK_MESSAGES[$networkLockReason]
             : null;
 
-        // Keterangan pindah Cabang di form (ADHOC-107 R4): berapa piutang yang
+        // Keterangan pindah Region di form (ADHOC-107 R4): berapa piutang yang
         // wajib lunas dulu, dan tagihan bulan berjalan mana yang akan ikut
         // pindah — supaya admin tahu SEBELUM submit, bukan dari pesan error.
         $relocationBlocking = CustomerRelocationService::blockingSummary($customer);
@@ -782,7 +782,7 @@ class CustomerController extends Controller
         // Pelanggan. Berbasis `is_package_restricted`, bukan hardcode role
         // 'sales' — lihat komentar di create().
         $salesUsers = User::whereHas('role', fn ($q) => $q->where('is_package_restricted', true))->orderBy('name')->get();
-        $agents = $user->hasPermission('agents.view') ? Agent::active()->orderBy('name')->get() : collect();
+        $referralAgents = CustomerRegistrationService::referralAgentOptions($user, $customer->referral_agent_user_id);
         $restrictedRoleNames = Role::where('is_package_restricted', true)->pluck('name');
 
         // Step 7 (Parameter Teknis) Edit Pelanggan sekarang juga menampilkan &
@@ -792,7 +792,7 @@ class CustomerController extends Controller
         // eager-load: Model::preventLazyLoading() aktif di luar production
         // (AppServiceProvider), akses $customer->customerDevice tanpa ini
         // meledak di test & lokal.
-        $customer->load(['customerDevice', 'customerTechnicalDetail', 'additionalDevices.inventorySerial']);
+        $customer->load(['customerDevice', 'customerTechnicalDetail', 'additionalDevices.inventorySerial', 'referralAgent:id,name']);
 
         // Nilai awal step 7 = nilai yang tampil di Detail Pelanggan (urutan
         // cadangan Gudang → customer_devices → detail teknis → kolom lama),
@@ -801,7 +801,7 @@ class CustomerController extends Controller
         // tidak lolos validasi Edit dikembalikan sebagai `hints`, bukan diisi.
         $devicePrefill = CustomerDeviceProfileService::editPrefill($customer);
 
-        return view('customers.edit', compact('customer', 'packages', 'cities', 'pops', 'miniPops', 'distributions', 'networkLockReason', 'networkLockMessage', 'relocationBlocking', 'relocationMovable', 'devicePrefill', 'salesUsers', 'agents', 'restrictedRoleNames'));
+        return view('customers.edit', compact('customer', 'packages', 'cities', 'pops', 'miniPops', 'distributions', 'networkLockReason', 'networkLockMessage', 'relocationBlocking', 'relocationMovable', 'devicePrefill', 'salesUsers', 'referralAgents', 'restrictedRoleNames'));
     }
 
     /**
@@ -825,22 +825,22 @@ class CustomerController extends Controller
             'other_fee',
         ));
 
-        // Mini POP & Distribusi terkunci di Edit kalau pelanggan masih
+        // POP & Distribusi terkunci di Edit kalau pelanggan masih
         // pra-pemasangan ATAU user tidak punya izin atur jaringan — lihat
         // networkLockReason(). Pakai status di DB, bukan input `status`
         // (hidden field yang bisa dikirim apa saja).
         $networkLockReason = $this->networkLockReason($customer, $request->user());
 
-        // Mini POP & Distribusi cuma boleh berubah lewat Edit kalau Cabang
+        // POP & Distribusi cuma boleh berubah lewat Edit kalau Region
         // (pop_id) ikut dipindah — keputusan user 2026-09-28. Edit data lain
         // (nomor HP, alamat, paket, ...) TIDAK menyentuh keduanya: rule
         // `exclude` membuang field itu dari $validated, jadi
         // $customer->update($validated) gak pernah menulisnya. Dulu form
         // selalu mengirim nilai dropdown berantai — pelanggan legacy yang
-        // distribusinya belum di bawah Mini POP kehilangan distribution_id
+        // distribusinya belum di bawah POP kehilangan distribution_id
         // dan CID-nya dibuat ulang hanya karena admin ganti nomor HP.
-        // Atur Mini POP/Distribusi tanpa pindah Cabang tetap lewat modal
-        // "Atur Mini POP & Distribusi" (CustomerNetworkAssignmentController).
+        // Atur POP/Distribusi tanpa pindah Region tetap lewat modal
+        // "Atur POP & Distribusi" (CustomerNetworkAssignmentController).
         $popChanging = (int) $request->input('pop_id') !== (int) $customer->pop_id;
 
         // Layanan yang sudah pernah ditagih TIDAK boleh dilepas dari Edit —
@@ -866,34 +866,34 @@ class CustomerController extends Controller
             'pop_id' => [
                 'required',
                 'exists:pops,id',
-                // Pindah POP cuma ke Cabang dalam scope user — dropdown sudah
+                // Pindah Region cuma ke Region dalam scope user — dropdown sudah
                 // difilter Pop::forUser(), tapi PUT langsung ke endpoint bisa
-                // mengirim pop_id cabang mana pun (larangan RBAC #3).
+                // mengirim pop_id region mana pun (larangan RBAC #3).
                 function ($attribute, $value, $fail) use ($customer) {
                     if ((int) $value === (int) $customer->pop_id) {
                         return;
                     }
 
                     if (! Pop::forUser()->where('type', 'cabang')->whereKey($value)->exists()) {
-                        $fail('POP tujuan berada di luar akses Anda.');
+                        $fail('Region tujuan berada di luar akses Anda.');
 
                         return;
                     }
 
-                    // REQ ID (customer_code) permanen saat pindah POP, dan
+                    // REQ ID (customer_code) permanen saat pindah Region, dan
                     // unik per (pop_id, customer_code) — tanpa cek ini
-                    // tabrakan di POP tujuan meledak jadi QueryException 500.
+                    // tabrakan di Region tujuan meledak jadi QueryException 500.
                     $bentrok = Customer::where('pop_id', $value)
                         ->where('customer_code', $customer->customer_code)
                         ->whereKeyNot($customer->id)
                         ->exists();
                     if ($bentrok) {
-                        $fail("REQ ID {$customer->customer_code} sudah dipakai pelanggan lain di POP tujuan.");
+                        $fail("REQ ID {$customer->customer_code} sudah dipakai pelanggan lain di Region tujuan.");
 
                         return;
                     }
 
-                    // Pindah Cabang wajib lunas PIUTANG dulu (keputusan user
+                    // Pindah Region wajib lunas PIUTANG dulu (keputusan user
                     // 2026-09-28, K6/K8): tunggakan bulan-bulan sebelumnya
                     // dan tagihan yang sudah dicicil sebagian. Tagihan bulan
                     // berjalan yang belum dibayar sama sekali ikut pindah
@@ -907,13 +907,13 @@ class CustomerController extends Controller
                     }
                 },
             ],
-            // Mini POP & Distribusi — aturan hierarki satu sumber
+            // POP & Distribusi — aturan hierarki satu sumber
             // (NetworkAssignmentService::miniPopBelongsToPop()/
             // distributionBelongsToPop()), sama dengan modal staf, API, dan
             // CustomerObserver::updating(). Pilihan yang tidak cocok DITOLAK,
             // bukan dikosongkan diam-diam, supaya admin tahu harus memilih
             // ulang. Kalau terkunci (pra-pemasangan / tanpa izin atur
-            // jaringan), cuma boleh dikosongkan: Mini POP & Distribusi cabang
+            // jaringan), cuma boleh dikosongkan: POP & Distribusi region
             // lama dilepas observer, yang baru diatur lewat modal oleh
             // pemegang izin.
             'mini_pop_id' => ! $popChanging ? ['exclude'] : [
@@ -921,12 +921,12 @@ class CustomerController extends Controller
                 'exists:pops,id',
                 function ($attribute, $value, $fail) use ($request, $networkLockReason) {
                     if ($networkLockReason !== null) {
-                        $fail('Mini POP '.self::NETWORK_LOCK_MESSAGES[$networkLockReason]);
+                        $fail('POP '.self::NETWORK_LOCK_MESSAGES[$networkLockReason]);
 
                         return;
                     }
                     if (! NetworkAssignmentService::miniPopBelongsToPop($value, $request->input('pop_id'))) {
-                        $fail('Mini POP yang dipilih bukan milik POP Cabang ini.');
+                        $fail('POP yang dipilih bukan milik Region ini.');
                     }
                 },
             ],
@@ -939,10 +939,10 @@ class CustomerController extends Controller
 
                         return;
                     }
-                    // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312)
-                    // — gak perlu Mini POP dipilih dulu.
+                    // Distribusi anak Region, BUKAN anak POP (ADHOC-312)
+                    // — gak perlu POP dipilih dulu.
                     if (! NetworkAssignmentService::distributionBelongsToPop($value, $request->input('pop_id'))) {
-                        $fail('Distribusi yang dipilih bukan milik Cabang POP ini.');
+                        $fail('Distribusi yang dipilih bukan milik Region ini.');
                     }
                 },
             ],
@@ -982,7 +982,7 @@ class CustomerController extends Controller
             'agent_code' => 'nullable|string|max:30',
             'referral_customer_code' => 'nullable|string|max:30',
             'sales_user_id' => 'nullable|exists:users,id',
-            'agent_id' => 'nullable|exists:agents,id',
+            'referral_agent_user_id' => ['nullable', 'integer', new ReferralAgentAccount($customer->referral_agent_user_id)],
             'referral_customer_id' => ['nullable', 'exists:customers,id', Rule::notIn([$customer->id])],
 
             // ont_sn/odp_code/olt_code/vlan_id (kolom ringan legacy di tabel
@@ -1045,14 +1045,14 @@ class CustomerController extends Controller
         // Skema 3 (2026-09-12) — sama seperti store(): actor ber-role
         // restricted paket gak boleh pindahkan sales_user_id pelanggan ke
         // orang lain (berbasis `is_package_restricted`, bukan hardcode
-        // 'sales' — lihat komentar create()), dan agent_id cuma berlaku
-        // dari actor ber-akses Master Agent.
+        // 'sales' — lihat komentar create()), dan referral agent cuma
+        // berlaku dari actor ber-akses Daftar Agent (`agents.view`).
         $actor = $request->user();
         if ($actor->role?->is_package_restricted) {
             $validated['sales_user_id'] = $actor->id;
         }
         if (! $actor->hasPermission('agents.view')) {
-            unset($validated['agent_id']);
+            unset($validated['referral_agent_user_id']);
         }
 
         $statusMapping = [
@@ -1111,7 +1111,7 @@ class CustomerController extends Controller
         try {
             DB::transaction(function () use ($customer, $validated, $serviceStatus, $currentPackageId, &$invoiceCorrection) {
                 // 1. Update customer record. CID ikut dibuat ulang di sini oleh
-                // CustomerObserver::updating() kalau POP/Mini POP/Distribusi
+                // CustomerObserver::updating() kalau Region/POP/Distribusi
                 // berubah atau CID masih kosong (ADHOC-107 R3) — controller tidak
                 // menghitung CID sendiri lagi.
                 $customer->update($validated);
@@ -1308,7 +1308,7 @@ class CustomerController extends Controller
                 }
             });
         } catch (CustomerRelocationBlockedException $e) {
-            // Lapis kedua guard pindah Cabang (CustomerObserver::updating())
+            // Lapis kedua guard pindah Region (CustomerObserver::updating())
             // menolak — mis. tagihan terbit di antara validasi dan simpan.
             // Transaksi sudah di-rollback; tampilkan sebagai error validasi,
             // bukan halaman 500.
@@ -1357,22 +1357,22 @@ class CustomerController extends Controller
     }
 
     /**
-     * Akhiran pesan kunci Mini POP/Distribusi di Edit, per alasan kunci.
+     * Akhiran pesan kunci POP/Distribusi di Edit, per alasan kunci.
      */
     private const NETWORK_LOCK_MESSAGES = [
-        'status' => 'baru bisa diatur setelah pemasangan dimulai. Sebelum itu cuma POP Cabang yang boleh dipilih.',
-        'permission' => 'cuma bisa diatur oleh pengguna yang berhak mengatur jaringan pelanggan. Pindah Cabang tetap bisa; Mini POP & Distribusi cabang baru diatur lewat "Atur Mini POP & Distribusi" di Detail Pelanggan.',
+        'status' => 'baru bisa diatur setelah pemasangan dimulai. Sebelum itu cuma Region yang boleh dipilih.',
+        'permission' => 'cuma bisa diatur oleh pengguna yang berhak mengatur jaringan pelanggan. Pindah Region tetap bisa; POP & Distribusi region baru diatur lewat "Atur POP & Distribusi" di Detail Pelanggan.',
     ];
 
     /**
-     * Kenapa Mini POP/Distribusi di Edit terkunci — null kalau tidak terkunci.
+     * Kenapa POP/Distribusi di Edit terkunci — null kalau tidak terkunci.
      * Satu rumus untuk edit() (tampilan) dan update() (validasi).
      *
      * - 'status': pelanggan pra-pemasangan (NetworkAssignmentService::
      *   BLOCKED_STATUSES) — belum ada dasar teknis menentukan OLT/Distribusi
      *   (keputusan user 2026-09-26).
      * - 'permission': user tidak punya `customers.detail.installation.validate`,
-     *   permission yang sama dengan modal "Atur Mini POP & Distribusi". Tanpa
+     *   permission yang sama dengan modal "Atur POP & Distribusi". Tanpa
      *   ini, Edit (cukup `customers.update`) jadi pintu belakang untuk
      *   mengubah OLT/ODP & CID pelanggan (ADHOC-107 T2/R2).
      */
@@ -1478,9 +1478,9 @@ class CustomerController extends Controller
         $displayId = $customer->display_id;
         $displayIdLabel = $customer->display_id_label;
 
-        // Mini POP (OLT) di bawah Cabang POP customer ini — buat modal assignment
-        // Mini POP + Distribusi pasca pemasangan/aktivasi (lihat CustomerNetworkAssignmentController).
-        // Query digerbang permission yang sama dengan tombol "Atur Mini POP" di
+        // POP (OLT) di bawah Region customer ini — buat modal assignment
+        // POP + Distribusi pasca pemasangan/aktivasi (lihat CustomerNetworkAssignmentController).
+        // Query digerbang permission yang sama dengan tombol "Atur POP" di
         // view (`customers.detail.installation.validate`) — tanpa permission itu
         // tombolnya gak pernah dirender, jadi gak perlu tarik datanya juga.
         $canAssignNetwork = auth()->user()->hasPermission('customers.detail.installation.validate');
@@ -1666,7 +1666,7 @@ class CustomerController extends Controller
                 'at' => $adminFilterDate,
                 'date_fallback' => null,
                 'pic' => $adminFilterPic,
-                'pic_role' => 'Admin POP',
+                'pic_role' => 'Admin Region',
                 'accent' => 'amber',
             ],
             [
@@ -1827,7 +1827,7 @@ class CustomerController extends Controller
 
         // Lokasi jaringan tepat pelanggan ini (OLT -> Slot -> PON -> ODP -> Port):
         // tanpa ini petugas harus menebak-nebak lewat drill-down manual di
-        // Master Node/Peta kalau satu Cabang punya puluhan ODP (temuan user
+        // Master Node/Peta kalau satu Region punya puluhan ODP (temuan user
         // 22-10-2026). Satu sumber: assignment port ODP aktif + koneksi PON
         // aktif yang nge-uplink ke ODP itu — SAMA data yang dipakai proyeksi
         // hierarki, bukan dihitung ulang dengan logic lain.
@@ -1897,7 +1897,7 @@ class CustomerController extends Controller
      * applyUserScope(), tapi show/edit/update/destroy diakses LANGSUNG lewat
      * ID lewat route model binding, gak pernah lewat query index() itu.
      * Tanpa ini, user ber-scope selected_pop/pop_tree tinggal tebak/iterasi ID
-     * pelanggan buat baca/ubah/hapus data pelanggan POP lain manapun — IDOR
+     * pelanggan buat baca/ubah/hapus data pelanggan Region lain manapun — IDOR
      * penuh di model paling sensitif (lihat docs/plan/analisa-celah-scope-pop.md
      * temuan #8).
      */
@@ -1913,7 +1913,7 @@ class CustomerController extends Controller
         abort_unless(
             in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke pelanggan di POP ini.'
+            'Anda tidak memiliki akses ke pelanggan di Region ini.'
         );
     }
 
@@ -1922,10 +1922,10 @@ class CustomerController extends Controller
      */
     public function paymentInfo(Customer $customer)
     {
-        // Pastikan user punya akses ke POP pelanggan. Pakai EffectiveAccessService
+        // Pastikan user punya akses ke Region pelanggan. Pakai EffectiveAccessService
         // (jalur benar, paham pop_tree) — BUKAN $user->pops() pivot legacy yang
         // dipakai sebelumnya, yang gak paham hierarki pop_tree (lihat CLAUDE.md
-        // § POP Scope, docs/plan/analisa-celah-scope-pop.md temuan #7).
+        // § Region Scope, docs/plan/analisa-celah-scope-pop.md temuan #7).
         $access = app(EffectiveAccessService::class);
         if (! $access->hasAllPopAccess(auth()->user())
             && ! in_array((int) $customer->pop_id, $access->getAllowedPopIds(auth()->user()), true)) {
@@ -1991,7 +1991,7 @@ class CustomerController extends Controller
 
                 return [$type => [
                     'exists' => $doc !== null,
-                    // URL file selalu lewat controller (cek permission + POP scope),
+                    // URL file selalu lewat controller (cek permission + Region scope),
                     // jangan pernah bikin URL storage langsung yang bisa ditebak.
                     'url' => $doc ? route('customers.documents.show', $doc->id) : null,
                     'uploaded_at' => $doc ? IndonesianDate::date($doc->created_at) : null,
@@ -2107,7 +2107,7 @@ class CustomerController extends Controller
         $sheets = [
             'customers' => [
                 'headers' => ['old_customer_id', 'old_request_id', 'customer_code', 'full_name', 'identity_number', 'gender', 'phone', 'alternative_phone', 'email', 'customer_type', 'company_name', 'npwp', 'full_address', 'old_region_id', 'city', 'district', 'village', 'old_branch_id', 'old_account_status', 'registration_date', 'profile_photo', 'pop_code', 'pop_name', 'distribution_code', 'latitude', 'longitude', 'foto_rumah', 'foto_kontrak', 'sales_code', 'agent_code', 'referral_customer_code'],
-                'data' => [['PE000001', 'RQ000001', 'C00RQ000001', 'Budi Santoso', '3502180101900001', 'Laki-laki', '081234567890', '', 'budi@example.com', 'rumah', '', '', 'Jl. Merdeka No. 10', 'WL0001', 'Ponorogo', 'Sukorejo', 'Sukorejo', 'CB001', 'ACTIVE', '2025-05-06', 'foto.jpg', 'SMN', 'POP Sukorejo', '-7.8712', '111.4623', 'foto_rumah.jpg', 'foto_kontrak.jpg', 'SLS001', '', '']],
+                'data' => [['PE000001', 'RQ000001', 'C00RQ000001', 'Budi Santoso', '3502180101900001', 'Laki-laki', '081234567890', '', 'budi@example.com', 'rumah', '', '', 'Jl. Merdeka No. 10', 'WL0001', 'Ponorogo', 'Sukorejo', 'Sukorejo', 'CB001', 'ACTIVE', '2025-05-06', 'foto.jpg', 'SMN', 'Region Sukorejo', '-7.8712', '111.4623', 'foto_rumah.jpg', 'foto_kontrak.jpg', 'SLS001', '', '']],
             ],
             'packages' => [
                 'headers' => ['old_package_id', 'name', 'package_type', 'category', 'monthly_price', 'upload_speed', 'download_speed', 'upload_limit', 'download_limit', 'olt_profile', 'ppp_profile', 'bonus', 'description'],
@@ -2181,7 +2181,7 @@ class CustomerController extends Controller
 
     /**
      * Resolve a customer's DB id from its legacy old_customer_id, scoped to the
-     * given branch POP. Legacy old_customer_id (PE...) is only unique within its
+     * given branch Region. Legacy old_customer_id (PE...) is only unique within its
      * source branch — an unscoped lookup can silently return a different
      * branch's customer that happens to reuse the same raw legacy code.
      */
@@ -2199,8 +2199,8 @@ class CustomerController extends Controller
 
     /**
      * Restrict a legacy-duplicate-check query to records belonging to the given
-     * branch POP (matches records on that POP directly, or on a mini-POP whose
-     * parent is that branch POP). Pass null $branchPopId to leave unscoped.
+     * branch Region (matches records on that Region directly, or on a POP whose
+     * parent is that branch Region). Pass null $branchPopId to leave unscoped.
      */
     private function scopeToBranchPopDirect($query, ?int $branchPopId)
     {
@@ -2454,29 +2454,29 @@ class CustomerController extends Controller
                 $warnings[] = 'Kota/Kabupaten kosong; pelanggan akan masuk sebagai perlu dilengkapi.';
             }
 
-            // MigrateLegacyDataCommand nulis pop_code = kode Mini POP (kalau
-            // kategori_perangkat_jaringan legacy terisi) — BUKAN kode Cabang.
-            // customers.pop_id wajib Cabang POP (konsisten dengan alur registrasi
-            // manual & dropdown "Assign Mini POP" di show() yang nge-query
-            // `Pop::where('parent_id', $customer->pop_id)`); Mini POP-nya sendiri
+            // MigrateLegacyDataCommand nulis pop_code = kode POP (kalau
+            // kategori_perangkat_jaringan legacy terisi) — BUKAN kode Region.
+            // customers.pop_id wajib Region (konsisten dengan alur registrasi
+            // manual & dropdown "Assign POP" di show() yang nge-query
+            // `Pop::where('parent_id', $customer->pop_id)`); POP-nya sendiri
             // wajib masuk mini_pop_id, bukan menimpa pop_id. Tanpa ini pop_id
-            // ketiban record ber-type mini_pop, "Assign Mini POP" jadi kosong
-            // (parent_id-nya nyari anak dari Mini POP, bukan dari Cabang) dan
-            // pelanggan hasil migrasi selalu perlu di-assign Mini POP manual
+            // ketiban record ber-type mini_pop, "Assign POP" jadi kosong
+            // (parent_id-nya nyari anak dari POP, bukan dari Region) dan
+            // pelanggan hasil migrasi selalu perlu di-assign POP manual
             // walau datanya sudah lengkap di dump legacy.
             $pop = null;
             $branchPop = null;
             $miniPop = null;
             if ($popCodeInput === '' && $popNameInput === '') {
-                $warnings[] = 'POP/Cabang kosong; pelanggan tetap diimport untuk review dan belum siap billing.';
+                $warnings[] = 'Region kosong; pelanggan tetap diimport untuk review dan belum siap billing.';
             } else {
                 // Coba match berdasarkan kode PERSIS dulu (pop_code/code) — ini yang
-                // membedakan Cabang dari Mini POP-nya sendiri. `pop_name` di sheet SELALU
-                // nama Cabang (legacyPop['pop_name'] di MigrateLegacyDataCommand, apa pun
+                // membedakan Region dari POP-nya sendiri. `pop_name` di sheet SELALU
+                // nama Region (legacyPop['pop_name'] di MigrateLegacyDataCommand, apa pun
                 // kategori_perangkat_jaringan baris ini), jadi kalau nama disatukan ke query
-                // yang sama lewat orWhere, ia ikut mencocokkan record Cabang itu sendiri dan
-                // ->first() (tanpa ORDER BY, id Cabang selalu lebih kecil dari Mini POP anaknya)
-                // akan selalu balikin Cabang — Mini POP hasil kode yang lebih spesifik
+                // yang sama lewat orWhere, ia ikut mencocokkan record Region itu sendiri dan
+                // ->first() (tanpa ORDER BY, id Region selalu lebih kecil dari POP anaknya)
+                // akan selalu balikin Region — POP hasil kode yang lebih spesifik
                 // kekubur biar pun cocok juga. Makanya nama HANYA dipakai sebagai fallback
                 // saat kode sama sekali tidak ketemu, bukan dicampur dalam satu OR.
                 $pop = $popCodeInput !== ''
@@ -2492,12 +2492,12 @@ class CustomerController extends Controller
                 }
 
                 if (! $pop) {
-                    $warnings[] = 'POP tidak ditemukan atau tidak aktif; pelanggan tetap diimport untuk review dan belum siap billing.';
+                    $warnings[] = 'Region tidak ditemukan atau tidak aktif; pelanggan tetap diimport untuk review dan belum siap billing.';
                 } elseif ($pop->type === 'mini_pop') {
                     $miniPop = $pop;
                     $branchPop = $pop->parent_id ? Pop::find($pop->parent_id) : null;
                     if (! $branchPop) {
-                        $warnings[] = 'Mini POP legacy tidak punya Cabang POP induk; pelanggan tetap diimport untuk review dan belum siap billing.';
+                        $warnings[] = 'POP legacy tidak punya Region induk; pelanggan tetap diimport untuk review dan belum siap billing.';
                     }
                 } else {
                     $branchPop = $pop;
@@ -3000,7 +3000,7 @@ class CustomerController extends Controller
                     $insertedCount++;
                 }
 
-                // Pre-seed each target POP's registration-number sequence with the
+                // Pre-seed each target Region's registration-number sequence with the
                 // highest numeric suffix among literal legacy customer_code values
                 // in THIS batch. Without this, a row whose legacy code was cleared
                 // (duplicate) can call Pop::generateRegistrationNumber() before a
@@ -3073,7 +3073,7 @@ class CustomerController extends Controller
                     $customerCode = ! empty($row['customer_code']) ? $row['customer_code'] : ($pop?->generateRegistrationNumber() ?: $row['old_customer_id']);
 
                     // Backfill identitas person (rancangan-fase4-persons.md §3.2).
-                    // Namespace = CABANG POP (unik per instalasi), BUKAN old_branch_id
+                    // Namespace = REGION (unik per instalasi), BUKAN old_branch_id
                     // yang bertabrakan lintas dump (jetis & sandya sama-sama IDCABANG=1).
                     // Anchor = IDPENGGUNA (old_customer_id), BUKAN customer_code yang
                     // bisa di-auto-generate saat bentrok → non-deterministik. firstOrCreate
@@ -3562,7 +3562,7 @@ class CustomerController extends Controller
                     // branch being imported. Legacy RQ/PE/IDBIAYA numbers restart
                     // from 1 in every branch dump, so the invoice lookup below MUST
                     // be constrained to this customer — kalau tidak, pembayaran bisa
-                    // nyangkut ke invoice cabang lain yang kebetulan pakai nomor
+                    // nyangkut ke invoice region lain yang kebetulan pakai nomor
                     // legacy yang sama (mis. RQ000005 ada di jetis_db & sand_db,
                     // masing-masing milik pelanggan berbeda: Hanif vs Eva).
                     $paymentCustomerId = $customersMap[$row['old_customer_id'] ?? '']
@@ -3788,11 +3788,11 @@ class CustomerController extends Controller
      * mekanisme persons (rancangan-fase4-persons.md §3.2). IDPENGGUNA kosong →
      * person baru tanpa legacy_key (tak bisa di-anchor, tapi tetap punya identitas).
      *
-     * Namespace WAJIB memakai CABANG POP, BUKAN `old_branch_id` (IDCABANG legacy).
+     * Namespace WAJIB memakai REGION, BUKAN `old_branch_id` (IDCABANG legacy).
      * Terbukti dua dump terpisah (jetis_db & sand_db) sama-sama memakai IDCABANG=1
      * dan IDPENGGUNA mulai dari PE000001, jadi "1:PE000042" bertabrakan lintas
-     * cabang dan pelanggan Sandya nyantol ke person Jetis. Kelas bug yang sama
-     * dengan tabrakan customer_code lintas cabang. Cabang POP unik per instalasi.
+     * region dan pelanggan Sandya nyantol ke person Jetis. Kelas bug yang sama
+     * dengan tabrakan customer_code lintas region. Region unik per instalasi.
      */
     private function resolveLegacyPerson(?Pop $pop, ?string $legacyCustomerId): Person
     {
@@ -3808,11 +3808,11 @@ class CustomerController extends Controller
     }
 
     /**
-     * Naik ke akar pohon POP (cabang) dari sebuah POP (bisa Mini POP). Sengaja
-     * TANPA cache: walk ini murah (pohon POP dangkal, PK lookup di tabel kecil).
+     * Naik ke akar pohon Region (region) dari sebuah Region (bisa POP). Sengaja
+     * TANPA cache: walk ini murah (pohon Region dangkal, PK lookup di tabel kecil).
      * Cache keyed pop_id pernah dicoba tapi rapuh — instance controller bisa
      * di-reuse lintas request/test sementara pop_id di-reuse setelah refresh DB,
-     * membuat cache menunjuk cabang yang salah. Recompute selalu benar.
+     * membuat cache menunjuk region yang salah. Recompute selalu benar.
      */
     private function resolveCabangPopId(?Pop $pop): ?int
     {
@@ -4057,7 +4057,7 @@ class CustomerController extends Controller
      * @param  array<string, mixed>  $row
      * @param  array<string, int>  $invoicesMap
      * @param  int|null  $customerId  Pelanggan pemilik pembayaran (sudah di-scope
-     *                                per cabang). Semua fallback DB di bawah
+     *                                per region). Semua fallback DB di bawah
      *                                dibatasi ke pelanggan ini.
      */
     private function resolveLegacyInvoiceId(array $row, array $invoicesMap, ?int $customerId = null): ?int
@@ -4071,10 +4071,10 @@ class CustomerController extends Controller
 
         // Tiap fallback DB di bawah mencocokkan nomor legacy mentah
         // (old_invoice_id / old_cost_id / old_request_id) yang HANYA unik dalam
-        // cabang asalnya. Batasi tiap lookup ke pelanggan pemilik pembayaran biar
-        // tabrakan lintas cabang (nomor RQ/IDBIAYA yang sama dipakai ulang di
-        // cabang lain) gak diam-diam menempelkan pembayaran ini ke invoice milik
-        // pelanggan cabang lain. Tanpa scope ini, pembayaran Eva (sand_db,
+        // region asalnya. Batasi tiap lookup ke pelanggan pemilik pembayaran biar
+        // tabrakan lintas region (nomor RQ/IDBIAYA yang sama dipakai ulang di
+        // region lain) gak diam-diam menempelkan pembayaran ini ke invoice milik
+        // pelanggan region lain. Tanpa scope ini, pembayaran Eva (sand_db,
         // RQ000005) bisa nyangkut ke invoice Hanif (jetis_db, RQ000005).
         $scope = fn ($query) => $customerId ? $query->where('customer_id', $customerId) : $query;
 
@@ -4152,19 +4152,19 @@ class CustomerController extends Controller
         $pop = $customer->pop;
         if (! $pop) {
             return $this->redirectToCustomer($customer)
-                ->with('error', 'POP/Cabang pelanggan tidak ditemukan.');
+                ->with('error', 'Region pelanggan tidak ditemukan.');
         }
 
         if (! $pop->cid_prefix) {
             return $this->redirectToCustomer($customer)
-                ->with('error', 'Konfigurasi prefix CID pada POP asal pelanggan belum lengkap. Pastikan field cid_prefix terisi.');
+                ->with('error', 'Konfigurasi prefix CID pada Region asal pelanggan belum lengkap. Pastikan field cid_prefix terisi.');
         }
 
         // Load relasi teknis dan distribusi untuk generate CID kompleks
         $customer->loadMissing(['customerTechnicalDetail', 'distribution', 'village']);
         DB::transaction(function () use ($customer, $service) {
             // CID lewat rumus satu pintu (CustomerCidService, ADHOC-107 R3):
-            // {cid_prefix}{segmen Mini POP}{kode Distribusi}{REQ ID}.
+            // {cid_prefix}{segmen POP}{kode Distribusi}{REQ ID}.
             // cid_prefix sudah dipastikan terisi di atas, jadi resolve() tidak null.
             $cid = CustomerCidService::resolve($customer) ?? $customer->cid;
 
@@ -4217,7 +4217,7 @@ class CustomerController extends Controller
                 $message .= "Pelanggan: {$customer->full_name}\n";
                 $message .= "CID: {$cid}\n";
                 $message .= "No. HP: {$customer->primary_phone}\n";
-                $message .= "POP: {$customer->pop->name}\n";
+                $message .= "Region: {$customer->pop->name}\n";
                 $message .= 'Telah berhasil diaktivasi dan masuk siklus penagihan.';
                 $telegram->sendMessage($message);
             } catch (\Exception $e) {

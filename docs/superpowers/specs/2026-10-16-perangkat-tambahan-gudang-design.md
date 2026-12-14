@@ -22,7 +22,7 @@ Perangkat tambahan (AP, STB, dan sejenisnya) milik kantor, disewakan ke pelangga
 | Perangkat dibawa tapi tidak terpasang | Teknisi wajib memilih status akhir: kembali ke Gudang, rusak, atau hilang. |
 | Permission | Pakai permission yang sudah ada: `customers.detail.devices.create` dan `customers.detail.devices.update`. Tidak ada permission baru. |
 | Putus langganan | Perangkat tambahan wajib ditarik. Ikut alur "Ambil Alat" (DEAC), diperluas dari perangkat utama ke semua perangkat tambahan. |
-| Kontrol kecukupan barang | **Revisi 2026-10-20:** FOP boleh assign/jadwalkan Task Pemasangan sebelum Gudang issue perangkat tambahan. Issue dilakukan sebelum perangkat dipasang; laporan hanya menerima SN yang benar-benar berstatus ISSUED pada custody tim dan sesuai cabang. Jika jumlah keputusan kurang dari batas paket, teknisi harus memakai jalur lapor kekurangan dengan alasan wajib. |
+| Kontrol kecukupan barang | **Revisi 2026-10-20:** FOP boleh assign/jadwalkan Task Pemasangan sebelum Gudang issue perangkat tambahan. Issue dilakukan sebelum perangkat dipasang; laporan hanya menerima SN yang benar-benar berstatus ISSUED pada custody tim dan sesuai region. Jika jumlah keputusan kurang dari batas paket, teknisi harus memakai jalur lapor kekurangan dengan alasan wajib. |
 | Langkah di Laporan Pemasangan | Langkah sendiri, terpisah dari Material Terpakai (ADHOC-165). Alasan: Material Terpakai = barang konsumsi, perangkat tambahan = barang ber-SN yang statusnya dilacak individual — beda logic wajib/opsional, nyampur bikin ambigu. |
 | Nama penanda kategori | Tetap `is_customer_extra_device`. Diganti hanya kalau muncul istilah baku kantor yang lebih cocok. |
 
@@ -76,7 +76,7 @@ Baris lama dari v1 (free-text, `inventory_serial_id` null) dibiarkan. Tidak dimi
 ## 6. Dampak ke kode yang ada
 - `ItemCategory` (kolom baru) + seeder kategori AP/STB.
 - `InventoryIssueService` dan form issue Gudang: hanya menampilkan kategori baru, tanpa logika baru.
-- `InventoryService::installSerial()`: dipakai ulang. Guard cabang (ADHOC-159) tetap berlaku.
+- `InventoryService::installSerial()`: dipakai ulang. Guard region (ADHOC-159) tetap berlaku.
 - `CustomerInstallationController` (laporan pemasangan): langkah baru untuk perangkat tambahan, termasuk field `kekurangan_perangkat` + `kekurangan_perangkat_alasan`.
 - Titik assign/jadwal Task Pemasangan (FOP): guard kecukupan custody lama dihapus dari create, edit, reassign, switch team, dan bulk assign. Aturan pemilihan SN di laporan tetap berlaku.
 - Alur DEAC / `TaskDeviceRetrievalController` dan `DeviceRetrievalLog`: diperluas ke banyak perangkat.
@@ -92,7 +92,7 @@ Baris lama dari v1 (free-text, `inventory_serial_id` null) dibiarkan. Tidak dimi
 - Perangkat yang tidak dipasang: status akhir tercatat, `InventorySerial` tidak ikut terpasang.
 - Profile service: AP yang dipasang lewat Gudang tidak tampil sebagai perangkat utama.
 - DEAC: semua perangkat tambahan `terpasang` muncul di daftar penarikan. Setelah ditarik, status `ditarik` dan `InventorySerial` kembali ke Gudang.
-- Guard cabang: teknisi cabang lain tidak bisa memasang perangkat cabang asal lain.
+- Guard region: teknisi region lain tidak bisa memasang perangkat region asal lain.
 - Regresi: `CustomerAdditionalDeviceTest`, `GantiPaketBulanAktivasiTidakMenghapusBarisJualModemTest`, `CustomerEditTest`, `VerificationInlineEditTest`, dan test alur DEAC yang ada.
 
 ## 8. Keputusan user — semua pertanyaan terbuka sudah dijawab (2026-10-16 s/d 2026-10-17)

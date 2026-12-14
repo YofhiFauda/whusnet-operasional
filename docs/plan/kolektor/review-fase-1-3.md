@@ -29,7 +29,7 @@ yang murah dan bisa disekalian.
 
 | # | Perbaikan | Berkas |
 |---|---|---|
-| 1 | Gerbang POP all-or-nothing di `show()` + `CollectorBalanceService::isVisibleTo()` / `popFootprint()` | `CollectorWorksheetController`, `CollectorBalanceService` |
+| 1 | Gerbang Region all-or-nothing di `show()` + `CollectorBalanceService::isVisibleTo()` / `popFootprint()` | `CollectorWorksheetController`, `CollectorBalanceService` |
 | 2 | `notifyPopAdmins()` keluar dari wilayah `try`, dan kegagalannya ditelan + `report()`; klien memakai ulang idempotency key sampai sukses | `CollectorPaymentService`, `RecordsCollectorBatch`, `partials/collector-pay-script.blade.php` |
 | 3 | Baris `bayar` tak bisa ditimpa input manual; `payment_id`/`note` basi dibersihkan saat hasil berubah | `CollectorVisitService` |
 
@@ -38,13 +38,13 @@ Test regresi baru: 4 di `CollectorWorksheetTest` (#1), 2 di `CollectorSelfPaymen
 `test_admin_from_other_pop_cannot_open_visit_tab_at_all` sekarang menuntut **403 di gerbang**,
 bukan 200 dengan data tersaring.
 
-### #1 Kebocoran lintas POP di Worksheet Admin
+### #1 Kebocoran lintas Region di Worksheet Admin
 
 **Lokasi:** `app/Http/Controllers/CollectorWorksheetController.php` — `show()`, blok `$balance` &
 `$deposits`.
 
 **Mekanisme.** `show()` hanya memanggil `authorizeCollector()` (cek target ber-role kolektor). Tidak
-ada satu pun pemeriksaan bahwa kolektor itu masuk POP scope penontonnya. Selain itu:
+ada satu pun pemeriksaan bahwa kolektor itu masuk Region scope penontonnya. Selain itu:
 
 - `CollectorBalanceService::balance()` / `outstandingShortfall()` menyaring `payments` **hanya** lewat
   `collected_by` — tanpa `applyUserScope()`;
@@ -52,16 +52,16 @@ ada satu pun pemeriksaan bahwa kolektor itu masuk POP scope penontonnya. Selain 
   model itu **sudah** `use HasPopScope`.
 
 **Dampak.** `RolePermissionSeeder` memberi `pop_admin` permission `collector_worksheet.view`. Admin
-POP A tinggal membuka `/collector-worksheet/{id-kolektor-POP-B}` dan membaca posisi kas kolektor
-cabang lain, seluruh riwayat setorannya, catatan verifikasi, sampai alasan hapus buku.
+Region A tinggal membuka `/collector-worksheet/{id-kolektor-POP-B}` dan membaca posisi kas kolektor
+region lain, seluruh riwayat setorannya, catatan verifikasi, sampai alasan hapus buku.
 
 **Kenapa ini serius, bukan sekadar inkonsistensi.** Semua bagian lain di halaman yang sama sudah
 di-scope dengan benar (`outstandingInvoices`, `assignedCustomers`, `agingFor`, `historyFor`) — jadi
 ini bukan keputusan desain, ini kelupaan. Dan CLAUDE.md menyebutnya larangan keras: *"Setiap query
-pelanggan/task/invoice/laporan wajib lewat POP scope."*
+pelanggan/task/invoice/laporan wajib lewat Region scope."*
 
 **Usulan perbaikan.**
-1. Di `show()`: tolak (404/403) kalau `$collector` tak punya irisan POP dengan scope penonton.
+1. Di `show()`: tolak (404/403) kalau `$collector` tak punya irisan Region dengan scope penonton.
 2. `CollectorBalanceService` menerima `?User $viewer` dan menerapkan `applyUserScope($viewer)` pada
    query `payments` & `collector_deposits` — dengan catatan: **saldo yang dilihat kolektor sendiri
    tetap harus utuh**, jadi viewer default = pemilik saldo, bukan selalu `auth()`.
@@ -143,8 +143,8 @@ Diverifikasi ulang terhadap kode; tak ada yang gugur. **1119 test lulus** setela
 | 3 | Satu pembaca yang melempar (WEBP di GD tanpa dukungan WEBP) menghentikan rantai — **OCR yang justru ada untuk kasus itu tak pernah dicoba** | medium | `try/catch` per pembaca lalu lanjut; kegagalan teknis diagregasi jadi `ReceiptReadFailure` |
 | 4 | `isAvailable()` cuma cek GD padahal decoder memakai Imagick bila ada — server imagick-tanpa-gd melewatkan jalur QR gratis, diam-diam | medium | `gd \|\| imagick` |
 | 5 | `detach()` menolkan `pop_id`, dan gerbang akses melewatkan berkas ber-`pop_id` null — melepas kaitan justru **melebarkan** akses | medium | `pop_id` dipertahankan; gerbang berkas yatim diperketat ke pengunggahnya |
-| 6 | Daftar kwitansi menampilkan **seluruh berkas yatim di sistem** ke tiap admin, lintas cabang | low | Tercocokkan → POP scope; belum tercocokkan → hanya milik pengunggah |
-| 7 | Setoran target pelunasan tak pernah diotorisasi POP — admin cabang B bisa menulis ke setoran cabang A | low | `assertVerifierCanSeeAllPayments()` juga untuk target |
+| 6 | Daftar kwitansi menampilkan **seluruh berkas yatim di sistem** ke tiap admin, lintas region | low | Tercocokkan → Region scope; belum tercocokkan → hanya milik pengunggah |
+| 7 | Setoran target pelunasan tak pernah diotorisasi Region — admin region B bisa menulis ke setoran region A | low | `assertVerifierCanSeeAllPayments()` juga untuk target |
 | 8 | `deposit_number` dibuat `max + 1` tanpa lock — dua setoran bersamaan tabrakan unique index, 500 tepat saat uang diserahkan | low | `lockForUpdate` saat membaca nomor terakhir |
 | 9 | `$tries`/`$backoff` konfigurasi mati — service menelan semua exception, job tak pernah retry | low | Kegagalan teknis dilempar ulang selama jatah percobaan tersisa; `MAX_ATTEMPTS` jadi satu sumber angka |
 | 10 | File `NUL` nyasar | low | Dihapus |
@@ -203,9 +203,9 @@ Ditutup: judul diambil dari `$deposit->status->label()`, ikut statusnya.
 
 ### Sisa yang SENGAJA tidak diubah
 
-- **`index()` masih menampilkan seluruh kolektor lintas POP** (nama + jumlah pelanggan yang sudah
-  ber-scope). Klik ke kolektor luar scope kini 403. Yang bocor tinggal nama kolektor cabang lain —
-  bukan uang. Mengubahnya menyentuh keputusan produk ("apakah admin cabang boleh tahu daftar kolektor
+- **`index()` masih menampilkan seluruh kolektor lintas Region** (nama + jumlah pelanggan yang sudah
+  ber-scope). Klik ke kolektor luar scope kini 403. Yang bocor tinggal nama kolektor region lain —
+  bukan uang. Mengubahnya menyentuh keputusan produk ("apakah admin region boleh tahu daftar kolektor
   perusahaan"), jadi tidak diputuskan sepihak di dalam perbaikan bug.
 - **Urutan penguncian di `verify()`** (deposit lalu target pelunasan) secara teori bisa deadlock kalau
   dua setoran saling melunasi bersamaan. Tidak mungkin terjadi: target pelunasan wajib berstatus
@@ -219,8 +219,8 @@ Ditutup: judul diambil dari `$deposit->status->label()`, ikut statusnya.
 |---|---|---|
 | 4 | `rows.*.collected_date` diberi `before_or_equal:today` — menyamakan aturan dengan jalur kunjungan | `RecordsCollectorBatch` |
 | 5 | Pelunasan divalidasi ulang **terhadap baris terkunci** di dalam transaksi; `applySettlement()` tak lagi mengunci ulang salinan kedua | `CollectorDepositService` |
-| 6 | Status baru `DepositStatus::LEBIH_SETOR`, terminal. Verify jadi tiga cabang: `= 0` terverifikasi, `< 0` kurang setor, `> 0` lebih setor | `DepositStatus`, `CollectorDepositService`, kedua view |
-| 7 | `writeOff()` memakai `assertVerifierCanSeeAllPayments()` — guard POP sama dengan `verify()` | `CollectorDepositService` |
+| 6 | Status baru `DepositStatus::LEBIH_SETOR`, terminal. Verify jadi tiga region: `= 0` terverifikasi, `< 0` kurang setor, `> 0` lebih setor | `DepositStatus`, `CollectorDepositService`, kedua view |
+| 7 | `writeOff()` memakai `assertVerifierCanSeeAllPayments()` — guard Region sama dengan `verify()` | `CollectorDepositService` |
 | 8 | `withQueryString()` pada `$invoices` & `$assignedCustomers` | `CollectorWorksheetController` |
 | 9 | Idempotency key setoran ditambah `Str::random(8)` | `collector-worklist/index.blade.php` |
 
@@ -289,7 +289,7 @@ ini sudah dipakai benar di `CollectorPaymentService` (validasi cepat + re-valida
 `outstandingShortfall()` mengembalikan 0 — memang sengaja, karena lebih setor bukan utang kolektor.
 Konsekuensinya tidak dituntaskan:
 
-- `$pendingDeposits` memasukkan semua `SELISIH`, dan view merender cabang non-pending sebagai badge
+- `$pendingDeposits` memasukkan semua `SELISIH`, dan view merender region non-pending sebagai badge
   merah permanen **"Kurang setor Rp0"** di worklist kolektor;
 - setoran itu tak bisa dipilih untuk pelunasan (`openShortfallDeposits()` memfilter `> 0`);
 - satu-satunya jalan keluar: hapus buku Owner atas nilai nol — yang secara semantik omong kosong.
@@ -305,12 +305,12 @@ Rekomendasi: **(a)** — status yang artinya berbeda sebaiknya tidak berbagi nam
 
 ## P3 — Kecil, murah, sekalian saja
 
-### #7 `writeOff()` tanpa guard POP
+### #7 `writeOff()` tanpa guard Region
 `CollectorDepositService::writeOff()` hanya memeriksa status + `assertVerifierIsNotDepositor()`,
 sementara `verify()` juga memanggil `assertVerifierCanSeeAllPayments()`. Aman **hari ini** karena
 hanya Owner memegang `collector_worksheet.approve` (lewat wildcard `*`) — tapi permission-nya
 digenerate dan bisa diberikan lewat Role Matrix kapan saja. Begitu diberikan ke role ber-scope, role
-itu bisa menghapus-buku kerugian atas setoran yang isinya pembayaran cabang yang tak boleh dia lihat.
+itu bisa menghapus-buku kerugian atas setoran yang isinya pembayaran region yang tak boleh dia lihat.
 
 ### #8 Paginasi menendang user pindah tab
 `$assignedCustomers` dan `$invoices` di `CollectorWorksheetController::show()` tidak memanggil
@@ -341,13 +341,13 @@ memakai komponen acak; jalur ini belum.
 
 | # | Temuan | Prioritas | Status |
 |---|---|---|---|
-| 1 | Kebocoran lintas POP di Worksheet Admin | P1 | **Selesai 2026-08-08** |
+| 1 | Kebocoran lintas Region di Worksheet Admin | P1 | **Selesai 2026-08-08** |
 | 2 | Pembayaran dobel setelah notifikasi gagal | P1 | **Selesai 2026-08-08** |
 | 3 | Jejak kunjungan `bayar` bisa dihapus manual | P1 | **Selesai 2026-08-08** |
 | 4 | `collected_date` tanpa batas atas | P2 | **Selesai 2026-08-08** |
 | 5 | Race pelunasan selisih | P2 | **Selesai 2026-08-08** |
 | 6 | "Lebih setor" nyangkut | P2 | **Selesai 2026-08-08** — status `LEBIH_SETOR` |
-| 7 | `writeOff()` tanpa guard POP | P3 | **Selesai 2026-08-08** |
+| 7 | `writeOff()` tanpa guard Region | P3 | **Selesai 2026-08-08** |
 | 8 | Paginasi menendang pindah tab | P3 | **Selesai 2026-08-08** |
 | 9 | Idempotency key setoran per-detik | P3 | **Selesai 2026-08-08** |
 | R1 | Notifikasi di dalam transaksi setor & verifikasi (sisa pola #2) | medium | **Selesai 2026-08-08** |

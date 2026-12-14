@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Manajemen User & POP - Whusnet Operasional')
-@section('page_title', 'Manajemen User & POP')
+@section('title', 'Manajemen User & Region - Whusnet Operasional')
+@section('page_title', 'Manajemen User & Region')
 
 @section('content')
 {{-- Flash messages ditangani otomatis oleh global Component Toast (<x-toast />) --}}
@@ -10,7 +10,7 @@
     <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
             <h2 class="text-sm font-bold text-slate-800 dark:text-slate-200">Daftar User</h2>
-            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Kelola user internal, role, dan penugasan POP/cabang dari satu halaman.</p>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Kelola user internal, role, dan penugasan Region/region dari satu halaman.</p>
         </div>
         @if(auth()->user()->hasPermission('users.create'))
         <a href="{{ route('users.create') }}" class="inline-flex items-center justify-center rounded-md bg-sky-600 dark:bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700 dark:hover:bg-sky-600">
@@ -29,11 +29,11 @@
             <div class="text-lg font-bold text-slate-800 dark:text-slate-200">{{ $fullAccessUsers }}</div>
         </div>
         <div class="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-center">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Dengan POP</div>
+            <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Dengan Region</div>
             <div class="text-lg font-bold text-slate-800 dark:text-slate-200">{{ $withPopUsers }}</div>
         </div>
         <div class="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-center">
-            <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tanpa POP</div>
+            <div class="text-[10px] font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Tanpa Region</div>
             <div class="text-lg font-bold text-slate-800 dark:text-slate-200">{{ $withoutPopUsers }}</div>
         </div>
     </div>
@@ -73,9 +73,9 @@
         </div>
 
         <div>
-            <label for="pop_id" class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">POP</label>
+            <label for="pop_id" class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Region</label>
             <select id="pop_id" name="pop_id" class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                <option value="">Semua POP</option>
+                <option value="">Semua Region</option>
                 @foreach($pops as $pop)
                     <option value="{{ $pop->id }}" @selected((string) $popId === (string) $pop->id)>{{ $pop->name }}</option>
                 @endforeach
@@ -101,7 +101,7 @@
                     <th class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nama</th>
                     <th class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Email</th>
                     <th class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Role</th>
-                    <th class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">POP</th>
+                    <th class="px-6 py-3 text-left text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Region</th>
                     <th class="px-6 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</th>
                     <th class="px-6 py-3 text-center text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aksi</th>
                 </tr>
@@ -131,7 +131,7 @@
                                     </div>
                                 @endforeach
                                 @if($user->pops->count() > 3)
-                                    <div class="text-xs text-slate-400 dark:text-slate-500">+{{ $user->pops->count() - 3 }} POP lainnya</div>
+                                    <div class="text-xs text-slate-400 dark:text-slate-500">+{{ $user->pops->count() - 3 }} Region lainnya</div>
                                 @endif
                             </div>
                         @endif

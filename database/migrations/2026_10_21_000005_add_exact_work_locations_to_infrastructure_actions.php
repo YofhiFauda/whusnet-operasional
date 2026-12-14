@@ -9,7 +9,7 @@ return new class extends Migration
     /**
      * Lokasi kerja tepat per baris aksi laporan (§10.1–10.2, Task 8).
      * `network_node_id` yang sudah ada tetap = lokasi kerja tingkat node;
-     * POP/Mini POP, Slot, dan Port mendapat FK sendiri. Ujung sambungan
+     * Region/POP, Slot, dan Port mendapat FK sendiri. Ujung sambungan
      * kabel (sumber/tujuan) dicatat TERPISAH dari lokasi kerja — bukan saldo.
      * `work_location_snapshot` membekukan breadcrumb + rantai ID saat aksi
      * disimpan supaya tafsir laporan lama tidak berubah bila topologi diubah.

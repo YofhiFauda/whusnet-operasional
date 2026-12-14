@@ -16,7 +16,7 @@ class NetworkNodeModelTest extends TestCase
     #[Test]
     public function root_node_anchored_to_cabang_resolves_itself(): void
     {
-        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Jetis']);
+        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Jetis']);
 
         $node = NetworkNode::factory()->create([
             'anchor_pop_id' => $cabang->id,
@@ -25,13 +25,13 @@ class NetworkNodeModelTest extends TestCase
         ]);
 
         $this->assertSame($cabang->id, $node->resolvePop()?->id);
-        $this->assertSame('Cabang Jetis → ODC-01', $node->breadcrumbLabel());
+        $this->assertSame('Region Jetis → ODC-01', $node->breadcrumbLabel());
     }
 
     #[Test]
     public function resolve_pop_works_on_collection_without_eager_loading(): void
     {
-        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Jetis']);
+        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Jetis']);
 
         NetworkNode::factory()->create([
             'anchor_pop_id' => $cabang->id,
@@ -55,7 +55,7 @@ class NetworkNodeModelTest extends TestCase
     #[Test]
     public function resolve_pop_and_breadcrumb_and_effective_location_work_on_nested_children_collection_without_eager_loading(): void
     {
-        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Jetis']);
+        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Jetis']);
 
         $odc = NetworkNode::factory()->create([
             'anchor_pop_id' => $cabang->id,
@@ -78,10 +78,10 @@ class NetworkNodeModelTest extends TestCase
     #[Test]
     public function root_node_anchored_to_mini_pop_resolves_to_parent_cabang(): void
     {
-        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Jetis']);
+        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Jetis']);
         $miniPop = Pop::factory()->create([
             'type' => 'mini_pop',
-            'name' => 'Mini POP C1',
+            'name' => 'POP C1',
             'parent_id' => $cabang->id,
         ]);
 
@@ -92,13 +92,13 @@ class NetworkNodeModelTest extends TestCase
         ]);
 
         $this->assertSame($cabang->id, $node->resolvePop()?->id);
-        $this->assertSame('Cabang Jetis → Mini POP C1 → ODC-01', $node->breadcrumbLabel());
+        $this->assertSame('Region Jetis → POP C1 → ODC-01', $node->breadcrumbLabel());
     }
 
     #[Test]
     public function bottom_node_in_three_level_chain_resolves_same_pop_as_top(): void
     {
-        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Jetis']);
+        $cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Jetis']);
 
         $odc = NetworkNode::factory()->create([
             'anchor_pop_id' => $cabang->id,
@@ -115,8 +115,8 @@ class NetworkNodeModelTest extends TestCase
     #[Test]
     public function in_pops_scope_returns_anchor_and_all_descendants_only(): void
     {
-        $cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang A']);
-        $cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang B']);
+        $cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region A']);
+        $cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region B']);
 
         $odcA = NetworkNode::factory()->create(['anchor_pop_id' => $cabangA->id, 'parent_id' => null]);
         $odpA = NetworkNode::factory()->child($odcA)->create();

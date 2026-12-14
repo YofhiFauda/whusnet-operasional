@@ -22,7 +22,7 @@ use Tests\TestCase;
  *   1. Target wajib ber-role `kolektor` — sekarang manifestasinya 404,
  *      karena kolektor sudah fixed dari route param, bukan dipilih dari
  *      dropdown di tengah proses seperti versi lama.
- *   2. POP pelanggan wajib masuk scope kolektor.
+ *   2. Region pelanggan wajib masuk scope kolektor.
  *   3. Kolektor yang masih pegang pelanggan tak boleh dinonaktifkan
  *      (diuji terpisah — lihat test di bawah yang menyentuh UserController).
  */
@@ -41,7 +41,7 @@ class CollectorAssignmentGuardsTest extends TestCase
 
     private function createAdmin(Pop $pop): User
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $user->pops()->attach($pop->id);
 
@@ -77,7 +77,7 @@ class CollectorAssignmentGuardsTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -133,7 +133,7 @@ class CollectorAssignmentGuardsTest extends TestCase
         $popA = $this->createPop('G2A');
         $popB = $this->createPop('G2B');
         $admin = $this->createAdmin($popA);
-        // Admin di sini sengaja diberi akses ke kedua POP biar bisa memilih
+        // Admin di sini sengaja diberi akses ke kedua Region biar bisa memilih
         // pelanggan popB juga — fokus tes ini guard scope KOLEKTOR, bukan admin.
         $admin->pops()->attach($popB->id);
         UserRoleScopeTarget::create([

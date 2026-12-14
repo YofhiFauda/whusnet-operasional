@@ -45,7 +45,7 @@ class IsolationCaseService
     public function __construct(private readonly NumberSequenceService $numbers) {}
 
     /**
-     * Query dasar seluruh kasus yang kelihatan user (POP-scoped).
+     * Query dasar seluruh kasus yang kelihatan user (Region-scoped).
      *
      * @return Builder<IsolationCase>
      */

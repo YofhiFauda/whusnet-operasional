@@ -24,7 +24,7 @@ use Tests\TestCase;
  * sebelum FileUploadService, mis. `d481de7d….jpg`) dan file fisiknya sudah
  * tidak ada di `storage/app/public`. View dulu cuma mengecek kolom DB terisi,
  * jadi tetap merender <img src="/storage/d481de7d….jpg"> — hasilnya ikon rusak
- * di halaman Laporan Pemasangan plus 404 di console, padahal cabang @else
+ * di halaman Laporan Pemasangan plus 404 di console, padahal region @else
  * "tidak ada foto" yang sudah tersedia di view justru yang benar.
  *
  * Penjaganya `foto_publik()`: path yang filenya hilang diperlakukan sama
@@ -54,7 +54,7 @@ class FotoHilangDiDiskTidakDirenderTest extends TestCase
             'pop_code' => 'FOT',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Foto Hilang Test',
+            'name' => 'Region Foto Hilang Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -124,7 +124,7 @@ class FotoHilangDiDiskTidakDirenderTest extends TestCase
         $response->assertDontSee('d481de7dcd43872310db5a3d80bf07e7.jpg', false);
         $response->assertDontSee('a1b2c3d4e5f60718293a4b5c6d7e8f90.jpg', false);
 
-        // Jatuh ke cabang @else, bukan <img> rusak.
+        // Jatuh ke region @else, bukan <img> rusak.
         $response->assertSee('Tidak ada di survey', false);
     }
 

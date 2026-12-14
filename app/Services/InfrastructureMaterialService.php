@@ -27,8 +27,8 @@ use InvalidArgumentException;
  * terpasang lewat laporan O-REQ/INFR-REQ. Semua mutasi append-only ke
  * ledger, idempoten lewat `action_key` + `action_fingerprint`.
  *
- * Lokasi asal/tujuan memakai posisi tepat (`InfrastructureLocation`: POP,
- * Mini POP, node, Slot, Port — Task 6/7). QTY non-kabel (lot '') DAN kabel
+ * Lokasi asal/tujuan memakai posisi tepat (`InfrastructureLocation`: Region,
+ * POP, node, Slot, Port — Task 6/7). QTY non-kabel (lot '') DAN kabel
  * (lot = kode roll, sejak B1 analisa skala 10k — dulu §16.4 #2 kabel tanpa
  * saldo lokasi) punya saldo `infrastructure_balances` yang ikut
  * berpindah/berkurang di transaksi yang sama dengan ledger-nya. Koreksi
@@ -36,7 +36,7 @@ use InvalidArgumentException;
  * inspeksi Gudang.
  *
  * Lokasi tujuan koreksi wajib lolos irisan scope task (§10.3); inspeksi
- * Gudang hanya memeriksa Cabang + POP scope pemeriksa.
+ * Gudang hanya memeriksa Region + Region scope pemeriksa.
  */
 class InfrastructureMaterialService
 {
@@ -418,8 +418,8 @@ class InfrastructureMaterialService
     }
 
     /**
-     * Kolom posisi ledger untuk lokasi POP Cabang dibiarkan kosong — POP-nya
-     * sudah tercatat di `{arah}_pop_id` (snapshot Cabang), lihat
+     * Kolom posisi ledger untuk lokasi Region dibiarkan kosong — Region-nya
+     * sudah tercatat di `{arah}_pop_id` (snapshot Region), lihat
      * `InventoryService::transactionLocation()`.
      */
     private function positionOnly(InfrastructureLocation $location): ?InfrastructureLocation
@@ -487,14 +487,14 @@ class InfrastructureMaterialService
     }
 
     /**
-     * Cabang task + POP scope aktor saja — untuk transaksi asal & inspeksi
+     * Region task + Region scope aktor saja — untuk transaksi asal & inspeksi
      * Gudang (pemeriksa bukan anggota subtree pekerjaan).
      */
     private function assertLocationReach(InfrastructureLocation $location, FopTask $fopTask, User $actor): void
     {
         $taskCabang = Pop::resolveCabangId($fopTask->pop_id);
         if ($taskCabang === null || $taskCabang !== $location->cabangId) {
-            throw new InvalidArgumentException('Lokasi berada di luar cabang Task.');
+            throw new InvalidArgumentException('Lokasi berada di luar region Task.');
         }
 
         try {

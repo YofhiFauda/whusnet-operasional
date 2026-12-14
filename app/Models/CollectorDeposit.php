@@ -245,7 +245,7 @@ class CollectorDeposit extends Model
      * pemegang `collector_worksheet.validate` (admin lain & Owner, keputusan
      * user 2026-12-07: berjaga-jaga kalau verifikatornya tidak masuk). Penyetor
      * TIDAK pernah boleh: kalau bisa, kolektor menghapus catatan kurang setor
-     * miliknya sendiri. Guard POP ditegakkan service.
+     * miliknya sendiri. Guard Region ditegakkan service.
      */
     public function unverifyActorBlocker(User $actor): ?string
     {

@@ -13,15 +13,15 @@ use Tests\Concerns\BuildsPindahPopScenario;
 use Tests\TestCase;
 
 /**
- * Pindah Cabang & tagihan (ADHOC-107 R4; keputusan user 2026-09-28, K6/K7/K8):
+ * Pindah Region & tagihan (ADHOC-107 R4; keputusan user 2026-09-28, K6/K7/K8):
  * - piutang (tunggakan bulan-bulan sebelumnya) & tagihan yang sudah dicicil
  *   sebagian wajib lunas dulu — dari form Edit MAUPUN import/tinker;
  * - tagihan bulan berjalan yang belum dibayar sama sekali ikut pindah dan
- *   dibayar ke cabang baru;
+ *   dibayar ke region baru;
  * - tagihan periode lalu, pembayaran, dan saldo lama tidak pernah disentuh.
  *
- * Gejala yang dicegah: tagihan cabang lama "yatim" (laporannya di JETIS,
- * kolektornya sudah dilepas) atau laporan dua cabang tidak sinambung.
+ * Gejala yang dicegah: tagihan region lama "yatim" (laporannya di JETIS,
+ * kolektornya sudah dilepas) atau laporan dua region tidak sinambung.
  */
 class PindahPopDitolakSelamaAdaPiutangTest extends TestCase
 {
@@ -59,7 +59,7 @@ class PindahPopDitolakSelamaAdaPiutangTest extends TestCase
 
         try {
             $customer->update(['pop_id' => $this->sandya->id]);
-            $this->fail('Pindah Cabang dengan piutang harus ditolak dari semua jalur.');
+            $this->fail('Pindah Region dengan piutang harus ditolak dari semua jalur.');
         } catch (CustomerRelocationBlockedException $e) {
             $this->assertStringContainsString('wajib lunas dulu', $e->getMessage());
         }
@@ -109,10 +109,10 @@ class PindahPopDitolakSelamaAdaPiutangTest extends TestCase
         ]))->assertSessionHasNoErrors();
 
         $this->assertSame($this->sandya->id, (int) $customer->fresh()->pop_id);
-        // Laporan pembayaran & piutang tetap milik cabang lama.
+        // Laporan pembayaran & piutang tetap milik region lama.
         $this->assertSame($this->jetis->id, (int) $lunasLalu->fresh()->pop_id);
         $this->assertSame($this->jetis->id, (int) $bayarLalu->fresh()->pop_id);
-        // Tagihan bulan berjalan pindah → pembayarannya masuk cabang baru.
+        // Tagihan bulan berjalan pindah → pembayarannya masuk region baru.
         $this->assertSame($this->sandya->id, (int) $bulanIni->fresh()->pop_id);
     }
 
@@ -138,7 +138,7 @@ class PindahPopDitolakSelamaAdaPiutangTest extends TestCase
         $this->artisan('billing:generate-monthly-invoices', ['--period' => '2026-11'])->assertSuccessful();
 
         $november = Invoice::where('customer_id', $customer->id)->where('billing_period', '2026-11')->first();
-        $this->assertNotNull($november, 'Tagihan bulanan berikutnya harus tetap terbit setelah pindah Cabang.');
+        $this->assertNotNull($november, 'Tagihan bulanan berikutnya harus tetap terbit setelah pindah Region.');
         $this->assertSame($this->sandya->id, (int) $november->pop_id);
     }
 
@@ -155,7 +155,7 @@ class PindahPopDitolakSelamaAdaPiutangTest extends TestCase
         $balances->applyToOpenInvoices($customer->fresh());
 
         $this->assertSame(InvoiceStatus::LUNAS, $bulanIni->fresh()->invoice_status);
-        // Jejak lintas cabang tetap jelas per baris ledger (K7).
+        // Jejak lintas region tetap jelas per baris ledger (K7).
         $this->assertTrue(CustomerBalanceMutation::where('customer_id', $customer->id)->where('type', 'credit')->where('pop_id', $this->jetis->id)->exists());
         $this->assertTrue(CustomerBalanceMutation::where('customer_id', $customer->id)->where('type', 'debit')->where('pop_id', $this->sandya->id)->exists());
     }
@@ -175,6 +175,6 @@ class PindahPopDitolakSelamaAdaPiutangTest extends TestCase
 
         $this->get(route('customers.edit', $customer->id))
             ->assertOk()
-            ->assertSee('Belum bisa pindah Cabang');
+            ->assertSee('Belum bisa pindah Region');
     }
 }

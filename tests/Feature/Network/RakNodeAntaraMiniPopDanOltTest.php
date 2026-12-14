@@ -12,8 +12,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Hierarki Mini POP → Rak → OLT. Rak hanya di Mini POP; OLT boleh di bawah
- * Rak, dan tetap boleh langsung di POP (data lama tidak dipaksa pindah).
+ * Hierarki POP → Rak → OLT. Rak hanya di POP; OLT boleh di bawah
+ * Rak, dan tetap boleh langsung di Region (data lama tidak dipaksa pindah).
  */
 class RakNodeAntaraMiniPopDanOltTest extends TestCase
 {
@@ -85,12 +85,12 @@ class RakNodeAntaraMiniPopDanOltTest extends TestCase
         $this->assertSame('OLT-DI-RAK-S1', $slot->code);
         $this->assertSame($olt->fresh()->root_pop_id, $rak->fresh()->root_pop_id);
 
-        // OLT di Cabang tetap tanpa Rak.
+        // OLT di Region tetap tanpa Rak.
         $this->store(['code' => 'OLT-CABANG', 'node_type_id' => $this->typeId('olt_chassis'), 'anchor_pop_id' => $this->cabang->id])
             ->assertSessionHasNoErrors();
     }
 
-    /** Perangkat di dalam Rak tidak boleh hilang dari "OLT/Switch milik Mini POP". */
+    /** Perangkat di dalam Rak tidak boleh hilang dari "OLT/Switch milik POP". */
     #[Test]
     public function perangkat_di_rak_tetap_terhitung_milik_mini_pop(): void
     {

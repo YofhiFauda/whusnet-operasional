@@ -3,7 +3,7 @@
     <div class="flex items-center justify-between gap-3">
         <div>
             <h4 class="text-xs font-bold text-text-main uppercase tracking-wider">Kapasitas ODP</h4>
-            <p class="text-[11px] text-text-muted">Status port diisi manual oleh petugas pada POP yang dapat diakses.</p>
+            <p class="text-[11px] text-text-muted">Status port diisi manual oleh petugas pada Region yang dapat diakses.</p>
         </div>
         @can('network_nodes.view')
         <a href="{{ route('network.nodes.index') }}" class="text-xs font-semibold text-primary hover:underline">Kelola ODP</a>

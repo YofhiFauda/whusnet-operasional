@@ -4,7 +4,7 @@
 @section('page_title', 'Buat Jual Beli SN')
 
 @section('content')
-<x-warehouse.header active="branch-sales" title="Buat Jual Beli SN" subtitle="Pilih Cabang penjual, lalu beri harga jual pada tiap unit ber-SN yang dikirim." />
+<x-warehouse.header active="branch-sales" title="Buat Jual Beli SN" subtitle="Pilih Region penjual, lalu beri harga jual pada tiap unit ber-SN yang dikirim." />
 
 <div class="mx-auto max-w-5xl space-y-5 pb-24" x-data="branchSaleCreate()">
     <div class="flex items-center justify-between">
@@ -34,17 +34,17 @@
         </div>
     @endif
 
-    {{-- KARTU RUTE JUAL BELI (Cabang Penjual & Pembeli) --}}
+    {{-- KARTU RUTE JUAL BELI (Region Penjual & Pembeli) --}}
     <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div class="grid gap-5 md:grid-cols-2 items-start">
-            {{-- Sisi Kiri: Cabang Penjual & Pencarian SN --}}
+            {{-- Sisi Kiri: Region Penjual & Pencarian SN --}}
             <form method="GET" action="{{ route('warehouse.branch-sales.create') }}" id="source-pop-form" class="space-y-2">
                 <label for="from_pop_id" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    Cabang penjual (Asal)
+                    Region penjual (Asal)
                 </label>
                 <div class="flex gap-2">
                     <select id="from_pop_id" name="from_pop_id" onchange="this.form.submit()" class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white p-2.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-sky-500 focus:ring-1 focus:ring-sky-500">
-                        <option value="">Pilih Cabang</option>
+                        <option value="">Pilih Region</option>
                         @foreach($sourcePops as $pop)
                             <option value="{{ $pop->id }}" @selected($source?->id === $pop->id)>{{ $pop->name }}</option>
                         @endforeach
@@ -58,18 +58,18 @@
                         </button>
                     @endif
                 </div>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">Pilih Cabang yang akan mengirimkan dan menjual unit ber-SN.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Pilih Region yang akan mengirimkan dan menjual unit ber-SN.</p>
             </form>
 
-            {{-- Sisi Kanan: Cabang Pembeli & Aksi Cepat Atas --}}
+            {{-- Sisi Kanan: Region Pembeli & Aksi Cepat Atas --}}
             @if($source)
                 <div class="space-y-2 border-t md:border-t-0 md:border-l md:pl-5 border-slate-200 dark:border-slate-800 pt-4 md:pt-0">
                     <label for="to_pop_id" class="block text-sm font-semibold text-slate-800 dark:text-slate-200">
-                        Cabang pembeli <span class="text-red-600" aria-hidden="true">*</span>
+                        Region pembeli <span class="text-red-600" aria-hidden="true">*</span>
                     </label>
                     <div class="flex gap-2">
                         <select id="to_pop_id" name="to_pop_id" required form="branch-sales-form" class="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white p-2.5 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 focus:border-sky-500 focus:ring-1 focus:ring-sky-500">
-                            <option value="">Pilih Cabang tujuan</option>
+                            <option value="">Pilih Region tujuan</option>
                             @foreach($destinationPops as $pop)
                                 @if($pop->id !== $source->id)
                                     <option value="{{ $pop->id }}" @selected(old('to_pop_id') == $pop->id)>{{ $pop->name }}</option>
@@ -87,13 +87,13 @@
                         </button>
                     </div>
                     <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-500 dark:text-slate-400">Cabang tujuan yang menerima dan membeli stok.</span>
+                        <span class="text-slate-500 dark:text-slate-400">Region tujuan yang menerima dan membeli stok.</span>
                         <span x-show="selectedCount > 0" class="font-semibold text-sky-700 dark:text-sky-400" x-text="`${selectedCount} SN terpilih (${formatTotalRupiah()})`"></span>
                     </div>
                 </div>
             @else
                 <div class="flex items-center justify-center p-6 border border-dashed border-slate-200 dark:border-slate-800 rounded-lg text-sm text-slate-400">
-                    Pilih cabang penjual untuk mulai menampilkan daftar SN.
+                    Pilih region penjual untuk mulai menampilkan daftar SN.
                 </div>
             @endif
         </div>
@@ -198,7 +198,7 @@
                     @empty
                     <tr>
                         <td colspan="5" class="p-8 text-center text-slate-500 dark:text-slate-400">
-                            Tidak ada SN tersedia di Cabang ini.
+                            Tidak ada SN tersedia di Region ini.
                         </td>
                     </tr>
                     @endforelse
@@ -235,7 +235,7 @@
                         </template>
                         <template x-if="!hasDestination">
                             <span class="rounded bg-rose-500/20 px-2 py-0.5 text-xs text-rose-300 font-medium">
-                                ⚠️ Pilih cabang pembeli
+                                ⚠️ Pilih region pembeli
                             </span>
                         </template>
                     </div>

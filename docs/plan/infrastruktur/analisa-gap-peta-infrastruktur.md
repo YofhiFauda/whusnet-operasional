@@ -18,32 +18,32 @@ di folder ini, juga di https://claude.ai/artifact/Kw9gDEK488zu5pX9yZeGzw.
 
 ## 1. Ringkasan
 
-Bagian akses (Cabang → Mini POP/OLT → kartu → port → ODP → pelanggan) sudah
-punya fondasinya. Bagian di atas POP, rack, feeder, dan aturan susunan belum
+Bagian akses (Region → POP/OLT → kartu → port → ODP → pelanggan) sudah
+punya fondasinya. Bagian di atas Region, rack, feeder, dan aturan susunan belum
 ada. Integrasi Gudang sudah punya jalurnya (`DEPLOYED` +
 `infrastructure_balances`), tetapi ada enam lubang yang akan bikin data kacau
 kalau implementasi visual dikejar duluan (lihat §4).
 
 Prototipe HTML **tidak boleh** dijadikan acuan skema. §7 di dokumen desain
-memakai satu tabel `nodes` dengan `cascadeOnDelete`, tanpa POP scope, dan
+memakai satu tabel `nodes` dengan `cascadeOnDelete`, tanpa Region scope, dan
 menyimpan identitas perangkat (`model`, `serial`) di node. Ketiganya bertentangan
 dengan aturan repo. Prototipe dipakai sebagai acuan **perilaku dan tampilan**
 saja.
 
-### 1.1 Koreksi 2026-10-13: hierarki POP tiga tingkat, bug resolver cabang
+### 1.1 Koreksi 2026-10-13: hierarki Region tiga tingkat, bug resolver region
 
 Data produksi: `WHUSNET (pusat) > Jetis, Sandya (cabang) > C1, D1 (mini_pop)`.
-Cabang memang punya `parent_id` ke Pusat (dipasang `app:import-legacy-sql
+Region memang punya `parent_id` ke Pusat (dipasang `app:import-legacy-sql
 --pusat-code`, dijaga `ImportLegacySqlPusatParentTest`). `MasterPopSeeder` dan
-factory test masih membuat Cabang tanpa induk, sehingga test tidak pernah
+factory test masih membuat Region tanpa induk, sehingga test tidak pernah
 melihat hierarki ini.
 
 Akibatnya `Pop::resolveCabangId()` yang naik sampai akar mengembalikan WHUSNET
-untuk semua cabang (terbukti di database: C1, Jetis, Sandya → id 1). Semua
-guard lintas cabang di `NetworkPortAssignmentService`, `InventoryService`, dan
+untuk semua region (terbukti di database: C1, Jetis, Sandya → id 1). Semua
+guard lintas region di `NetworkPortAssignmentService`, `InventoryService`, dan
 form instalasi diam-diam lolos.
 
-**Sudah diperbaiki:** `resolveCabangId()` berhenti di POP bertipe `cabang`;
+**Sudah diperbaiki:** `resolveCabangId()` berhenti di Region bertipe `cabang`;
 `NetworkNode::resolvePop()` memakai resolver yang sama. Test regresi:
 `tests/Feature/CabangResolutionUnderPusatTest.php`.
 
@@ -57,7 +57,7 @@ memisahkan person yang sudah tergabung. Butuh rencana perbaikan data
 tersendiri.
 
 Untuk peta infrastruktur: susunan pohon mengikuti `pops.parent_id`
-(Pusat → Cabang → Mini POP). Port uplink antar-POP hanya mencatat jalur fisik,
+(Pusat → Region → POP). Port uplink antar-Region hanya mencatat jalur fisik,
 tidak menentukan induk.
 
 ---
@@ -67,11 +67,11 @@ tidak menentukan induk.
 | Desain | Di kode | Status |
 |---|---|---|
 | Satu pohon `parentId` | `network_nodes.parent_id` + `anchor_pop_id` (XOR, `NetworkNodeService::assertPlacement`) | Ada |
-| Data Center / Pusat | `pops.type = pusat`, induk Cabang lewat `pops.parent_id` | Ada sebagai POP, bukan node |
-| Core, Backbone, Aggregation | Tipe node `core_router`, `backbone`, `aggregation_switch` | Tipe ada, tapi hanya bisa di **bawah** POP |
+| Data Center / Pusat | `pops.type = pusat`, induk Region lewat `pops.parent_id` | Ada sebagai Region, bukan node |
+| Core, Backbone, Aggregation | Tipe node `core_router`, `backbone`, `aggregation_switch` | Tipe ada, tapi hanya bisa di **bawah** Region |
 | Layanan (BNG, Radius, Billing) | — | Tidak ada |
-| POP Cabang | `pops.type = cabang` | Ada |
-| OLT (ke-2 dst = Mini POP) | `pops.type = mini_pop` = OLT (keputusan v3 §2.3) | Ada, model berbeda |
+| Region | `pops.type = cabang` | Ada |
+| OLT (ke-2 dst = POP) | `pops.type = mini_pop` = OLT (keputusan v3 §2.3) | Ada, model berbeda |
 | Slot chassis OLT + kartu PON | `olt_slots(pop_id, number, card_node_id)` + node tipe `olt_card` | Ada (uncommitted) |
 | Port PON | Port milik node `olt_card` (`network_node_ports`) | Ada, semantik ambigu (§3.3) |
 | Feeder (jumlah core, warna serat) | — | Tidak ada |
@@ -92,21 +92,21 @@ tidak menentukan induk.
 
 ## 3. Gap Struktur (di luar Gudang)
 
-### 3.1 Lapisan di atas POP
+### 3.1 Lapisan di atas Region
 
-Hierarki organisasinya sudah ada: Cabang adalah anak Pusat di `pops` (§1.1).
-Yang belum ada adalah jalur fisiknya: backbone mana yang menyuplai cabang
-mana. POP bukan node, jadi POP tidak bisa jadi anak node Backbone, dan memang
+Hierarki organisasinya sudah ada: Region adalah anak Pusat di `pops` (§1.1).
+Yang belum ada adalah jalur fisiknya: backbone mana yang menyuplai region
+mana. Region bukan node, jadi Region tidak bisa jadi anak node Backbone, dan memang
 tidak perlu.
 
-Node pusat (Core, Layanan, Backbone) ditambatkan ke POP `pusat`. Hubungan
-Backbone ke Cabang dicatat sebagai **link port**: port node Backbone di-assign
-ke node `aggregation_switch` milik Cabang lewat `network_port_assignments`.
+Node pusat (Core, Layanan, Backbone) ditambatkan ke Region `pusat`. Hubungan
+Backbone ke Region dicatat sebagai **link port**: port node Backbone di-assign
+ke node `aggregation_switch` milik Region lewat `network_port_assignments`.
 Link ini tidak mengubah induk siapa pun.
 
-Hambatan: `NetworkPortAssignmentService::assign()` menolak target beda cabang
-("Node tujuan berada di cabang berbeda."). Guard itu benar untuk ODC → ODP,
-tetapi link uplink memang melintasi cabang. Perlu pengecualian yang eksplisit,
+Hambatan: `NetworkPortAssignmentService::assign()` menolak target beda region
+("Node tujuan berada di region berbeda."). Guard itu benar untuk ODC → ODP,
+tetapi link uplink memang melintasi region. Perlu pengecualian yang eksplisit,
 misalnya flag `is_uplink` pada tipe node, bukan sekadar menghapus guard.
 
 ### 3.2 Aturan susunan tipe
@@ -145,11 +145,11 @@ PON port → assignment → node → port → … → customer. Pakai pola recur
 yang sama dengan `scopeInPops()`, dan ukur ulang performanya setelah data riil
 masuk (open item spec v3 §7.8).
 
-### 3.5 OLT di Cabang ("OLT utama")
+### 3.5 OLT di Region ("OLT utama")
 
 `OltSlotController::store()` menolak selain `mini_pop`. Desain menganggap OLT
-pertama ada di POP itu sendiri. Kalau di lapangan Cabang memang memegang OLT
-sendiri (bukan lewat Mini POP), model sekarang tidak bisa mencatatnya.
+pertama ada di Region itu sendiri. Kalau di lapangan Region memang memegang OLT
+sendiri (bukan lewat POP), model sekarang tidak bisa mencatatnya.
 **Perlu dikonfirmasi user** (§6 Q2).
 
 ### 3.6 Lepas kartu, nonaktif, bongkar
@@ -202,8 +202,8 @@ Konsekuensi yang wajib ditaati implementasi:
 | Core | Core router/switch | SFP (QUANTITY/SERIALIZED), patch cord | idem |
 | Layanan | Server BNG/Radius/Billing | — | idem |
 | Backbone | Radio, media converter | Kabel fiber backbone (ROLL), joint closure | idem; ROLL di `infrastructure_balances.lot_no` |
-| POP Cabang | Aggregation switch, UPS | Rack, OTB | idem |
-| Mini POP / OLT | **Chassis OLT — belum bisa** (spec v3 §7.1) | — | — |
+| Region | Aggregation switch, UPS | Rack, OTB | idem |
+| POP / OLT | **Chassis OLT — belum bisa** (spec v3 §7.1) | — | — |
 | Kartu OLT | Kartu PON (SN) | Modul SFP PON | `olt_slots.card_node` → `deployedSerials` (sudah dipakai di `master/pop/show`) |
 | Feeder | — | Kabel feeder (ROLL, meter) | Belum ada node Feeder |
 | ODC | — | Kabinet ODC, splitter | `deployedSerials` / `infrastructureBalances` |
@@ -229,11 +229,11 @@ itu sendiri (SN, model, jumlah slot fisik) masih tidak bisa di-deploy.
 Akibatnya level OLT di topologi tidak bisa menampilkan perangkat aktif
 utamanya. Arah solusi:
 
-- Node tipe `olt_chassis` ditambatkan ke Mini POP (satu per Mini POP, karena
-  OLT = Mini POP).
+- Node tipe `olt_chassis` ditambatkan ke POP (satu per POP, karena
+  OLT = POP).
 - Chassis SN di-deploy ke node itu.
 - Node `olt_card` jadi **anak** chassis (`parent_id`), bukan ditambatkan
-  langsung ke Mini POP seperti yang diwajibkan `attachCard()` sekarang
+  langsung ke POP seperti yang diwajibkan `attachCard()` sekarang
   (`card->anchor_pop_id === pop->id && parent_id === null`).
 
 **Ini harus diputuskan sebelum kerja `olt_slots` di-commit.** Kalau tidak,
@@ -292,14 +292,14 @@ menunjuk node itu). `assignNode()` tidak mengecek keduanya cocok, sehingga
 ODP bisa berada di bawah ODC-1 di pohon, sementara port ODC-2 yang
 menunjuknya. Aturan yang diusulkan: `parent_id` = hulu fisik, dan port hanya
 boleh menunjuk anak langsung node pemilik port (`target.parent_id =
-port.network_node_id`). Pengecualiannya uplink antar-POP (switch agregasi →
-chassis OLT di Mini POP, backbone → switch cabang), yang ditandai lewat flag
+port.network_node_id`). Pengecualiannya uplink antar-Region (switch agregasi →
+chassis OLT di POP, backbone → switch region), yang ditandai lewat flag
 di tipe node. Masuk Fase 1.
 
 ### 4.4 Hal yang sudah benar dan jangan diubah
 
 - `current_network_node_id` satu kolom untuk semua level (spec v3 §2.8).
-- Snapshot cabang di ledger (`to_pop_id` / `from_pop_id`) saat deploy dan
+- Snapshot region di ledger (`to_pop_id` / `from_pop_id`) saat deploy dan
   retrieve. Memindah node tidak mengubah laporan lama.
 - `infrastructure_balances` terpisah dari `inventory_balances` (ADHOC-54).
 - Adjustment yang menarik SN `DEPLOYED` sudah mengisi `from_network_node_id`
@@ -327,7 +327,7 @@ Urutan dipilih supaya data yang masuk lebih awal tidak perlu dimigrasi ulang.
 | **1. Fondasi aturan** | Aturan susunan tipe (§3.2), arti port kartu = PON (§3.3), status `planned/active/fault/inactive` + `acceptsNewAttachments()` (L4), konsistensi parent ↔ port (L6), detach kartu (§3.6) | Semua input data sesudahnya tervalidasi |
 | **2. Aset Gudang di tiap level** | Node `olt_chassis` (L1), Registrasi Aset Terpasang (L2), kompatibilitas item ↔ tipe node (L3), render aset aktif/pasif di `show.blade.php` (§4.5) | Halaman topologi butuh data barang yang lengkap dan benar |
 | **3. Akses lanjut** | Tipe Feeder (port = core, warna serat dari nomor port), utilisasi berantai PON (§3.4) | Butuh fase 1 supaya rantai PON → Feeder → ODC/ODP valid |
-| **4. Lapisan pusat (opsional)** | Node pusat di POP `pusat`, link uplink lintas cabang (§3.1), Gbps, rack U dari atribut Item | Paling jarang berubah, paling sedikit nilai operasional harian |
+| **4. Lapisan pusat (opsional)** | Node pusat di Region `pusat`, link uplink lintas region (§3.1), Gbps, rack U dari atribut Item | Paling jarang berubah, paling sedikit nilai operasional harian |
 | **5. Tampilan** | Kanvas topologi ala prototipe, inventaris + urut utilisasi, pencarian global | Terakhir: tampilan hanya membaca data yang sudah benar |
 
 Setiap fase punya spec dan plan sendiri. Fase 0–2 menyentuh Gudang dan
@@ -341,15 +341,15 @@ Network sekaligus, jadi perlu dicek terhadap sprint aktif di `docs/TASKS.md`.
 `docs/superpowers/specs/2026-10-09-aset-infrastruktur-lokasi-design.md` §11):**
 
 1. ~~Lapisan pusat dibutuhkan?~~ **Ya, tapi tanpa layer "Metro" terpisah** —
-   node Core/Backbone/Server langsung ditambatkan ke POP `pusat` (WHUSNET).
-2. ~~OLT utama di Cabang vs selalu Mini POP?~~ **Diganti jadi aturan tunggal:**
-   Mini POP = lokasi fisik (alamat/koordinat beda dari Cabang), **bukan**
-   identitas 1 OLT. OLT di gedung Cabang → chassis anak POP Cabang langsung.
-   OLT di lokasi lapangan lain → chassis anak Mini POP lokasi itu. Satu
-   lokasi (Cabang atau Mini POP) boleh menaungi **berapa pun** chassis —
-   nambah unit OLT di titik yang sama = tambah node, bukan Mini POP baru.
-3. ~~Chassis OLT di bawah Mini POP?~~ **Setuju**, dengan catatan poin 2: bisa
-   juga anak POP Cabang langsung. Kartu jadi anak chassis (`attachCard()`
+   node Core/Backbone/Server langsung ditambatkan ke Region `pusat` (WHUSNET).
+2. ~~OLT utama di Region vs selalu POP?~~ **Diganti jadi aturan tunggal:**
+   POP = lokasi fisik (alamat/koordinat beda dari Region), **bukan**
+   identitas 1 OLT. OLT di gedung Region → chassis anak Region langsung.
+   OLT di lokasi lapangan lain → chassis anak POP lokasi itu. Satu
+   lokasi (Region atau POP) boleh menaungi **berapa pun** chassis —
+   nambah unit OLT di titik yang sama = tambah node, bukan POP baru.
+3. ~~Chassis OLT di bawah POP?~~ **Setuju**, dengan catatan poin 2: bisa
+   juga anak Region langsung. Kartu jadi anak chassis (`attachCard()`
    perlu diubah). Tidak perlu seeder — tipe `olt_chassis` didaftarkan sekali
    di Master Tipe Node, instance dibuat manual per lokasi nyata.
 4. ~~Registrasi aset lama: UI atau Excel?~~ **Manual satu-satu lewat UI**,

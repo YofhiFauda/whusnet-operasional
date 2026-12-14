@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
  * Filter papan Kelola Stok, dinormalisasi SEKALI di sini supaya controller,
  * service, dan view tidak masing-masing menafsirkan query string mentah.
  *
- * `popId` datang sudah di-resolve (dibatasi POP scope) oleh pemanggil — kelas
+ * `popId` datang sudah di-resolve (dibatasi Region scope) oleh pemanggil — kelas
  * ini sengaja tidak tahu soal scope, jadi tidak boleh dipakai menggantikan
  * pengecekan akses. Nilai asing (kategori non-numerik, tracking di luar enum)
  * dibuang jadi null, bukan 422, karena ini filter tampilan.

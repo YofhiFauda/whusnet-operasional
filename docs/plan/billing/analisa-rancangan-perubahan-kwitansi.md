@@ -15,7 +15,7 @@ Permintaan: ganti SEMUA titik cetak jadi satu desain yang sesuai kop resmi WHUSN
 
 ## Prinsip
 
-Satu desain kwitansi dipakai di **semua** tempat: staf & pelanggan melihat bentuk **identik**. Tidak ada lagi cabang thermal vs A4-Stripe vs A4-dompdf yang isinya sama tapi rupa beda.
+Satu desain kwitansi dipakai di **semua** tempat: staf & pelanggan melihat bentuk **identik**. Tidak ada lagi region thermal vs A4-Stripe vs A4-dompdf yang isinya sama tapi rupa beda.
 
 ## Layout & Pemetaan Field (final, hasil klarifikasi)
 

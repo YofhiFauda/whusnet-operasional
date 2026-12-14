@@ -26,7 +26,7 @@ State machine (`WorkflowTransition::allowedNextTransitions()`) sebenarnya **suda
 2. **`CustomerSurveyController::store()`**:
    - Validasi field teknis (`cable_estimation_meter`, `nearest_odp`, `survey_photo`, `house_photo`, `difficulty_level`) diubah dari `required` mutlak jadi `required_if:survey_status,completed` — opsional kalau `failed`, karena situs mungkin memang tidak bisa disurvei penuh.
    - `survey_note` jadi `required_if:survey_status,failed` — alasan tidak layak pasang wajib diisi.
-   - Cabang baru: kalau `survey_status === 'failed'` dan customer masih `survey_in_progress` → Task Survey terkait di-**cancel** (`TaskService::cancel()`, reuse status `DIBATALKAN` + `cancel_reason` — tidak menambah state baru di `TaskStatus` enum), customer di-**transition ke `WorkflowTransition::REJECTED`** (reuse state final yang sudah ada, dengan alasan dari `survey_note`).
+   - Region baru: kalau `survey_status === 'failed'` dan customer masih `survey_in_progress` → Task Survey terkait di-**cancel** (`TaskService::cancel()`, reuse status `DIBATALKAN` + `cancel_reason` — tidak menambah state baru di `TaskStatus` enum), customer di-**transition ke `WorkflowTransition::REJECTED`** (reuse state final yang sudah ada, dengan alasan dari `survey_note`).
    - Redirect disesuaikan: `failed` kembali ke Antrean Survey (bukan ke antrean verifikasi yang gak relevan lagi buat pelanggan yang udah `rejected`).
 3. **Notifikasi Telegram/event khusus survey gagal** — **belum dibuat**, sengaja ditunda (disepakati sebagai iterasi berikutnya, bukan blocking).
 

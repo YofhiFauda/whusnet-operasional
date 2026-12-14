@@ -8,8 +8,8 @@ Fokus MVP:
 
 1. Sistem dapat login.
 2. Sistem memiliki role dan permission.
-3. User dapat dibatasi berdasarkan POP/Cabang.
-4. Admin dapat membuat struktur POP/Cabang.
+3. User dapat dibatasi berdasarkan Region.
+4. Admin dapat membuat struktur Region.
 5. Admin dapat membuat paket internet.
 6. Admin dapat input pelanggan manual.
 7. Admin dapat import pelanggan lama dari Excel/CSV.
@@ -31,7 +31,7 @@ Fokus MVP:
 ### 2. User Management
 - CRUD user.
 - Assign role ke user.
-- Assign POP ke user.
+- Assign Region ke user.
 
 ### 3. RBAC
 - CRUD role.
@@ -39,14 +39,14 @@ Fokus MVP:
 - Assign permission ke role.
 - Proteksi menu.
 - Proteksi route.
-- Proteksi data berdasarkan POP.
+- Proteksi data berdasarkan Region.
 
-### 4. Master POP/Cabang
-- CRUD POP.
-- Parent-child POP.
-- Tipe POP: Pusat, Cabang, Mini POP.
-- Assign user ke POP.
-- Filter pelanggan berdasarkan POP.
+### 4. Master Region
+- CRUD Region.
+- Parent-child Region.
+- Tipe Region: Pusat, Region, POP.
+- Assign user ke Region.
+- Filter pelanggan berdasarkan Region.
 
 ### 5. Master Paket Internet
 - CRUD paket internet.
@@ -60,7 +60,7 @@ Fokus MVP:
 - Form bertahap atau tab.
 - Data identitas.
 - Data alamat.
-- Data POP.
+- Data Region.
 - Data paket/layanan.
 - Data billing dasar.
 - Dokumen pendukung opsional.
@@ -96,7 +96,7 @@ Fokus MVP:
 - Ambil harga dari layanan pelanggan.
 - Cek invoice dobel per periode.
 - Status invoice: belum dibayar, sebagian, lunas, batal.
-- Filter invoice berdasarkan POP, periode, status, pelanggan.
+- Filter invoice berdasarkan Region, periode, status, pelanggan.
 
 ### 11. Pembayaran
 - Input pembayaran.
@@ -112,7 +112,7 @@ Fokus MVP:
 - Total pelanggan aktif.
 - Total pelanggan belum lengkap.
 - Total pelanggan siap billing.
-- Total pelanggan per POP.
+- Total pelanggan per Region.
 - Total tagihan bulan ini.
 - Total pembayaran bulan ini.
 - Total tunggakan.
@@ -124,7 +124,7 @@ Fokus MVP:
 - Laporan pelanggan belum lengkap.
 - Laporan pelanggan aktif.
 - Laporan pelanggan isolir.
-- Laporan pelanggan per POP.
+- Laporan pelanggan per Region.
 - Laporan tagihan bulanan.
 - Laporan pembayaran bulanan.
 - Laporan tunggakan.
@@ -137,7 +137,7 @@ Fokus MVP:
 - Catat user yang mengubah.
 - Catat waktu perubahan.
 - Catat data sebelum dan sesudah jika memungkinkan.
-- Modul wajib audit: pelanggan, paket, POP, tagihan, pembayaran, user, role, data teknis.
+- Modul wajib audit: pelanggan, paket, Region, tagihan, pembayaran, user, role, data teknis.
 
 ## Fitur yang Tidak Masuk MVP
 Fitur berikut harus ditunda sampai MVP stabil:

@@ -24,9 +24,9 @@ class BackfillDeviceRetrievedStatusCommand extends Command
     protected $description = 'Backfill Status Alat (device_retrieved_at) pelanggan terminated dari dump SQL legacy';
 
     /**
-     * File dump → pop_id tujuan. Sesuai scoping old_request_id per-POP
+     * File dump → pop_id tujuan. Sesuai scoping old_request_id per-Region
      * (lihat docs/project_legacy_migration_id_collision.md) — RQ di kedua
-     * file bisa sama angka, tapi customer-nya beda POP.
+     * file bisa sama angka, tapi customer-nya beda Region.
      */
     private const FILE_POP_MAP = [
         'jetis_db_aplikasi_jetis.sql' => 1, // Pop "Jetis"

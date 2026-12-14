@@ -18,25 +18,25 @@ use App\Services\NetworkAssignmentService;
 class CustomerObserver
 {
     /**
-     * Invariant pindah Cabang & jaringan pelanggan — di observer, bukan
+     * Invariant pindah Region & jaringan pelanggan — di observer, bukan
      * controller, supaya berlaku dari SEMUA jalur yang bisa mengganti pop_id /
      * mini_pop_id / distribution_id (Edit, modal staf, API, import, tinker).
      * Rancangan lengkap: docs/plan/rancangan-pindah-pop-lanjutan.md (ADHOC-107).
      *
      * Urutan di bawah penting:
      * 1. Guard piutang (R4) dulu — kalau ditolak, tidak ada yang berubah.
-     * 2. Hierarki Cabang → Mini POP (R6) dan Cabang → Distribusi (ADHOC-312,
-     *    Distribusi bukan anak Mini POP) — yang tidak cocok DILEPAS, bukan
+     * 2. Hierarki Region → POP (R6) dan Region → Distribusi (ADHOC-312,
+     *    Distribusi bukan anak POP) — yang tidak cocok DILEPAS, bukan
      *    ditebak: pilihan OLT itu keputusan teknis admin. Sebelum ini,
-     *    pindah POP cuma mengganti pop_id sementara mini_pop_id tetap
-     *    menunjuk OLT cabang lama → CID campuran (kasus D1X6… JETIS →
+     *    pindah Region cuma mengganti pop_id sementara mini_pop_id tetap
+     *    menunjuk OLT region lama → CID campuran (kasus D1X6… JETIS →
      *    SANDYA).
      * 3. Kolektor dilepas (R8).
      * 4. CID dihitung ulang (R3) — SETELAH hierarki dibereskan, supaya CID
-     *    dibentuk dari Mini POP/Distribusi yang sudah sah.
+     *    dibentuk dari POP/Distribusi yang sudah sah.
      *
      * Semua perubahan terjadi pada save yang sama, jadi RecordsAuditLogs
-     * mencatat satu baris audit berisi POP, Mini POP, Distribusi, kolektor,
+     * mencatat satu baris audit berisi Region, POP, Distribusi, kolektor,
      * dan CID lama/baru sekaligus.
      */
     public function updating(Customer $customer): void
@@ -44,11 +44,11 @@ class CustomerObserver
         $networkChanging = $customer->isDirty(['pop_id', 'mini_pop_id', 'distribution_id']);
         $popChanging = $customer->isDirty('pop_id');
 
-        // 1. Pindah Cabang wajib lunas piutang dulu (keputusan user
+        // 1. Pindah Region wajib lunas piutang dulu (keputusan user
         // 2026-09-28, K6/K8). Lapis kedua di belakang validasi Edit — tanpa
         // ini import/tinker/command bisa memindah pelanggan yang masih punya
-        // tunggakan, dan tunggakan itu yatim: laporannya di cabang lama,
-        // kolektornya sudah dilepas. Pelanggan yang belum punya POP (NULL →
+        // tunggakan, dan tunggakan itu yatim: laporannya di region lama,
+        // kolektornya sudah dilepas. Pelanggan yang belum punya Region (NULL →
         // terisi pertama kali) bukan "pindah", jadi tidak dicegat.
         if ($popChanging && $customer->getOriginal('pop_id') !== null) {
             $summary = CustomerRelocationService::blockingSummary($customer);
@@ -57,10 +57,10 @@ class CustomerObserver
             }
         }
 
-        // 2. Hierarki jaringan. Mini POP yang bukan anak Cabang ini dilepas;
-        // Distribusi dicek terhadap CABANG (bukan Mini POP lagi — ADHOC-312,
-        // satu Distribusi lazim dipakai bareng lebih dari satu Mini POP
-        // dalam Cabang yang sama). Hanya dicek kalau salah satu kolomnya
+        // 2. Hierarki jaringan. POP yang bukan anak Region ini dilepas;
+        // Distribusi dicek terhadap REGION (bukan POP lagi — ADHOC-312,
+        // satu Distribusi lazim dipakai bareng lebih dari satu POP
+        // dalam Region yang sama). Hanya dicek kalau salah satu kolomnya
         // berubah: nilai legacy yang tidak disentuh (di luar hierarki, hasil
         // migrasi lama) dibiarkan apa adanya (keputusan user no. 8).
         if ($networkChanging) {
@@ -73,17 +73,17 @@ class CustomerObserver
             }
         }
 
-        // 3. Kolektor SELALU dilepas saat pindah Cabang (keputusan user
+        // 3. Kolektor SELALU dilepas saat pindah Region (keputusan user
         // 2026-09-28, R8) — termasuk kolektor yang punya akses ke kedua
-        // cabang. Pelanggan tidak terikat kolektor siapa pun sampai admin
-        // cabang baru meng-assign lewat Worksheet Kolektor. Aman terhadap
+        // region. Pelanggan tidak terikat kolektor siapa pun sampai admin
+        // region baru meng-assign lewat Worksheet Kolektor. Aman terhadap
         // uang: piutang lama sudah lunas (langkah 1) dan tagihan bulan
-        // berjalan ikut pindah ke cabang baru (updated()).
+        // berjalan ikut pindah ke region baru (updated()).
         if ($popChanging) {
             $customer->collector_id = null;
         }
 
-        // 3b. Agent penagih ikut lepas begitu kolektor atau cabang berubah
+        // 3b. Agent penagih ikut lepas begitu kolektor atau region berubah
         // (rancangan-agent-penagih.md §5.2). Agent cuma sah selama dia anak
         // kolektor pemegang pelanggan — kalau dibiarkan, agent kolektor lama
         // tetap menagih pelanggan yang sudah bukan tanggungan induknya, dan
@@ -99,7 +99,7 @@ class CustomerObserver
         $customer->unsetRelation('distribution');
 
         // 4. CID — satu rumus (CustomerCidService, K3). Dibuat ulang kalau
-        // bahannya (POP/Mini POP/Distribusi) berubah, atau pelanggan yang
+        // bahannya (Region/POP/Distribusi) berubah, atau pelanggan yang
         // seharusnya punya CID belum punya. Tidak dihitung ulang di setiap
         // simpan: CID tercetak di kwitansi/QR/PPPoE, jadi CID legacy yang
         // jaringannya tidak disentuh tetap stabil.
@@ -193,26 +193,26 @@ class CustomerObserver
             }
         }
 
-        // Re-homing POP — QR lama ditandatangani buat pop_id LAMA, jadi
+        // Re-homing Region — QR lama ditandatangani buat pop_id LAMA, jadi
         // otomatis gagal pop_mismatch begitu pop_id berubah. Token dicabut
         // eksplisit di sini supaya kegagalannya tercatat sebagai "token
         // perlu diterbitkan ulang", bukan menunggu scan berikutnya nemuin
         // sendiri (§2.1, §7.3 Kasus 5). Re-homing dikonfirmasi sangat
         // jarang terjadi — biaya cetak ulang stiker diterima.
         //
-        // TODO (Fase lanjutan): notifikasi ke admin POP belum dikirim di
+        // TODO (Fase lanjutan): notifikasi ke admin Region belum dikirim di
         // sini — §2.1 mensyaratkannya, tapi kanal notifikasi (in-app/
         // Telegram) belum diputuskan untuk modul ini. Token tetap tercabut
         // & tercatat di riwayat (revoke_reason) walau notifikasinya menyusul.
         if ($customer->wasChanged('pop_id')) {
-            $this->revokeActiveQrToken($customer, 'Pelanggan pindah POP — token lama tidak lagi cocok dengan pop_id baru');
+            $this->revokeActiveQrToken($customer, 'Pelanggan pindah Region — token lama tidak lagi cocok dengan pop_id baru');
 
             // Tagihan bulan berjalan yang BELUM dibayar sama sekali ikut
-            // pindah ke cabang baru, supaya pembayarannya tercatat di cabang
+            // pindah ke region baru, supaya pembayarannya tercatat di region
             // baru (keputusan user 2026-09-28, K6). Tagihan periode lalu
             // tidak pernah dipindah — guard di updating() menjamin semuanya
-            // sudah lunas — jadi laporan pembayaran & piutang cabang lama
-            // tidak berubah. Tagihan bulan berikutnya terbit di cabang baru
+            // sudah lunas — jadi laporan pembayaran & piutang region lama
+            // tidak berubah. Tagihan bulan berikutnya terbit di region baru
             // dengan sendirinya (GenerateMonthlyInvoicesCommand memakai
             // pop_id pelanggan). Aturan lengkap: CustomerRelocationService.
             CustomerRelocationService::moveCurrentInvoices($customer, (int) $customer->pop_id);
@@ -221,8 +221,8 @@ class CustomerObserver
 
     /**
      * Badge Verifikasi Registrasi berubah kalau pelanggan masuk/keluar status
-     * `registered`, atau pindah POP selagi `registered` (antrean POP lama
-     * berkurang, POP baru bertambah — dua-duanya diberi tahu). Perubahan lain
+     * `registered`, atau pindah Region selagi `registered` (antrean Region lama
+     * berkurang, Region baru bertambah — dua-duanya diberi tahu). Perubahan lain
      * pada pelanggan yang tetap `registered` (edit data diri/paket) tidak
      * mengubah angka, jadi tidak di-broadcast.
      */

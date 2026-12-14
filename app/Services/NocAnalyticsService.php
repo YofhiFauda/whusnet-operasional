@@ -250,7 +250,7 @@ class NocAnalyticsService
         // 2. Pelanggan Kronis (Repeat Trouble Customers) 30 hari terakhir
         $chronicCustomers = $this->getChronicCustomers($baseQuery, 30, 2);
 
-        // 3. Rasio Komplain per Basis Pelanggan POP
+        // 3. Rasio Komplain per Basis Pelanggan Region
         $regionalRates = $this->getRegionalComplaintRates($filteredQuery, $allowedPops);
 
         // 4. Rekapitulasi Handover Shift Hari Ini
@@ -289,7 +289,7 @@ class NocAnalyticsService
             return [];
         }
 
-        // Kelompokkan per lokasi: ODP jika terisi, atau nama desa, atau nama POP
+        // Kelompokkan per lokasi: ODP jika terisi, atau nama desa, atau nama Region
         $grouped = $recentTickets->groupBy(function (Ticket $t) {
             if (! empty($t->customer_odp)) {
                 return 'ODP: '.$t->customer_odp;
@@ -301,7 +301,7 @@ class NocAnalyticsService
                 return 'Desa '.$t->customer_village;
             }
 
-            return $t->pop?->name ? 'POP '.$t->pop->name : 'Area Umum';
+            return $t->pop?->name ? 'Region '.$t->pop->name : 'Area Umum';
         });
 
         $clusters = [];
@@ -539,7 +539,7 @@ class NocAnalyticsService
     }
 
     /**
-     * Rasio Komplain terhadap Basis Pelanggan per POP (% Insiden Kualitas Jaringan).
+     * Rasio Komplain terhadap Basis Pelanggan per Region (% Insiden Kualitas Jaringan).
      *
      * @return array<int, array{pop_id: int, pop_name: string, complaints: int, customers: int, rate_pct: float}>
      */
@@ -551,7 +551,7 @@ class NocAnalyticsService
 
         $popIds = $allowedPops->pluck('id')->toArray();
 
-        // 1. Hitung total komplain di periode terpilih per POP
+        // 1. Hitung total komplain di periode terpilih per Region
         $complaintsByPop = (clone $filteredQuery)
             ->whereIn('pop_id', $popIds)
             ->selectRaw('pop_id, COUNT(*) as total')
@@ -559,7 +559,7 @@ class NocAnalyticsService
             ->pluck('total', 'pop_id')
             ->toArray();
 
-        // 2. Hitung total pelanggan aktif saat ini per POP
+        // 2. Hitung total pelanggan aktif saat ini per Region
         $customersByPop = Customer::query()
             ->applyUserScope()
             ->whereIn('pop_id', $popIds)

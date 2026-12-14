@@ -38,7 +38,7 @@ use InvalidArgumentException;
  *
  * Satu request = simpan laporan + gerak inventori (SN → RETURNED) +
  * `TaskService::complete()`, dalam satu transaksi. Modem baru masuk stok
- * gudang setelah staf cabang menerima (WarehouseReturnReceiveController).
+ * gudang setelah staf region menerima (WarehouseReturnReceiveController).
  */
 class TaskDeviceRetrievalController extends Controller
 {
@@ -220,7 +220,7 @@ class TaskDeviceRetrievalController extends Controller
         }
 
         return redirect()->route('tasks.show', $task)->with('success', $outcome->isRetrieved()
-            ? 'Laporan pengambilan alat tersimpan. Modem menunggu diterima Gudang cabang.'
+            ? 'Laporan pengambilan alat tersimpan. Modem menunggu diterima Gudang region.'
             : 'Laporan tersimpan. Alat belum diambil — alasan & foto menunggu review FOP di halaman Review Penarikan Alat.');
     }
 
@@ -238,7 +238,7 @@ class TaskDeviceRetrievalController extends Controller
      *  (b) Pelanggan tidak pernah punya baris `inventory_serials` sama sekali
      *      DAN modemnya tercatat `acquisition_source=beli_sendiri` — modem
      *      dibeli di luar gudang, memang tidak ada yang bisa ditarik. Tanpa
-     *      cabang ini teknisi dipaksa lewat jalur "tidak berhasil diambil +
+     *      region ini teknisi dipaksa lewat jalur "tidak berhasil diambil +
      *      alasan" padahal tidak ada yang gagal.
      */
     /**

@@ -17,7 +17,7 @@ Rancangan ini hanya dokumentasi lintas modul. Implementasi membutuhkan task ters
 ## 2. Kondisi sistem yang harus dipertahankan
 
 - Survey sudah menyimpan estimasi material terstruktur pada task_materials. Estimasi tidak mengurangi stok.
-- Pemasangan dan Maintenance memakai custody tim, InventoryService untuk material/SN/roll, dan guard asal Cabang.
+- Pemasangan dan Maintenance memakai custody tim, InventoryService untuk material/SN/roll, dan guard asal Region.
 - C-REQ dan Maintenance berbayar memakai verifikasi biaya, task_billing_items, serta invoice manual. Hubungan penjualan SN ke verifikasi biaya masih mengambil satu InventorySerialSale per task; form kepemilikan barang masih berpusat pada modem.
 - O-REQ/INFR-REQ sudah memiliki aksi infrastruktur jamak, idempotensi, ledger, dan validasi node, port, slot, SN, jumlah, serta roll. Rancangan ini mempertahankannya. Menurut TASKS.md ADHOC-193, migrasi database target masih perlu diterapkan dan diverifikasi.
 - DEAC memakai laporan khusus, dapat melaporkan beberapa SN, dan mempunyai retur fisik bertahap. Review FOP yang menolak laporan tidak membalik perpindahan fisik yang sudah terjadi.
@@ -62,7 +62,7 @@ Status task/pekerjaan fisik, review FOP, rekonsiliasi Gudang, verifikasi harga, 
 - **Pemasangan:** pilih dari custody; catat hasil tiap unit: dipasang, tetap dibawa, dikembalikan, rusak/hilang, atau kekurangan beralasan sesuai keputusan paket. Bedakan perangkat utama dari perangkat tambahan serta kantor/sewa dari pelanggan/beli.
 - **C-REQ dan Maintenance:** izinkan beberapa baris pasang, jual/serah, pakai, cabut, kembali, dan jasa pada satu task. Tindakan berbayar membuat kandidat verifikasi, bukan langsung invoice.
 - **O-REQ/INFR-REQ:** gunakan aksi/service infrastruktur yang sudah ada. Inspeksi tidak mengubah stok; koreksi administratif berbeda dari cabut; barang cabutan menunggu inspeksi sebelum menjadi stok tersedia.
-- **DEAC:** tampilkan kewajiban tarik per unit milik perusahaan; catat hasil masing-masing. Unit milik pelanggan tidak menjadi kewajiban tarik. Unit terambil mengikuti transit teknisi → Cabang → Pusat sesuai aturan retur sekarang.
+- **DEAC:** tampilkan kewajiban tarik per unit milik perusahaan; catat hasil masing-masing. Unit milik pelanggan tidak menjadi kewajiban tarik. Unit terambil mengikuti transit teknisi → Region → Pusat sesuai aturan retur sekarang.
 
 ## 7. Contoh gabungan C-REQ
 
@@ -93,13 +93,13 @@ Jika user memutuskan task harus tetap tertahan sampai stok cocok, bagian ini har
 | Pengiriman ulang karena jaringan atau review gagal | Kunci idempoten per aksi mencegah ledger, sale, dan invoice ganda. Draf serta unggahan yang berhasil tidak hilang. Offline penuh perlu rancangan tersendiri. |
 | Review FOP menolak laporan setelah barang berpindah | Perbaiki laporan tanpa menghapus perpindahan fisik. Kesalahan mutasi dibetulkan dengan transaksi pembalik berreferensi. |
 | Harga berubah/ditolak sesudah serah terima | Kasus komersial tetap terbuka; catatan serah terima tidak dihapus. Harga final hanya ditetapkan petugas berwenang. |
-| POP, tim, atau lokasi berubah | Scope dan asal issue dicek pada aksi fisik. Perubahan task tidak otomatis memindahkan stok; gunakan transfer sah. |
+| Region, tim, atau lokasi berubah | Scope dan asal issue dicek pada aksi fisik. Perubahan task tidak otomatis memindahkan stok; gunakan transfer sah. |
 | Barang kantor, terjual, atau milik pelanggan sendiri | Kewajiban DEAC dan invoice mengikuti kepemilikan per unit. Barang pelanggan sendiri tidak menjadi stok Gudang. |
 | Material pelanggan dan infrastruktur dipilih bersamaan | Item/SN/roll sama tidak boleh dikonsumsi dua jalur. Validasi node/port/slot tetap berlaku. |
 
 ## 10. Akses, audit, dan tampilan
 
-Teknisi mencatat fakta pekerjaan; FOP meninjau hasil dan selisih; Gudang memastikan asal, lokasi, serta kondisi; petugas verifikasi biaya menetapkan nominal dan menerbitkan invoice. Izin mengikuti matrix role dan scope POP, tanpa permission langsung ke user atau role per Cabang. List, detail, export, dan aksi harus membatasi pelanggan, task, barang, dan node yang terlibat.
+Teknisi mencatat fakta pekerjaan; FOP meninjau hasil dan selisih; Gudang memastikan asal, lokasi, serta kondisi; petugas verifikasi biaya menetapkan nominal dan menerbitkan invoice. Izin mengikuti matrix role dan scope Region, tanpa permission langsung ke user atau role per Region. List, detail, export, dan aksi harus membatasi pelanggan, task, barang, dan node yang terlibat.
 
 Form menampilkan tindakan yang relevan saja. Sebelum submit, teknisi melihat ringkasan terpasang, tidak terpasang, kembali, dan perlu tindak lanjut. Sesudah submit, Detail Task, riwayat FOP, Detail Pelanggan atau Peta Infrastruktur, Gudang, dan verifikasi biaya menunjukkan hasil yang konsisten sesuai hak masing-masing. Audit mencatat aktor, waktu kejadian dan pencatatan, nilai awal/baru, serta referensi koreksi; histori lama tidak dihapus.
 
@@ -122,7 +122,7 @@ Setiap langkah memerlukan task implementasi tersendiri. Tidak ada perubahan kode
 - Pekerjaan fisik, review FOP, rekonsiliasi Gudang, harga, invoice, dan pembayaran dapat memiliki status berbeda tanpa saling menimpa.
 - Kirim ulang, review ulang, dan koreksi tidak membuat transaksi/tagihan ganda; histori asli tetap dapat dilihat.
 - Selisih tidak membuat stok atau tagihan fiktif dan memiliki penanggung jawab yang terlihat.
-- POP scope, matrix role, guard lintas Cabang, serta validasi node/port/slot tetap berlaku.
+- Region scope, matrix role, guard lintas Region, serta validasi node/port/slot tetap berlaku.
 - Data dan laporan lama tetap dapat dibaca selama transisi.
 
 ## 13. Keputusan yang masih diperlukan
@@ -169,7 +169,7 @@ Bila satu kunjungan berisi jasa yang pasti dan barang jual yang masih disengketa
 
 ## 16. Keputusan operasional yang saya rekomendasikan
 
-1. **Pekerjaan fisik dapat selesai dengan rekonsiliasi terbuka**, tetapi setiap barang terkait diblokir untuk pemakaian ulang dan tampak pada antrean. FOP memimpin triase laporan; Gudang menyelesaikan asal/kondisi/stok; petugas biaya menangani konsekuensi invoice. Kewenangan tetap mengikuti role dan POP scope yang ada.
+1. **Pekerjaan fisik dapat selesai dengan rekonsiliasi terbuka**, tetapi setiap barang terkait diblokir untuk pemakaian ulang dan tampak pada antrean. FOP memimpin triase laporan; Gudang menyelesaikan asal/kondisi/stok; petugas biaya menangani konsekuensi invoice. Kewenangan tetap mengikuti role dan Region scope yang ada.
 2. **Pengecualian hanya untuk kejadian yang benar-benar sudah terjadi.** FOP tetap memeriksa dan mengalokasikan stok sebelum task; teknisi tidak boleh memakai fitur selisih sebagai cara merencanakan pemasangan tanpa issue. Berlaku pada semua laporan fisik yang relevan, dengan alasan dan bukti sesuai tindakan.
 3. **Kepemilikan jual beli perlu keputusan eksplisit.** Rekomendasi awal: catat `niat jual` serta serah terima fisik saat pemasangan, lalu tetapkan status komersial final setelah persetujuan harga. Kebijakan apakah hak milik berpindah saat serah terima, persetujuan harga, atau pembayaran harus ditetapkan perusahaan; DEAC dan laporan aset harus mengikuti kebijakan itu.
 4. **Mulai perubahan pada batas yang sempit:** tutup dahulu risiko tambah/ganti serial dan banyak sale dalam satu C-REQ/MTN. Setelah itu perluas pola baris dan gerbang ke laporan lain. ADHOC-190 yang telah disetujui tetap menjadi keputusan produk, tetapi pemakaian `installSerial()` serta pemeriksaan custody pada rencana implementasinya harus disesuaikan dengan dua temuan kritis di atas.

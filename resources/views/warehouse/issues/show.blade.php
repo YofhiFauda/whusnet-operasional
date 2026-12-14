@@ -7,7 +7,7 @@
 
 @php $first = $transactions->first(); @endphp
 
-<x-warehouse.header active="custody" title="Bukti Serah Terima Barang #{{ $reference }}" subtitle="Dokumen serah terima material & perangkat aktif dari gudang cabang ke teknisi lapangan." backUrl="{{ route('warehouse.custody.index') }}" />
+<x-warehouse.header active="custody" title="Bukti Serah Terima Barang #{{ $reference }}" subtitle="Dokumen serah terima material & perangkat aktif dari gudang region ke teknisi lapangan." backUrl="{{ route('warehouse.custody.index') }}" />
 
 <div class="space-y-6">
     <!-- Header Summary Card -->

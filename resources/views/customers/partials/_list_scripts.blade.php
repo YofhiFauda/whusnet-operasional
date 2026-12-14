@@ -13,7 +13,7 @@
      data-status-filter="{{ $status ?? '' }}"
      data-isolir-queue-store-url="{{ auth()->user()->hasPermission('customers.isolir_queue.create') ? route('customers.isolir-queue.store') : '' }}"
      data-status-counts-url="{{ route('customers.status-counts') }}"
-     {{-- POP yang tampil di HALAMAN INI — channel realtime customers-list.{popId}. --}}
+     {{-- Region yang tampil di HALAMAN INI — channel realtime customers-list.{popId}. --}}
      data-pop-ids="{{ json_encode($customers->pluck('pop_id')->filter()->unique()->values()) }}"></div>
 @vite('resources/js/customer-list.js')
 <script>

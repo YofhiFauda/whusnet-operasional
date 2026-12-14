@@ -69,7 +69,7 @@ class InstallationWebhookPresenter
 
     /**
      * Teks Telegram Eksternal. Daftar putih ketat (docs/api/business-logic.md
-     * "Isi pesan Telegram Eksternal"): cid, POP, desa, paket, SN, ODP, nomor
+     * "Isi pesan Telegram Eksternal"): cid, Region, desa, paket, SN, ODP, nomor
      * task, nomor aktivasi, waktu. TIDAK PERNAH: nomor HP, alamat, NIK,
      * koordinat, kredensial perangkat — field itu memang tidak pernah dibaca
      * kelas ini, jadi tidak bisa bocor lewat sini.
@@ -86,7 +86,7 @@ class InstallationWebhookPresenter
             '',
             'CID: '.($d['customer']['cid'] ?? '-'),
             'Nama: '.$d['customer']['nama'],
-            'POP: '.($d['pop']['name'] ?? '-'),
+            'Region: '.($d['pop']['name'] ?? '-'),
             'Desa: '.($d['desa']['name'] ?? '-').', '.($d['desa']['kecamatan'] ?? '-'),
             'Paket: '.($d['paket']['name'] ?? '-'),
             'SN: '.($d['perangkat']['sn'] ?? '-'),

@@ -51,7 +51,7 @@ class SurveyInstallationReportReturnToTest extends TestCase
             'pop_code' => 'RTN',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Return To Test',
+            'name' => 'Region Return To Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

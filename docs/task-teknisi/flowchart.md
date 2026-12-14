@@ -107,7 +107,7 @@ status=selesai, fop_review_status=pending, completed_at=now()
 broadcast TaskCompleted
         │
         ▼
-Cari semua User role=fop yang scope POP-nya cocok pop_id task
+Cari semua User role=fop yang scope Region-nya cocok pop_id task
         │
         ▼
 Kirim in-app notification "Butuh review Anda" ke tiap FOP itu

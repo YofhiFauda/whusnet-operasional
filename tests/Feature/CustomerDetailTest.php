@@ -38,7 +38,7 @@ class CustomerDetailTest extends TestCase
             'Ringkasan',
             'Identitas',
             'Alamat',
-            'POP/Cabang',
+            'Region',
             'Pemasangan',
             'Paket & Layanan',
             'Billing',

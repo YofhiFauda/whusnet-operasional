@@ -226,7 +226,7 @@ class NominalRupiahBertitikDiterimaTest extends TestCase
             'pop_code' => 'RPH',
             'registration_prefix' => 'CR',
             'cid_prefix' => 'DR',
-            'name' => 'POP Rupiah',
+            'name' => 'Region Rupiah',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -36,7 +36,7 @@ class CollectorWorklistSearchTest extends TestCase
             'pop_code' => 'WLS',
             'registration_prefix' => 'CS',
             'cid_prefix' => 'DS',
-            'name' => 'POP Worklist Search Test',
+            'name' => 'Region Worklist Search Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -42,7 +42,7 @@
         <x-ui.icon name="triangle-alert" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
         <div class="text-xs text-amber-800 dark:text-amber-200 leading-relaxed space-y-1">
             <p class="font-bold">Pelanggan langsung berstatus AKTIF setelah disimpan.</p>
-            <p>Tanpa verifikasi registrasi, survey, pemasangan, dan tanpa Tagihan Awal. CID digenerate otomatis dari POP; Mini POP &amp; Distribusi dibiarkan kosong. Tagihan bulanan mulai periode setelah bulan Tanggal Aktivasi. Data lain dilengkapi belakangan lewat Edit.</p>
+            <p>Tanpa verifikasi registrasi, survey, pemasangan, dan tanpa Tagihan Awal. CID digenerate otomatis dari Region; POP &amp; Distribusi dibiarkan kosong. Tagihan bulanan mulai periode setelah bulan Tanggal Aktivasi. Data lain dilengkapi belakangan lewat Edit.</p>
         </div>
     </div>
     @endif
@@ -108,7 +108,7 @@
                                 <div class="flex-1 min-w-0">
                                     <span class="block text-xs font-bold text-slate-900 dark:text-slate-100">1. Data Diri &amp; Wilayah</span>
                                     <span id="step-nav-status-1" class="text-[9px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 block mt-0.5">Belum Lengkap</span>
-                                    <span id="step-nav-missing-1" class="text-[10px] text-slate-500 dark:text-slate-400 block mt-1 leading-relaxed">Wajib diisi: Nama Lengkap, NIK, Jenis Kelamin, HP, POP, Alamat, Kecamatan, Desa</span>
+                                    <span id="step-nav-missing-1" class="text-[10px] text-slate-500 dark:text-slate-400 block mt-1 leading-relaxed">Wajib diisi: Nama Lengkap, NIK, Jenis Kelamin, HP, Region, Alamat, Kecamatan, Desa</span>
                                 </div>
                             </div>
                         </button>
@@ -214,9 +214,9 @@
                             </div>
 
                             <div>
-                                <label for="pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">POP Cabang <span class="text-rose-500">*</span></label>
+                                <label for="pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Region <span class="text-rose-500">*</span></label>
                                 <select name="pop_id" id="pop_id" class="w-full text-xs font-sans px-3 py-2.5 border @error('pop_id') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
-                                    <option value="" disabled {{ old('pop_id') ? '' : 'selected' }}>Pilih POP Cabang</option>
+                                    <option value="" disabled {{ old('pop_id') ? '' : 'selected' }}>Pilih Region</option>
                                     @foreach($pops as $pop)
                                         <option value="{{ $pop->id }}" {{ old('pop_id') == $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                                     @endforeach
@@ -562,16 +562,17 @@
                                 @error('sales_user_id')<p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
                             </div>
 
-                            @if($agents->isNotEmpty())
+                            {{-- Referral agent = akun agent penagih (rancangan-satu-master-agent.md) --}}
+                            @if($referralAgents->isNotEmpty())
                             <div>
-                                <label class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">ID Agent</label>
-                                <select name="agent_id" class="w-full text-xs font-sans px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
+                                <label class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Agent</label>
+                                <select name="referral_agent_user_id" class="w-full text-xs font-sans px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
                                     <option value="">— Tidak ada —</option>
-                                    @foreach($agents as $agent)
-                                        <option value="{{ $agent->id }}" {{ old('agent_id') == $agent->id ? 'selected' : '' }}>{{ $agent->code }} — {{ $agent->name }}</option>
+                                    @foreach($referralAgents as $referralAgent)
+                                        <option value="{{ $referralAgent->id }}" {{ old('referral_agent_user_id') == $referralAgent->id ? 'selected' : '' }}>{{ $referralAgent->name }} — Kolektor: {{ $referralAgent->parentCollector?->name ?? '-' }}</option>
                                     @endforeach
                                 </select>
-                                @error('agent_id')<p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                                @error('referral_agent_user_id')<p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
                             </div>
                             @endif
 
@@ -992,7 +993,7 @@
             identity_number: 'NIK',
             gender: 'Jenis Kelamin',
             primary_phone: 'HP Utama',
-            pop_id: 'POP Cabang',
+            pop_id: 'Region',
             registration_date: 'Tgl Registrasi',
             address: 'Alamat',
             city_id: 'Kota',

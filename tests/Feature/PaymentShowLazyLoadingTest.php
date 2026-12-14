@@ -39,7 +39,7 @@ class PaymentShowLazyLoadingTest extends TestCase
 
         $pop = Pop::create([
             'code' => 'PAY-LL', 'pop_code' => 'PAYLL', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Payment Lazy Load', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Payment Lazy Load', 'type' => 'cabang', 'status' => 'active',
         ]);
         $package = InternetPackage::create([
             'package_code' => 'PAY-LL', 'name' => 'Paket Lazy Load', 'category' => 'Home', 'package_group' => 'Net',

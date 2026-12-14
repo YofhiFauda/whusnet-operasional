@@ -68,7 +68,7 @@ class PhotoUploadMaxFiveMegabyteTest extends TestCase
 
         $pop = Pop::create([
             'code' => 'UPL1', 'pop_code' => 'UPL1', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Upload', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Upload', 'type' => 'cabang', 'status' => 'active',
         ]);
         $customer = Customer::create([
             'customer_code' => 'UPL-'.random_int(10000, 99999),

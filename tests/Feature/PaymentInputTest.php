@@ -43,7 +43,7 @@ class PaymentInputTest extends TestCase
     {
         $role = Role::where('name', 'Admin')->firstOrFail();
         $finance = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
-        $pop = $this->createPop('POP-PAY-1', 'PAY1', 'POP Payment 1');
+        $pop = $this->createPop('POP-PAY-1', 'PAY1', 'Region Payment 1');
         $finance->pops()->attach($pop->id);
         $scope = UserRoleScope::create([
             'user_id' => $finance->id,
@@ -91,7 +91,7 @@ class PaymentInputTest extends TestCase
 
         $role = Role::where('name', 'Admin')->firstOrFail();
         $finance = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
-        $pop = $this->createPop('POP-PAY-2', 'PAY2', 'POP Payment 2');
+        $pop = $this->createPop('POP-PAY-2', 'PAY2', 'Region Payment 2');
         $finance->pops()->attach($pop->id);
         $scope = UserRoleScope::create([
             'user_id' => $finance->id,
@@ -138,7 +138,7 @@ class PaymentInputTest extends TestCase
 
         $role = Role::where('name', 'Admin')->firstOrFail();
         $finance = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
-        $pop = $this->createPop('POP-PAY-W', 'PAYW', 'POP Payment WebP');
+        $pop = $this->createPop('POP-PAY-W', 'PAYW', 'Region Payment WebP');
         $finance->pops()->attach($pop->id);
         $scope = UserRoleScope::create([
             'user_id' => $finance->id,
@@ -175,7 +175,7 @@ class PaymentInputTest extends TestCase
                 'role_id' => Role::where('code', 'owner')->firstOrFail()->id,
                 'status' => 'active',
             ]);
-        $pop = $this->createPop('POP-PAY-3', 'PAY3', 'POP Payment 3');
+        $pop = $this->createPop('POP-PAY-3', 'PAY3', 'Region Payment 3');
         $invoice = $this->createInvoice($pop, 'INV-202606-8003');
 
         Payment::create([
@@ -202,7 +202,7 @@ class PaymentInputTest extends TestCase
     {
         $role = Role::where('name', 'Teknisi')->firstOrFail();
         $teknisi = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
-        $pop = $this->createPop('POP-PAY-4', 'PAY4', 'POP Payment 4');
+        $pop = $this->createPop('POP-PAY-4', 'PAY4', 'Region Payment 4');
         $invoice = $this->createInvoice($pop, 'INV-202606-8004');
 
         $response = $this->actingAs($teknisi)->post(route('invoices.payments.store', $invoice->id), [
@@ -291,7 +291,7 @@ class PaymentInputTest extends TestCase
     {
         $role = Role::where('name', 'Admin')->firstOrFail();
         $admin = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
-        $pop = $this->createPop('POP-ADV-1', 'ADV1', 'POP Advance');
+        $pop = $this->createPop('POP-ADV-1', 'ADV1', 'Region Advance');
         $admin->pops()->attach($pop->id);
         $scope = UserRoleScope::create([
             'user_id' => $admin->id,

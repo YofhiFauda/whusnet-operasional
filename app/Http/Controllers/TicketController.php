@@ -100,8 +100,8 @@ class TicketController extends Controller
                 'type' => $p->type ?? 'cabang',
                 'type_label' => match ($p->type) {
                     'pusat' => 'Pusat',
-                    'cabang' => 'Cabang',
-                    'mini_pop' => 'Mini POP',
+                    'cabang' => 'Region',
+                    'mini_pop' => 'POP',
                     default => ucfirst(str_replace('_', ' ', (string) $p->type)),
                 },
                 'parent_id' => $p->parent_id,
@@ -118,7 +118,7 @@ class TicketController extends Controller
             'canViewSelesai' => auth()->user()->hasPermission('tickets.selesai.view'),
             'worksheetPageSizes' => self::WORKSHEET_PAGE_SIZES,
             'allowedPopIds' => $allowedPops->pluck('id'),
-            // Selector POP manual hirarki — mendukung Pusat, Cabang, & Mini POP
+            // Selector Region manual hirarki — mendukung Pusat, Region, & POP
             'allowedPops' => $allowedPops,
             'prefillCustomer' => $this->resolvePrefillCustomer($request),
         ]);
@@ -131,7 +131,7 @@ class TicketController extends Controller
      * hasil lookup-customer biasa, supaya `selected` Alpine dapat bentuk
      * objek yang identik dan seluruh logic yang sudah ada (cek duplikat,
      * dst) langsung jalan tanpa modifikasi. `applyUserScope()` di sini
-     * menutup jalur staf menebak `customer_id` pelanggan luar POP-nya lewat
+     * menutup jalur staf menebak `customer_id` pelanggan luar Region-nya lewat
      * query string — QrTicketController sudah memvalidasi scope juga
      * (defense in depth, sama seperti §6.2 dua lapis auth).
      */
@@ -323,7 +323,7 @@ class TicketController extends Controller
 
     /**
      * Cari tiket worksheet — kolom yang sama dengan yang tampil di kartu
-     * (nomor, keluhan, nama/CID pelanggan, snapshot kontak & lokasi, POP,
+     * (nomor, keluhan, nama/CID pelanggan, snapshot kontak & lokasi, Region,
      * kategori), supaya hasil server sama dengan yang dulu disaring browser.
      */
     private function applyWorksheetSearch(Builder $query, string $search): void
@@ -361,7 +361,7 @@ class TicketController extends Controller
             'customer:id,full_name,cid,customer_code,pop_id,status,distribution_id,primary_phone,address,odp_code',
             'customer.pop:id,name,cid_prefix',
             // 'pop' (bukan cuma 'customer.pop') — tiket batch gak punya
-            // customer, POP-nya dipilih manual langsung di kolom pop_id.
+            // customer, Region-nya dipilih manual langsung di kolom pop_id.
             'pop:id,name',
             'issueCategory:id,name,is_batch,badge_color',
             'fopTask:id,task_number,status',
@@ -396,7 +396,7 @@ class TicketController extends Controller
             // No. HP Pelapor (revisi Worksheet Helpdesk poin 3) — diisi staf
             // → itu yang tampil; kosong → fallback HP pelanggan (Ticket::contactPhone()).
             'customer_phone' => $ticket->contactPhone() ?? '—',
-            // Kolom "Lokasi / POP / ODP" di tabel worksheet. Snapshot tiket
+            // Kolom "Lokasi / Region / ODP" di tabel worksheet. Snapshot tiket
             // didahulukan (customer_odp/customer_address) — itu kondisi saat
             // tiket dibuat; data pelanggan bisa udah berubah sejak itu.
             'pop' => $ticket->pop?->name ?: ($customer?->pop?->name ?: '—'),
@@ -456,7 +456,7 @@ class TicketController extends Controller
      * kartu dimuat 30 baris sekaligus tiap load halaman, sedangkan riwayat +
      * lampiran cuma dibutuhin buat SATU tiket yang lagi dibuka.
      *
-     * Gerbangnya sama dengan show(): `tickets.view` + POP scope.
+     * Gerbangnya sama dengan show(): `tickets.view` + Region scope.
      */
     public function detailJson(Ticket $ticket): JsonResponse
     {
@@ -633,7 +633,7 @@ class TicketController extends Controller
         // KATEGORI, bukan dari ada/tidaknya customer_id di request — dicek
         // MENTAH sebelum validate() karena required/nullable customer_id vs
         // pop_id/search_label saling silang tergantung ini. Aman dibaca
-        // sebelum divalidasi: cuma dipakai buat cabang rule, exists check
+        // sebelum divalidasi: cuma dipakai buat region rule, exists check
         // formal tetap ada di rule issue_category_id di bawah.
         $rawCategoryId = $request->input('issue_category_id');
         $hasCategory = $rawCategoryId && $rawCategoryId !== 'lainnya';
@@ -646,10 +646,10 @@ class TicketController extends Controller
             // Search Customer Data dipakai sebagai label bebas (mis. "ODP JTS
             // 13 LOS") kalau kategorinya batch & gak match pelanggan manapun.
             'search_label' => [Rule::requiredIf($isBatch), 'nullable', 'string', 'max:255'],
-            // POP manual (revisi poin 2) — wajib diisi kalau customer_id gak
-            // ada yang dijadiin acuan. Semua tipe boleh Pusat/Cabang/Mini POP
+            // Region manual (revisi poin 2) — wajib diisi kalau customer_id gak
+            // ada yang dijadiin acuan. Semua tipe boleh Pusat/Region/POP
             // (O-REQ/INFR juga — keputusan user 2026-12-08); penyesuaian ke
-            // Cabang buat FopTask O-REQ/INFR ada di TicketService::syncToFopTask().
+            // Region buat FopTask O-REQ/INFR ada di TicketService::syncToFopTask().
             'pop_id' => [Rule::requiredIf($isBatch), 'nullable', 'exists:pops,id'],
             // No. HP Pelapor (revisi poin 3) — opsional di kedua mode.
             'reporter_phone' => ['nullable', 'string', 'max:30'],
@@ -710,7 +710,7 @@ class TicketController extends Controller
         // Worksheet Helpdesk (rancangan bagian D) submit via fetch() JSON —
         // stay-on-page, BUKAN PRG redirect. Fallback non-JS (mis. form FOP di
         // /fop-tasks yang submit native POST) tetap lewat jalur di bawah,
-        // gak kena cabang ini sama sekali karena gak kirim Accept: application/json.
+        // gak kena region ini sama sekali karena gak kirim Accept: application/json.
         if ($request->wantsJson()) {
             return response()->json([
                 'ticket' => $this->worksheetCardPayload($ticket->fresh([

@@ -16,7 +16,7 @@
             </div>
             <p class="font-mono font-extrabold text-lg text-slate-900 dark:text-white">{{ $serial->serial_number }}</p>
             <p class="text-xs text-slate-600 dark:text-slate-300">Model saat ini: <span class="font-bold text-slate-800 dark:text-slate-100">{{ $serial->item?->name ?? 'Belum ditentukan' }}</span></p>
-            <p class="text-xs text-slate-600 dark:text-slate-300">Kondisi observasi Cabang: <x-warehouse.condition-badge :condition="$serial->condition" :checked="false" /></p>
+            <p class="text-xs text-slate-600 dark:text-slate-300">Kondisi observasi Region: <x-warehouse.condition-badge :condition="$serial->condition" :checked="false" /></p>
 
             @if($serial->latestRetrievalLog)
             <div class="pt-3 border-t border-slate-100 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-400 space-y-1">

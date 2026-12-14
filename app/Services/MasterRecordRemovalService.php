@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Hapus-atau-nonaktifkan untuk data master (POP, paket, kategori barang, dll).
+ * Hapus-atau-nonaktifkan untuk data master (Region, paket, kategori barang, dll).
  *
  * Aturannya satu tombol, dua hasil: kalau record masih direferensikan tabel
  * lain (FK apa pun, termasuk yang `nullOnDelete`/`cascadeOnDelete`) → cuma

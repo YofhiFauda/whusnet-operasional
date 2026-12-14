@@ -56,7 +56,7 @@ class AuthorizesNetworkNodeScopeTest extends TestCase
 
     /**
      * Actor ber-role $roleCode, scope `selected_pop` cuma ke $pop (otomatis
-     * nyakup Mini POP di bawah $pop lewat `resolvePopTree()` —
+     * nyakup POP di bawah $pop lewat `resolvePopTree()` —
      * `EffectiveAccessService::getAllowedPopIds()`).
      */
     private function makeScopedUser(string $roleCode, Pop $pop): User
@@ -145,7 +145,7 @@ class AuthorizesNetworkNodeScopeTest extends TestCase
 
         try {
             $this->wrapper()->callAssertNetworkNodeInScope($node, $user, $access);
-            $this->fail('Seharusnya melempar HttpException 403 karena POP tidak bisa diresolve.');
+            $this->fail('Seharusnya melempar HttpException 403 karena Region tidak bisa diresolve.');
         } catch (HttpException $e) {
             $this->assertSame(403, $e->getStatusCode());
         }
@@ -160,7 +160,7 @@ class AuthorizesNetworkNodeScopeTest extends TestCase
 
         $user = $this->makeScopedUser('helpdesk', $cabangA);
 
-        // ODC (anchor ke Mini POP A) -> ODP (child) -> splitter (child dalam child)
+        // ODC (anchor ke POP A) -> ODP (child) -> splitter (child dalam child)
         $odc = NetworkNode::factory()->create(['anchor_pop_id' => $miniPopA->id, 'parent_id' => null]);
         $odp = NetworkNode::factory()->child($odc)->create();
         $splitter = NetworkNode::factory()->child($odp)->create();
@@ -168,12 +168,12 @@ class AuthorizesNetworkNodeScopeTest extends TestCase
         $access = app(EffectiveAccessService::class);
 
         // Splitter tidak punya anchor sendiri — scope check-nya harus naik
-        // rantai lewat resolvePop() sampai ke Cabang A, bukan 403 karena
-        // dikira "tidak ada POP".
+        // rantai lewat resolvePop() sampai ke Region A, bukan 403 karena
+        // dikira "tidak ada Region".
         $this->wrapper()->callAssertNetworkNodeInScope($splitter, $user, $access);
         $this->assertSame($cabangA->id, $splitter->resolvePop()?->id);
 
-        // Sanity: splitter yang resolve-nya ke Cabang B (beda subtree) tetap
+        // Sanity: splitter yang resolve-nya ke Region B (beda subtree) tetap
         // ditolak lewat jalur yang sama.
         $miniPopB = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $cabangB->id]);
         $odcB = NetworkNode::factory()->create(['anchor_pop_id' => $miniPopB->id, 'parent_id' => null]);

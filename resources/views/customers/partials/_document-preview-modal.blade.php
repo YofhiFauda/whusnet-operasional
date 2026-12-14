@@ -22,7 +22,7 @@
 
 <script>
     // URL datang dari data-url yang dirender server (route
-    // customers.documents.show — cek permission + POP scope — atau
+    // customers.documents.show — cek permission + Region scope — atau
     // foto_publik() untuk foto lapangan), klien tidak merakit path sendiri.
     // Elemen dibangun lewat DOM, bukan innerHTML, supaya judul tidak pernah
     // ditafsirkan sebagai HTML.

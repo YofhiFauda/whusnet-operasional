@@ -9,7 +9,7 @@ tidak dicampur dalam satu berkas raksasa.
 |---|---|---|
 | [`api-webhook-pemasangan/`](api-webhook-pemasangan/README.md) | **Webhook Pemasangan** — Whusnet → Website B + Telegram Eksternal, event `installation.activated` | **Sudah diimplementasikan** (2026-08-20) |
 | [`api-portal-pelanggan/`](api-portal-pelanggan/README.md) | **Portal Pelanggan** — REST `/api/customer-portal/*`, dikonsumsi aplikasi portal terpisah | Rancangan, belum ada kode |
-| [`api-pop-distribusi/`](api-pop-distribusi/README.md) | **Topologi Jaringan & Konfirmasi Assignment** — Website B baca referensi Mini POP/Distribusi, lalu konfirmasi assignment balik ke Whusnet | Rancangan, belum ada kode |
+| [`api-pop-distribusi/`](api-pop-distribusi/README.md) | **Topologi Jaringan & Konfirmasi Assignment** — Website B baca referensi POP/Distribusi, lalu konfirmasi assignment balik ke Whusnet | Rancangan, belum ada kode |
 
 Tiap folder API punya pola berkas yang sama:
 
@@ -96,7 +96,7 @@ gaya ad-hoc dari controller web yang ada.
 sebelum `api-portal-pelanggan`/`api-pop-distribusi` mulai dikerjakan.
 
 **4. Semua nominal adalah string desimal, bukan angka JSON.** `"150000.00"`, bukan
-`150000`. Galat pembulatan pernah mengubah **cabang** lunas/sebagian di sistem ini,
+`150000`. Galat pembulatan pernah mengubah **region** lunas/sebagian di sistem ini,
 bukan cuma tampilan. Berlaku di semua API, termasuk `paket.harga_bulanan` di payload
 `api-webhook-pemasangan`.
 
@@ -114,7 +114,7 @@ sekarang).
 
 1. **Jangan pernah menerima `customer_id` dari request di jalur portal (`api-portal-pelanggan`).**
    Pemilik data ditentukan oleh token, titik.
-2. **Jangan campur POP scope dengan kepemilikan portal.**
+2. **Jangan campur Region scope dengan kepemilikan portal.**
    `EffectiveAccessService::getAllowedPopIds()` tidak dipanggil di jalur portal sama
    sekali.
 3. **Dokumen/data milik pihak lain dijawab 404, bukan 403** — di seluruh API yang
@@ -126,6 +126,6 @@ sekarang).
    tidak boleh memuat PII sama sekali.
 7. **Jangan bocorkan catatan internal** ke pihak luar mana pun — `catatan_teknis`,
    `reject_reason`, `note`, nama pegawai. Daftar putih, bukan daftar hitam.
-8. **`api-pop-distribusi` menulis data sensitif (CID pelanggan)** — validasi Mini POP/Distribusi
+8. **`api-pop-distribusi` menulis data sensitif (CID pelanggan)** — validasi POP/Distribusi
    harus reuse logic yang sudah ada di `CustomerNetworkAssignmentController`, jangan
    menulis ulang aturan validasi yang berbeda.

@@ -1,7 +1,7 @@
 {{--
     Cetak Stiker QR Pelanggan (docs/plan/qr-code/rancangan-qr-pelanggan-final.md
     §7.6, digabung 2026-08-26 atas keputusan eksplisit user) — QR + nama +
-    REQ ID + POP + Login ID Portal + PIN, dalam SATU cetakan.
+    REQ ID + Region + Login ID Portal + PIN, dalam SATU cetakan.
 
     PIN sekarang IKUT tampil di sini (perintah eksplisit user 2026-08-26,
     membalik keputusan sebelumnya) — `pin_hash` direvisi jadi reversible

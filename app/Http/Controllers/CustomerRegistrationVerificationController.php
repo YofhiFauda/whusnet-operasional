@@ -43,7 +43,7 @@ use Illuminate\View\View;
  * muncul di antrean ini.
  *
  * Pola meniru `BusinessDevelopmentVerificationController` (index/show/aksi
- * tulis, POP-scoped, AuditLog, notifikasi in-app) — beda di titik approve
+ * tulis, Region-scoped, AuditLog, notifikasi in-app) — beda di titik approve
  * TERPISAH dari reject sebagai permission statis (bukan gerbang view + logic
  * dinamis), karena keduanya aksi independen yang wajar dipisah PIC-nya.
  *
@@ -265,7 +265,7 @@ class CustomerRegistrationVerificationController extends Controller
         $user = $request->user();
 
         if (! $access->hasAllPopAccess($user) && ! in_array($customer->pop_id, $access->getAllowedPopIds($user), true)) {
-            abort(403, 'Pelanggan ini di luar POP scope Anda.');
+            abort(403, 'Pelanggan ini di luar Region scope Anda.');
         }
     }
 

@@ -31,7 +31,7 @@ class DashboardFopDeliveryTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'FOP4', 'pop_code' => 'FOP4', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Dashboard Fase4', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Dashboard Fase4', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $ownerRole = Role::where('name', 'Owner')->firstOrFail();

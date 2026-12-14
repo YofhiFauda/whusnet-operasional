@@ -20,9 +20,9 @@ use Tests\TestCase;
  * SN yang DEPLOYED ke titik infrastruktur (ODC/ODP/splitter) lalu ditarik
  * status lost/damaged/scrapped/quarantine wajib melepas `current_network_node_id`
  * — SN itu udah gak ada di node tsb. Baris ledger ADJUSTMENT-nya wajib
- * menyimpan snapshot lokasi asal (`from_network_node_id` + Cabang node itu
+ * menyimpan snapshot lokasi asal (`from_network_node_id` + Region node itu
  * di `from_pop_id`) — tanpa itu kerugian aset infrastruktur gak ketauan dari
- * titik mana & gak muncul di riwayat Gudang per cabang.
+ * titik mana & gak muncul di riwayat Gudang per region.
  */
 class AdjustDeployedSerialTest extends TestCase
 {
@@ -49,8 +49,8 @@ class AdjustDeployedSerialTest extends TestCase
     #[Test]
     public function adjust_sn_deployed_ke_damaged_mengosongkan_node_dan_ledger_menyimpan_lokasi_asal(): void
     {
-        // Node ditambatkan ke Mini POP — from_pop_id harus Cabang induknya
-        // (resolvePop()), bukan Mini POP mentah.
+        // Node ditambatkan ke POP — from_pop_id harus Region induknya
+        // (resolvePop()), bukan POP mentah.
         $cabang = Pop::factory()->create(['type' => 'cabang', 'parent_id' => null]);
         $miniPop = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $cabang->id]);
         $node = NetworkNode::factory()->create(['anchor_pop_id' => $miniPop->id, 'name' => 'ODC Adjust Test']);

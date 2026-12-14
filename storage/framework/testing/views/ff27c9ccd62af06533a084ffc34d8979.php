@@ -47,7 +47,7 @@
 
     $tabs = [
         'all' => 'Semua',
-        'insight' => 'Rapor Cabang',
+        'insight' => 'Rapor Region',
         'finance' => 'Keuangan',
         'ops' => 'Pemasangan & Gangguan',
         'crm_warehouse' => 'Pelanggan & Gudang',
@@ -178,7 +178,7 @@
     
  <div class="space-y-3">
  <form method="GET" action="<?php echo e(route('dashboard')); ?>" class="flex flex-wrap items-center gap-2.5">
- <label for="pop_id" class="sr-only">Cabang</label>
+ <label for="pop_id" class="sr-only">Region</label>
             <?php if (isset($component)) { $__componentOriginal231e2c645bf8af0c5c05a5dc5a94c862 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal231e2c645bf8af0c5c05a5dc5a94c862 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.select','data' => ['name' => 'pop_id','id' => 'pop_id','class' => 'w-full sm:w-64']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -189,7 +189,7 @@
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['name' => 'pop_id','id' => 'pop_id','class' => 'w-full sm:w-64']); ?>
- <option value="">Semua cabang yang bisa Anda lihat</option>
+ <option value="">Semua region yang bisa Anda lihat</option>
  <?php $__currentLoopData = $pops; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $pop): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
  <option value="<?php echo e($pop->id); ?>" <?php if((string) $filters['pop_id'] === (string) $pop->id): echo 'selected'; endif; ?>><?php echo e($pop->name); ?></option>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
@@ -521,7 +521,7 @@
  <?php $__empty_1 = true; $__currentLoopData = $pendingCashDeposits; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $deposit): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
  <a href="<?php echo e(route('cash-deposits.index')); ?>" class="flex items-center justify-between gap-3 py-2 text-xs hover:text-primary">
  <span class="min-w-0">
- <span class="block font-semibold text-text-main truncate"><?php echo e($deposit->pop?->name ?? 'Cabang'); ?></span>
+ <span class="block font-semibold text-text-main truncate"><?php echo e($deposit->pop?->name ?? 'Region'); ?></span>
  <span class="block text-text-muted"><?php echo e($deposit->depositor?->name ?? '-'); ?> &middot; <span class="font-mono"><?php echo e($deposit->submitted_at?->format('d/m H:i')); ?></span></span>
  </span>
  <span class="font-mono font-semibold text-text-main shrink-0"><?php echo e($currency($deposit->declared_amount)); ?></span>
@@ -616,7 +616,7 @@
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['tone' => 'warning','title' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($stats['low_stock_count'].' Barang Hampir Habis'),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('warehouse.index')),'linkLabel' => 'Gudang']); ?>
-                            Segera kirim barang, atau minta kiriman dari cabang lain.
+                            Segera kirim barang, atau minta kiriman dari region lain.
  <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginala273d7a5b1633d7feca1a1963f9bc944)): ?>
@@ -943,14 +943,14 @@
  <?php if($canViewCash): ?>
         <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['xShow' => 'activeTab === \'all\' || activeTab === \'finance\'','xTransition' => true,'title' => 'Posisi Uang Tunai Saat Ini','subtitle' => 'Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['xShow' => 'activeTab === \'all\' || activeTab === \'finance\'','xTransition' => true,'title' => 'Posisi Uang Tunai Saat Ini','subtitle' => 'Uang tunai dari pelanggan yang masih dipegang kasir region atau kolektor, belum masuk ke bank/pemilik.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.panel'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['x-show' => 'activeTab === \'all\' || activeTab === \'finance\'','x-transition' => true,'title' => 'Posisi Uang Tunai Saat Ini','subtitle' => 'Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.']); ?>
+<?php $component->withAttributes(['x-show' => 'activeTab === \'all\' || activeTab === \'finance\'','x-transition' => true,'title' => 'Posisi Uang Tunai Saat Ini','subtitle' => 'Uang tunai dari pelanggan yang masih dipegang kasir region atau kolektor, belum masuk ke bank/pemilik.']); ?>
  <?php $__env->slot('actions', null, []); ?> 
  <?php if(($stats['cash_deposit_open_difference_count'] ?? 0) > 0): ?>
                     <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
@@ -1007,14 +1007,14 @@
 <?php $component->withAttributes(['class' => '-mb-5 border-b-0']); ?>
                 <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Di Kasir Cabang','value' => $currency($stats['cash_at_office_amount']),'sub' => 'Belum disetor ke bank/pemilik']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Di Kasir Region','value' => $currency($stats['cash_at_office_amount']),'sub' => 'Belum disetor ke bank/pemilik']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.stat'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['label' => 'Di Kasir Cabang','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($currency($stats['cash_at_office_amount'])),'sub' => 'Belum disetor ke bank/pemilik']); ?>
+<?php $component->withAttributes(['label' => 'Di Kasir Region','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($currency($stats['cash_at_office_amount'])),'sub' => 'Belum disetor ke bank/pemilik']); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginal2b4fba06062a9e0039c4996627208e1c)): ?>
@@ -2470,14 +2470,14 @@
  <div class="xl:col-span-2">
             <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Pertumbuhan Pelanggan per Bulan','subtitle' => 'Aktif baru vs putus, 6 bulan terakhir (seluruh cabang dalam filter cabang di atas).']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Pertumbuhan Pelanggan per Bulan','subtitle' => 'Aktif baru vs putus, 6 bulan terakhir (seluruh region dalam filter region di atas).']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.panel'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['title' => 'Pertumbuhan Pelanggan per Bulan','subtitle' => 'Aktif baru vs putus, 6 bulan terakhir (seluruh cabang dalam filter cabang di atas).']); ?>
+<?php $component->withAttributes(['title' => 'Pertumbuhan Pelanggan per Bulan','subtitle' => 'Aktif baru vs putus, 6 bulan terakhir (seluruh region dalam filter region di atas).']); ?>
  <?php $__env->slot('actions', null, []); ?> 
  <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-success"></span>Aktif Baru</span>
  <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-error"></span>Putus</span>
@@ -2499,14 +2499,14 @@
 
         <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Cabang Penyumbang Terbanyak','subtitle' => 'Periode '.e($filters['period_label']).'.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Region Penyumbang Terbanyak','subtitle' => 'Periode '.e($filters['period_label']).'.']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.panel'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['title' => 'Cabang Penyumbang Terbanyak','subtitle' => 'Periode '.e($filters['period_label']).'.']); ?>
+<?php $component->withAttributes(['title' => 'Region Penyumbang Terbanyak','subtitle' => 'Periode '.e($filters['period_label']).'.']); ?>
  <div>
  <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan Baru Terbanyak</p>
  <div class="divide-y divide-border">
@@ -2582,17 +2582,17 @@
 
         <?php if (isset($component)) { $__componentOriginalf868fe28be572e81ef311c666230e847 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf868fe28be572e81ef311c666230e847 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Pelanggan per Cabang & Kelengkapan Data','subtitle' => 'Jumlah pelanggan di tiap cabang, dan berapa yang datanya sudah lengkap sehingga bisa ditagih.','href' => auth()->user()->hasPermission('customers.view') ? route('customers.index') : null,'linkLabel' => 'Kelola Data']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.panel','data' => ['title' => 'Pelanggan per Region & Kelengkapan Data','subtitle' => 'Jumlah pelanggan di tiap region, dan berapa yang datanya sudah lengkap sehingga bisa ditagih.','href' => auth()->user()->hasPermission('customers.view') ? route('customers.index') : null,'linkLabel' => 'Kelola Data']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.panel'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['title' => 'Pelanggan per Cabang & Kelengkapan Data','subtitle' => 'Jumlah pelanggan di tiap cabang, dan berapa yang datanya sudah lengkap sehingga bisa ditagih.','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(auth()->user()->hasPermission('customers.view') ? route('customers.index') : null),'linkLabel' => 'Kelola Data']); ?>
+<?php $component->withAttributes(['title' => 'Pelanggan per Region & Kelengkapan Data','subtitle' => 'Jumlah pelanggan di tiap region, dan berapa yang datanya sudah lengkap sehingga bisa ditagih.','href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(auth()->user()->hasPermission('customers.view') ? route('customers.index') : null),'linkLabel' => 'Kelola Data']); ?>
  <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
  <div>
- <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan per Cabang</p>
+ <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan per Region</p>
  <div class="h-52 relative">
  <canvas id="chart-pop-distribution"></canvas>
  </div>
@@ -2617,7 +2617,7 @@
  <thead class="<?php echo e($theadClass); ?>">
  <tr>
  <th class="<?php echo e($thClass); ?>">ID / Nama</th>
- <th class="<?php echo e($thClass); ?>">Cabang</th>
+ <th class="<?php echo e($thClass); ?>">Region</th>
  <th class="<?php echo e($thClass); ?>">Status</th>
  </tr>
  </thead>
@@ -2693,14 +2693,14 @@
 <?php $component->withAttributes(['cols' => '3']); ?>
                     <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Sedang Dikirim','value' => number_format($stats['warehouse_asset_overview']['in_transit_count'] ?? 0),'tone' => 'primary','sub' => 'Dalam perjalanan ke cabang']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Sedang Dikirim','value' => number_format($stats['warehouse_asset_overview']['in_transit_count'] ?? 0),'tone' => 'primary','sub' => 'Dalam perjalanan ke region']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.stat'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['label' => 'Sedang Dikirim','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($stats['warehouse_asset_overview']['in_transit_count'] ?? 0)),'tone' => 'primary','sub' => 'Dalam perjalanan ke cabang']); ?>
+<?php $component->withAttributes(['label' => 'Sedang Dikirim','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($stats['warehouse_asset_overview']['in_transit_count'] ?? 0)),'tone' => 'primary','sub' => 'Dalam perjalanan ke region']); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginal2b4fba06062a9e0039c4996627208e1c)): ?>
@@ -2777,14 +2777,14 @@
  <?php if(isset($modules['stock_requests_open'])): ?>
                             <?php if (isset($component)) { $__componentOriginal2b4fba06062a9e0039c4996627208e1c = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal2b4fba06062a9e0039c4996627208e1c = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Permintaan Stok Cabang','value' => number_format($modules['stock_requests_open']),'href' => route('warehouse.stock-requests.index'),'sub' => 'Belum terpenuhi','tone' => $modules['stock_requests_open'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard.stat','data' => ['label' => 'Permintaan Stok Region','value' => number_format($modules['stock_requests_open']),'href' => route('warehouse.stock-requests.index'),'sub' => 'Belum terpenuhi','tone' => $modules['stock_requests_open'] > 0 ? 'warning' : 'default']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('dashboard.stat'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['label' => 'Permintaan Stok Cabang','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($modules['stock_requests_open'])),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('warehouse.stock-requests.index')),'sub' => 'Belum terpenuhi','tone' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($modules['stock_requests_open'] > 0 ? 'warning' : 'default')]); ?>
+<?php $component->withAttributes(['label' => 'Permintaan Stok Region','value' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(number_format($modules['stock_requests_open'])),'href' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(route('warehouse.stock-requests.index')),'sub' => 'Belum terpenuhi','tone' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($modules['stock_requests_open'] > 0 ? 'warning' : 'default')]); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginal2b4fba06062a9e0039c4996627208e1c)): ?>
@@ -2832,7 +2832,7 @@
 
  <div class="-mx-5">
  <div class="flex items-center justify-between px-5 py-3">
- <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Barang Hampir Habis di Cabang</span>
+ <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Barang Hampir Habis di Region</span>
                         <?php if (isset($component)) { $__componentOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalab7baa01105b3dfe1e0cf1dfc58879b4 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.ui.badge','data' => ['variant' => $lowStockItems->count() > 0 ? 'error' : 'neutral']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -2857,7 +2857,7 @@
  <table class="w-full text-left text-[13px]">
  <thead class="<?php echo e($theadClass); ?>">
  <tr>
- <th class="<?php echo e($thClass); ?>">Cabang</th>
+ <th class="<?php echo e($thClass); ?>">Region</th>
  <th class="<?php echo e($thClass); ?>">Nama Barang</th>
  <th class="<?php echo e($thClass); ?> text-right">Sisa Stok</th>
  <th class="<?php echo e($thClass); ?> text-right">Batas Minimum</th>
@@ -3124,7 +3124,7 @@
             });
         }
 
-        // 5. Sebaran pelanggan per cabang
+        // 5. Sebaran pelanggan per region
         const popData = readJson('data-pop-distribution');
         const popCanvas = document.getElementById('chart-pop-distribution');
         if (popData && popCanvas && popData.labels.length > 0 && !popCanvas._chartInstance) {
@@ -3157,11 +3157,11 @@
             });
         }
 
-        // 7. Tren 6 bulan per cabang (small multiples, Rapor Cabang).
-        // Satu seri berwarna (cabang ini) + pembanding abu putus-putus
-        // (seluruh cabang) + garis target bertitik. Skala Y sama di semua
-        // kartu — kalau tiap kartu auto-scale, garis 85% di satu cabang bisa
-        // tampak setinggi 98% di cabang lain.
+        // 7. Tren 6 bulan per region (small multiples, Rapor Region).
+        // Satu seri berwarna (region ini) + pembanding abu putus-putus
+        // (seluruh region) + garis target bertitik. Skala Y sama di semua
+        // kartu — kalau tiap kartu auto-scale, garis 85% di satu region bisa
+        // tampak setinggi 98% di region lain.
         const trendData = readJson('data-branch-trend');
         if (trendData && trendData.branches.length > 0) {
             // Abu netral khusus garis pembanding/target: token text-disabled
@@ -3171,7 +3171,7 @@
             const reference = isDarkMode ? '#8A8A8A' : '#929292';
             const pct = (v, d) => v === null || v === undefined ? '-' : v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
             const allValues = (key) => trendData.branches.flatMap((b) => b[key]).concat(trendData.network[key]).filter((v) => v !== null);
-            // Tertagih: sumbu TIDAK dari 0 — semua cabang biasanya di 80–100%,
+            // Tertagih: sumbu TIDAK dari 0 — semua region biasanya di 80–100%,
             // di sumbu 0–100 turun 95→86 tampak datar. Garis (bukan batang)
             // sah dipotong; batas bawah tetap SAMA di semua kartu.
             const collectionMin = Math.max(0, Math.floor((Math.min(trendData.target.collection_rate, ...allValues('collection_rate')) - 5) / 10) * 10);
@@ -3209,7 +3209,7 @@
                                 spanGaps: false,
                             },
                             {
-                                label: 'Seluruh Cabang',
+                                label: 'Seluruh Region',
                                 data: trendData.network[key],
                                 borderColor: reference,
                                 borderWidth: 1.5,

@@ -75,7 +75,7 @@
                         $installation = $customer->latestInstallation;
                     @endphp
                     <tr class="hover:bg-surface-muted/45 transition-colors" id="customer-row-{{ $customer->id }}" data-pop-id="{{ $customer->pop_id }}">
-                        {{-- ID = pemicu modal Atur Jaringan & Mini POP (sama seperti kolom CID di List Pelanggan). --}}
+                        {{-- ID = pemicu modal Atur Jaringan & POP (sama seperti kolom CID di List Pelanggan). --}}
                         <td class="px-4 py-3.5 whitespace-nowrap">
                             @include('verifications.partials.queue-id', ['customer' => $customer, 'idClass' => 'font-mono text-xs'])
                         </td>
@@ -124,7 +124,7 @@
 
 {{-- Modal Final Verify telah dipindahkan ke halaman verifications/admin.blade.php --}}
 
-{{-- Modal Atur Jaringan & Mini POP — markup + skrip dipakai bareng List
+{{-- Modal Atur Jaringan & POP — markup + skrip dipakai bareng List
      Pelanggan. Dipanggil dari tombol di verifications/partials/queue-actions. --}}
 @include('customers.partials._network_assignment_modal')
 
@@ -135,7 +135,7 @@
      memuat ulang halaman ini. Tanpa dibuka lagi di sini, error-nya tersembunyi
      di modal tertutup dan user mengira tolaknya berhasil. Penanda
      `_reject_form` membedakan dari error form lain; pelanggannya diambil dari
-     antrean yang sedang tampil (sudah ter-scope POP), action tetap dari route(). --}}
+     antrean yang sedang tampil (sudah ter-scope Region), action tetap dari route(). --}}
 @php
     $rejectReopenCustomer = $errors->any() && old('_reject_form') === 'verification_reject'
         ? $customers->firstWhere('id', (int) old('_reject_customer'))

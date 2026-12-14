@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\ScopeType;
 use App\Enums\UserStatus;
-use App\Models\Agent;
 use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\Permission;
@@ -107,9 +106,9 @@ class UserController extends Controller
     {
         $roles = Role::orderBy('name')->get();
         $popTree = $this->buildPopTree();
-        [$collectors, $referralAgents] = $this->agentFormOptions(null);
+        $collectors = $this->collectorOptions();
 
-        return view('users.create', compact('roles', 'popTree', 'collectors', 'referralAgents'));
+        return view('users.create', compact('roles', 'popTree', 'collectors'));
     }
 
     public function store(Request $request, UserScopeManagementService $scopeService)
@@ -125,7 +124,6 @@ class UserController extends Controller
             'pop_ids.*' => ['exists:pops,id'],
             'is_pengajuan_barang_approver' => ['nullable', 'boolean'],
             'parent_collector_id' => ['nullable', 'integer', 'exists:users,id'],
-            'referral_agent_id' => ['nullable', 'integer', 'exists:agents,id'],
             'password' => ['required', Password::min(8)->mixedCase()->numbers()->symbols(), 'confirmed'],
         ], [
             'name.required' => 'Nama user wajib diisi.',
@@ -137,9 +135,9 @@ class UserController extends Controller
             'role_id.required' => 'Role user wajib dipilih.',
             'role_id.exists' => 'Role user yang dipilih tidak valid.',
             'scope_type.required' => 'Scope wilayah data wajib dipilih.',
-            'scope_type.in' => 'Tipe scope tidak valid. Pilih Seluruh POP, Cabang POP, atau Distribusi POP.',
-            'pop_ids.array' => 'Format POP yang dipilih tidak valid.',
-            'pop_ids.*.exists' => 'Salah satu POP yang dipilih tidak ditemukan.',
+            'scope_type.in' => 'Tipe scope tidak valid. Pilih Seluruh Region, Region tertentu, atau Distribusi Region.',
+            'pop_ids.array' => 'Format Region yang dipilih tidak valid.',
+            'pop_ids.*.exists' => 'Salah satu Region yang dipilih tidak ditemukan.',
             'password.required' => 'Password user wajib diisi.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'password.min' => 'Password user minimal 8 karakter.',
@@ -155,15 +153,15 @@ class UserController extends Controller
                     $scopeType = $request->scope_type;
 
                     if ($role->code === 'owner' && $scopeType !== 'all_pop') {
-                        $validator->errors()->add('scope_type', 'Role Owner wajib menggunakan scope Seluruh POP.');
+                        $validator->errors()->add('scope_type', 'Role Owner wajib menggunakan scope Seluruh Region.');
                     } elseif ($role->code === 'atasan' && $scopeType !== 'all_pop') {
-                        $validator->errors()->add('scope_type', 'Role Atasan wajib menggunakan scope Seluruh POP.');
+                        $validator->errors()->add('scope_type', 'Role Atasan wajib menggunakan scope Seluruh Region.');
                     } elseif ($role->code === 'pop_admin' && $scopeType !== 'selected_pop') {
-                        $validator->errors()->add('scope_type', 'Role Admin POP wajib menggunakan scope Cabang POP.');
+                        $validator->errors()->add('scope_type', 'Role Admin Region wajib menggunakan scope Region.');
                     }
 
                     if ($scopeType === 'selected_pop' && empty($request->pop_ids)) {
-                        $validator->errors()->add('pop_ids', 'Minimal 1 POP target wajib dipilih untuk scope ini.');
+                        $validator->errors()->add('pop_ids', 'Minimal 1 Region target wajib dipilih untuk scope ini.');
                     }
                 }
             }
@@ -192,7 +190,6 @@ class UserController extends Controller
         ]);
 
         $scopeService->syncUserRoleScope($user, $validated['scope_type'], $validated['pop_ids'] ?? []);
-        $this->linkReferralAgent($user, $validated);
 
         AuditLog::create([
             'user_id' => auth()->id(),
@@ -213,9 +210,9 @@ class UserController extends Controller
     {
         $roles = Role::orderBy('name')->get();
         $popTree = $this->buildPopTree();
-        [$collectors, $referralAgents] = $this->agentFormOptions($user);
+        $collectors = $this->collectorOptions();
 
-        return view('users.edit', compact('user', 'roles', 'popTree', 'collectors', 'referralAgents'));
+        return view('users.edit', compact('user', 'roles', 'popTree', 'collectors'));
     }
 
     public function update(Request $request, User $user, UserScopeManagementService $scopeService)
@@ -231,7 +228,6 @@ class UserController extends Controller
             'pop_ids.*' => ['exists:pops,id'],
             'is_pengajuan_barang_approver' => ['nullable', 'boolean'],
             'parent_collector_id' => ['nullable', 'integer', 'exists:users,id'],
-            'referral_agent_id' => ['nullable', 'integer', 'exists:agents,id'],
             'password' => ['nullable', Password::min(8)->mixedCase()->numbers()->symbols(), 'confirmed'],
         ], [
             'name.required' => 'Nama user wajib diisi.',
@@ -243,9 +239,9 @@ class UserController extends Controller
             'role_id.required' => 'Role user wajib dipilih.',
             'role_id.exists' => 'Role user yang dipilih tidak valid.',
             'scope_type.required' => 'Scope wilayah data wajib dipilih.',
-            'scope_type.in' => 'Tipe scope tidak valid. Pilih Seluruh POP, Cabang POP, atau Distribusi POP.',
-            'pop_ids.array' => 'Format POP yang dipilih tidak valid.',
-            'pop_ids.*.exists' => 'Salah satu POP yang dipilih tidak ditemukan.',
+            'scope_type.in' => 'Tipe scope tidak valid. Pilih Seluruh Region, Region tertentu, atau Distribusi Region.',
+            'pop_ids.array' => 'Format Region yang dipilih tidak valid.',
+            'pop_ids.*.exists' => 'Salah satu Region yang dipilih tidak ditemukan.',
             'password.confirmed' => 'Konfirmasi password tidak cocok.',
             'password.min' => 'Password user minimal 8 karakter.',
             'password.mixed' => 'Password user wajib kombinasi huruf besar dan huruf kecil.',
@@ -260,15 +256,15 @@ class UserController extends Controller
                     $scopeType = $request->scope_type;
 
                     if ($role->code === 'owner' && $scopeType !== 'all_pop') {
-                        $validator->errors()->add('scope_type', 'Role Owner wajib menggunakan scope Seluruh POP.');
+                        $validator->errors()->add('scope_type', 'Role Owner wajib menggunakan scope Seluruh Region.');
                     } elseif ($role->code === 'atasan' && $scopeType !== 'all_pop') {
-                        $validator->errors()->add('scope_type', 'Role Atasan wajib menggunakan scope Seluruh POP.');
+                        $validator->errors()->add('scope_type', 'Role Atasan wajib menggunakan scope Seluruh Region.');
                     } elseif ($role->code === 'pop_admin' && $scopeType !== 'selected_pop') {
-                        $validator->errors()->add('scope_type', 'Role Admin POP wajib menggunakan scope Cabang POP.');
+                        $validator->errors()->add('scope_type', 'Role Admin Region wajib menggunakan scope Region.');
                     }
 
                     if ($scopeType === 'selected_pop' && empty($request->pop_ids)) {
-                        $validator->errors()->add('pop_ids', 'Minimal 1 POP target wajib dipilih untuk scope ini.');
+                        $validator->errors()->add('pop_ids', 'Minimal 1 Region target wajib dipilih untuk scope ini.');
                     }
                 }
             }
@@ -288,7 +284,7 @@ class UserController extends Controller
             }
 
             // Kelompok I5, docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md
-            // §5.3.3 arah 2: scope gak boleh diubah sampai keluar dari cabang
+            // §5.3.3 arah 2: scope gak boleh diubah sampai keluar dari region
             // yang sudah dia PIC-i (warehouse_pop_pics) — penunjukan PIC
             // adalah keputusan operasional, gak boleh hilang diam-diam gara-
             // gara form scope diedit. all_pop selalu aman (mencakup semua).
@@ -301,7 +297,7 @@ class UserController extends Controller
                     $missingNames = Pop::whereIn('id', $missingPopIds)->pluck('name')->implode(', ');
                     $validator->errors()->add(
                         'scope_type',
-                        "User ini masih jadi PIC Gudang cabang {$missingNames} — lepas/pindahkan dulu penunjukan PIC-nya lewat halaman Kelola PIC Gudang sebelum mengubah scope ini."
+                        "User ini masih jadi PIC Gudang region {$missingNames} — lepas/pindahkan dulu penunjukan PIC-nya lewat halaman Kelola PIC Gudang sebelum mengubah scope ini."
                     );
                 }
             }
@@ -387,7 +383,6 @@ class UserController extends Controller
 
         $user->save();
         $scopeService->syncUserRoleScope($user, $validated['scope_type'], $validated['pop_ids'] ?? []);
-        $this->linkReferralAgent($user, $validated);
 
         if ($parentChanged) {
             app(AgentAssignmentService::class)->releaseAll($user);
@@ -411,8 +406,9 @@ class UserController extends Controller
 
     /**
      * Field khusus role `agent` (rancangan-agent-penagih.md §5.1):
-     * kolektor induk wajib & harus kolektor aktif; master referral tak boleh
-     * dipakai dua akun; induk tak boleh diganti selama agent memegang uang.
+     * kolektor induk wajib & harus kolektor aktif; induk tak boleh diganti
+     * selama agent memegang uang. (Tautan master referral dihapus 2026-12-12:
+     * akun agent sendiri kini identitas referral, rancangan-satu-master-agent.md.)
      */
     private function validateAgentFields(\Illuminate\Validation\Validator $validator, Request $request, ?User $user): void
     {
@@ -432,13 +428,6 @@ class UserController extends Controller
             $validator->errors()->add('parent_collector_id', 'Kolektor induk harus user aktif ber-role Kolektor.');
         }
 
-        if ($request->referral_agent_id) {
-            $linkedTo = Agent::whereKey($request->referral_agent_id)->value('user_id');
-            if ($linkedTo !== null && (int) $linkedTo !== $user?->id) {
-                $validator->errors()->add('referral_agent_id', 'Data agent referral ini sudah tertaut ke akun lain.');
-            }
-        }
-
         if ($user && $user->getOriginal('parent_collector_id') !== null
             && (int) $user->parent_collector_id !== (int) $request->parent_collector_id) {
             $blocker = app(AgentAssignmentService::class)->parentChangeBlocker($user);
@@ -448,25 +437,13 @@ class UserController extends Controller
         }
     }
 
-    /**
-     * Pilihan dropdown khusus role agent: kolektor aktif (calon induk) dan
-     * master referral yang belum tertaut ke akun lain.
-     *
-     * @return array{0: Collection, 1: Collection}
-     */
-    private function agentFormOptions(?User $user): array
+    /** Pilihan dropdown khusus role agent: kolektor aktif (calon induk). */
+    private function collectorOptions(): Collection
     {
-        $collectors = User::whereHas('role', fn ($q) => $q->where('code', 'kolektor'))
+        return User::whereHas('role', fn ($q) => $q->where('code', 'kolektor'))
             ->where('status', UserStatus::ACTIVE->value)
             ->orderBy('name')
             ->get(['id', 'name']);
-
-        $referralAgents = Agent::query()
-            ->where(fn ($q) => $q->whereNull('user_id')->when($user, fn ($q) => $q->orWhere('user_id', $user->id)))
-            ->orderBy('name')
-            ->get(['id', 'code', 'name', 'user_id']);
-
-        return [$collectors, $referralAgents];
     }
 
     /** Induk hanya disimpan untuk role agent; role lain selalu NULL. */
@@ -475,21 +452,6 @@ class UserController extends Controller
         $isAgent = Role::whereKey($validated['role_id'])->value('code') === 'agent';
 
         return $isAgent ? (int) $validated['parent_collector_id'] : null;
-    }
-
-    /**
-     * Tautkan master referral BD ke akun ini (satu orang, satu identitas).
-     * Tautan lama akun ini ke master lain dilepas supaya relasi tetap 1:1.
-     */
-    private function linkReferralAgent(User $user, array $validated): void
-    {
-        $referralId = $validated['referral_agent_id'] ?? null;
-        if (! $referralId || ! $user->isAgent()) {
-            return;
-        }
-
-        Agent::where('user_id', $user->id)->whereKeyNot($referralId)->update(['user_id' => null]);
-        Agent::whereKey($referralId)->update(['user_id' => $user->id]);
     }
 
     public function previewAccess(Request $request)
@@ -575,8 +537,8 @@ class UserController extends Controller
     }
 
     /**
-     * Build a hierarchical POP tree for the view.
-     * Root POPs (parent_id = null) with up to 2 levels of children eager-loaded.
+     * Build a hierarchical Region tree for the view.
+     * Root Region (parent_id = null) with up to 2 levels of children eager-loaded.
      */
     private function buildPopTree()
     {

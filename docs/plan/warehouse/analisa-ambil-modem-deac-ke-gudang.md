@@ -19,9 +19,9 @@
 
 ## 1. Ringkasan Putusan
 
-Alur "Ambil Alat" sekarang mengembalikan SN yang tercatat `INSTALLED` langsung ke `AVAILABLE` di cabang, tanpa konfirmasi gudang, lewat form laporan yang salah sasaran. SN modem legacy tidak ikut sama sekali karena tidak pernah ada di `inventory_serials`. `device_retrieved_at` tetap terisi walau tidak ada SN yang masuk gudang.
+Alur "Ambil Alat" sekarang mengembalikan SN yang tercatat `INSTALLED` langsung ke `AVAILABLE` di region, tanpa konfirmasi gudang, lewat form laporan yang salah sasaran. SN modem legacy tidak ikut sama sekali karena tidak pernah ada di `inventory_serials`. `device_retrieved_at` tetap terisi walau tidak ada SN yang masuk gudang.
 
-Rancangan: form DEAC khusus (teknisi input SN fisik), SN legacy di-adopsi otomatis, dan modem masuk status transit sampai gudang cabang mengonfirmasi penerimaan.
+Rancangan: form DEAC khusus (teknisi input SN fisik), SN legacy di-adopsi otomatis, dan modem masuk status transit sampai gudang region mengonfirmasi penerimaan.
 
 ---
 
@@ -82,8 +82,8 @@ Teknisi (form DEAC khusus)
 SN → RETURNED (transit), current_technician_id = teknisi, customer_id dikosongkan
      ledger RETURN pelanggan → teknisi
     │
-    ▼  Gudang cabang: halaman "Terima Retur" (halaman create, bukan modal)
-SN → AVAILABLE, current_pop_id = cabang, kondisi dinilai staf gudang (used_good / used_damaged)
+    ▼  Gudang region: halaman "Terima Retur" (halaman create, bukan modal)
+SN → AVAILABLE, current_pop_id = region, kondisi dinilai staf gudang (used_good / used_damaged)
      ledger RETURN teknisi → gudang; gate isClearedForIssue terpenuhi sekaligus
 ```
 
@@ -104,14 +104,14 @@ SN → AVAILABLE, current_pop_id = cabang, kondisi dinilai staf gudang (used_goo
 
 - `returnInstalledSerialFromCustomer()` diganti `pickupSerialFromCustomer()`, menerima SN input teknisi:
   - SN `INSTALLED` milik pelanggan ini → `RETURNED`.
-  - SN belum ada di sistem → buat baris baru (`RETURNED`, kondisi `USED_GOOD` belum dicek, `issued_from_pop_id` = POP task).
+  - SN belum ada di sistem → buat baris baru (`RETURNED`, kondisi `USED_GOOD` belum dicek, `issued_from_pop_id` = Region task).
   - SN ada tapi di status/pelanggan lain → **tolak** dengan pesan jelas; jangan timpa (konflik data, admin yang menyelesaikan).
 - `confirmReturnedSerial()` baru: `RETURNED → AVAILABLE`, set kondisi, koreksi item, tulis ledger.
 - SN `INSTALLED` milik pelanggan yang tidak dilaporkan: tetap `INSTALLED`; teknisi wajib memberi alasan.
 
 ### 4.4 Halaman Gudang "Terima Retur"
 
-Mutasi data → **halaman create tersendiri**, bukan modal (aturan CLAUDE.md pola 2: `back()->withErrors()` dari modal menutup modal tanpa pesan). Daftar SN `RETURNED` per cabang, scope POP lewat `EffectiveAccessService`. Reuse pola `WarehouseReassignController` dan `WarehouseTraceabilityController::checkCondition()`.
+Mutasi data → **halaman create tersendiri**, bukan modal (aturan CLAUDE.md pola 2: `back()->withErrors()` dari modal menutup modal tanpa pesan). Daftar SN `RETURNED` per region, scope Region lewat `EffectiveAccessService`. Reuse pola `WarehouseReassignController` dan `WarehouseTraceabilityController::checkCondition()`.
 
 ### 4.5 Perbaikan guard
 
@@ -154,7 +154,7 @@ Gate `isClearedForIssue()` dan aksi "Sudah Dicek" (ADHOC-80) tetap. SN `RETURNED
 - DEAC tanpa SN + alasan → selesai, `device_retrieved_at` kosong, tombol Ambil Alat muncul lagi.
 - Reject FOP mengosongkan `device_retrieved_at`, SN tetap `RETURNED`, kirim ulang laporan idempoten (tanpa ledger dobel).
 - SN `RETURNED` tidak muncul di dropdown Issue sebelum diterima gudang.
-- Terima Retur tunduk POP scope dan permission.
+- Terima Retur tunduk Region scope dan permission.
 - Regresi: `CustomerRetrieveDeviceCreatesFopTaskTest`, `InventorySerialConditionTrackingTest`, badge/tombol Ambil Alat (ADHOC-69 §3.2).
 
 ## 8. Docs yang Diupdate Saat Implementasi

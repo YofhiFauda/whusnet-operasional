@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * ADHOC-107 R7 (keputusan user 2026-09-28, K2): CID boleh berubah saat pindah
- * POP, tapi PPPoE username (`{CID}_{DESA}_{NAMA}`) SENGAJA tidak diubah
+ * Region, tapi PPPoE username (`{CID}_{DESA}_{NAMA}`) SENGAJA tidak diubah
  * otomatis — harus sama persis dengan akun di Mikrotik. Kasus nyata di DB dev:
  * CID `D1X6ARQ002022` dengan PPPoE `C1X4ARQ002022_TURI_WALUYOMBER`. Sistem cukup
  * memberi peringatan supaya NOC menyesuaikan manual.

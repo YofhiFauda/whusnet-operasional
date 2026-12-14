@@ -85,7 +85,7 @@ class BackfillCidDefaultDistributionSegmentTest extends TestCase
     {
         $pop = Pop::factory()->create(['cid_prefix' => 'C', 'registration_prefix' => 'RQ', 'pop_code' => 'C']);
 
-        // "1" di sini kode mini POP sungguhan, bukan hasil bug — jangan disentuh.
+        // "1" di sini kode POP sungguhan, bukan hasil bug — jangan disentuh.
         $customer = Customer::factory()->create([
             'pop_id' => $pop->id,
             'distribution_id' => null,

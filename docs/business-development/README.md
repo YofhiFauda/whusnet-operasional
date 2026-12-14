@@ -1,6 +1,6 @@
 # Modul Business Development (BD)
 
-Kumpulan fitur buat tim Business Development (dulu disebut "Busdev" — istilah itu masih dipakai di **label UI**, tapi kode/permission/tabel semua pakai `business_development`/`customer_acquisitions`): monitoring pelanggan baru, dashboard omset Sales, master restriksi paket per role, master Agent/mitra, dan gate validasi "Biaya Instalasi" buat kategori paket Bisnis sebelum pelanggan resmi aktif.
+Kumpulan fitur buat tim Business Development (dulu disebut "Busdev" — istilah itu masih dipakai di **label UI**, tapi kode/permission/tabel semua pakai `business_development`/`customer_acquisitions`): monitoring pelanggan baru, dashboard omset Sales, master restriksi paket per role, Daftar Agent (baca-saja), dan gate validasi "Biaya Instalasi" buat kategori paket Bisnis sebelum pelanggan resmi aktif.
 
 Lima sub-fitur beda tujuan, satu submenu sidebar **"Business Development"**:
 
@@ -11,7 +11,7 @@ Lima sub-fitur beda tujuan, satu submenu sidebar **"Business Development"**:
 | List Pelanggan Bisnis | `/business-development/business-customers` | Daftar pelanggan kategori paket Bisnis: harga paket, harga sesudah PPN, status, alat yang ditinggalkan, biaya instalasi, tanggal aktivasi. **Read-only, turunan data sistem** (tanpa tabel/input manual) |
 | Dashboard Omset Sales | `/business-development/sales-omset` | Agregat komisi/omset per Sales |
 | Restriksi Paket per Role | `/business-development/package-restrictions` | Batasi paket apa yang boleh dipilih role tertentu (Sales/Teknisi) saat registrasi |
-| Master Agent | `/business-development/agents` | Master mitra/agen referral (bukan akun login) |
+| Daftar Agent | `/business-development/agents` | Daftar akun agent penagih (baca-saja) + jumlah pelanggan referral/ditagih. Agent dibuat admin di menu Users (sejak 2026-12-12, `docs/plan/kolektor/rancangan-satu-master-agent.md`) |
 | Master Kategori Paket | `/master/package-categories` | Bukan submenu BD, tapi **di sinilah admin mengatur** kategori mana yang butuh gate BD |
 
 ## Dokumen

@@ -43,7 +43,7 @@ class CustomerBalanceAutoApplyOnMonthlyInvoiceTest extends TestCase
             'pop_code' => 'SLD1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Saldo Test',
+            'name' => 'Region Saldo Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -9,11 +9,11 @@ use Illuminate\Database\Seeder;
 class MasterPopSeeder extends Seeder
 {
     /**
-     * Seed POP Jetis and Siman with branch and mini POP hierarchies.
+     * Seed Region Jetis and Siman with branch and POP hierarchies.
      */
     public function run(): void
     {
-        // 1. Seed POP Jetis
+        // 1. Seed Region Jetis
         $jetisBranch = Pop::query()->updateOrCreate(
             ['pop_code' => 'C'],
             [
@@ -65,7 +65,7 @@ class MasterPopSeeder extends Seeder
             }
         }
 
-        // 2. Seed POP Siman
+        // 2. Seed Region Siman
         $simanBranch = Pop::query()->updateOrCreate(
             ['pop_code' => 'D'],
             [

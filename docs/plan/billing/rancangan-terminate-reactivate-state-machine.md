@@ -79,7 +79,7 @@ Usulan awal: kosongkan `terminated_at` saat Langganan Lagi supaya tidak ada time
 Dipertahankan. Terminasi berikutnya menimpanya dengan tanggal yang baru (perilaku wajar).
 
 **Batasan yang diterima:**
-- Card performa per POP (NOC) menganggap pelanggan yang pernah putus *keluar dari basis selamanya* setelah `terminated_at`, walau sudah Langganan Lagi → jumlah pelanggan bulan-bulan sesudahnya sedikit terlalu rendah. Kode itu sudah mendokumentasikan dirinya sebagai proksi tren, bukan snapshot presisi. Perbaikan proper (turunkan dari `customer_status_logs`) di luar scope.
+- Card performa per Region (NOC) menganggap pelanggan yang pernah putus *keluar dari basis selamanya* setelah `terminated_at`, walau sudah Langganan Lagi → jumlah pelanggan bulan-bulan sesudahnya sedikit terlalu rendah. Kode itu sudah mendokumentasikan dirinya sebagai proksi tren, bukan snapshot presisi. Perbaikan proper (turunkan dari `customer_status_logs`) di luar scope.
 - `growthStats()` menghitung `new_active_customers` dari `customer_status_logs` `to_status = active`. Karena Langganan Lagi sekarang menulis log itu, pelanggan yang kembali terhitung sebagai "aktif baru" di periode kembalinya, sementara churn-nya tetap di periode putus. Net growth konsisten (−1 lalu +1), tapi angka "aktif baru" bercampur pelanggan kembali. `toggleSuspend()` sudah berperilaku sama untuk aktivasi kembali dari isolir.
 
 ## 5. Perubahan Kode
@@ -178,7 +178,7 @@ Tidak ada satu pun baris `invoice_type = reaktivasi` di database ini — baik da
 | A | Ganti kondisi `resolveTypeFromLines()` jadi cek `terminated` (dibaca **sebelum** `reactivate()` mengubahnya jadi `active`) | `REAKTIVASI` jadi sesuai definisi §3.2. Perlu cari titik baca status yang tepat — begitu `reactivate()` selesai, status sudah `active`, jadi kalau invoice reaktivasi mau dibuat otomatis saat "Langganan Lagi" (bukan manual belakangan), harus dipicu dari dalam `reactivate()`/`transition()` itu sendiri, bukan `ManualInvoiceService`. |
 | B | Hapus `InvoiceType::REAKTIVASI` sepenuhnya | Kasus isolir→aktif: tidak perlu invoice baru (tunggakan lama cukup dilunasi). Kasus putus→langganan lagi: kalau modem sudah diambil → masuk Antrean Survey → instalasi baru → sudah tercover `InvoiceType::AWAL`; kalau modem belum diambil → langsung ke List Pelanggan → cukup lanjut tagihan `BULANAN` biasa, tidak ada tagihan "reaktivasi" tersendiri secara bisnis. Lebih sederhana, sejalan §3.2 kalau ditinjau ulang: definisi itu sendiri mungkin premis yang keliru (mengasumsikan proses ISP butuh jenis tagihan baru padahal cukup pakai AWAL/BULANAN yang sudah ada). |
 
-Opsi B lebih sejalan dengan cara kerja ISP secara umum (tidak ada "invoice reaktivasi" berdiri sendiri di luar aplikasi ini) dan menghilangkan cabang kode yang sampai sekarang tidak pernah tercapai sesuai maksud aslinya. Opsi A mempertahankan taksonomi §3.2 tapi butuh pekerjaan tambahan memindah titik pemicu.
+Opsi B lebih sejalan dengan cara kerja ISP secara umum (tidak ada "invoice reaktivasi" berdiri sendiri di luar aplikasi ini) dan menghilangkan region kode yang sampai sekarang tidak pernah tercapai sesuai maksud aslinya. Opsi A mempertahankan taksonomi §3.2 tapi butuh pekerjaan tambahan memindah titik pemicu.
 
 **Dampak kalau dihapus (opsi B) — perlu disentuh:**
 - `app/Enums/InvoiceType.php` — hapus case.
@@ -214,11 +214,11 @@ Istilah "Reaktivasi" dalam artian umum lebih dekat ke **suspend → aktif lagi**
 
 | File | Perubahan |
 |---|---|
-| `app/Enums/WorkflowTransition.php` | `TERMINATED => [ACTIVE, WAITING_SURVEY]` (sebelumnya `[ACTIVE]` saja). Komentar diperbarui menjelaskan pemicu cabang. |
-| `app/Http/Controllers/CustomerController.php` (`reactivate()`) | Baca `customer->customerDevice?->device_retrieved_at` SEBELUM transaksi (nilainya di-null-kan di dalam transaksi). `false` → `transition(ACTIVE, ...)` seperti sebelumnya + `service_status = 'aktif'`. `true` → `transition(WAITING_SURVEY, ...)`, TANPA set `service_status` (masih menunggu instalasi ulang). `device_retrieved_at` di-null-kan di KEDUA cabang (ADHOC-88 tetap berlaku). |
+| `app/Enums/WorkflowTransition.php` | `TERMINATED => [ACTIVE, WAITING_SURVEY]` (sebelumnya `[ACTIVE]` saja). Komentar diperbarui menjelaskan pemicu region. |
+| `app/Http/Controllers/CustomerController.php` (`reactivate()`) | Baca `customer->customerDevice?->device_retrieved_at` SEBELUM transaksi (nilainya di-null-kan di dalam transaksi). `false` → `transition(ACTIVE, ...)` seperti sebelumnya + `service_status = 'aktif'`. `true` → `transition(WAITING_SURVEY, ...)`, TANPA set `service_status` (masih menunggu instalasi ulang). `device_retrieved_at` di-null-kan di KEDUA region (ADHOC-88 tetap berlaku). |
 | `app/Observers/CustomerObserver.php` | Kondisi pemulihan portal (`restoreAfterReactivation`) diperluas dari `status === ACTIVE` jadi `status IN (ACTIVE, WAITING_SURVEY)` — tetap dipicu dari `getOriginal('status') === TERMINATED`. Portal harus pulih begitu pelanggan MULAI Langganan Lagi, bukan menunggu instalasi ulang kelar. |
 | `resources/views/customers/terminated.blade.php` | Pesan konfirmasi tombol "Langganan Lagi" (2 lokasi — tabel & card) dibuat kondisional: menyebut "masuk Antrean Survey" kalau `$isDeviceRetrieved`, supaya admin tidak kaget hasil akhirnya bukan `active`. |
-| `docs/customer-lifecycle/business-logic.md` §1, §8 | Tabel transisi + narasi "Langganan Lagi" diperbarui menjelaskan dua cabang. |
+| `docs/customer-lifecycle/business-logic.md` §1, §8 | Tabel transisi + narasi "Langganan Lagi" diperbarui menjelaskan dua region. |
 | `tests/Feature/CustomerReactivateWritesStatusLogAndRestoresPortalTest.php` | +2 test: `langganan_lagi_masuk_antrean_survey_kalau_alat_sudah_diambil` (status jadi `waiting_survey`, Task SURVEY otomatis terbentuk, flag ter-null-kan, portal ikut pulih) dan `langganan_lagi_tetap_langsung_active_kalau_alat_belum_diambil` (regresi perilaku lama). |
 | `tests/Feature/CustomerTerminationRejectsInvalidStatusTest.php` | Test `terminated_hanya_boleh_kembali_ke_active` diperbarui jadi `terminated_hanya_boleh_kembali_ke_active_atau_waiting_survey`, assert dua transisi yang diizinkan. |
 
@@ -228,4 +228,4 @@ Istilah "Reaktivasi" dalam artian umum lebih dekat ke **suspend → aktif lagi**
 - `CustomerAcquisition::firstOrCreate` (modul akuisisi Busdev) tetap hanya tercatat saat status jadi `active` — pelanggan yang masih `waiting_survey` belum dianggap "aktif lagi" oleh modul itu.
 - Tidak ada migrasi data — perubahan murni enum + logic, tidak menyentuh baris `customers`/`customer_devices` yang sudah ada.
 
-**Rollback:** murni perubahan kode (Enum + Controller + Observer + view + test), tanpa migrasi. Revert file di tabel atas untuk balik ke perilaku lama (selalu `active` langsung, tanpa cabang survey).
+**Rollback:** murni perubahan kode (Enum + Controller + Observer + view + test), tanpa migrasi. Revert file di tabel atas untuk balik ke perilaku lama (selalu `active` langsung, tanpa region survey).

@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-warehouse.header active="transfers-pending" title="Surat Jalan Transfer #{{ $transfer->reference_number }}" subtitle="Dokumen perpindahan material & perangkat antar gudang POP Whusnet." backUrl="{{ route('warehouse.transfers.pending') }}" />
+<x-warehouse.header active="transfers-pending" title="Surat Jalan Transfer #{{ $transfer->reference_number }}" subtitle="Dokumen perpindahan material & perangkat antar gudang Region Whusnet." backUrl="{{ route('warehouse.transfers.pending') }}" />
 
 <div class="space-y-6">
     <!-- Header Status Card -->
@@ -201,7 +201,7 @@
         <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/60 flex items-center justify-between">
             <h4 class="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
-                <span>Barang Telah Diterima di Gudang Cabang</span>
+                <span>Barang Telah Diterima di Gudang Region</span>
             </h4>
         </div>
         <div class="overflow-x-auto scroll-smooth">

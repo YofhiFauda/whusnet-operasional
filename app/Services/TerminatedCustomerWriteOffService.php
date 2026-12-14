@@ -161,9 +161,9 @@ class TerminatedCustomerWriteOffService
 
     /**
      * Penerima: pendaftar asli pelanggan + user ber-permission `invoices.approve`
-     * yang POP scope-nya mencakup pelanggan itu. Audiens diturunkan dari
-     * permission (bukan daftar role) dan difilter POP scope — kabar piutang
-     * cabang A tidak boleh sampai ke admin cabang B (CLAUDE.md, larangan keras #3).
+     * yang Region scope-nya mencakup pelanggan itu. Audiens diturunkan dari
+     * permission (bukan daftar role) dan difilter Region scope — kabar piutang
+     * region A tidak boleh sampai ke admin region B (CLAUDE.md, larangan keras #3).
      *
      * Kegagalan kirim satu penerima tidak boleh membatalkan hapus buku yang
      * sudah tercatat, jadi dibungkus try/catch + report().
@@ -192,7 +192,7 @@ class TerminatedCustomerWriteOffService
     private function recipients(Customer $customer): Collection
     {
         // Daftar penyetuju sama untuk semua pelanggan dalam satu run, jadi
-        // dicari SEKALI; yang dihitung per pelanggan hanya cek POP scope-nya.
+        // dicari SEKALI; yang dihitung per pelanggan hanya cek Region scope-nya.
         // `with('role')` wajib: hasAllPopAccess() memanggil hasRole() yang
         // membaca relasi role, dan lazy loading dimatikan di aplikasi ini.
         $this->approvers ??= $this->access

@@ -31,7 +31,7 @@ use Illuminate\Queue\SerializesModels;
  * §2.1 no. 10: dua admin verifikasi pelanggan yang sama tanpa realtime).
  *
  * SENGAJA gak bawa payload render lengkap (beda dari TaskStarted dkk) — baris
- * antrean verifikasi kompleks (banyak cabang tombol per status/permission),
+ * antrean verifikasi kompleks (banyak region tombol per status/permission),
  * jadi listener refetch partial row-nya sendiri lewat endpoint yang sudah lolos
  * scope & permission user (verifications.row), bukan percaya payload broadcast
  * mentah buat re-render.

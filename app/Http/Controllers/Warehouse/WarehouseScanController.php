@@ -46,10 +46,10 @@ class WarehouseScanController extends Controller
     /**
      * Data buat "Kirim Cepat" inline (2026-09-08, laporan user: "kalau
      * barangnya AVAILABLE, bisa gak langsung Transfer/Serah dari Scan page
-     * tanpa pindah halaman?") — SN AVAILABLE di Pusat/Cabang cuma butuh SATU
+     * tanpa pindah halaman?") — SN AVAILABLE di Pusat/Region cuma butuh SATU
      * pilihan tambahan (Gudang Tujuan / Teknisi Penerima) buat lengkap jadi
      * submit. Dua daftar ini kecil & gak tergantung SN mana yang di-scan
-     * (Cabang tujuan/Teknisi sama buat SN manapun), jadi dimuat SEKALI di
+     * (Region tujuan/Teknisi sama buat SN manapun), jadi dimuat SEKALI di
      * sini — bukan lewat endpoint terpisah per-scan.
      *
      * Form "Kirim Cepat" POST LANGSUNG ke `warehouse.transfers.store` /
@@ -89,7 +89,7 @@ class WarehouseScanController extends Controller
             ->get();
 
         // Sama query `WarehouseIssueController::create()` — lihat docblock
-        // di sana soal kenapa belum discope per-cabang. Role::TECHNICIAN_CODES
+        // di sana soal kenapa belum discope per-region. Role::TECHNICIAN_CODES
         // — PIC gudang (role 'pic_gudang') ikut muncul.
         $technicians = User::query()
             ->whereHas('role', fn ($q) => $q->whereIn('code', [...Role::TECHNICIAN_CODES, 'fop']))
@@ -151,7 +151,7 @@ class WarehouseScanController extends Controller
             ]);
         }
 
-        // Scope: SN di luar jangkauan POP aktor cuma dikasih tau "di luar
+        // Scope: SN di luar jangkauan Region aktor cuma dikasih tau "di luar
         // jangkauan", TANPA detail lokasi/status — sama semangatnya kayak
         // `AuthorizesWarehousePop`, tapi soft (gak abort 403) karena nge-scan
         // barcode fisik itu sendiri bukan percobaan akses, cuma staf gak
@@ -195,7 +195,7 @@ class WarehouseScanController extends Controller
 
     /**
      * Lookup roll kabel — shape JSON SAMA (`found/in_scope/message/actions`)
-     * biar JS Scan Barang gak perlu cabang render baru. Sejalan
+     * biar JS Scan Barang gak perlu region render baru. Sejalan
      * `resolveActions()` (SN) — Transfer/Issue/Reassign/Adjust roll semua
      * udah ada (fase 7 kabel-per-roll).
      */
@@ -263,7 +263,7 @@ class WarehouseScanController extends Controller
                     // (kalau staf mau sekalian nambah barang lain ke transfer
                     // yang sama, gak cuma SN ini doang).
                     $actions[] = [
-                        'label' => 'Kirim Transfer ke Cabang',
+                        'label' => 'Kirim Transfer ke Region',
                         'url' => route('warehouse.transfers.create', ['pop_id' => $pop->id, 'item_id' => $serial->item_id, 'serial' => $serial->serial_number]),
                         'style' => 'primary',
                         'quick' => 'transfer',
@@ -359,7 +359,7 @@ class WarehouseScanController extends Controller
     /**
      * Padanan `resolveActions()` buat roll kabel — struktur SAMA (switch per
      * status, tombol Transfer/Issue di gudang, Reassign/Adjust di custody),
-     * roll gak py cabang INSTALLED (gak pernah "terpasang" atomik).
+     * roll gak py region INSTALLED (gak pernah "terpasang" atomik).
      *
      * @return array{0: string, 1: list<array{label: string, url: string, style: string}>}
      */
@@ -383,7 +383,7 @@ class WarehouseScanController extends Controller
                     : 'Tersedia di gudang, sisa '.$this->formatMeter($roll->length_remaining).' dari '.$this->formatMeter($roll->length_total).' meter.';
 
                 if ($pop?->type === 'pusat' && $canTransfer) {
-                    $actions[] = ['label' => 'Kirim Transfer ke Cabang', 'url' => route('warehouse.transfers.create', ['pop_id' => $pop->id, 'item_id' => $roll->item_id]), 'style' => 'primary'];
+                    $actions[] = ['label' => 'Kirim Transfer ke Region', 'url' => route('warehouse.transfers.create', ['pop_id' => $pop->id, 'item_id' => $roll->item_id]), 'style' => 'primary'];
                 }
                 if ($pop?->type === 'cabang' && $canIssue) {
                     $actions[] = ['label' => 'Serahkan ke Teknisi', 'url' => route('warehouse.issues.create', ['pop_id' => $pop->id, 'item_id' => $roll->item_id]), 'style' => 'primary'];

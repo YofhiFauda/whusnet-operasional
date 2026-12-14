@@ -71,7 +71,7 @@ class TaskMaintenanceBillingApprovalTest extends TestCase
         $this->seed(CreqBillingVerificationFeatureSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'MTNAPR-TEST', 'pop_code' => 'MTA', 'registration_prefix' => 'M', 'cid_prefix' => 'G', 'name' => 'Cabang MTN Approval Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'MTNAPR-TEST', 'pop_code' => 'MTA', 'registration_prefix' => 'M', 'cid_prefix' => 'G', 'name' => 'Region MTN Approval Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-MTNAPR-001',

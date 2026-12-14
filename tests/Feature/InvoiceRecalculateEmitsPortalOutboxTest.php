@@ -28,7 +28,7 @@ class InvoiceRecalculateEmitsPortalOutboxTest extends TestCase
         $pop = Pop::create([
             'code' => 'IEO', 'pop_code' => 'IEO',
             'registration_prefix' => 'PNG', 'cid_prefix' => 'D',
-            'name' => 'POP IEO', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region IEO', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $customer = Customer::create([
@@ -251,7 +251,7 @@ class InvoiceRecalculateEmitsPortalOutboxTest extends TestCase
         $pop = Pop::create([
             'code' => 'NPA', 'pop_code' => 'NPA',
             'registration_prefix' => 'NPA', 'cid_prefix' => 'D',
-            'name' => 'POP NPA', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region NPA', 'type' => 'cabang', 'status' => 'active',
         ]);
         $customer = Customer::create([
             'customer_code' => 'RQ'.random_int(100000, 999999),

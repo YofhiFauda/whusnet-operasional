@@ -2,7 +2,7 @@
 
 ### 1. TAGIHAN SEPTEMBER 2026
 
-| **No** | **OLT / POP** | **Tagihan Terbit** | **Dimuka** | **Diskon** | **Bulanan** | **Total Pembayaran** | **Piutang September** | **Pendapatan %** | **Piutang %** |
+| **No** | **OLT / Region** | **Tagihan Terbit** | **Dimuka** | **Diskon** | **Bulanan** | **Total Pembayaran** | **Piutang September** | **Pendapatan %** | **Piutang %** |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | Whusnet | | | | | 0 | 0 | 0% | #DIV/0! |
 | 2 | Sumberejo | | | | | 0 | 0 | #DIV/0! | #DIV/0! |
@@ -28,7 +28,7 @@
 
 ### 2. PIUTANG Bulan Lalu
 
-| **No** | **OLT / POP** | **Piutang Bulan Lalu** | **Sudah Dibayar** | **Belum Dibayar** | **Sudah Dibayar %** | **Belum Dibayar %** | **Piutang Tak Tertagih** |
+| **No** | **OLT / Region** | **Piutang Bulan Lalu** | **Sudah Dibayar** | **Belum Dibayar** | **Sudah Dibayar %** | **Belum Dibayar %** | **Piutang Tak Tertagih** |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | Whusnet | | | | #DIV/0! | #DIV/0! | 1.487.000 |
 | 2 | Sumberejo | | | | #DIV/0! | #DIV/0! | 585.000 |
@@ -47,7 +47,7 @@
 
 ### 3. PELANGGAN (SEPTEMBER)
 
-| **No** | **OLT / POP** | **Total Pelanggan** | **Bayar Dimuka** | **Sudah Bayar** | **Belum Bayar** |
+| **No** | **OLT / Region** | **Total Pelanggan** | **Bayar Dimuka** | **Sudah Bayar** | **Belum Bayar** |
 | :---: | :--- | :---: | :---: | :---: | :---: |
 | 1 | Whusnet | | | | 0 |
 | 2 | Sumberejo | | | | 0 |
@@ -65,7 +65,7 @@
 
 ### 4. Uang Diterima September
 
-| **No** | **OLT / POP** | **Bulanan** | **Piutang** | **Lebih Bayar** | **Aktivasi** | **Lainnya** | **Total Uang Diterima September** |
+| **No** | **OLT / Region** | **Bulanan** | **Piutang** | **Lebih Bayar** | **Aktivasi** | **Lainnya** | **Total Uang Diterima September** |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | Whusnet | 0 | 0 | | | | 0 |
 | 2 | Sumberejo | 0 | 0 | | | | 0 |

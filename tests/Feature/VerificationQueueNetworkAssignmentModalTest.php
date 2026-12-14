@@ -14,8 +14,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Mini POP & Distribusi ditentukan justru saat pemasangan berjalan, tapi
- * modal "Atur Jaringan & Mini POP" cuma ada di List Pelanggan — admin harus
+ * POP & Distribusi ditentukan justru saat pemasangan berjalan, tapi
+ * modal "Atur Jaringan & POP" cuma ada di List Pelanggan — admin harus
  * pindah halaman di tengah proses verifikasi. Antrean Verifikasi & Pemasangan
  * kini memakai modal yang SAMA (partial bersama, bukan salinan), dipicu dari
  * ID pelanggan persis seperti kolom CID di List Pelanggan — bukan tombol aksi
@@ -33,7 +33,7 @@ class VerificationQueueNetworkAssignmentModalTest extends TestCase
     {
         return Pop::firstOrCreate(['pop_code' => 'VQ1'], [
             'code' => 'VQ1',
-            'name' => 'POP Antrean',
+            'name' => 'Region Antrean',
             'type' => 'cabang',
             'status' => 'active',
             'registration_prefix' => 'RQ',
@@ -63,10 +63,10 @@ class VerificationQueueNetworkAssignmentModalTest extends TestCase
         $response = $this->get(route('verifications.queue'));
 
         $response->assertStatus(200);
-        $response->assertSee('Atur Jaringan & Mini POP', false);
+        $response->assertSee('Atur Jaringan & POP', false);
         $response->assertSee('id="network-modal-wrapper"', false);
         // Pemicunya ID pelanggan, bukan tombol terpisah di kolom Aksi.
-        $response->assertSee('Klik untuk Atur Jaringan & Mini POP', false);
+        $response->assertSee('Klik untuk Atur Jaringan & POP', false);
         $response->assertSee($customer->display_id, false);
         // URL dirender server-side, bukan dirakit di klien (ADHOC-20).
         $response->assertSee(route('customers.network-assignment.update', $customer), false);
@@ -95,6 +95,6 @@ class VerificationQueueNetworkAssignmentModalTest extends TestCase
         // Barisnya memang tampil — kalau tidak, assertDontSee di bawah lolos palsu.
         $response->assertSee($customer->display_id, false);
         $response->assertDontSee(route('customers.network-assignment.data', $customer), false);
-        $response->assertDontSee('Klik untuk Atur Jaringan & Mini POP', false);
+        $response->assertDontSee('Klik untuk Atur Jaringan & POP', false);
     }
 }

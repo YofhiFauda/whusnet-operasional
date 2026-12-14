@@ -27,7 +27,7 @@ Satu pekerjaan kabel A → B saat ini tercatat sebagai potongan-potongan yang ti
 ### 1.2 Akibat di lapangan
 
 1. **FOP tidak bisa menjadwalkan pekerjaan ke kabel.** Yang bisa dipilih hanya area node
-   (Mini POP/OLT/Slot/PON/ODP). "Perbaiki kabel A–B yang putus" harus diterjemahkan FOP ke area
+   (POP/OLT/Slot/PON/ODP). "Perbaiki kabel A–B yang putus" harus diterjemahkan FOP ke area
    node — sumber salah pilih area (temuan 2026-11-24/25).
 2. **Teknisi tidak bisa melapor per kabel.** Meter roll menempel di satu node; laporan berikutnya
    (perbaikan, bongkar) tidak bisa merujuk kabel yang sama.
@@ -60,7 +60,7 @@ Model infrastruktur hanya punya **titik** (`network_nodes`, pohon `parent_id`) d
 | 1 | A = pemasok, B = penerima; hanya ODP→ODP yang mengubah pohon | **"tidak hanya untuk ODP saja"** | Arah A→B berlaku untuk **semua** jenis node (§3.5) |
 | 2 | Meter dicatat sebagai saldo di node ujung A | **"tercatat dari A ke B menggunakan kabel abc sepanjang 250 m"** | Meter milik **kabel itu sendiri**, bukan node mana pun (§3.3) |
 | 3 | Ujung terkunci setelah aktif | **Ya** | Tetap (§3.4) |
-| 4 | Kode unik per Cabang | **Setuju** | Tetap (§3.2) |
+| 4 | Kode unik per Region | **Setuju** | Tetap (§3.2) |
 | 5 | Kolom `end_from_*`/`end_to_*` lama dipertahankan | **"ganti juga, ga ada data lama"** | Kolom + isian "Ujung sambungan" **dihapus**, diganti kabel (§3.7). Dicek 2026-11-25: 0 baris berisi di DB dev |
 
 ---
@@ -84,8 +84,8 @@ sepanjang berapa, kondisinya bagaimana".
 | Kolom | Tipe | Keterangan |
 |---|---|---|
 | `id` | PK | |
-| `pop_id` | FK `pops` (Cabang), wajib | Scope POP. Kedua ujung wajib di Cabang ini |
-| `code` | string(60), wajib | **Diketik manual** (label fisik). Unik per Cabang: `unique(pop_id, code)` |
+| `pop_id` | FK `pops` (Region), wajib | Scope Region. Kedua ujung wajib di Region ini |
+| `code` | string(60), wajib | **Diketik manual** (label fisik). Unik per Region: `unique(pop_id, code)` |
 | `cable_item_id` | FK `items`, nullable | Jenis kabel dari master barang (mis. `DC-12C`) — **bukan** roll tertentu |
 | `core_count` | smallint, nullable | Informasi; terisi otomatis dari jenis bila ada, boleh diubah |
 | `end_a_node_id` | FK `network_nodes`, wajib | Ujung **pemasok** (sisi sumber sinyal) |
@@ -132,10 +132,10 @@ ODP I1-1 → ODP-I1-2 · kabel DC-8C-I1-1-I1-2 · jenis DC-8C (barang gudang) ·
 
 Pola halaman mengikuti CLAUDE.md (mutasi = halaman create tersendiri, PRG ke `show`):
 
-- **Daftar** `/network/cables`: filter Cabang (POP scope), status, cari kode/ujung. Paginasi DB.
-- **Tambah** `/network/cables/create`: Cabang, **kode (manual)**, jenis kabel (opsional, dari
+- **Daftar** `/network/cables`: filter Region (scope), status, cari kode/ujung. Paginasi DB.
+- **Tambah** `/network/cables/create`: Region, **kode (manual)**, jenis kabel (opsional, dari
   barang kategori kabel), core, **ujung A & ujung B** (komponen "Cari titik" yang sudah ada,
-  dibatasi Cabang), panjang rencana, catatan. Status awal `rencana`.
+  dibatasi Region), panjang rencana, catatan. Status awal `rencana`.
 - **Detail** `/network/cables/{cable}`: ujung A → B, status, meter terpasang (ledger), riwayat
   task/laporan, tombol ubah status (inline toggle, pola #3).
 - **Ubah**: kode, jenis, core, catatan, ujung (hanya selama `rencana`; setelah `aktif` ujung
@@ -143,7 +143,7 @@ Pola halaman mengikuti CLAUDE.md (mutasi = halaman create tersendiri, PRG ke `sh
 
 Validasi (satu tempat: `InfrastructureCableService`):
 - kedua ujung node nyata di Cabang `pop_id` (`Pop::resolveCabangId`), bukan posisi Slot;
-- kode unik per Cabang;
+- kode unik per Region;
 - tidak boleh dua kabel **aktif** dengan pasangan ujung yang sama (cegah dobel input).
 
 ### 3.5 Hubungan dengan pohon (ADHOC-325)
@@ -155,11 +155,11 @@ Saat kabel diaktifkan (status `rencana → aktif` lewat laporan Pasang Kabel), b
 
 1. Sistem mencoba **memindah B ke bawah A** lewat `NetworkNodeService::move()` — satu jalur dengan
    Master Node, jadi semua penjaga ikut: aturan tipe (`network_node_type_rules`, termasuk ODP→ODP
-   ADHOC-325), anti siklus, Slot/PON/Port tidak bisa dipindah, scope Cabang aktor, audit `move`.
+   ADHOC-325), anti siklus, Slot/PON/Port tidak bisa dipindah, scope Region aktor, audit `move`.
 2. Syarat tambahan sebelum mencoba: B **belum disuplai kabel aktif lain** (satu penerima = satu
-   pemasok), dan kedua ujung satu Cabang.
+   pemasok), dan kedua ujung satu Region.
 3. Kalau aturan tipe **tidak mengizinkan** B di bawah A (mis. B perangkat yang wajib ditambat ke
-   Mini POP), kabel **tetap tercatat aktif** — pohon tidak diubah, laporan menampilkan
+   POP), kabel **tetap tercatat aktif** — pohon tidak diubah, laporan menampilkan
    keterangan "posisi B di Master Node tidak berubah karena jenis node". Alasannya: kabel fisik
    sudah terpasang; menolak laporan mengulang kebuntuan TASK-20261124-000327.
 
@@ -225,7 +225,7 @@ Tiga aksi baru di laporan infrastruktur (mengikuti pola baris aksi yang ada):
    inventory_transactions, infrastructure_balances); drop `end_from_*`/`end_to_*` (fail-safe bila
    berisi); enum `CableStatus`; model + factory.
 2. `InfrastructureCableService` (buat/ubah/transisi status + validasi §3.4) + test.
-3. Master Kabel: route (static dulu), controller tipis, 4 view, feature `network_cables` + Role Matrix + test RBAC/POP scope.
+3. Master Kabel: route (static dulu), controller tipis, 4 view, feature `network_cables` + Role Matrix + test RBAC/Region scope.
 4. FOP: pilihan "Kabel", hitung area otomatis, simpan `scope_infrastructure_cable_id` + test.
 5. Laporan: 3 aksi kabel, ledger ber-kabel, adopsi ODP §3.5 + test (termasuk JS).
 6. Detail kabel: meter dari ledger, riwayat task.

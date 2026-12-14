@@ -4,11 +4,11 @@ Tanggal: 2026-10-24. Status: diimplementasikan (ADHOC-213); lihat "Koreksi D1-D5
 
 ## 1. Tujuan dan keputusan
 
-Hierarki `Mini POP → OLT/Switch → Slot → PON/Port → ODP → ONT` dimodelkan sebagai
+Hierarki `POP → OLT/Switch → Slot → PON/Port → ODP → ONT` dimodelkan sebagai
 **satu pohon `network_nodes`**. Slot, PON, dan Port Switch menjadi node sungguhan
 dengan `parent_id`, bukan baris di tabel terpisah.
 
-Ini **membalik** keputusan `rancangan-hierarki-infrastruktur-server-pop-mini-pop.md`
+Ini **membalik** keputusan `rancangan-hierarki-infrastruktur-server-pop-POP.md`
 §2 dan §17 yang menyatakan Slot/PON bukan baris `network_nodes`. Dokumen itu wajib
 diperbarui bersamaan dengan implementasi.
 
@@ -32,8 +32,8 @@ sinkron, yaitu dualisme yang ingin dihapus.
 
 | Code | Nama | Induk sah |
 |---|---|---|
-| `olt_chassis` (ada) | OLT | anchor Mini POP / Cabang |
-| `switch_mini_pop` (ada) | Switch Mini POP | anchor Mini POP |
+| `olt_chassis` (ada) | OLT | anchor Mini Region |
+| `switch_mini_pop` (ada) | Switch POP | anchor POP |
 | `olt_slot` | Slot OLT | `olt_chassis` |
 | `olt_pon` | PON | `olt_slot` |
 | `switch_slot` | Slot Switch | `switch_mini_pop` |
@@ -62,11 +62,11 @@ sudah dihapus dan **tidak** dihidupkan lagi.
 
 ### 2.4 Aturan penempatan
 
-- Slot/PON/Port tidak punya `anchor_pop_id`. POP diturunkan dari rantai induk lewat
+- Slot/PON/Port tidak punya `anchor_pop_id`. Region diturunkan dari rantai induk lewat
   `NetworkNode::resolvePop()` seperti sekarang.
 - Aturan induk-per-tipe ditegakkan di `NetworkNodeService`, dan dapat dikelola lewat
   Master Tipe Node (`_placement-rules`) dengan rule induk node.
-- ODP yang lama (anchor POP) dibuang bersama reset dummy.
+- ODP yang lama (anchor Region) dibuang bersama reset dummy.
 
 ## 3. Yang dibuang
 
@@ -111,10 +111,10 @@ jadi satu kolom per grup bukan bagian pekerjaan ini.
 ## 7. Pohon dan tampilan
 
 - `InfrastructureHierarchyService::build()` hanya menyusun item `node:` dengan
-  `parent_id`. Cabang slot/port/koneksi dihapus.
+  `parent_id`. Region slot/port/koneksi dihapus.
 - Tingkat Slot ke bawah dimuat **lazy**: endpoint JSON mengembalikan anak langsung satu
-  node, scope POP tetap dicek lewat `EffectiveAccessService`. Tingkat atas (POP,
-  Mini POP, OLT/Switch) dimuat seperti sekarang.
+  node, scope Region tetap dicek lewat `EffectiveAccessService`. Tingkat atas (Region,
+  POP, OLT/Switch) dimuat seperti sekarang.
 - View `_slot-inspector`, `_pon-inspector`, `_device-slots`, `positions/slot`,
   `positions/port` disesuaikan ke `NetworkNode`; tidak dibuat ulang. (Belakangan
   `_slot-inspector`/`_pon-inspector`/`_device-slots` dihapus, diganti panel per level —
@@ -123,7 +123,7 @@ jadi satu kolom per grup bukan bagian pekerjaan ini.
 
 ## 8. Skala
 
-Perkiraan 10 Cabang × 3 Mini POP × 2 OLT, 16 slot, 8 PON per slot: sekitar 60 OLT,
+Perkiraan 10 Region × 3 POP × 2 OLT, 16 slot, 8 PON per slot: sekitar 60 OLT,
 960 Slot, 7.700 PON, sekitar 10 ribu baris. Aman dengan indeks `parent_id` dan
 `(parent_id, number)`. `scopeInPops` sudah satu recursive CTE.
 
@@ -132,10 +132,10 @@ Perkiraan 10 Cabang × 3 Mini POP × 2 OLT, 16 slot, 8 PON per slot: sekitar 60 
 PHPUnit, hanya file terdampak:
 
 - Penempatan: induk salah ditolak, nomor ganda per induk ditolak, kode otomatis
-  tidak bentrok antar Cabang.
+  tidak bentrok antar Region.
 - Generate massal: jumlah node benar, idempotent, satu entri audit.
 - Kapasitas PON: hitung pelanggan aktif lewat ODP anak.
-- Scope POP: user cabang A tidak melihat PON cabang B, termasuk endpoint lazy load.
+- Scope Region: user region A tidak melihat PON region B, termasuk endpoint lazy load.
 - Perpindahan OLT memindahkan seluruh subtree.
 - Tes lama yang memakai `InfrastructureSlot`/`InfrastructurePort` diubah ke node;
   tidak ada tes yang dihapus tanpa persetujuan.
@@ -145,7 +145,7 @@ PHPUnit, hanya file terdampak:
 - **Migrasi destruktif** (drop tabel, hapus ODP dummy). Hanya jalan setelah user
   mengonfirmasi database target adalah dummy. Tidak boleh jalan otomatis di data nyata.
 - Sekitar 50 file tersentuh (service, model, controller, view, tes).
-- Mengubah `rancangan-hierarki-infrastruktur-server-pop-mini-pop.md` §2, §3, §17 dan
+- Mengubah `rancangan-hierarki-infrastruktur-server-pop-POP.md` §2, §3, §17 dan
   `docs/database-schema.md`.
 - Hilangnya konsep uplink terverifikasi mengubah perilaku ringkasan kapasitas.
 
@@ -162,10 +162,10 @@ pertentangan, bagian ini yang menang.
 | # | Temuan | Keputusan yang berlaku | Mengoreksi |
 |---|---|---|---|
 | D1 | `network_nodes.status` sudah berarti `active`/`inactive` (siklus hidup node). Spec §2.2 menyuruh memakai nilai `InfrastructureRecordStatus` (`belum_didata`/`terverifikasi`/`rusak_nonaktif`) di kolom yang sama: dua makna dalam satu kolom. | Kolom baru `record_status` (nullable string 30). `status` tetap `active`/`inactive`. `NULL` pada `record_status` dibaca sebagai `belum_didata`. | §2.2 |
-| D2 | `InfrastructureDummyResetService` mencatat database saat ini **bukan dummy murni** (ODP-JETIS-01 memegang pelanggan). Spec §2.4 menyuruh membuang ODP lama. Menghapus ODP berpelanggan melanggar aturan `restrictOnDelete`. | Migrasi **tidak pernah menghapus** `network_nodes`/ODP. Yang dibersihkan hanya baris slot/port/koneksi/mapping. ODP lama (anchor POP) dibiarkan; aturan anchor ODP ke Cabang/Mini POP dicabut hanya untuk penempatan baru. ODP lama masih boleh dipindah ke PON lewat `move()`, dan baru wajib berinduk PON saat dibuat atau dipindah. | §2.4, §3, §10 |
+| D2 | `InfrastructureDummyResetService` mencatat database saat ini **bukan dummy murni** (ODP-JETIS-01 memegang pelanggan). Spec §2.4 menyuruh membuang ODP lama. Menghapus ODP berpelanggan melanggar aturan `restrictOnDelete`. | Migrasi **tidak pernah menghapus** `network_nodes`/ODP. Yang dibersihkan hanya baris slot/port/koneksi/mapping. ODP lama (anchor Region) dibiarkan; aturan anchor ODP ke Region/POP dicabut hanya untuk penempatan baru. ODP lama masih boleh dipindah ke PON lewat `move()`, dan baru wajib berinduk PON saat dibuat atau dipindah. | §2.4, §3, §10 |
 | D3 | `code` `string(50)` tidak muat kode turunan (`{kode OLT}-S3-P5`). | `network_nodes.code` dilebarkan jadi `string(120)` (unique global tetap). Kode turunan > 120 karakter ditolak. Lebar ini hanya bisa diverifikasi di MySQL; tes lebar kolom di-skip pada sqlite. | §2.3 |
 | D4 | Spec diam soal `olt_slots`, `OltSlot`, `OltSlotController` (`attachCard`, kartu sudah tidak ada), dan alat legacy (`InfrastructureLegacyBackfillService`, `InfrastructureLegacyDecisionService`, `InfrastructureLegacyMappingsCommand`, `InfrastructureReconciliationService`, `InfrastructureDummyResetService`, `infrastructure_legacy_mappings`). Semuanya bergantung pada tabel yang dibuang. | Semua dipensiunkan atas **persetujuan eksplisit user** (kode dan tes legacy-nya dihapus); tabel `olt_slots` ikut di-drop. Dua perintah tambahan ikut dihapus karena meng-inject service yang dihapus: `InfrastructureReconcileCommand` dan `InfrastructureCloseLegacyWritesCommand` (+ jadwal rekonsiliasi di `routes/console.php`). Saklar `InfrastructureCutover` tetap ada. | §3, §11 |
-| D5 | Slot/PON/Port yang dipindah antar-induk merusak identitas (nomor, kode turunan). | `NetworkNodeService::move()` menolak node posisi (`olt_slot`, `olt_pon`, `switch_slot`, `switch_port`) dengan pesan "Slot/PON/Port tidak dapat dipindah — identitasnya mengikuti induk." Yang boleh dipindah: OLT/Switch (seluruh subtree ikut) dan ODP (antar-PON dalam Cabang yang sama). | §2.4, §9 |
+| D5 | Slot/PON/Port yang dipindah antar-induk merusak identitas (nomor, kode turunan). | `NetworkNodeService::move()` menolak node posisi (`olt_slot`, `olt_pon`, `switch_slot`, `switch_port`) dengan pesan "Slot/PON/Port tidak dapat dipindah — identitasnya mengikuti induk." Yang boleh dipindah: OLT/Switch (seluruh subtree ikut) dan ODP (antar-PON dalam Region yang sama). | §2.4, §9 |
 
 Rujukan tambahan hasil implementasi (bukan koreksi, tetapi perlu diketahui):
 
@@ -174,7 +174,7 @@ Rujukan tambahan hasil implementasi (bukan koreksi, tetapi perlu diketahui):
   (bukan `ports()`, yang sudah dipakai untuk `NetworkNodePort` milik ODP).
 - `InfrastructureHierarchyService::build()` menerima `bool $withPositions = false`.
   Pohon Master Node memakai `false`: Slot/PON/Port **dan ODP di bawah PON** tidak dimuat
-  (node non-posisi di luar posisi, mis. ODP lama anchor POP, tetap dimuat bertingkat);
+  (node non-posisi di luar posisi, mis. ODP lama anchor Region, tetap dimuat bertingkat);
   Peta memakai `true`. Rancangan awal (ODP ikut dimuat dengan jalur "OLT / Slot n / PON m",
   ruling R5) ditinggalkan pada final fix round karena memuat puluhan ribu ODP di tiap
   halaman. Seluruh rantai OLT → Slot → PON → ODP dibuka bertingkat lewat endpoint
@@ -195,7 +195,7 @@ Rujukan tambahan hasil implementasi (bukan koreksi, tetapi perlu diketahui):
   pasca-merge 2026-10-26 putaran 1 + putaran UI 2, spesifikasi user): tiap level HANYA
   menampilkan anak langsungnya beserta kapasitasnya, dimuat **lazy** untuk node terpilih
   saja lewat `GET network.nodes.panel` (`/network/nodes/{node}/panel`, izin
-  `network_nodes.view`; 403 di luar scope POP via `authorizeNodeScope`, lalu 404 untuk
+  `network_nodes.view`; 403 di luar scope Region via `authorizeNodeScope`, lalu 404 untuk
   tipe di luar {`olt_chassis`, `switch_mini_pop`, `olt_slot`, `switch_slot`, `olt_pon`}).
   Menggantikan `network.nodes.device-panel` + partial `_device-slots` (kartu PON bersarang
   di tiap Slot — terlalu banyak; partial dihapus, halaman Detail perangkat memakai partial
@@ -245,14 +245,14 @@ Rujukan tambahan hasil implementasi (bukan koreksi, tetapi perlu diketahui):
   modal port dari `data-*` kartu port (route()), dan Lepas Port kini mengirim
   `physical_removal_confirmed` + `release_note` (sebelumnya selalu gagal validasi).
   **Koreksi putaran UI 4 (2026-10-26):** memilih ODP dari pohon/tombol "Kelola Port" **tidak
-  lagi memuat ulang halaman** — reload membangun ulang pohon dengan cabang tertutup sehingga
+  lagi memuat ulang halaman** — reload membangun ulang pohon dengan region tertutup sehingga
   PON tampak collapse sampai Slot. Klik kini `fetch` ke `network.nodes.inspector`
   (`GET /network/nodes/{node}/inspector`, loader ter-scope `selectedOdpUnderPon` yang sama,
   404 bila di luar scope/bukan anak PON) dan menyuntik parsial `_inspector-node` ke
   `#lazy-odp-inspector`; URL diperbarui via `history.replaceState`. `inspector_url` dirender
   server (JSON `children` + `data-inspector-url`), klien tidak merakit path. `select_url` /
   `?node=` tetap berlaku untuk muat langsung halaman. Anak pohon lazy dirender `x-init`
-  sekali-jalan, bukan `x-html` reaktif (yang merender ulang cabang terbuka tiap seleksi berganti).
+  sekali-jalan, bukan `x-html` reaktif (yang merender ulang region terbuka tiap seleksi berganti).
   View `_slot-inspector` dan
   `_pon-inspector` (§7) **dihapus**: keduanya membaca Slot/PON dari `$hierarchy` yang di
   Master Node tidak memuat posisi, sehingga tak pernah merender apa pun. `network.nodes.store` menolak tipe posisi dan selalu

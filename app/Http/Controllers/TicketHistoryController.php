@@ -54,7 +54,7 @@ class TicketHistoryController extends Controller
         $tickets = (clone $query)
             ->with([
                 // pop_id/status/distribution_id WAJIB ikut — Customer::getDisplayIdAttribute()
-                // butuh relasi POP buat resolve CID lengkap (lihat catatan sama
+                // butuh relasi Region buat resolve CID lengkap (lihat catatan sama
                 // di TicketArchiveController).
                 'customer:id,full_name,cid,customer_code,pop_id,status,distribution_id',
                 'customer.pop:id,name,cid_prefix',
@@ -81,14 +81,14 @@ class TicketHistoryController extends Controller
             'typeOptions' => TaskType::ticketOptions(),
             'canExport' => auth()->user()->hasPermission('tickets.history.export'),
             // Auto-refresh (sama pola dengan TicketArchiveController) — channel
-            // tickets.{popId} per POP yang user ini boleh lihat.
+            // tickets.{popId} per Region yang user ini boleh lihat.
             'allowedPopIds' => Pop::forUser(auth()->user())->pluck('id'),
         ]);
     }
 
     /**
      * Ekspor hasil filter yang SAMA persis dengan yang tampil di layar —
-     * termasuk POP scope. Ditulis per-chunk supaya rekap setahun gak narik
+     * termasuk Region scope. Ditulis per-chunk supaya rekap setahun gak narik
      * semua baris ke memori sekaligus.
      */
     public function export(Request $request)
@@ -131,7 +131,7 @@ class TicketHistoryController extends Controller
      * ikut ditampilkan di sini, History jadi duplikat antrean kerja dan
      * "arsip" kehilangan artinya.
      *
-     * `applyUserScope()` wajib — tanpa itu halaman ini bocorin data lintas cabang.
+     * `applyUserScope()` wajib — tanpa itu halaman ini bocorin data lintas region.
      *
      * @return Builder<Ticket>
      */
@@ -274,7 +274,7 @@ class TicketHistoryController extends Controller
 
     /**
      * Pilihan "Input By" — hanya user yang BENERAN pernah bikin tiket dalam
-     * scope POP user login, bukan seluruh tabel users.
+     * scope Region user login, bukan seluruh tabel users.
      *
      * @return Collection<int, User>
      */
@@ -331,7 +331,7 @@ class TicketHistoryController extends Controller
             'CID' => $ticket->customer?->display_id,
             'HP/CONTACT' => $ticket->customer_phone,
             'DESA' => $ticket->customer_village,
-            'POP' => $ticket->pop?->name,
+            'Region' => $ticket->pop?->name,
             'ISSUE/ADUAN' => $ticket->detail_keluhan,
             'KATEGORI' => $ticket->issueCategory?->name,
             'PAKET' => $ticket->customer_package,
@@ -364,7 +364,7 @@ class TicketHistoryController extends Controller
             TicketHandlingStatus::CLOSED => 'Selesai ('.$ticket->handler->label().')',
             TicketHandlingStatus::CANCELLED => 'Dibatalkan ('.$ticket->handler->label().')',
             // Tiket `open` di Helpdesk/NOC gak pernah masuk halaman ini
-            // (baseQuery() membuangnya). Cabang ini ada supaya helper-nya jujur
+            // (baseQuery() membuangnya). Region ini ada supaya helper-nya jujur
             // kalau dipanggil dari konteks lain — jangan dibalikin ke ternary
             // yang menganggap "bukan closed berarti cancelled", itu bikin tiket
             // yang masih dikerjakan kelihatan "Dibatalkan".

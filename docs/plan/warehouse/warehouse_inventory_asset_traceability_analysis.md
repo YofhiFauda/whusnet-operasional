@@ -13,7 +13,7 @@ Struktur utama:
                            │
           ┌────────────────┼────────────────┐
           ▼                ▼                ▼
-        POP A            POP B            POP C
+        Region A            Region B            Region C
           │                │                │
           ▼                ▼                ▼
      TECHNICIANS      TECHNICIANS      TECHNICIANS
@@ -30,16 +30,16 @@ Bertanggung jawab terhadap:
 
 - Stok utama.
 - Penerimaan barang.
-- Distribusi ke POP.
-- Monitoring kebutuhan POP.
+- Distribusi ke Region.
+- Monitoring kebutuhan Region.
 - Replenishment.
 - Procurement/restock.
 - Stok minimum dan maksimum.
 - Audit inventory.
 
-### 1.2 Gudang POP
+### 1.2 Gudang Region
 
-Setiap POP mempunyai inventory sendiri.
+Setiap Region mempunyai inventory sendiri.
 
 Contoh:
 
@@ -54,7 +54,7 @@ POP-PON
 └── Sparepart
 ```
 
-Gudang POP dapat:
+Gudang Region dapat:
 
 - Menerima barang dari Gudang Pusat.
 - Menyimpan barang.
@@ -100,7 +100,7 @@ Gunakan pemisahan antara stok tersedia dan barang yang sedang berada dalam custo
 Contoh:
 
 ```text
-POP Warehouse
+Region Warehouse
 Available       : 95
 Issued          : 5
 
@@ -381,9 +381,9 @@ SCRAPPED
 
 ---
 
-# 8. Monitoring Kebutuhan POP
+# 8. Monitoring Kebutuhan Region
 
-Gudang Pusat harus dapat mengetahui kebutuhan setiap POP.
+Gudang Pusat harus dapat mengetahui kebutuhan setiap Region.
 
 Contoh:
 
@@ -417,7 +417,7 @@ Recommended Replenishment:
 
 # 9. Stock Request
 
-POP dapat membuat permintaan barang ke Gudang Pusat.
+Region dapat membuat permintaan barang ke Gudang Pusat.
 
 Contoh:
 
@@ -425,7 +425,7 @@ Contoh:
 REQ-POP-PON-000123
 
 Requested by:
-POP PON
+Region PON
 
 Item:
 Modem ZTE F670L
@@ -443,7 +443,7 @@ Below Minimum Stock
 Flow:
 
 ```text
-POP
+Region
  │
  │ Request
  ▼
@@ -460,7 +460,7 @@ PICKING
 TRANSFER
  │
  ▼
-POP
+Region
  │
  ▼
 RECEIVED
@@ -559,9 +559,9 @@ ZTE001 → PICKED
 
 ---
 
-# 12. Receiving di POP
+# 12. Receiving di Region
 
-POP melakukan penerimaan berdasarkan barang yang diharapkan.
+Region melakukan penerimaan berdasarkan barang yang diharapkan.
 
 Contoh:
 
@@ -621,7 +621,7 @@ TECH-AHMAD
 Saldo berubah:
 
 ```text
-POP Available:
+Region Available:
 100 → 98
 
 Ahmad Custody:
@@ -854,10 +854,10 @@ Router     120
 ONT        180
 ```
 
-## POP Stock
+## Region Stock
 
 ```text
-POP PON
+Region PON
 
 Modem      20
 Router      8
@@ -937,7 +937,7 @@ CUST-000123
 Technician:
 Ahmad
 
-POP:
+Region:
 POP-PON
 
 Installed:
@@ -1104,7 +1104,7 @@ SERIAL ITEM     STOCK BALANCE
 INVENTORY TRANSACTION
    │
    ├── Warehouse
-   ├── POP
+   ├── Region
    ├── Technician
    └── Customer
 ```
@@ -1218,7 +1218,7 @@ ZTE123456
     ├── Product = ZTE F670L
     ├── Status = ISSUED
     ├── Custodian = Technician Ahmad
-    ├── POP = POP-PON
+    ├── Region = POP-PON
     └── Available for Installation = YES
 ```
 
@@ -1290,7 +1290,7 @@ Fondasi utamanya:
                            │
           ┌────────────────┼────────────────┐
           ▼                ▼                ▼
-        POP A            POP B            POP C
+        Region A            Region B            Region C
           │                │                │
           ▼                ▼                ▼
      TECHNICIANS      TECHNICIANS      TECHNICIANS
@@ -1306,7 +1306,7 @@ SUPPLIER
    ↓
 CENTRAL
    ↓
-POP
+Region
    ↓
 TECHNICIAN
    ↓
@@ -1354,21 +1354,21 @@ Dokumen ini menjadi **baseline konseptual** untuk pengembangan modul Warehouse/I
 
 ---
 
-## 29. Koreksi untuk Konteks ISP Lokal (Gudang Pusat = Perusahaan, Anak Gudang = POP)
+## 29. Koreksi untuk Konteks ISP Lokal (Gudang Pusat = Perusahaan, Anak Gudang = Region)
 
-Konsep di atas ditulis generik ala enterprise multi-warehouse. Untuk skala **ISP lokal** dengan struktur "Gudang Pusat = Perusahaan, Anak Gudang = POP", ada beberapa koreksi wajib sebelum lanjut ke ERD — dicocokkan ke struktur data yang **sudah ada** di codebase (`app/Models/Pop.php`, `Item`/`ItemCategory`/`WorkTool`/`TaskMaterial`/`TaskWorkTool`, `CustomerTechnicalDetail`), bukan dirancang dari nol.
+Konsep di atas ditulis generik ala enterprise multi-warehouse. Untuk skala **ISP lokal** dengan struktur "Gudang Pusat = Perusahaan, Anak Gudang = Region", ada beberapa koreksi wajib sebelum lanjut ke ERD — dicocokkan ke struktur data yang **sudah ada** di codebase (`app/Models/Pop.php`, `Item`/`ItemCategory`/`WorkTool`/`TaskMaterial`/`TaskWorkTool`, `CustomerTechnicalDetail`), bukan dirancang dari nol.
 
-### 29.1 "Anak Gudang = POP" perlu diperjelas — `pops` sudah 3 level
+### 29.1 "Anak Gudang = Region" perlu diperjelas — `pops` sudah 3 level
 
-`pops` sudah hierarkis: `pusat → cabang → mini_pop` (`parent_id` self-referencing, kolom `type`). Mini POP itu titik distribusi fisik (klaster ODC), **bukan** kantor cabang berstaf — tidak masuk akal punya gudang + admin gudang sendiri di situ.
+`pops` sudah hierarkis: `pusat → cabang → mini_pop` (`parent_id` self-referencing, kolom `type`). POP itu titik distribusi fisik (klaster ODC), **bukan** kantor region berstaf — tidak masuk akal punya gudang + admin gudang sendiri di situ.
 
-**Koreksi:** Anak Gudang cuma di level `type=cabang`. `type=pusat` = Gudang Pusat. `type=mini_pop` **nol** gudang — stok teknisi yang kerja di wilayah mini_pop tetap nempel ke gudang cabang induknya (`parent_id`).
+**Koreksi:** Anak Gudang cuma di level `type=cabang`. `type=pusat` = Gudang Pusat. `type=mini_pop` **nol** gudang — stok teknisi yang kerja di wilayah mini_pop tetap nempel ke gudang region induknya (`parent_id`).
 
-### 29.2 RBAC & POP Scope wajib eksplisit — draf awal gak menyebutnya sama sekali
+### 29.2 RBAC & Region Scope wajib eksplisit — draf awal gak menyebutnya sama sekali
 
-Aturan keras repo: **dilarang bikin role per cabang**, dan **setiap query wajib lewat POP scope**. Draf awal implisit mengasumsikan tiap POP punya "admin gudang" sendiri — kalau diimplementasi naif jadi role per cabang (`Admin Gudang PON`, dst), melanggar aturan itu.
+Aturan keras repo: **dilarang bikin role per region**, dan **setiap query wajib lewat Region scope**. Draf awal implisit mengasumsikan tiap Region punya "admin gudang" sendiri — kalau diimplementasi naif jadi role per region (`Admin Gudang PON`, dst), melanggar aturan itu.
 
-**Koreksi:** satu role global baru (mis. `gudang`, atau extend `pop_admin`) + permission `warehouse.*` lewat matrix `features`×`actions` yang sudah ada. Otorisasi per-cabang dibatasi lewat **POP scope** (`EffectiveAccessService::getAllowedPopIds()`), pola sama persis modul lain — bukan bikin gerbang otorisasi baru.
+**Koreksi:** satu role global baru (mis. `gudang`, atau extend `pop_admin`) + permission `warehouse.*` lewat matrix `features`×`actions` yang sudah ada. Otorisasi per-region dibatasi lewat **Region scope** (`EffectiveAccessService::getAllowedPopIds()`), pola sama persis modul lain — bukan bikin gerbang otorisasi baru.
 
 ### 29.3 Jangan duplikasi tabel yang sudah ada — risiko dua sumber kebenaran
 
@@ -1380,19 +1380,19 @@ Aturan keras repo: **dilarang bikin role per cabang**, dan **setiap query wajib 
 
 ### 29.4 Tiga pertanyaan Batch C (`docs/TASKS.md`, keputusan user 2026-07-31) wajib dijawab desain ini
 
-1. **Stok per-POP atau global** → per Anak Gudang cabang (konsisten dengan struktur di atas).
-2. **Siapa berwenang mengurangi stok** → decrement terjadi di **ISSUE** (gudang cabang → custody teknisi), **bukan** di titik submit Laporan Pemasangan. `task_materials` (kind=terpakai) cuma catat konsumsi aktual — jangan sampai stok kepotong dua kali (sekali di ISSUE, sekali lagi saat laporan disubmit).
+1. **Stok per-Region atau global** → per Anak Gudang region (konsisten dengan struktur di atas).
+2. **Siapa berwenang mengurangi stok** → decrement terjadi di **ISSUE** (gudang region → custody teknisi), **bukan** di titik submit Laporan Pemasangan. `task_materials` (kind=terpakai) cuma catat konsumsi aktual — jangan sampai stok kepotong dua kali (sekali di ISSUE, sekali lagi saat laporan disubmit).
 3. **`task_materials.unit_price_snapshot` wajib diisi** begitu modul ini jalan — harga **saat dipakai**, bukan harga master saat laporan dibuka nanti. Tanpa ini laporan biaya lama berubah nilai tiap harga master naik (sudah diperingatkan di migration `task_materials`, kolomnya sudah ada, masih kosong).
 
 ### 29.5 Skala pipeline kebesaran untuk ISP lokal
 
-§9–11 (Stock Request 9-status: DRAFT→SUBMITTED→REVIEWED→APPROVED→REJECTED→PICKING→SHIPPED→RECEIVED→CANCELLED + scan-per-SN picking) adalah pola 3PL/enterprise. ISP lokal dengan sedikit cabang + volume rendah tidak butuh approval berlapis segitu.
+§9–11 (Stock Request 9-status: DRAFT→SUBMITTED→REVIEWED→APPROVED→REJECTED→PICKING→SHIPPED→RECEIVED→CANCELLED + scan-per-SN picking) adalah pola 3PL/enterprise. ISP lokal dengan sedikit region + volume rendah tidak butuh approval berlapis segitu.
 
-**Koreksi (MVP fase 1):** satu alur simpel — `TRANSFER` (Pusat kirim, catat SN kalau serialized) → `RECEIVE` (Cabang konfirmasi, mismatch di-flag) — tanpa status Request/Review/Picking terpisah. Approval berlapis + stock request formal boleh menyusul di fase 2 kalau kebutuhan riil muncul (prinsip repo: jangan otomatisasi/formalisasi sebelum flow manual stabil).
+**Koreksi (MVP fase 1):** satu alur simpel — `TRANSFER` (Pusat kirim, catat SN kalau serialized) → `RECEIVE` (Region konfirmasi, mismatch di-flag) — tanpa status Request/Review/Picking terpisah. Approval berlapis + stock request formal boleh menyusul di fase 2 kalau kebutuhan riil muncul (prinsip repo: jangan otomatisasi/formalisasi sebelum flow manual stabil).
 
 ### 29.6 Penomoran harus nyambung ke `PopSequence`
 
-Prefix `TRF-`/`REQ-`/`ISS-` di §9–10 sudah konsisten pola `TKT-`/`TFOP-`/`TASK-`, tapi belum diputuskan: sequence global atau per-cabang (seperti CID pelanggan pakai `PopSequence` per POP)? Putuskan dulu, lalu daftarkan ke `docs/ID_NUMBERING_RULES.md` — jangan generate nomor tanpa didaftarkan, risiko tabrakan dengan seri lain.
+Prefix `TRF-`/`REQ-`/`ISS-` di §9–10 sudah konsisten pola `TKT-`/`TFOP-`/`TASK-`, tapi belum diputuskan: sequence global atau per-region (seperti CID pelanggan pakai `PopSequence` per Region)? Putuskan dulu, lalu daftarkan ke `docs/ID_NUMBERING_RULES.md` — jangan generate nomor tanpa didaftarkan, risiko tabrakan dengan seri lain.
 
 ### 29.7 Repair/RMA vendor — cukup catatan, jangan modul penuh
 
@@ -1408,7 +1408,7 @@ Draf tidak menyebut metode costing. Untuk skala ISP lokal: cukup **last-cost** (
 Gudang Pusat (Pop type=pusat)
    │ TRANSFER (+SN kalau serialized)
    ▼
-Gudang Cabang (Pop type=cabang)   ← BUKAN mini_pop
+Gudang Region (Pop type=cabang)   ← BUKAN mini_pop
    │ ISSUE (decrement stock di sini, bukan saat instalasi)
    ▼
 Teknisi (custody)
@@ -1419,7 +1419,7 @@ Pelanggan (asset — sumber kebenaran TETAP customer_technical_details, bukan ta
 
 Tabel minimum fase 1 (bukan semua daftar §23):
 
-- `warehouses` — row per Pop `type` pusat/cabang, **reuse `pops.id` sebagai FK**, jangan bikin master lokasi terpisah kalau POP sudah cukup.
+- `warehouses` — row per Pop `type` pusat/region, **reuse `pops.id` sebagai FK**, jangan bikin master lokasi terpisah kalau Region sudah cukup.
 - `inventory_balances` — `warehouse_id` + `item_id` (atau `serial_id`).
 - `inventory_transactions` — ledger RECEIVE/TRANSFER/ISSUE/RETURN/ADJUSTMENT/**TRANSFER_CUSTODY** (teknisi→teknisi langsung, gak nyentuh `inventory_balances` gudang — lihat `rancangan-ui.md` §3.6)/STOCK_OPNAME, referensi `item_id` existing + `fop_task_id` kalau terkait task.
 - `inventory_serials` — untuk item serialized: status + custodian/lokasi saat ini, menunjuk `customer_id`/`customer_technical_details` saat `INSTALLED` (bukan menyalin field device).

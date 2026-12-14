@@ -224,7 +224,7 @@ Tujuan besok adalah:
 2. Menyiapkan dokumen kontrol AI.
 3. Memastikan AI membaca scope.
 4. Memulai Sprint 1 dengan task kecil.
-5. Tidak loncat ke POP, pelanggan, billing, atau pembayaran sebelum RBAC dasar siap.
+5. Tidak loncat ke Region, pelanggan, billing, atau pembayaran sebelum RBAC dasar siap.
 
 ---
 

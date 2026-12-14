@@ -54,7 +54,7 @@ Worksheet Admin
 | Kiri | Daftar Kolektor | — |
 | Kanan | Daftar pelanggan yang **belum di-assign** ke kolektor mana pun | Checkbox (single/multi-select) → pilih kolektor tujuan → **Assign** |
 
-Query panel kanan **wajib** `applyUserScope()` — ini query pelanggan baru, aturan repo: tiap query pelanggan lewat POP scope.
+Query panel kanan **wajib** `applyUserScope()` — ini query pelanggan baru, aturan repo: tiap query pelanggan lewat Region scope.
 
 ---
 
@@ -144,7 +144,7 @@ Yang **tidak** direvisi dan tetap berlaku:
 - Halaman Tagihan tetap master universal; assign kolektor tidak memindahkan pelanggan dari sana (§B-2, §B-8 no. 2).
 - Kelebihan bayar dikembalikan fisik, tak jadi kredit/saldo pelanggan (§B-8 no. 6).
 - `payment_date` = tanggal posting kantor, `collected_date` = tanggal tagih lapangan (§B-8 no. 8).
-- Role global, dibatasi scope; dilarang bikin role per cabang.
+- Role global, dibatasi scope; dilarang bikin role per region.
 
 ---
 
@@ -217,7 +217,7 @@ kontradiksi. Tiga tab terpisah:
 'collector_due_window_days' => 7,
 ```
 
-Angka disimpan di config, bukan literal di query — tiap POP bisa beda ritme keliling dan penyetelan
+Angka disimpan di config, bukan literal di query — tiap Region bisa beda ritme keliling dan penyetelan
 tak boleh butuh deploy.
 
 Aturan:
@@ -285,7 +285,7 @@ Tabel `collector_deposits`:
 |---|---|
 | `id`, `deposit_number` | identitas setoran |
 | `collector_id` | penyetor |
-| `pop_id` | POP setoran (untuk scope verifikasi) |
+| `pop_id` | Region setoran (untuk scope verifikasi) |
 | `declared_amount` | uang fisik yang dihitung Admin di meja |
 | `settles_deposit_id` (nullable) | menunjuk setoran bermasalah yang dilunasi setoran ini |
 | `settlement_amount` | nominal pelunasan selisih yang ikut di setoran ini |
@@ -427,7 +427,7 @@ Setoran terverifikasi walau kwitansinya belum diupload. Kelengkapan dokumen dila
 ### 13.3 Penyimpanan
 
 File kwitansi memuat data pelanggan → disk **`local` (privat)**, sama seperti lampiran tiket. Akses
-hanya lewat controller yang mengecek permission + POP scope. **Dilarang** ke disk `public` atau URL
+hanya lewat controller yang mengecek permission + Region scope. **Dilarang** ke disk `public` atau URL
 yang bisa ditebak.
 
 ### 13.4 Catatan yang belum tertutup
@@ -440,7 +440,7 @@ payment tercatat). Bukan blocker sekarang — dicatat supaya tidak dikira sudah 
 
 ---
 
-## 14. RBAC & POP Scope
+## 14. RBAC & Region Scope
 
 ### 14.1 Permission
 
@@ -471,14 +471,14 @@ Permission di-generate dari `features × actions` (`PermissionGeneratorService`)
 1. **Verifikator ≠ penyetor.** §B-8.4 mengizinkan `pop_admin` merangkap role `kolektor`. Tanpa guard
    ini, orang yang sama bisa menagih, mencatat, menyetor, dan memverifikasi setorannya sendiri —
    menghapus seluruh guna cross check. Berlaku untuk semua, termasuk Owner.
-2. **Admin POP A tak boleh memverifikasi setoran kolektor POP B.** Verifikasi lewat
+2. **Admin Region A tak boleh memverifikasi setoran kolektor Region B.** Verifikasi lewat
    `EffectiveAccessService` / `applyUserScope()`, server-side, bukan sekadar UI.
-3. **`collector_id` wajib ber-role `kolektor`** + POP pelanggan ⊆ scope kolektor — sudah ada di
+3. **`collector_id` wajib ber-role `kolektor`** + Region pelanggan ⊆ scope kolektor — sudah ada di
    `CollectorController::assign()`, dipertahankan.
-4. **Kolektor hanya menagih POP-nya sendiri.** Sudah dijaga dua lapis (`customers.collector_id` +
+4. **Kolektor hanya menagih Region-nya sendiri.** Sudah dijaga dua lapis (`customers.collector_id` +
    guard assign). Celah tersisa: `CollectorWorklistController` memfilter **hanya**
-   `collector_id = auth()->id()` tanpa `applyUserScope()`. Kalau scope POP kolektor **dipersempit**
-   belakangan (dipindah cabang), pelanggan yang terlanjur ter-assign tetap muncul di worklist-nya —
+   `collector_id = auth()->id()` tanpa `applyUserScope()`. Kalau scope Region kolektor **dipersempit**
+   belakangan (dipindah region), pelanggan yang terlanjur ter-assign tetap muncul di worklist-nya —
    di luar scope barunya. **Tambahkan `applyUserScope()`** di sana.
 5. Rute kolektor tanpa parameter `{collector}` (§9).
 
@@ -493,7 +493,7 @@ Ringkasan hasil (detail di `docs/TASKS.md` ADHOC-18):
 | Yang dibangun | Berkas |
 |---|---|
 | Worksheet Admin (2 panel + 2 tab) | `CollectorWorksheetController`, `resources/views/collector-worksheet/` |
-| Worklist Kolektor actionable + POP scope lapis kedua | `CollectorWorklistController`, `resources/views/collector-worklist/index.blade.php` |
+| Worklist Kolektor actionable + Region scope lapis kedua | `CollectorWorklistController`, `resources/views/collector-worklist/index.blade.php` |
 | Rute kolektor tanpa `{collector}` | `CollectorPaymentController`, `POST /collector-worklist/pay` |
 | Rute admin ber-parameter | `PaymentBatchController`, `POST /payment-batches/{collector}` |
 | Logika bersama | `CollectorPaymentService`, `CollectorWorklistService`, `App\Traits\RecordsCollectorBatch` |
@@ -532,11 +532,11 @@ Rencana awal fase ini:
 
 Keputusan implementasi yang perlu diketahui:
 
-1. **Otorisasi POP verifikasi tidak bersandar pada `collector_deposits.pop_id`.**
+1. **Otorisasi Region verifikasi tidak bersandar pada `collector_deposits.pop_id`.**
    Kolom itu cuma representatif untuk listing. Yang menentukan: admin wajib bisa
-   melihat **seluruh** payment di setoran lewat POP scope-nya. Kolektor ber-scope
-   `pop_tree` bisa punya setoran lintas POP; mengecek satu kolom saja bikin admin
-   cabang lain bisa menutup setoran yang isinya sebagian di luar wilayahnya.
+   melihat **seluruh** payment di setoran lewat Region scope-nya. Kolektor ber-scope
+   `pop_tree` bisa punya setoran lintas Region; mengecek satu kolom saja bikin admin
+   region lain bisa menutup setoran yang isinya sebagian di luar wilayahnya.
 2. **`collector_worksheet.approve` (hapus buku) TIDAK diberikan ke `admin`** —
    makanya matrix admin memakai daftar eksplisit, bukan wildcard
    `collector_worksheet.*`. Admin yang menemukan selisih tak boleh sekaligus
@@ -555,7 +555,7 @@ Keputusan implementasi yang perlu diketahui:
 Rencana awal fase ini:
 - `collector_deposits` + `payments.collector_deposit_id`.
 - Saldo derived (§11.1), setor seluruh saldo (§11.2), form pelunasan selisih (§11.5).
-- Verifikasi Admin + guard verifikator ≠ penyetor + POP scope.
+- Verifikasi Admin + guard verifikator ≠ penyetor + Region scope.
 - Guard reject pasca-verifikasi (§11.6), guard nonaktifkan kolektor diperluas (§11.7).
 - Audit log semua transisi status.
 
@@ -606,7 +606,7 @@ Rencana awal fase ini:
 ### Fase 4 — Kwitansi & QR
 - QR `payment_number` di cetakan, upload bulk, pencocokan deterministik.
 - OCR Gemini sebagai fallback di queue + manual override.
-- Disk `local` privat + controller bercek permission & POP scope.
+- Disk `local` privat + controller bercek permission & Region scope.
 
 ### Test yang wajib ikut berubah
 
@@ -616,7 +616,7 @@ Rencana awal fase ini:
 | `CollectorHubTest`, `CollectorAssignmentGuardsTest` | ikut rename route |
 | `CollectorBatchPaymentTest`, `CollectorBatchNotificationTest` | ikut rename route + jalur kolektor baru |
 | `KolektorLoginRedirectsToWorklistTest` | worklist sekarang actionable |
-| *(baru)* | setoran: selisih, pelunasan lintas setoran, reject pasca-verifikasi ditolak, verifikator ≠ penyetor, POP scope verifikasi, guard nonaktifkan kolektor bertunggakan |
+| *(baru)* | setoran: selisih, pelunasan lintas setoran, reject pasca-verifikasi ditolak, verifikator ≠ penyetor, Region scope verifikasi, guard nonaktifkan kolektor bertunggakan |
 
 Penamaan test regresi mengikuti gejalanya, bukan nama kelas (konvensi repo).
 
@@ -643,9 +643,9 @@ Penamaan test regresi mengikuti gejalanya, bukan nama kelas (konvensi repo).
 | 5 | Setor = **seluruh saldo**; saldo kembali 0; kurang setor angka **terpisah** | user + §11.2 |
 | 6 | Cross check wajib punya hasil tersimpan: declared vs computed, selisih, note wajib | user + §11.4 |
 | 7 | Kurang setor ditutup di **setoran berikutnya**; hapus buku = **Owner** | user |
-| 8 | Verifikasi setoran = **Admin**, dengan guard verifikator ≠ penyetor & POP scope | user + §14.2 |
+| 8 | Verifikasi setoran = **Admin**, dengan guard verifikator ≠ penyetor & Region scope | user + §14.2 |
 | 9 | Pending **wajib tercatat** di Visit Log — satu-satunya kontrol anti-fraud | user + §12 |
 | 10 | Kwitansi: **QR utama, OCR fallback**; arsip bukti, bukan kontrol | user + §13 |
 | 11 | Verifikasi kas **tidak** menunggu dokumen — dua sumbu terpisah | user + §13.2 |
-| 12 | Kolektor hanya menagih pelanggan di POP-nya sendiri | user + §14.2 |
+| 12 | Kolektor hanya menagih pelanggan di Region-nya sendiri | user + §14.2 |
 | 13 | Jalur Admin bayar langsung via Tagihan **tidak berubah** | §2 |

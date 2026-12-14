@@ -69,7 +69,7 @@ pemasangan digratiskan. Pembulatannya juga mengikuti legacy, `round` bukan
 disengaja supaya nominal tagihan awal hasil migrasi bisa dicocokkan angka per
 angka.
 
-Satu hal yang **tidak** direplikasi: cabang legacy "kalau besok sudah tanggal 1
+Satu hal yang **tidak** direplikasi: region legacy "kalau besok sudah tanggal 1
 → tagih 1 hari". Aktivasi di hari terakhir bulan menyisakan 0 hari, dan
 keputusannya ditagih **sebulan penuh**. Akibatnya ada tebing di ujung bulan —
 aktif 30 Juli bayar 1 hari (3.548), aktif 31 Juli bayar 110.000. Itu disengaja;
@@ -89,7 +89,7 @@ legacy, nominal prorata lama seharusnya cocok. Meski begitu
 `MigrateLegacyDataCommand` tetap **tidak** menghitung ulang prorata, tapi
 mengambil nominal yang benar-benar tertagih/terbayar (`total_amount` dari bukti
 tagihan + bukti pemasangan) — data lama bisa mengandung koreksi manual, dan
-cabang "besok tanggal 1 → tagih 1 hari" tidak direplikasi di sini.
+region "besok tanggal 1 → tagih 1 hari" tidak direplikasi di sini.
 
 ### 3.2 Nominal bulanan
 

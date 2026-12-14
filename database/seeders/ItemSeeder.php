@@ -129,7 +129,7 @@ class ItemSeeder extends Seeder
             ['code' => 'MC-1000', 'name' => 'Media Converter Fiber to UTP Gigabit', 'category' => 'media_converter', 'unit' => 'pcs', 'tracking_type' => 'serialized'],
 
             // ── OLT / OLT Module — kategori TAMBAHAN. Hulu FTTH di Gudang
-            //    Pusat/POP, TIDAK PERNAH dipasang ke pelanggan, tetapi netap di Mini POP → infrastructure_asset.
+            //    Pusat/Region, TIDAK PERNAH dipasang ke pelanggan, tetapi netap di POP → infrastructure_asset.
             ['code' => 'OLT-ZTE-C320', 'name' => 'OLT ZTE C320 Chassis', 'category' => 'olt_module', 'unit' => 'pcs', 'tracking_type' => 'serialized', 'ownership_mode' => 'infrastructure_asset'],
             ['code' => 'OLT-MODULE-GPON-8P', 'name' => 'OLT Module GPON 8 Port', 'category' => 'olt_module', 'unit' => 'pcs', 'tracking_type' => 'serialized', 'ownership_mode' => 'infrastructure_asset'],
 
@@ -144,7 +144,7 @@ class ItemSeeder extends Seeder
             ['code' => 'SFP-10G-SM', 'name' => 'SFP+ Transceiver 10G Single Mode', 'category' => 'sfp_transceiver', 'unit' => 'pcs', 'tracking_type' => 'serialized', 'ownership_mode' => 'infrastructure_asset', 'infrastructure_location_kind' => 'port'],
 
             // ── Router/Gateway — kategori TAMBAHAN. Router Mikrotik infra
-            //    (gateway/PPPoE server) — terpasang netap di POP, TIDAK PERNAH
+            //    (gateway/PPPoE server) — terpasang netap di Region, TIDAK PERNAH
             //    ke pelanggan. Posisi fleksibel (keputusan user ADHOC-321):
             //    dibiarkan bawaan, admin mengatur di Master Barang.
             ['code' => 'RTR-MIKROTIK-750', 'name' => 'Router Mikrotik RB750Gr3 (Gateway PPPoE)', 'category' => 'router_gateway', 'unit' => 'pcs', 'tracking_type' => 'serialized', 'ownership_mode' => 'infrastructure_asset'],

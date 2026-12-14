@@ -45,7 +45,7 @@ class CustomerBalanceMutationAppendOnlyTest extends TestCase
             'pop_code' => 'LDG1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Ledger Test',
+            'name' => 'Region Ledger Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

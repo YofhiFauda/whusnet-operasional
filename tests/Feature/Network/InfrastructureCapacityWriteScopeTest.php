@@ -27,7 +27,7 @@ use Tests\TestCase;
  * saat tes legacy InfrastructureSlot/Port dihapus. Dipulihkan untuk tiga
  * route PATCH kapasitas: perangkat (`network.nodes.capacity`), Slot
  * (`network.infrastructure-slots.capacity`), PON
- * (`network.infrastructure-ports.capacity`) — aktor cabang lain 403, tanpa
+ * (`network.infrastructure-ports.capacity`) — aktor region lain 403, tanpa
  * izin `network_nodes.update` 403, dengan izin + scope berhasil dan
  * meninggalkan jejak audit.
  */
@@ -102,7 +102,7 @@ class InfrastructureCapacityWriteScopeTest extends TestCase
             $before = $this->b[$target]->fresh()->capacity;
 
             $this->actingAs($actor)->patch($url, $payload)->assertForbidden();
-            $this->assertSame($before, $this->b[$target]->fresh()->capacity, "Kapasitas {$target} cabang lain tidak boleh berubah.");
+            $this->assertSame($before, $this->b[$target]->fresh()->capacity, "Kapasitas {$target} region lain tidak boleh berubah.");
         }
         $this->assertSame(0, AuditLog::where('action', 'capacity_change')->count());
     }

@@ -19,7 +19,7 @@ use InvalidArgumentException;
 
 /**
  * RECEIVE — barang masuk dari distributor ke Gudang Pusat. SATU-SATUNYA titik
- * masuk barang baru ke sistem (Cabang gak pernah RECEIVE langsung dari
+ * masuk barang baru ke sistem (Region gak pernah RECEIVE langsung dari
  * distributor, cuma lewat Transfer — lihat InventoryTransferService).
  *
  * Harga (`unit_price_snapshot`) WAJIB diisi di sini — ini titik "last-cost"
@@ -418,7 +418,7 @@ class InventoryReceiveService
     {
         if (! $pop->isPusat()) {
             throw new InvalidArgumentException(
-                "RECEIVE cuma boleh di Gudang Pusat — {$pop->name} bertipe '{$pop->type}'. Cabang terima barang lewat Transfer."
+                "RECEIVE cuma boleh di Gudang Pusat — {$pop->name} bertipe '{$pop->type}'. Region terima barang lewat Transfer."
             );
         }
     }

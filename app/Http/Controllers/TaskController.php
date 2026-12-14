@@ -793,8 +793,8 @@ class TaskController extends Controller
         // Pakai hasAllPopAccess(), bukan `! empty($allowedPopIds)`: getAllowedPopIds()
         // mengembalikan array kosong untuk ALL_POP *dan* untuk user yang scope-nya
         // belum di-setup. Menafsirkan kosong = "jangan filter" bikin user tanpa
-        // scope malah lihat SEMUA teknisi lintas cabang di dropdown assign task
-        // (lihat CLAUDE.md § POP Scope, docs/plan/analisa-celah-scope-pop.md).
+        // scope malah lihat SEMUA teknisi lintas region di dropdown assign task
+        // (lihat CLAUDE.md § Region Scope, docs/plan/analisa-celah-scope-pop.md).
         if (! $accessService->hasAllPopAccess($user)) {
             $allowedPopIds = $accessService->getAllowedPopIds($user);
             $query->whereHas('roleScopes.targets', fn ($q) => $q->whereIn('pop_id', $allowedPopIds));

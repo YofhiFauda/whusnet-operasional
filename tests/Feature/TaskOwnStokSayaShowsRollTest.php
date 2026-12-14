@@ -54,7 +54,7 @@ class TaskOwnStokSayaShowsRollTest extends TestCase
 
         $pop = Pop::create([
             'code' => 'SMN7', 'pop_code' => 'SMN7', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Sooko 7', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Sooko 7', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $teknisiRole = Role::where('code', 'teknisi')->first();

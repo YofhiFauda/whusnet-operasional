@@ -25,7 +25,7 @@ use Tests\TestCase;
 /**
  * Fase 2 Gudang, Prioritas 2 — Laporan Gudang, tab Kerugian
  * (fase-2-adaptasi-wms.md P2). Rekap ADJUSTMENT per kategori per periode.
- * Atribusi POP TIDAK selalu akurat — klaim custody teknisi (`adjustCustody()`)
+ * Atribusi Region TIDAK selalu akurat — klaim custody teknisi (`adjustCustody()`)
  * gak nyimpen pop_id sama sekali di ledger-nya, jadi tampil "— (Custody
  * Teknisi)". Ini keterbatasan data jujur, bukan bug — lihat docblock
  * `WarehouseReportController::buildAdjustmentSummary()`.
@@ -138,9 +138,9 @@ class WarehouseReportAdjustmentSummaryTest extends TestCase
         ]);
         app(InventoryAdjustmentService::class)->adjustCustody($custody, -10, 'lost', $this->owner, null, 'warehouse/evidence/lost/x.jpg');
 
-        // Filter POP eksplisit ke Pusat — baris custody (gak py pop_id sama
+        // Filter Region eksplisit ke Pusat — baris custody (gak py pop_id sama
         // sekali) sengaja GAK ikut nongol, karena gak bisa dipastikan itu
-        // dari cabang mana (lihat docblock buildAdjustmentSummary()).
+        // dari region mana (lihat docblock buildAdjustmentSummary()).
         $response = $this->actingAs($this->owner)->get(route('warehouse.reports.index', ['pop_id' => $this->pusat->id]));
 
         $rows = collect($response->viewData('adjustmentRows'));

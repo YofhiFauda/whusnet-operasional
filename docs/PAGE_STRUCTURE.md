@@ -41,7 +41,7 @@ Halaman-halaman berikut hanya boleh diakses oleh user dengan role `Owner` dan `A
 Digunakan untuk mengelola Feature Tree (hierarki modul).
 *   **Elemen UI:**
     *   **Expand/Collapse All Button:** Untuk membuka atau menutup semua tingkatan hierarki.
-    *   **Hierarchical Tree View:** Menampilkan struktur utama, cabang fitur, dan mini fitur dalam format berjenjang (indented list).
+    *   **Hierarchical Tree View:** Menampilkan struktur utama, region fitur, dan mini fitur dalam format berjenjang (indented list).
     *   **Empty State:** Jika data fitur kosong, tampilkan ilustrasi "Fitur belum ditambahkan" dengan tombol "PHP Artisan Seed Features" (khusus Mode Developer).
     *   **Form Popup (Tambah/Edit Node):**
         *   Dropdown: Parent Feature (nullable).
@@ -84,22 +84,22 @@ Pusat pengaturan izin akses untuk setiap role.
 Halaman pengelolaan user `/admin/users/create` dan `/admin/users/{id}/edit` dilengkapi dengan pengaturan Role dan wilayah cakupan data (Scope) yang aman.
 
 ### 4.1 Form Elemen Otorisasi User
-1.  **Dropdown Role:** Memilih satu atau lebih Role (Owner, Admin, Admin POP, FOP, Teknisi, Sales, Helpdesk, dsb).
+1.  **Dropdown Role:** Memilih satu atau lebih Role (Owner, Admin, Admin Region, FOP, Teknisi, Sales, Helpdesk, dsb).
 2.  **Dropdown Scope Type:**
     *   Pilihan: `all_pop`, `selected_pop`, `pop_tree`, `assigned_only`, `own_created`.
-3.  **POP Target Selector (Conditional):**
+3.  **Region Target Selector (Conditional):**
     *   Hanya muncul jika Scope Type yang dipilih adalah `selected_pop` atau `pop_tree`.
-    *   Menggunakan multi-select checkbox atau tag-input untuk memilih satu atau banyak POP dari database.
-    *   *Validasi Client-Side:* Jika scope `selected_pop` dipilih, user tidak boleh disubmit sebelum minimal memilih satu POP target.
+    *   Menggunakan multi-select checkbox atau tag-input untuk memilih satu atau banyak Region dari database.
+    *   *Validasi Client-Side:* Jika scope `selected_pop` dipilih, user tidak boleh disubmit sebelum minimal memilih satu Region target.
 
 ### 4.2 Panel Preview Effective Permission (Izin Efektif)
 Panel interaktif di sisi kanan form yang menampilkan ringkasan hak akses nyata yang akan diperoleh user secara real-time sebelum tombol Simpan ditekan:
 *   **Header:** "Preview Hak Akses Efektif Pengguna"
-*   **Data Scope:** Menampilkan ringkasan wilayah data (e.g., "Hanya dapat melihat data di POP Siman & POP Jetis").
+*   **Data Scope:** Menampilkan ringkasan wilayah data (e.g., "Hanya dapat melihat data di Region Siman & Region Jetis").
 *   **Data Action:** Menampilkan daftar modul yang bisa diakses beserta level aksinya dalam format badges (e.g., `[Pelanggan: View, Create, Update]`, `[Pembayaran: No Access]`).
 *   **Warning Box (Auto-Evaluation):**
     *   Jika Role `Teknisi` dipilih tetapi user mencoba memberi permission `payments.create`, tampilkan peringatan: `"Warning: Role Teknisi umumnya tidak diperbolehkan mencatat pembayaran."`
-    *   Jika Scope `all_pop` dipilih pada role lokal, tampilkan warning: `"Peringatan: User ini akan dapat melihat seluruh data POP secara nasional."`
+    *   Jika Scope `all_pop` dipilih pada role lokal, tampilkan warning: `"Peringatan: User ini akan dapat melihat seluruh data Region secara nasional."`
 
 ---
 

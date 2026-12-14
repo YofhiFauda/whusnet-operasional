@@ -26,7 +26,7 @@ use InvalidArgumentException;
  * Laporan Bulanan Admin Collector (ADHOC-90) — pengganti spreadsheet manual
  * `docs/plan/billing/LAPORAN ADMIN COLLECTOR 2026_DIAH.xlsx`.
  *
- * Satu baris = satu POP cabang/pusat; mini-POP dilipat ke induknya. Empat blok:
+ * Satu baris = satu Region region/pusat; POP dilipat ke induknya. Empat blok:
  * Tagihan, Piutang Bulan Lalu, Pelanggan, Uang Diterima.
  *
  * SEMUA rumus kolom ada di sini dan cuma di sini. Judul kolom di template
@@ -154,8 +154,8 @@ class CollectorMonthlyReportService
     }
 
     /**
-     * POP cabang/pusat yang boleh dilihat user — satu baris laporan tiap POP.
-     * Mini-POP tidak jadi baris sendiri (dilipat ke induknya di `figures()`).
+     * Region region/pusat yang boleh dilihat user — satu baris laporan tiap Region.
+     * POP tidak jadi baris sendiri (dilipat ke induknya di `figures()`).
      *
      * @return Collection<int, Pop>
      */
@@ -170,7 +170,7 @@ class CollectorMonthlyReportService
     }
 
     /**
-     * pop_id → id POP cabang tempatnya dilipat. Mini-POP → induknya; POP
+     * pop_id → id Region region tempatnya dilipat. POP → induknya; Region
      * lain → dirinya sendiri.
      *
      * @return array<int, int>
@@ -215,7 +215,7 @@ class CollectorMonthlyReportService
     }
 
     /**
-     * Hitung LIVE dari invoices + payments untuk beberapa POP cabang sekaligus.
+     * Hitung LIVE dari invoices + payments untuk beberapa Region region sekaligus.
      *
      * Satu segmen per panggilan (Home = `/reports/collector-monthly`, Bisnis =
      * `/business-development/reports/collector-monthly`). Default Home karena
@@ -223,7 +223,7 @@ class CollectorMonthlyReportService
      * lagi ditampilkan di mana pun (Home + Bisnis = gabungan).
      *
      * @param  list<int>  $branchIds
-     * @return array<int, array<string, array<string, float|int>>> keyed by id POP cabang
+     * @return array<int, array<string, array<string, float|int>>> keyed by id Region region
      */
     public function figures(string $period, array $branchIds, BillingSegment $segment = BillingSegment::HOME): array
     {
@@ -509,7 +509,7 @@ class CollectorMonthlyReportService
     /**
      * Pembayaran yang sengaja menutup beberapa bulan dihitung pada bulan uang
      * diterima. Nominal penuh adalah kas baru, sedangkan jumlah pelanggan
-     * didedup per cabang walau ada lebih dari satu transaksi.
+     * didedup per region walau ada lebih dari satu transaksi.
      *
      * @param  array<int, array<string, array<string, float|int>>>  $figures
      * @param  array<int, int>  $map
@@ -568,7 +568,7 @@ class CollectorMonthlyReportService
     }
 
     /**
-     * Susun laporan untuk halaman & export: angka snapshot untuk POP yang
+     * Susun laporan untuk halaman & export: angka snapshot untuk Region yang
      * sudah ditutup, live untuk sisanya.
      *
      * `drift` = angka live sekarang beda dari snapshot (ada transaksi
@@ -657,7 +657,7 @@ class CollectorMonthlyReportService
      * Rincian baris di balik satu sel angka laporan — "siapa saja yang
      * membentuk angka ini". SELALU dihitung LIVE dari DB (bukan dari
      * snapshot `period_closings`, yang cuma simpan angka teragregasi) —
-     * kalau POP sudah ditutup dan ada drift, rincian di sini mengikuti
+     * kalau Region sudah ditutup dan ada drift, rincian di sini mengikuti
      * kondisi data TERKINI, bukan yang dibekukan; controller menandai ini
      * ke pengguna via flag `live`.
      *
@@ -1084,12 +1084,12 @@ class CollectorMonthlyReportService
     }
 
     /**
-     * Bekukan angka laporan periode yang sudah lewat untuk SEMUA POP
-     * pusat/cabang — dijalankan scheduler `billing:close-period` tiap tanggal 1.
+     * Bekukan angka laporan periode yang sudah lewat untuk SEMUA Region
+     * pusat/region — dijalankan scheduler `billing:close-period` tiap tanggal 1.
      *
      * Ini cuma snapshot angka, BUKAN kuncinya: periode terkunci ditentukan
      * kalender (`BookPeriod::isLocked()`), jadi periode lama tetap terkunci
-     * walau scheduler telat/gagal jalan. Idempoten — (POP, segmen) yang sudah
+     * walau scheduler telat/gagal jalan. Idempoten — (Region, segmen) yang sudah
      * punya snapshot dilewati, tidak ditimpa (snapshot pertama = angka resmi).
      * Tidak ada buka ulang: kunci periode permanen.
      *
@@ -1099,7 +1099,7 @@ class CollectorMonthlyReportService
      * pemisahan segmen tetap bisa dibekukan per segmen dengan menjalankan
      * command ini untuk periode itu.
      *
-     * @return int jumlah POP yang baru dibekukan (minimal satu segmennya)
+     * @return int jumlah Region yang baru dibekukan (minimal satu segmennya)
      */
     public function closePeriod(string $period): int
     {

@@ -12,15 +12,15 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Regresi bug tumpang-tindih REQ ID lintas cabang (jetis_db vs sand_db).
+ * Regresi bug tumpang-tindih REQ ID lintas region (jetis_db vs sand_db).
  *
  * RQ000005 ada di DUA dump legacy: di jetis_db milik Hanif Saifulloh (PE000003),
- * di sand_db milik Eva Rosdiana Sari (PE000005). Karena tiap cabang menomori
- * ulang dari 1, nomor RQ/IDBIAYA tidak unik lintas cabang. resolveLegacyInvoiceId
+ * di sand_db milik Eva Rosdiana Sari (PE000005). Karena tiap region menomori
+ * ulang dari 1, nomor RQ/IDBIAYA tidak unik lintas region. resolveLegacyInvoiceId
  * dulu mencocokkan pembayaran ke invoice lewat old_request_id + billing_period
  * TANPA scope pelanggan — jadi pembayaran Eva bisa nyangkut ke invoice Hanif
  * yang di-import lebih dulu ("penggunannya Hanif Saifulloh"). Test ini memastikan
- * pembayaran tetap menempel ke pelanggan cabangnya sendiri.
+ * pembayaran tetap menempel ke pelanggan regionnya sendiri.
  */
 class LegacyPaymentAttachesToWrongBranchInvoiceTest extends TestCase
 {
@@ -37,7 +37,7 @@ class LegacyPaymentAttachesToWrongBranchInvoiceTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->loginAsAdmin();
 
-        // Dua cabang, sama-sama punya RQ000005 tapi milik pelanggan berbeda.
+        // Dua region, sama-sama punya RQ000005 tapi milik pelanggan berbeda.
         Pop::firstOrCreate(['pop_code' => 'C'], [
             'code' => 'C', 'name' => 'Jetis', 'type' => 'cabang', 'status' => 'active',
             'registration_prefix' => 'RQ', 'cid_prefix' => 'C',
@@ -47,7 +47,7 @@ class LegacyPaymentAttachesToWrongBranchInvoiceTest extends TestCase
             'registration_prefix' => 'RQ', 'cid_prefix' => 'D',
         ]);
 
-        // Cabang C (Jetis) di-import DULUAN — invoice Hanif memakai RQ000005.
+        // Region C (Jetis) di-import DULUAN — invoice Hanif memakai RQ000005.
         $this->importBranch(
             popCode: 'C',
             oldCustomerId: 'PE000003',
@@ -57,7 +57,7 @@ class LegacyPaymentAttachesToWrongBranchInvoiceTest extends TestCase
             paymentAmount: 176000,
         );
 
-        // Cabang D (Sandya) di-import setelahnya — RQ000005 & periode tagihan SAMA,
+        // Region D (Sandya) di-import setelahnya — RQ000005 & periode tagihan SAMA,
         // tapi pembayaran Eva hanya membawa old_request_id (tanpa old_invoice_id),
         // sehingga memaksa fallback lookup lewat old_request_id + billing_period.
         $this->importBranch(
@@ -73,7 +73,7 @@ class LegacyPaymentAttachesToWrongBranchInvoiceTest extends TestCase
         $hanif = Customer::where('old_customer_id', 'PE000003')->firstOrFail();
         $eva = Customer::where('old_customer_id', 'PE000005')->firstOrFail();
 
-        // Kedua pelanggan RQ000005 harus tetap terpisah, di POP masing-masing.
+        // Kedua pelanggan RQ000005 harus tetap terpisah, di Region masing-masing.
         $this->assertNotSame($hanif->id, $eva->id);
         $this->assertSame('C', $hanif->pop->pop_code);
         $this->assertSame('D', $eva->pop->pop_code);
@@ -82,14 +82,14 @@ class LegacyPaymentAttachesToWrongBranchInvoiceTest extends TestCase
         $evaInvoice = Invoice::findOrFail($evaPayment->invoice_id);
 
         // Inti regresi: pembayaran Eva menempel ke invoice & pelanggan Eva,
-        // BUKAN ke Hanif (cabang C) yang di-import lebih dulu dengan RQ000005 sama.
-        $this->assertSame($eva->id, $evaPayment->customer_id, 'Pembayaran Eva bocor ke pelanggan cabang lain.');
-        $this->assertSame($eva->id, $evaInvoice->customer_id, 'Invoice yang tercocokkan milik cabang lain.');
+        // BUKAN ke Hanif (region C) yang di-import lebih dulu dengan RQ000005 sama.
+        $this->assertSame($eva->id, $evaPayment->customer_id, 'Pembayaran Eva bocor ke pelanggan region lain.');
+        $this->assertSame($eva->id, $evaInvoice->customer_id, 'Invoice yang tercocokkan milik region lain.');
         $this->assertSame(165000.0, (float) $evaPayment->amount);
     }
 
     /**
-     * Import satu cabang lewat pipeline validate → confirm dengan sheet minimal.
+     * Import satu region lewat pipeline validate → confirm dengan sheet minimal.
      */
     private function importBranch(
         string $popCode,

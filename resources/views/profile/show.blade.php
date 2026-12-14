@@ -125,9 +125,9 @@
                     <span class="text-slate-400 dark:text-slate-500 block text-[11px]">Cakupan Scope</span>
                     <span class="font-semibold text-slate-700 dark:text-slate-200">
                         @if($user->hasFullAccess() || ($user->roleScopes->first()?->scope_type?->value === 'all_pop'))
-                            Nasional (Semua POP)
+                            Nasional (Semua Region)
                         @elseif($user->pops->isNotEmpty())
-                            {{ $user->pops->count() }} Cabang POP
+                            {{ $user->pops->count() }} Region
                         @else
                             Default Role
                         @endif
@@ -252,7 +252,7 @@
                         </div>
                         <div>
                             <h2 class="text-base font-bold text-slate-800 dark:text-slate-100 leading-tight">Cakupan Wilayah &amp; Hak Akses</h2>
-                            <p class="text-xs text-slate-400 dark:text-slate-500">Wilayah operasional POP dan kapabilitas peran akun</p>
+                            <p class="text-xs text-slate-400 dark:text-slate-500">Wilayah operasional Region dan kapabilitas peran akun</p>
                         </div>
                     </div>
                 </div>
@@ -279,17 +279,17 @@
                         </div>
                     </div>
 
-                    {{-- Daftar Cabang POP yang Ditugaskan --}}
+                    {{-- Daftar Region yang Ditugaskan --}}
                     <div>
                         <div class="flex items-center justify-between mb-2.5">
-                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cabang POP Terhubung</span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Region Terhubung</span>
                             @if($user->hasFullAccess() || ($user->roleScopes->first()?->scope_type?->value === 'all_pop'))
                                 <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                                     <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                     Nasional (Semua Wilayah)
                                 </span>
                             @else
-                                <span class="text-[11px] font-medium text-slate-400">{{ $user->pops->count() }} POP Ditugaskan</span>
+                                <span class="text-[11px] font-medium text-slate-400">{{ $user->pops->count() }} Region Ditugaskan</span>
                             @endif
                         </div>
 
@@ -299,7 +299,7 @@
                                     <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                     </svg>
-                                    <span>Akun ini memiliki hak akses global (Nasional) beserta penugasan cabang utama di bawah ini:</span>
+                                    <span>Akun ini memiliki hak akses global (Nasional) beserta penugasan region utama di bawah ini:</span>
                                 </div>
                             @endif
 
@@ -312,11 +312,11 @@
                                                 <span class="px-1.5 py-0.2 rounded text-[10px] font-mono bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300 font-semibold">{{ $pop->code }}</span>
                                             </div>
                                             <p class="text-[11px] text-slate-400 dark:text-slate-500 truncate mt-0.5">
-                                                {{ $pop->city ?: $pop->district ?: 'Cabang POP' }}
+                                                {{ $pop->city ?: $pop->district ?: 'Region' }}
                                             </p>
                                         </div>
                                         <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold {{ $pop->type === 'induk' ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' }}">
-                                            {{ ucfirst($pop->type ?? 'Cabang') }}
+                                            {{ ucfirst($pop->type ?? 'Region') }}
                                         </span>
                                     </div>
                                 @endforeach
@@ -331,13 +331,13 @@
                                 <div class="text-xs">
                                     <p class="font-bold text-emerald-900 dark:text-emerald-200">Akses Seluruh Wilayah (Nasional)</p>
                                     <p class="text-emerald-700/80 dark:text-emerald-400/80 mt-0.5 leading-relaxed">
-                                        Akun ini memiliki hak akses tanpa batas wilayah pada seluruh master POP, distribusi jaringan, pelanggan, dan transaksi di semua cabang Whusnet.
+                                        Akun ini memiliki hak akses tanpa batas wilayah pada seluruh master Region, distribusi jaringan, pelanggan, dan transaksi di semua region Whusnet.
                                     </p>
                                 </div>
                             </div>
                         @else
                             <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/30 border border-dashed border-slate-200 dark:border-slate-700 text-center text-xs text-slate-400">
-                                <p>Belum ada penugasan Cabang POP spesifik.</p>
+                                <p>Belum ada penugasan Region spesifik.</p>
                             </div>
                         @endif
                     </div>

@@ -25,7 +25,7 @@ class BranchInventorySaleService
     public function create(Pop $fromCabang, Pop $toCabang, array $lines, User $actor): BranchInventorySale
     {
         if (! $fromCabang->isCabang() || ! $toCabang->isCabang() || $fromCabang->id === $toCabang->id) {
-            throw new InvalidArgumentException('Jual beli harus dari satu Cabang ke Cabang lain yang berbeda.');
+            throw new InvalidArgumentException('Jual beli harus dari satu Region ke Region lain yang berbeda.');
         }
         if ($lines === []) {
             throw new InvalidArgumentException('Pilih minimal satu SN untuk dijual.');

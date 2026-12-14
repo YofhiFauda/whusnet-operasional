@@ -4,7 +4,7 @@
         <span class="flex min-w-0 items-center gap-2.5">
             <span class="inline-flex size-6 shrink-0 items-center justify-center rounded bg-teal-700 text-[10px] font-bold text-white">{{ $treePop->type === 'pusat' ? 'P' : ($treePop->type === 'cabang' ? 'C' : 'M') }}</span>
             <span class="truncate font-bold">{{ $treePop->name }}</span>
-            <span class="text-[10px] font-medium text-slate-500">{{ match ($treePop->type) {'pusat' => 'Pusat / Server Utama', 'cabang' => 'Cabang', default => 'Mini POP'} }}</span>
+            <span class="text-[10px] font-medium text-slate-500">{{ match ($treePop->type) {'pusat' => 'Pusat / Server Utama', 'cabang' => 'Region', default => 'POP'} }}</span>
         </span>
         <button type="button" @click.stop="selectNode(-{{ $treePop->id }})"
                 class="rounded border border-slate-300 px-2 py-1 text-[10px] text-sky-700 hover:bg-sky-50 dark:border-slate-700 dark:text-sky-300">Detail</button>

@@ -13,7 +13,7 @@ use PHPUnit\Framework\Attributes\Test;
 /**
  * Endpoint `resolve` Koreksi Stok — satu kolom pencarian menentukan mode form
  * (qty/SN/roll). Kebocoran lintas gudang di sini = SN gudang lain bisa ditebak,
- * jadi sebagian besar test di bawah memagari POP scope.
+ * jadi sebagian besar test di bawah memagari Region scope.
  */
 class WarehouseAdjustmentResolveTest extends StockBoardTestCase
 {
@@ -43,7 +43,7 @@ class WarehouseAdjustmentResolveTest extends StockBoardTestCase
     {
         $modem = $this->buatItem('RSV-MODEM', 'Modem Resolve', 'serialized', 'unit', null, 'modem_ont');
         [$serial] = app(InventoryReceiveService::class)->receiveSerialized($this->pusat, $modem, ['RSV-SN-9'], 100000, $this->owner);
-        // Pernah di-issue dari Cabang A, sekarang fisiknya di Pusat.
+        // Pernah di-issue dari Region A, sekarang fisiknya di Pusat.
         InventorySerial::whereKey($serial->id)->update(['issued_from_pop_id' => $this->cabangA->id]);
         $userPusat = $this->userDenganScope([$this->pusat->id]);
 

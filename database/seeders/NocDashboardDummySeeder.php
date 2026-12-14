@@ -30,7 +30,7 @@ use Throwable;
  *
  * Prinsip:
  *  - Pelanggan REAL yang sudah ada di DB dipakai apa adanya (bukan bikin
- *    pelanggan palsu) — biar breakdown daerah/POP di chart mencerminkan
+ *    pelanggan palsu) — biar breakdown daerah/Region di chart mencerminkan
  *    struktur data yang sungguhan dipakai tim, bukan nama fiktif.
  *  - Tiket dibuat & ditransisikan lewat `TicketService` ASLI (create/close/
  *    cancel/escalateToNoc/escalateToFop) — BUKAN insert manual ke tabel —
@@ -301,8 +301,8 @@ class NocDashboardDummySeeder extends Seeder
         $this->helpdeskUsers = User::where('role_id', $helpdeskRoleId)->with('role')->get();
         $this->nocUsers = User::where('role_id', $nocRoleId)->with('role')->get();
 
-        // POP kode 'DEMO-PUSAT' itu "Gudang Pusat (Contoh)" — POP demo modul
-        // Gudang, bukan cabang pelanggan sungguhan. Dikecualikan biar chart
+        // Region kode 'DEMO-PUSAT' itu "Gudang Pusat (Contoh)" — Region demo modul
+        // Gudang, bukan region pelanggan sungguhan. Dikecualikan biar chart
         // per-daerah gak nyampur data operasional dengan data demo gudang.
         $realPopIds = Pop::where('code', '!=', 'DEMO-PUSAT')->pluck('id');
 
@@ -518,7 +518,7 @@ class NocDashboardDummySeeder extends Seeder
     {
         $templates = [
             'Pelanggan minta upgrade paket ke kecepatan lebih tinggi.',
-            'Permintaan pindah alamat pemasangan ke rumah baru, masih satu area POP.',
+            'Permintaan pindah alamat pemasangan ke rumah baru, masih satu area Region.',
             'Pelanggan minta ganti nomor HP yang terdaftar di sistem.',
             'Permintaan penjadwalan ulang kunjungan teknisi untuk pemasangan tambahan.',
             'Pelanggan tanya status tagihan dan minta dikirim ulang invoice bulan ini.',

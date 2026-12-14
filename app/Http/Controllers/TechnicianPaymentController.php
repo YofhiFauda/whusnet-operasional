@@ -22,7 +22,7 @@ use Illuminate\View\View;
  * Jalur TEKNISI mencatat pembayaran pelanggan di lapangan.
  *
  * Beda dengan kolektor: pelanggan TIDAK harus di-assign admin lebih dulu.
- * Batasnya cuma POP scope teknisi (`applyUserScope`), dicek server di
+ * Batasnya cuma Region scope teknisi (`applyUserScope`), dicek server di
  * `CollectorPaymentService::validateRows()` â€” bukan hanya di UI.
  *
  * Seperti `CollectorPaymentController`, identitas pencatat diambil dari
@@ -122,7 +122,7 @@ class TechnicianPaymentController extends Controller
     }
 
     /**
-     * Pencarian pelanggan dengan tagihan belum lunas dalam POP scope teknisi.
+     * Pencarian pelanggan dengan tagihan belum lunas dalam Region scope teknisi.
      * Hanya menampilkan tagihan periode berjalan ke bawah (sama dengan aturan
      * worklist kolektor: tagihan yang periodenya belum dimulai tidak ditagih).
      */
@@ -137,7 +137,7 @@ class TechnicianPaymentController extends Controller
         ]);
 
         // `%` dan `_` di input dibuang, bukan di-escape: tanpa itu keduanya jadi
-        // wildcard dan hampir semua pelanggan POP ikut cocok. Escape LIKE tidak
+        // wildcard dan hampir semua pelanggan Region ikut cocok. Escape LIKE tidak
         // portabel (SQLite tidak punya ESCAPE default), jadi dibuang saja.
         $search = str_replace(['%', '_'], '', $validated['q']);
 

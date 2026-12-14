@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Move legacy POP slots only when each POP has exactly one possible
+     * Move legacy Region slots only when each Region has exactly one possible
      * chassis. Ambiguous records require an explicit data decision.
      */
     public function up(): void

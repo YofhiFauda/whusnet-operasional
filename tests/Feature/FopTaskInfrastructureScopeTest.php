@@ -33,7 +33,7 @@ use Tests\TestCase;
 
 /**
  * Akar scope Task FOP O-REQ/INFR-REQ = batas subtree (§10.3). Lokasi aksi sah
- * = izin POP aktor ∩ Cabang task ∩ subtree akar scope.
+ * = izin Region aktor ∩ Region task ∩ subtree akar scope.
  */
 class FopTaskInfrastructureScopeTest extends TestCase
 {
@@ -81,8 +81,8 @@ class FopTaskInfrastructureScopeTest extends TestCase
         $this->seed(NetworkNodeTypeSeeder::class);
 
         $this->owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang A']);
-        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang B']);
+        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region A']);
+        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region B']);
         $this->miniA1 = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabangA->id, 'name' => 'A-M1']);
         $this->miniA2 = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabangA->id, 'name' => 'A-M2']);
         $this->miniB1 = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabangB->id, 'name' => 'B-M1']);
@@ -182,7 +182,7 @@ class FopTaskInfrastructureScopeTest extends TestCase
             $location->ancestorKeys(),
         );
         $this->assertSame($this->cabangA->id, $location->cabangId);
-        $this->assertSame('Cabang A → A-M1 → OLT-A → Slot 1 → PON 1 → ODP-A', $location->breadcrumb());
+        $this->assertSame('Region A → A-M1 → OLT-A → Slot 1 → PON 1 → ODP-A', $location->breadcrumb());
     }
 
     #[Test]
@@ -261,9 +261,9 @@ class FopTaskInfrastructureScopeTest extends TestCase
     {
         $task = $this->fopTask($this->cabangA);
         $cases = [
-            'perangkat tanpa mini pop' => ['scope_device_id' => $this->oltA->id],
-            'mini pop cabang lain' => ['scope_mini_pop_id' => $this->miniB1->id],
-            'perangkat bukan anak mini pop' => ['scope_mini_pop_id' => $this->miniA2->id, 'scope_device_id' => $this->oltA->id],
+            'perangkat tanpa POP' => ['scope_device_id' => $this->oltA->id],
+            'mini region lain' => ['scope_mini_pop_id' => $this->miniB1->id],
+            'perangkat bukan anak POP' => ['scope_mini_pop_id' => $this->miniA2->id, 'scope_device_id' => $this->oltA->id],
             'slot milik perangkat lain' => ['scope_mini_pop_id' => $this->miniA1->id, 'scope_device_id' => $this->oltB->id, 'scope_slot_id' => $this->slotA1->id],
             'odp di bawah switch' => ['scope_mini_pop_id' => $this->miniA1->id, 'scope_device_id' => $this->switchA->id, 'scope_slot_id' => $this->switchPort->parent_id, 'scope_port_id' => $this->switchPort->id, 'scope_odp_id' => $this->odpA->id],
             'odp bukan turunan pon' => ['scope_mini_pop_id' => $this->miniA1->id, 'scope_device_id' => $this->oltA->id, 'scope_slot_id' => $this->slotA1->id, 'scope_port_id' => $this->ponA11->id, 'scope_odp_id' => $this->odpB->id],
@@ -357,7 +357,7 @@ class FopTaskInfrastructureScopeTest extends TestCase
         $task = FopTask::where('tugas', 'Ganti kartu OLT-A')->firstOrFail();
         $this->assertSame($this->slotA1->id, $task->scope_infrastructure_slot_id);
         $this->assertNull($task->scope_network_node_id);
-        $this->assertSame('Cabang A → A-M1 → OLT-A → Slot 1', $task->scope_snapshot['breadcrumb']);
+        $this->assertSame('Region A → A-M1 → OLT-A → Slot 1', $task->scope_snapshot['breadcrumb']);
     }
 
     #[Test]
@@ -365,7 +365,7 @@ class FopTaskInfrastructureScopeTest extends TestCase
     {
         // Modal Edit baru mengirim hidden scope setelah dropdown selesai
         // dimuat (infraScope.ready); tanpa field itu server WAJIB
-        // mempertahankan akar tersimpan, bukan melebarkannya ke POP.
+        // mempertahankan akar tersimpan, bukan melebarkannya ke Region.
         $task = $this->scopedTask(['scope_mini_pop_id' => $this->miniA1->id, 'scope_device_id' => $this->oltA->id]);
 
         $this->actingAs($this->owner)->put(route('fop-tasks.update', $task), ['issue' => 'Ubah keterangan'])
@@ -405,7 +405,7 @@ class FopTaskInfrastructureScopeTest extends TestCase
             $this->actingAs($this->owner)->post(route('fop-tasks.store'), [
                 'category' => $category,
                 'task_date' => now()->format('Y-m-d H:i:s'),
-                'tugas' => 'Uji pilihan POP '.$category,
+                'tugas' => 'Uji pilihan Region '.$category,
                 'village_id' => $village->id,
                 'pop_id' => $this->miniA1->id,
                 'issue' => 'Uji',
@@ -414,7 +414,7 @@ class FopTaskInfrastructureScopeTest extends TestCase
                 'technicians' => [$technician->id],
             ])->assertSessionHasErrors('pop_id');
 
-            $this->assertFalse(FopTask::where('tugas', 'Uji pilihan POP '.$category)->exists());
+            $this->assertFalse(FopTask::where('tugas', 'Uji pilihan Region '.$category)->exists());
         }
     }
 

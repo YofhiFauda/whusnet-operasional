@@ -21,7 +21,7 @@ use Illuminate\View\View;
  *
  * Klik nama Sales → modal breakdown per pelanggan (view-only, pola "3 pola
  * aksi" CLAUDE.md), datanya disiapkan di sini sekaligus (bukan endpoint AJAX
- * terpisah) karena volumenya kecil (satu bulan, satu POP scope).
+ * terpisah) karena volumenya kecil (satu bulan, satu Region scope).
  */
 class SalesOmsetDashboardController extends Controller
 {

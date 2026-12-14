@@ -35,8 +35,8 @@ class PaymentListTest extends TestCase
     public function test_payment_list_can_be_filtered_by_date_pop_method_status_and_customer_or_invoice(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $popA = $this->createPop('POP-PAY-LIST-A', 'PLA', 'POP Payment List A');
-        $popB = $this->createPop('POP-PAY-LIST-B', 'PLB', 'POP Payment List B');
+        $popA = $this->createPop('POP-PAY-LIST-A', 'PLA', 'Region Payment List A');
+        $popB = $this->createPop('POP-PAY-LIST-B', 'PLB', 'Region Payment List B');
 
         $invoiceA = $this->createInvoice($popA, 'Ahmad Payment Filter', 'INV-202606-7001');
         $invoiceB = $this->createInvoice($popB, 'Budi Payment Filter', 'INV-202607-7002');
@@ -64,7 +64,7 @@ class PaymentListTest extends TestCase
     public function test_dropdown_filter_pop_hanya_menampilkan_pop_bertipe_cabang(): void
     {
         $owner = $this->loginAsAdmin();
-        $cabang = $this->createPop('POP-PAY-CABANG', 'PPCB', 'Cabang Payment Filter Test');
+        $cabang = $this->createPop('POP-PAY-CABANG', 'PPCB', 'Region Payment Filter Test');
         Pop::create([
             'code' => 'POP-PAY-PUSAT', 'pop_code' => 'PPPS', 'registration_prefix' => 'G', 'cid_prefix' => 'G',
             'name' => 'Pusat Payment Filter Test', 'type' => 'pusat', 'status' => 'active',
@@ -77,21 +77,21 @@ class PaymentListTest extends TestCase
         $response = $this->actingAs($owner)->get(route('payments.index'));
 
         $response->assertOk();
-        $response->assertSee('Cabang Payment Filter Test');
+        $response->assertSee('Region Payment Filter Test');
         $response->assertDontSee('Pusat Payment Filter Test');
         $response->assertDontSee('Mini Payment Filter Test');
     }
 
     public function test_admin_cabang_only_sees_assigned_pop_payments(): void
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $adminCabang = User::factory()->create([
             'status' => 'active',
             'role_id' => $role->id,
         ]);
 
-        $popA = $this->createPop('POP-PAY-CABANG-A', 'PCA', 'POP Payment Cabang A');
-        $popB = $this->createPop('POP-PAY-CABANG-B', 'PCB', 'POP Payment Cabang B');
+        $popA = $this->createPop('POP-PAY-CABANG-A', 'PCA', 'Region Payment Region A');
+        $popB = $this->createPop('POP-PAY-CABANG-B', 'PCB', 'Region Payment Region B');
         $adminCabang->pops()->attach($popA->id);
         $scope = UserRoleScope::create([
             'user_id' => $adminCabang->id,
@@ -103,8 +103,8 @@ class PaymentListTest extends TestCase
             'pop_id' => $popA->id,
         ]);
 
-        $invoiceA = $this->createInvoice($popA, 'Customer Payment Cabang Sendiri', 'INV-202606-7101');
-        $invoiceB = $this->createInvoice($popB, 'Customer Payment Cabang Lain', 'INV-202606-7102');
+        $invoiceA = $this->createInvoice($popA, 'Customer Payment Region Sendiri', 'INV-202606-7101');
+        $invoiceB = $this->createInvoice($popB, 'Customer Payment Region Lain', 'INV-202606-7102');
         $paymentA = $this->createPayment($invoiceA, 'PAY-202606-7101', '2026-06-13', 'transfer', 'valid');
         $paymentB = $this->createPayment($invoiceB, 'PAY-202606-7102', '2026-06-13', 'transfer', 'valid');
 
@@ -112,9 +112,9 @@ class PaymentListTest extends TestCase
 
         $response->assertOk();
         $response->assertSee($paymentA->payment_number);
-        $response->assertSee('Customer Payment Cabang Sendiri');
+        $response->assertSee('Customer Payment Region Sendiri');
         $response->assertDontSee($paymentB->payment_number);
-        $response->assertDontSee('Customer Payment Cabang Lain');
+        $response->assertDontSee('Customer Payment Region Lain');
 
         $detailResponse = $this->actingAs($adminCabang)->get(route('payments.show', $paymentB->id));
         $detailResponse->assertForbidden();
@@ -123,7 +123,7 @@ class PaymentListTest extends TestCase
     public function test_payment_detail_displays_invoice_customer_pop_status_and_proof(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-PAY-DETAIL', 'PPD', 'POP Payment Detail');
+        $pop = $this->createPop('POP-PAY-DETAIL', 'PPD', 'Region Payment Detail');
         $invoice = $this->createInvoice($pop, 'Detail Payment Customer', 'INV-202606-7201');
         $payment = $this->createPayment($invoice, 'PAY-202606-7201', '2026-06-13', 'transfer', 'valid', 'payments/proof-detail.jpg');
 
@@ -133,7 +133,7 @@ class PaymentListTest extends TestCase
         $response->assertSee($payment->payment_number);
         $response->assertSee($invoice->invoice_number);
         $response->assertSee('Detail Payment Customer');
-        $response->assertSee('POP Payment Detail');
+        $response->assertSee('Region Payment Detail');
         $response->assertSee('TRANSFER');
         $response->assertSee('Valid');
         $response->assertSee('Lihat Bukti Pembayaran');
@@ -148,7 +148,7 @@ class PaymentListTest extends TestCase
             'role_id' => $role->id,
         ]);
 
-        $pop = $this->createPop('POP-PAY-NOACCESS', 'PPN', 'POP Payment No Access');
+        $pop = $this->createPop('POP-PAY-NOACCESS', 'PPN', 'Region Payment No Access');
         $invoice = $this->createInvoice($pop, 'No Access Payment Customer', 'INV-202606-7301');
         $payment = $this->createPayment($invoice, 'PAY-202606-7301', '2026-06-13', 'cash', 'valid');
 
@@ -159,7 +159,7 @@ class PaymentListTest extends TestCase
     public function test_payment_list_renders_action_links_and_respects_update_permission(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-PAY-PERM', 'PPP', 'POP Payment Permission');
+        $pop = $this->createPop('POP-PAY-PERM', 'PPP', 'Region Payment Permission');
         $invoice = $this->createInvoice($pop, 'Perm Payment Customer', 'INV-202606-7401');
         $payment = $this->createPayment($invoice, 'PAY-202606-7401', now()->format('Y-m-d'), 'cash', 'valid');
 
@@ -171,8 +171,8 @@ class PaymentListTest extends TestCase
         $ownerResponse->assertSee(route('payments.receipt', $payment->id));
         $ownerResponse->assertSee(route('payments.edit', $payment->id));
 
-        // POP Admin has payments.view but NOT payments.update
-        $popAdminRole = Role::where('name', 'POP Admin')->firstOrFail();
+        // Region Admin has payments.view but NOT payments.update
+        $popAdminRole = Role::where('name', 'Region Admin')->firstOrFail();
         $popAdmin = User::factory()->create([
             'status' => 'active',
             'role_id' => $popAdminRole->id,
@@ -198,7 +198,7 @@ class PaymentListTest extends TestCase
     public function test_payment_list_renders_summary_metrics(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-PAY-SUMMARY', 'PPS', 'POP Payment Summary');
+        $pop = $this->createPop('POP-PAY-SUMMARY', 'PPS', 'Region Payment Summary');
         $invoice = $this->createInvoice($pop, 'Summary Customer', 'INV-202606-7501');
         $payment = $this->createPayment($invoice, 'PAY-202606-7501', '2026-06-13', 'cash', 'valid');
         $payment->update(['overpay_amount' => 25000]);

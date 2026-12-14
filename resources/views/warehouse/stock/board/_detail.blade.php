@@ -11,7 +11,7 @@
 
     Aturan (spec §6, hasil audit form tujuan):
     - Transfer hanya dari gudang pusat; Minta Stok & Serah Teknisi hanya dari
-      cabang; Opname/Sesuaikan & Atur Ambang butuh izin adjustment.
+      region; Opname/Sesuaikan & Atur Ambang butuh izin adjustment.
     - `lot_no` ikut di URL HANYA untuk QUANTITY satu harga, dan TIDAK PERNAH
       di Atur Ambang (ambang selalu di lot_no ''). Form Opname mencari
       saldo `where lot_no = query('lot_no', '')` — tanpa lot_no yang tepat,
@@ -31,7 +31,7 @@
     $isQuantity = $tracking === \App\Enums\TrackingType::QUANTITY;
     $isPusat = $pop->isPusat();
     // Ditulis eksplisit (bukan `! $isPusat`), sama dengan tampilan lama: tipe
-    // gudang baru kelak tidak otomatis mewarisi aksi milik cabang.
+    // gudang baru kelak tidak otomatis mewarisi aksi milik region.
     $isCabang = $pop->type === 'cabang';
     $base = ['pop_id' => $pop->id, 'item_id' => $item->id];
 

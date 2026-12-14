@@ -1,8 +1,8 @@
-# Analisa Dashboard Utama — Rapor & Insight Cabang (Fase 3)
+# Analisa Dashboard Utama — Rapor & Insight Region (Fase 3)
 
 > Task: ADHOC-343. Permintaan user 2026-11-30: "informasi masih terlalu umum,
 > tidak ada ringkasan yang jadi insight, temuan anomali, kurang transparan,
-> tidak tahu kelemahan di cabang mana". Kelanjutan
+> tidak tahu kelemahan di region mana". Kelanjutan
 > `analisa-dashboard-owner-statistik.md` (Fase 1) & `analisa-dashboard-owner-fase-2.md` (Fase 2).
 
 ## 1. Kondisi Sekarang (Diagnosa)
@@ -12,9 +12,9 @@ funnel, churn, tiket & SLA, delivery FOP, gudang, dan kartu modul ADHOC-313.
 
 ### Akar masalah
 Bukan kurang metrik, tapi **kurang lapisan analisis**:
-1. **Semua angka absolut untuk SATU filter** (satu cabang atau gabungan).
-   Satu-satunya perbandingan antar cabang = chart jumlah pelanggan per POP.
-   Untuk tahu cabang mana yang lemah, owner harus ganti filter satu per satu
+1. **Semua angka absolut untuk SATU filter** (satu region atau gabungan).
+   Satu-satunya perbandingan antar region = chart jumlah pelanggan per Region.
+   Untuk tahu region mana yang lemah, owner harus ganti filter satu per satu
    dan mencatat angka sendiri.
 2. **Tidak ada pembanding periode lalu** — angka 82% tidak bilang apakah itu
    naik atau anjlok.
@@ -27,11 +27,11 @@ Bukan kurang metrik, tapi **kurang lapisan analisis**:
 `App\Services\DashboardBranchInsightService` — dipanggil dari
 `DashboardController::index()` (ikut cache 60 dtk, output array skalar).
 Partial `resources/views/dashboard/partials/branch-insight.blade.php`, tab baru
-**Rapor Cabang** (juga tampil di tab Semua, tepat di bawah kartu metrik).
+**Rapor Region** (juga tampil di tab Semua, tepat di bawah kartu metrik).
 
-1. **Rapor Cabang** — tabel semua cabang dalam scope user × 9 metrik, warna
+1. **Rapor Region** — tabel semua region dalam scope user × 9 metrik, warna
    status per sel, panah perubahan vs periode lalu, kolom "Kelemahan", baris
-   total "Seluruh Cabang". Diurutkan dari skor terendah.
+   total "Seluruh Region". Diurutkan dari skor terendah.
 2. **Skor** = rata-rata status metrik yang punya data (hijau 100 / kuning 50 /
    merah 0). Sengaja tanpa bobot tersembunyi — owner bisa menghitung ulang.
 3. **Ambang transparan** — `DashboardBranchInsightService::METRICS` satu-satunya
@@ -42,7 +42,7 @@ Partial `resources/views/dashboard/partials/branch-insight.blade.php`, tab baru
    tiket ≥1,5× periode lalu (min 5); tiket/100 pelanggan ≥2× jaringan;
    calon pelanggan menumpuk (≥10 atau ≥10% pelanggan aktif).
 5. **Ringkasan Temuan** — kalimat yang dibangkitkan dari angka rapor yang sama
-   (tertagih jaringan + delta, pertumbuhan & cabang menyusut, rapor terbaik/terendah
+   (tertagih jaringan + delta, pertumbuhan & region menyusut, rapor terbaik/terendah
    + kelemahannya, piutang terberat, gangguan terbanyak, pemasangan terlambat).
 
 ### Metrik & ambang awal (keputusan Claude — silakan disetel)
@@ -60,13 +60,13 @@ Partial `resources/views/dashboard/partials/branch-insight.blade.php`, tab baru
 | Antrean Telat | survey >1 hari + PSB >3 hari belum selesai | 0 | ≤3 |
 
 ### Aturan yang dijaga
-- Semua query lewat `applyUserScope()`; rapor tidak pernah memuat cabang di luar scope.
-- Mini POP digulung ke cabang induk **hanya jika induknya dalam scope user**.
-- Rapor **mengabaikan filter POP** (gunanya membandingkan); cabang terpilih di-highlight.
+- Semua query lewat `applyUserScope()`; rapor tidak pernah memuat region di luar scope.
+- POP digulung ke region induk **hanya jika induknya dalam scope user**.
+- Rapor **mengabaikan filter Region** (gunanya membandingkan); region terpilih di-highlight.
 - Metrik gangguan ikut gerbang `tickets.history.view`, metrik lapangan ikut
   `task.view.all` — sama dengan blok Fase 1. Tanpa permission baru.
 - Rasio dihitung dari jumlah mentah setelah digulung (bukan rata-rata rasio).
-- Cabang tanpa pelanggan aktif & tanpa tagihan disembunyikan (belum beroperasi).
+- Region tanpa pelanggan aktif & tanpa tagihan disembunyikan (belum beroperasi).
 
 ## 2b. Revisi setelah audit (2026-12-01)
 
@@ -78,8 +78,8 @@ punya test yang gagal di kode lama, `DashboardRaporCabangInsightTest`):
    → Periode yang memuat hari ini dipotong s/d sekarang; pembanding dipotong di
    hari yang sama (dikunci ke akhir bulan pendek).
 2. **"Tidak ada data" dinilai hijau** (dev DB: skor 90 tanpa data apa pun).
-   → Gangguan/SLA kosong bila cabang belum pernah punya tiket; Antrean Telat
-   kosong bila belum pernah punya task Survey/PSB; Tumbuh kosong bila cabang
+   → Gangguan/SLA kosong bila region belum pernah punya tiket; Antrean Telat
+   kosong bila belum pernah punya task Survey/PSB; Tumbuh kosong bila region
    belum punya riwayat status (impor legacy). Metrik kosong tidak ikut skor.
 3. **Tertagih tergelembung bayar tunggakan** → rumus diganti (lihat tabel).
    Kartu "Uang Masuk" sengaja tidak diubah; keterangan metrik menyebut bedanya.
@@ -97,10 +97,10 @@ sebenarnya artefak impor. Jalurnya diperbaiki di ADHOC-347
 (`--terminated-at`/`--rekap-date` di `app:customer-package-reconcile-excel`);
 129 baris dev DB yang sudah terlanjur belum dikoreksi.
 
-## 2c. Tren 6 bulan per cabang (2026-12-01)
+## 2c. Tren 6 bulan per region (2026-12-01)
 
 Permintaan user: "kenapa tidak ada chart untuk mendukung data?". Akar: rapor
-cuma membandingkan SATU periode lalu (satu panah) — tidak membedakan cabang
+cuma membandingkan SATU periode lalu (satu panah) — tidak membedakan region
 yang turun pelan berbulan-bulan dari yang sekali jelek lalu pulih.
 
 - `DashboardBranchInsightService::trend()` → key `trend` di output `build()`:
@@ -110,10 +110,10 @@ yang turun pelan berbulan-bulan dari yang sekali jelek lalu pulih.
   posisi (terisolir, piutang, antrean) tidak punya riwayat bulanan.
 - Penyebut churn bulan M = aktif sekarang + yang putus sejak awal M (mereka
   masih aktif waktu itu). Aktivasi sesudah M tidak dikurangkan (riwayat
-  aktivasi impor kosong) → sedikit kebesaran di cabang yang tumbuh.
-- View: small multiples (satu kartu per cabang, 2 chart: Tertagih & Churn —
-  bukan dua sumbu Y), skala Y sama di semua kartu, garis cabang (primary) +
-  seluruh cabang (abu putus-putus) + target (abu bertitik), tooltip, tabel
+  aktivasi impor kosong) → sedikit kebesaran di region yang tumbuh.
+- View: small multiples (satu kartu per region, 2 chart: Tertagih & Churn —
+  bukan dua sumbu Y), skala Y sama di semua kartu, garis region (primary) +
+  seluruh region (abu putus-putus) + target (abu bertitik), tooltip, tabel
   "Lihat angka tren". Abu `#929292`/`#8A8A8A` dipilih lewat validator dataviz
   (token text-disabled kontras < 3:1, text-muted terlalu mirip primary).
 - Biaya di dev DB: build total 131 ms, +8 query (1 per bulan untuk Tertagih).
@@ -124,5 +124,5 @@ yang turun pelan berbulan-bulan dari yang sekali jelek lalu pulih.
   memakai jumlah aktif saat ini — cukup untuk arah, bukan laporan resmi.
   Butuh snapshot bulanan bila ingin presisi.
 - Ambang masih konstanta kode; kalau owner sering menyetel, pindahkan ke tabel setting.
-- Ide lanjutan: tren skor cabang 6 bulan, rapor per kolektor/teknisi, notifikasi
+- Ide lanjutan: tren skor region 6 bulan, rapor per kolektor/teknisi, notifikasi
   anomali kritis ke owner (Telegram), P4 kesehatan sistem (belum di-acc).

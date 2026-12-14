@@ -70,7 +70,7 @@ class TeknisiPasangSekaligusTagihTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'POP-SIM', 'pop_code' => 'SIM', 'registration_prefix' => 'C', 'cid_prefix' => 'S',
-            'name' => 'POP Simulasi Teknisi', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Simulasi Teknisi', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $this->customer = $this->buatPelanggan();

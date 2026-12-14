@@ -119,7 +119,7 @@ Test yang gagal akibat perubahan ini **diperbaiki**, bukan perubahan dilonggarka
 ### 4.3 Peringatan piutang admin (§2.4)
 - Controller yang me-render modal/halaman create menghitung daftar invoice lebih lama milik pelanggan yang sama (`billing_period` < invoice ini, status `belum_dibayar`/`sebagian`) dan meneruskannya ke view — render server-side.
 - View menampilkan peringatan (periode + sisa) kalau daftar tidak kosong; submit tetap diizinkan.
-- Query melalui relasi `invoice->customer` (pelanggan sudah lolos POP scope karena invoicenya sudah diakses lewat scope); jangan bikin query invoice lintas pelanggan.
+- Query melalui relasi `invoice->customer` (pelanggan sudah lolos Region scope karena invoicenya sudah diakses lewat scope); jangan bikin query invoice lintas pelanggan.
 
 ### 4.4 FIFO Kolektor (§2.5)
 - Baca dulu `CollectorPaymentService::record()` + view/controller kolektor sebelum coding (belum dibaca detailnya di analisa ini).
@@ -202,6 +202,6 @@ Satu payment bisa kena **lebih dari satu label sekaligus** (mis. bayar piutang l
 ### 8.4 Test yang wajib ada
 
 - Classifier: payment Bulanan biasa → label `Bulanan` saja; pelunasan periode lalu → `Piutang`; nominal kurang → `+Cicilan`; nominal lebih → `+Lebih Bayar`; kombinasi piutang+cicilan sekaligus → kedua label muncul.
-- Laporan Pembayaran: kolom "Jenis" tampil benar per baris; filter per jenis menyaring hasil dengan benar; POP scope tetap tertegak (regresi).
+- Laporan Pembayaran: kolom "Jenis" tampil benar per baris; filter per jenis menyaring hasil dengan benar; Region scope tetap tertegak (regresi).
 - Laporan Bulanan Admin & Laporan Bayar Kolektor: modal/tabel detail menampilkan "Jenis" konsisten dengan Laporan Pembayaran untuk transaksi yang sama.
 - Audit Internal: entri Payment menampilkan label klasifikasi yang benar, tidak error untuk entri lama (payment yang invoice-nya sudah dihapus/berubah — pakai payload tersimpan, jangan crash kalau relasi live sudah tidak valid).

@@ -47,18 +47,18 @@ Contoh ringkasan: “2 unit Splitter 1:8”, “3 pcs Box ODP”, “25,5 m Kabe
 
 Untuk serial, Peta mengambil transaksi DEPLOY terakhir menurut ID per SN; jika tujuan transaksi tidak cocok dengan node saat ini, metadata dikosongkan. Untuk barang qty/roll, jumlah aktif berasal dari saldo, sedangkan event DEPLOY atau koreksi infra_record_correction terakhir hanya memasok metadata bila tersedia. Waktu event adalah waktu pencatatan transaksi, bukan bukti pasti waktu pemasangan fisik. Label yang tepat ialah “Nomor task” atau “Task FOP”, bukan “nomor tiket”. Jika metadata kosong, tampilkan “belum tercatat”; jangan menyimpulkan aset belum dipasang.
 
-Node Peta dibatasi dengan akses POP sebelum aset dirakit. Parameter node_id baru wajib divalidasi **terhadap hasil yang sudah di-scope**, termasuk ketika pop_id dipakai. Node di luar scope dan ID yang tidak ada mendapat 404 yang sama; jangan tampilkan nama atau keberadaannya lewat pesan error.
+Node Peta dibatasi dengan akses Region sebelum aset dirakit. Parameter node_id baru wajib divalidasi **terhadap hasil yang sudah di-scope**, termasuk ketika pop_id dipakai. Node di luar scope dan ID yang tidak ada mendapat 404 yang sama; jangan tampilkan nama atau keberadaannya lewat pesan error.
 
 ## Rencana eksekusi lanjutan
 
 1. Ubah ringkasan aset infrastruktur di daftar **dan detail** Master Node. Jangan hilangkan aksi port, kapasitas, atau SN ONT pelanggan yang sudah mengikuti permission. Tambahkan tautan ke Peta memakai tab=inventaris dan node_id node asal. Jangan sertakan filter pop_id yang dapat menyembunyikan node tujuan.
 2. Terima node_id opsional berupa bilangan bulat di Peta. Pilih hanya network node yang ada dalam data Peta yang sudah dibatasi scope, buka tab Inventaris dan drawer node tersebut; selain itu balas 404. Pertahankan penyajian aset yang sudah ada. Tampilkan tautan riwayat Gudang hanya bila pengguna memiliki warehouse_traceability.view.
-3. Perbarui NetworkNodeAssetViewTest untuk daftar dan detail: serial jamak, qty pecahan, beberapa lot, saldo nol, SN/lot infrastruktur tidak muncul pada ringkasan, kapasitas port tetap ada, dan POP lain tidak bocor. Tambah tes deep link Peta untuk node dalam scope, luar scope, tidak ada, serta tersaring pop_id. Verifikasi HTML/node awal, bukan hanya output service.
+3. Perbarui NetworkNodeAssetViewTest untuk daftar dan detail: serial jamak, qty pecahan, beberapa lot, saldo nol, SN/lot infrastruktur tidak muncul pada ringkasan, kapasitas port tetap ada, dan Region lain tidak bocor. Tambah tes deep link Peta untuk node dalam scope, luar scope, tidak ada, serta tersaring pop_id. Verifikasi HTML/node awal, bukan hanya output service.
 4. Saat implementasi disetujui, selaraskan bagian “Barang Terpasang di Node Ini” pada analisa-simplifikasi-master-node-dan-port-visual.md.
 
 ## Di luar rancangan
 
-Tidak perlu migrasi atau perubahan sumber saldo/ledger untuk pembagian tampilan ini. Histori semua event per rentang waktu, rekonstruksi tiap unit qty/roll, penghapusan SN ONT pelanggan, dan pemindahan CRUD ke Peta memerlukan keputusan tersendiri. Bila tes menemukan kebocoran POP, perbaiki scope sebelum menambah tautan.
+Tidak perlu migrasi atau perubahan sumber saldo/ledger untuk pembagian tampilan ini. Histori semua event per rentang waktu, rekonstruksi tiap unit qty/roll, penghapusan SN ONT pelanggan, dan pemindahan CRUD ke Peta memerlukan keputusan tersendiri. Bila tes menemukan kebocoran Region, perbaiki scope sebelum menambah tautan.
 
 ## Riwayat koreksi
 

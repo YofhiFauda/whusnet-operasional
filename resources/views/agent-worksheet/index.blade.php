@@ -13,7 +13,7 @@
             @if ($isKolektor)
                 Bagi pelanggan Anda ke agent, pantau uang yang mereka pegang, dan hitung setoran mereka.
             @else
-                Semua agent penagih dalam cabang Anda, beserta kolektor induk, uang yang mereka pegang, dan setoran yang menunggu dihitung induknya.
+                Semua agent penagih dalam region Anda, beserta kolektor induk, uang yang mereka pegang, dan setoran yang menunggu dihitung induknya.
             @endif
         </p>
     </div>
@@ -62,7 +62,7 @@
                     @if ($isKolektor)
                         Anda belum punya agent. Minta admin membuat akun agent dengan Anda sebagai kolektor induk.
                     @else
-                        Belum ada agent di cabang Anda. Buat user ber-role Agent dan pilih kolektor induknya di menu Users.
+                        Belum ada agent di region Anda. Buat user ber-role Agent dan pilih kolektor induknya di menu Users.
                     @endif
                 </div>
             @endforelse

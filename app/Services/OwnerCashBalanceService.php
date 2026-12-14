@@ -122,8 +122,8 @@ class OwnerCashBalanceService
      * pernah dihitung siapa pun. Angka ini klaim, dan ditampilkan sebagai
      * klaim.
      *
-     * Di-scope POP seperti query lain — Owner lolos lewat `applyUserScope()`,
-     * atasan cabang hanya melihat setoran wilayahnya.
+     * Di-scope Region seperti query lain — Owner lolos lewat `applyUserScope()`,
+     * atasan region hanya melihat setoran wilayahnya.
      */
     public function dalamPerjalanan(User $viewer): float
     {

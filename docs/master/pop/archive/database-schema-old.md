@@ -1,10 +1,10 @@
 > **Arsip.** Dokumen lama/spesifikasi awal — sebagian tidak sesuai skema kode aktual (field fabrikasi seperti `capacity`/`used_ports`/`is_active` gak pernah ada). Lihat `../README.md`, `../business-logic.md`, `../database-schema.md` untuk kondisi kode terkini.
 
-# Database Schema: Master POP
+# Database Schema: Master Region
 
 ## Entitas Tabel
 
-Tabel `pops` merepresentasikan data titik pusat (cabang), dan `pop_sequences` digunakan untuk menjamin agar urutan ID / kode pendaftaran pelanggan per POP tetap berurutan tanpa race condition.
+Tabel `pops` merepresentasikan data titik pusat (region), dan `pop_sequences` digunakan untuk menjamin agar urutan ID / kode pendaftaran pelanggan per Region tetap berurutan tanpa race condition.
 
 ```mermaid
 erDiagram
@@ -35,5 +35,5 @@ erDiagram
 ```
 
 ## Field Penting
-- `code` pada `pops`: Singkatan / inisial POP (misal: `MLG` untuk Malang). Seringkali digunakan sebagai Prefix penomoran.
-- `last_sequence` pada `pop_sequences`: Mencatat angka terakhir ID pelanggan yang dibuat untuk suatu entitas (misal: "customer") pada rentang `year_month` tertentu di POP tersebut.
+- `code` pada `pops`: Singkatan / inisial Region (misal: `MLG` untuk Malang). Seringkali digunakan sebagai Prefix penomoran.
+- `last_sequence` pada `pop_sequences`: Mencatat angka terakhir ID pelanggan yang dibuat untuk suatu entitas (misal: "customer") pada rentang `year_month` tertentu di Region tersebut.

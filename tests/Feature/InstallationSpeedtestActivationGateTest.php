@@ -351,7 +351,7 @@ class InstallationSpeedtestActivationGateTest extends TestCase
             'pop_code' => 'GATEP',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP GATE Pusat',
+            'name' => 'Region GATE Pusat',
             'type' => 'pusat',
             'status' => 'active',
         ]);
@@ -361,7 +361,7 @@ class InstallationSpeedtestActivationGateTest extends TestCase
             'pop_code' => 'GATE',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP GATE',
+            'name' => 'Region GATE',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -413,7 +413,7 @@ class InstallationSpeedtestActivationGateTest extends TestCase
 
     /**
      * Terbitkan satu SN ONT ke custody teknisi (Receive Pusat → Transfer
-     * Cabang → Issue Teknisi) supaya field SN — sekarang wajib dropdown
+     * Region → Issue Teknisi) supaya field SN — sekarang wajib dropdown
      * custody, fallback teks manual dicabut (koreksi lanjutan ADHOC-54) —
      * punya nilai valid buat submit. SN literal dipertahankan (bukan
      * di-random) supaya assertion `assertSee('ZTEGC...')` existing tetap valid.

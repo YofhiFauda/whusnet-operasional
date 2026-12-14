@@ -70,23 +70,23 @@ pemasangan                                                      OR install.view
 ```
 **Reason:** FOP similar-ish scope NOC, assign/schedule task, verify hasil.
 
-### POP Admin
+### Region Admin
 ```
-✓ customers.view (dalam scope POP-nya via user_role_scope)
+✓ customers.view (dalam scope Region-nya via user_role_scope)
 ✓ customers.terminated.view (dalam scope)
 ✓ customers.failed.view (dalam scope)
 ✓ customers.detail.view (dalam scope)
 ✓ customers.detail.devices.*
 ✓ customers.detail.installation.*
 ```
-**Reason:** admin lokal per-cabang, akses semuanya tapi hanya POP-nya sendiri.
+**Reason:** admin lokal per-region, akses semuanya tapi hanya Region-nya sendiri.
 
 ### Atasan
 ```
 ✓ customers.view
 ✓ customers.terminated.view
 ✓ customers.failed.view
-✓ customers.detail.view (bypass scope POP — lihat semua)
+✓ customers.detail.view (bypass scope Region — lihat semua)
 ✗ customers.detail.devices.*
 ✗ customers.detail.installation.*
 ```

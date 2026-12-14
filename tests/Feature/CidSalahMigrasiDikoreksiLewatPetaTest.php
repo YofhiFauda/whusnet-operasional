@@ -201,7 +201,7 @@ class CidSalahMigrasiDikoreksiLewatPetaTest extends TestCase
     {
         $actor = User::factory()->create();
         $lain = Pop::factory()->create(['pop_code' => 'I', 'cid_prefix' => 'I', 'type' => 'cabang']);
-        // X6C cuma ada di cabang lain — sistem akan melepasnya saat disimpan.
+        // X6C cuma ada di region lain — sistem akan melepasnya saat disimpan.
         $this->x6c->update(['pop_id' => $lain->id]);
         $anang = $this->pelanggan('Anang Kurniawan', 'D2X6ARQ000011', 'RQ000011', $this->d2, $this->x6a);
 

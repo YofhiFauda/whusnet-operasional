@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
  * barang ini curah, SN, atau roll, supaya user gak perlu tahu istilah
  * "opname qty vs opname unit" (spec 2026-10-31-koreksi-stok-gudang §4.4).
  *
- * Read-only, tapi TETAP lewat POP scope: tanpa itu user cabang bisa menebak
+ * Read-only, tapi TETAP lewat Region scope: tanpa itu user region bisa menebak
  * SN gudang lain dan melihat statusnya. SN/roll hanya cocok kalau
  * `current_pop_id` = gudang terpilih — unit yang lagi di custody teknisi
  * (current_pop_id null) sengaja gak terselesaikan, koreksinya lewat Custody.

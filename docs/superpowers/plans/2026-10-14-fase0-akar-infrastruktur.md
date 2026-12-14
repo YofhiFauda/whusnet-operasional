@@ -3,7 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Membenahi akar pohon infrastruktur (Fase 0, keputusan user 2026-10-14)
-sebelum fitur peta/sinkronisasi API dilanjutkan: Mini POP jadi representasi
+sebelum fitur peta/sinkronisasi API dilanjutkan: POP jadi representasi
 lokasi fisik (bukan 1 OLT), chassis OLT jadi node sungguhan yang menaungi
 kartu, tipe node `feeder` ditambahkan, aturan susunan tipe (`olt_chassis`/
 `olt_card`/`odc`) disesuaikan, dan aset infrastruktur lama (yang sudah
@@ -32,7 +32,7 @@ baru.
 - Tipe node tetap master data (`network_node_types`), bukan PHP enum/hardcode.
 - `olt_slots` restrict-on-delete ke pemiliknya (sekarang `pops`, nanti
   `network_nodes`) — jangan diubah ke cascade.
-- Satu Mini POP (atau POP Cabang) boleh menaungi N chassis OLT — jangan
+- Satu POP (atau Region) boleh menaungi N chassis OLT — jangan
   menulis aturan/unique constraint yang membatasi ke 1 chassis per lokasi.
 - Jalankan `vendor/bin/pint --dirty --format agent` sebelum tiap commit.
 - Test terarah saja (`php artisan test --compact <file>` / `--filter=`) —
@@ -40,11 +40,11 @@ baru.
 
 ## Review Focus
 
-- Mini POP dengan 3-4 chassis OLT sekaligus — slot/kartu tiap chassis tidak
+- POP dengan 3-4 chassis OLT sekaligus — slot/kartu tiap chassis tidak
   boleh "tabrakan" nomor slot antar chassis yang berbeda.
-- Chassis OLT di anchor langsung ke POP Cabang (bukan Mini POP) — alur store
+- Chassis OLT di anchor langsung ke Region (bukan POP) — alur store
   slot & attach card harus tetap jalan tanpa cek `type==='mini_pop'` yang lama.
-- `olt_card` yang masih anchor langsung ke POP (data lama, kalau ada) harus
+- `olt_card` yang masih anchor langsung ke Region (data lama, kalau ada) harus
   tetap bisa dibaca tanpa error — tapi tidak boleh lagi BISA dibuat baru
   dengan cara itu.
 - `odc` sebagai anak `feeder` — rute port assignment (`assignNode`) harus
@@ -54,7 +54,7 @@ baru.
 
 ---
 
-## Task 1: Aturan tipe node — `olt_chassis` boleh anchor Cabang, `olt_card` wajib anak chassis, tambah tipe `feeder`
+## Task 1: Aturan tipe node — `olt_chassis` boleh anchor Region, `olt_card` wajib anak chassis, tambah tipe `feeder`
 
 **Files:**
 - Modify: `database/seeders/NetworkNodeTypeSeeder.php` (array `$types` baris
@@ -86,7 +86,7 @@ Aturan final yang harus terbentuk di `network_node_type_rules` (gantikan yang la
 
 Di `tests/Feature/NetworkNodePlacementRuleTest.php`, ganti
 `test_anchor_pop_rule_only_allows_selected_pop_type` (baris 39-49) — `olt_card`
-TIDAK LAGI boleh anchor langsung ke Mini POP, jadi assert sebaliknya, dan
+TIDAK LAGI boleh anchor langsung ke POP, jadi assert sebaliknya, dan
 tambah assert kartu boleh jadi anak chassis:
 
 ```php
@@ -188,12 +188,12 @@ Expected: PASS semua test di file ini.
 
 ```bash
 git add database/seeders/NetworkNodeTypeSeeder.php database/migrations/2026_10_13_140545_backfill_default_network_node_type_rules.php database/migrations/2026_10_13_145033_add_infrastructure_node_type_to_items.php database/migrations/2026_10_14_000001_add_feeder_node_type_and_fix_olt_rules.php tests/Feature/NetworkNodePlacementRuleTest.php
-git commit -m "feat: chassis OLT boleh anchor Cabang, kartu wajib anak chassis, tambah tipe feeder"
+git commit -m "feat: chassis OLT boleh anchor Region, kartu wajib anak chassis, tambah tipe feeder"
 ```
 
 ---
 
-## Task 2: `olt_slots` pindah kepemilikan dari POP ke node chassis
+## Task 2: `olt_slots` pindah kepemilikan dari Region ke node chassis
 
 **Files:**
 - Modify: `database/migrations/2026_10_13_112437_create_olt_slots_table.php`
@@ -246,7 +246,7 @@ Run: `vendor/bin/pint --dirty --format agent`
 
 ```bash
 git add database/migrations/2026_10_13_112437_create_olt_slots_table.php app/Models/OltSlot.php app/Models/NetworkNode.php app/Models/Pop.php
-git commit -m "refactor: olt_slots dimiliki node chassis, bukan POP"
+git commit -m "refactor: olt_slots dimiliki node chassis, bukan Region"
 ```
 
 ---
@@ -269,14 +269,14 @@ git commit -m "refactor: olt_slots dimiliki node chassis, bukan POP"
 
 Ganti isi `tests/Feature/OltSlotManagementTest.php` — tiga test lama dibuat
 ulang dengan model baru (chassis anchor langsung, card jadi anak chassis via
-`parent_id`), plus skenario user (3-4 chassis di 1 Mini POP) dan chassis
-anchor ke Cabang langsung:
+`parent_id`), plus skenario user (3-4 chassis di 1 POP) dan chassis
+anchor ke Region langsung:
 
 ```php
 public function test_hanya_chassis_olt_memiliki_slot_dan_kartu_mengisi_sebagai_anak(): void
 {
-    // seed NetworkNodeTypeSeeder, buat Mini POP, buat node olt_chassis
-    // anchor ke Mini POP itu, buat node olt_card dengan parent_id = chassis.
+    // seed NetworkNodeTypeSeeder, buat POP, buat node olt_chassis
+    // anchor ke POP itu, buat node olt_card dengan parent_id = chassis.
     // POST network.nodes.olt-slots.store ke node BUKAN chassis -> assertSessionHasErrors.
     // POST ke chassis -> redirect ke network.nodes.show(chassis), slot tercipta.
     // POST network.nodes.olt-slots.card dengan network_node_id = card -> slot->card_node_id terisi.
@@ -294,7 +294,7 @@ public function test_chassis_boleh_anchor_cabang_langsung_tanpa_mini_pop(): void
 
 public function test_satu_mini_pop_boleh_punya_4_chassis_slot_terpisah_per_chassis(): void
 {
-    // 4 node olt_chassis anchor ke 1 Mini POP, tiap chassis store slot_count=2
+    // 4 node olt_chassis anchor ke 1 POP, tiap chassis store slot_count=2
     // secara independen -> total 8 OltSlot, nomor 1-2 di tiap chassis tidak
     // dianggap konflik (unique per chassis_node_id, bukan per pop).
 }
@@ -353,12 +353,12 @@ Expected: PASS semua test.
 
 ```bash
 git add app/Http/Controllers/Network/OltSlotController.php routes/web.php tests/Feature/OltSlotManagementTest.php
-git commit -m "feat: slot dan kartu OLT dikelola per node chassis, bukan per POP"
+git commit -m "feat: slot dan kartu OLT dikelola per node chassis, bukan per Region"
 ```
 
 ---
 
-## Task 4: View — pindahkan UI slot/kartu dari halaman POP ke halaman node chassis
+## Task 4: View — pindahkan UI slot/kartu dari halaman Region ke halaman node chassis
 
 **Files:**
 - Modify: `resources/views/master/pop/show.blade.php` (baris 17-76 — hapus blok
@@ -389,7 +389,7 @@ Run: `grep -rn "chassisNodes\|cardOptions\|master.pop.show" app/Http/Controllers
 Hapus blok itu dari `master/pop/show.blade.php`. Ganti blok "Chassis OLT
 terpasang" (baris 18-35) supaya tiap `$chassis` dalam `@forelse($chassisNodes
 as $chassis)` jadi link `<a href="{{ route('network.nodes.show', $chassis) }}">`
-ke halaman node-nya (bukan ditampilkan expand di halaman POP).
+ke halaman node-nya (bukan ditampilkan expand di halaman Region).
 
 - [ ] **Step 3: Tambah blok slot/kartu di `network/nodes/show.blade.php`**
 
@@ -461,7 +461,7 @@ dalam satu transaksi dengan baris ledger-nya.
 public function test_registrasi_aset_lama_membuat_sn_deployed_dan_ledger_register_infra(): void
 {
     // Item ownership_mode=infrastructure_asset, tracking_type=serialized.
-    // NetworkNode $node dibuat lebih dulu (anchor ke Mini POP).
+    // NetworkNode $node dibuat lebih dulu (anchor ke POP).
     // registerExistingInfraSerial('SN-LEGACY-001', $item, $node, 'Opname awal, chassis sudah berdiri sejak 2023', $actor)
     // -> InventorySerial status DEPLOYED, current_network_node_id = $node->id
     // -> satu InventoryTransaction type=REGISTER_INFRA, serial_id terisi,
@@ -550,7 +550,7 @@ git commit -m "feat: ledger REGISTER_INFRA untuk registrasi aset infrastruktur l
 
 **Interfaces:**
 - Consumes: `InventoryService::registerExistingInfraSerial()` (Task 6),
-  `NetworkNodeController::authorizeNodeScope()` pattern (scope POP sama).
+  `NetworkNodeController::authorizeNodeScope()` pattern (scope Region sama).
 - Produces: route `network.nodes.register-asset.create` (GET),
   `network.nodes.register-asset.store` (POST).
 
@@ -685,9 +685,9 @@ dulu), sesuaikan fixture-nya ke model chassis→card baru.
 - [ ] **Step 3: Tambah baris ADHOC di `docs/TASKS.md`**
 
 Tambah baris baru (format sama dengan ADHOC-169/170 yang sudah ada) yang
-menyatakan Fase 0 (§6 Q1-Q5 gap doc) selesai diimplementasikan: Mini POP =
+menyatakan Fase 0 (§6 Q1-Q5 gap doc) selesai diimplementasikan: POP =
 lokasi fisik N-chassis, `olt_card` wajib anak `olt_chassis`, chassis boleh
-anchor Cabang langsung, tipe `feeder` ditambahkan, `olt_slots` pindah ke
+anchor Region langsung, tipe `feeder` ditambahkan, `olt_slots` pindah ke
 `chassis_node_id`, ledger `REGISTER_INFRA` + halaman registrasi aset lama per
 node. Sebut file plan ini dan jumlah test yang lulus.
 

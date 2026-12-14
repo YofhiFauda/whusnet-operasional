@@ -39,7 +39,7 @@ class CollectorMonthlyReportDetailTest extends TestCase
         Carbon::setTestNow('2026-09-15 10:00:00');
         $this->seedBase();
 
-        $this->pop = $this->makePop('Cabang Jetis');
+        $this->pop = $this->makePop('Region Jetis');
         $this->owner = $this->ownerUser();
         $this->kolektor = User::factory()->create(['status' => 'active']);
     }
@@ -229,8 +229,8 @@ class CollectorMonthlyReportDetailTest extends TestCase
             ->getJson('/reports/collector-monthly/detail?period=2026-09&pop_id='.$this->pop->id.'&block=tagihan&column=total_pembayaran')
             ->assertStatus(422);
 
-        // POP di luar scope pop_admin → 403.
-        $popB = $this->makePop('Cabang Lain');
+        // Region di luar scope pop_admin → 403.
+        $popB = $this->makePop('Region Lain');
         $role = Role::where('code', 'pop_admin')->firstOrFail();
         $popAdmin = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $scope = UserRoleScope::create(['user_id' => $popAdmin->id, 'role_id' => $role->id, 'scope_type' => ScopeType::SELECTED_POP]);

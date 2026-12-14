@@ -23,7 +23,7 @@ class VerificationAdminTabMacetSetelahNavigasiTest extends TestCase
     {
         $this->loginAsAdmin();
         $pop = Pop::create([
-            'name' => 'POP A', 'code' => 'POP-A', 'type' => 'branch',
+            'name' => 'Region A', 'code' => 'POP-A', 'type' => 'branch',
             'address' => 'Alamat', 'status' => 'active',
         ]);
         $customer = Customer::factory()->create(['pop_id' => $pop->id, 'status' => 'waiting_acc']);

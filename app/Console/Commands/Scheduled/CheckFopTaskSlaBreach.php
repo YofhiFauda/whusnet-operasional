@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
 /**
  * Cek FopTask yang Handling SLA-nya (kecepatan FOP respons/assign — CLAUDE.md
  * § SLA, BUKAN SLA Pengerjaan teknisi) udah kelewat, notif role `fop` di
- * POP-nya. Sebelumnya nol alert — dashboard NOC/FOP murni pull (docs/plan/
+ * Region-nya. Sebelumnya nol alert — dashboard NOC/FOP murni pull (docs/plan/
  * analisa-status-implementasi-notifikasi.md §5).
  *
  * Dedup lewat `sla_breach_notified_at` — sekali notif per breach, gak diulang

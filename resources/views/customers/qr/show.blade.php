@@ -8,7 +8,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
             <h1 class="text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">{{ $customer->full_name }}</h1>
-            <p class="text-sm text-text-secondary mt-0.5">{{ $customer->display_id }} · {{ $customer->pop?->name ?? 'Tanpa POP' }}</p>
+            <p class="text-sm text-text-secondary mt-0.5">{{ $customer->display_id }} · {{ $customer->pop?->name ?? 'Tanpa Region' }}</p>
         </div>
         <a href="{{ route('customers.show', $customer) }}" class="text-sm font-medium text-sky-600 hover:text-sky-700">
             &larr; Kembali ke Detail Pelanggan
@@ -51,7 +51,7 @@
                     </div>
                     <div>
                         <dt class="text-text-muted">Login ID Portal</dt>
-                        <dd class="font-mono text-text-main">{{ $customer->portal_login_id ?? '— (POP belum punya kode registrasi)' }}</dd>
+                        <dd class="font-mono text-text-main">{{ $customer->portal_login_id ?? '— (Region belum punya kode registrasi)' }}</dd>
                     </div>
                     <div>
                         <dt class="text-text-muted">Status Akun Portal</dt>

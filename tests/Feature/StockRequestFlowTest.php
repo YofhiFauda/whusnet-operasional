@@ -23,8 +23,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Permintaan Stok Cabang→Pusat (2026-09-03) — jawaban gap "cabang habis
- * stok, Pusat gak sadar". Cabang inisiatif ngirim sinyal eksplisit, TAMPIL
+ * Permintaan Stok Region→Pusat (2026-09-03) — jawaban gap "region habis
+ * stok, Pusat gak sadar". Region inisiatif ngirim sinyal eksplisit, TAMPIL
  * di antrean Pusat (proaktif) — bukan Pusat nunggu notice sendiri.
  */
 class StockRequestFlowTest extends TestCase
@@ -57,8 +57,8 @@ class StockRequestFlowTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'SRQ-PUSAT', 'pop_code' => 'SRQP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat SRQ Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangA = Pop::create(['code' => 'SRQ-A', 'pop_code' => 'SRQA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang SRQ A (Jetis)', 'type' => 'cabang', 'status' => 'active']);
-        $this->cabangB = Pop::create(['code' => 'SRQ-B', 'pop_code' => 'SRQB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang SRQ B', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangA = Pop::create(['code' => 'SRQ-A', 'pop_code' => 'SRQA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region SRQ A (Jetis)', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangB = Pop::create(['code' => 'SRQ-B', 'pop_code' => 'SRQB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region SRQ B', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'SRQ-KABEL', 'name' => 'Kabel SRQ Test', 'item_category_id' => $category->id, 'unit' => 'meter', 'tracking_type' => 'quantity']);
@@ -108,12 +108,12 @@ class StockRequestFlowTest extends TestCase
 
         // Owner (representasi admin Pusat, hasAllPopAccess) buka antrean —
         // dua-duanya kelihatan TANPA perlu dikasih tau manual, ini inti
-        // fix-nya: sinyal aktif dari cabang, bukan Pusat notice sendiri.
+        // fix-nya: sinyal aktif dari region, bukan Pusat notice sendiri.
         $response = $this->actingAs($this->owner)->get(route('warehouse.stock-requests.index'));
 
         $response->assertOk()
-            ->assertSee('Cabang SRQ A (Jetis)')
-            ->assertSee('Cabang SRQ B');
+            ->assertSee('Region SRQ A (Jetis)')
+            ->assertSee('Region SRQ B');
     }
 
     #[Test]
@@ -128,8 +128,8 @@ class StockRequestFlowTest extends TestCase
         $response = $this->actingAs($popAdminA)->get(route('warehouse.stock-requests.index'));
 
         $response->assertOk()
-            ->assertSee('Cabang SRQ A (Jetis)')
-            ->assertDontSee('Cabang SRQ B');
+            ->assertSee('Region SRQ A (Jetis)')
+            ->assertDontSee('Region SRQ B');
     }
 
     #[Test]
@@ -186,12 +186,12 @@ class StockRequestFlowTest extends TestCase
         $popAdminA = $this->makePopAdmin($this->cabangA);
         $stockRequest = app(StockRequestService::class)->create($this->cabangA, [['item_id' => $this->kabel->id, 'qty_requested' => 50]], $popAdminA);
 
-        // Teknisi lain di cabang yang sama TIDAK punya permission
+        // Teknisi lain di region yang sama TIDAK punya permission
         // warehouse_stock_request.cancel sama sekali — pola pengujian yang
         // benar buat "role gak berwenang" beda dari "role berwenang tapi
         // bukan pemilik" (dites terpisah gak perlu, permission-nya emang
         // gak dikasih ke role selain pop_admin/admin/owner).
-        $popAdminA2 = $this->makePopAdmin($this->cabangA); // admin cabang A lain, py permission cancel tapi BUKAN pengaju
+        $popAdminA2 = $this->makePopAdmin($this->cabangA); // admin region A lain, py permission cancel tapi BUKAN pengaju
 
         $response = $this->actingAs($popAdminA2)->post(route('warehouse.stock-requests.cancel', $stockRequest));
 

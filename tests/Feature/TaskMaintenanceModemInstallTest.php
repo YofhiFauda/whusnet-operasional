@@ -62,7 +62,7 @@ class TaskMaintenanceModemInstallTest extends TestCase
         $this->seed(WorkflowTransitionPermissionSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'MTN-MODEM', 'pop_code' => 'MDM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Modem Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'MTN-MODEM', 'pop_code' => 'MDM', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Modem Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-MTN-MODEM-001',

@@ -26,9 +26,9 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Transfer roll kabel Pusat→Cabang — dua fase (dispatch/confirm), mirror
+ * Transfer roll kabel Pusat→Region — dua fase (dispatch/confirm), mirror
  * `dispatchSerialized()`/confirm SN tapi buat `InventoryRoll`. Krusial: tanpa
- * ini roll yang diterima di Pusat gak akan pernah bisa sampai ke Cabang buat
+ * ini roll yang diterima di Pusat gak akan pernah bisa sampai ke Region buat
  * di-Issue ke teknisi. Lihat docs/TASKS.md ADHOC kabel-per-roll.
  */
 class InventoryTransferRollTest extends TestCase
@@ -61,7 +61,7 @@ class InventoryTransferRollTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'TFR-PUSAT', 'pop_code' => 'TFRP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Transfer Roll', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'TFR-CABANG', 'pop_code' => 'TFRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Transfer Roll', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'TFR-CABANG', 'pop_code' => 'TFRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Transfer Roll', 'type' => 'cabang', 'status' => 'active']);
 
         $catKabel = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'TFR-ROLL', 'name' => 'Kabel FO Transfer Roll', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'roll', 'meter_per_roll' => 900]);

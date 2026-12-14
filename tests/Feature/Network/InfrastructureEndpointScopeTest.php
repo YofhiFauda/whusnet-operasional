@@ -75,9 +75,9 @@ class InfrastructureEndpointScopeTest extends TestCase
 
     /**
      * Dikonversi ke model ODP-anak-PON (final review ADHOC-213): halaman PON
-     * dulu menampilkan "kandidat ODP" anchor-POP untuk disambungkan; sekarang
+     * dulu menampilkan "kandidat ODP" anchor-Region untuk disambungkan; sekarang
      * ia menampilkan ODP yang SUDAH jadi anak PON itu. Yang dijaga tetap sama:
-     * ODP Mini POP saudara (di luar scope aktor) tidak pernah ikut tampil.
+     * ODP POP saudara (di luar scope aktor) tidak pernah ikut tampil.
      */
     #[Test]
     public function odp_candidates_exclude_sibling_mini_pop(): void

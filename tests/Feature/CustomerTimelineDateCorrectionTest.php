@@ -134,7 +134,7 @@ class CustomerTimelineDateCorrectionTest extends TestCase
             'admin_filter_at' => '2025-12-04T13:30',
             'installation_at' => '2025-12-06T09:45',
             'activation_at' => '2025-12-07T16:20',
-            'reason' => 'Disamakan dengan Excel data resmi cabang',
+            'reason' => 'Disamakan dengan Excel data resmi region',
         ], $overrides);
     }
 
@@ -168,7 +168,7 @@ class CustomerTimelineDateCorrectionTest extends TestCase
         $this->assertSame('16:20:00', $service->activation_time);
 
         $log = AuditLog::where('action', 'koreksi_tanggal_tahapan')->sole();
-        $this->assertSame('Disamakan dengan Excel data resmi cabang', $log->new_values['alasan']);
+        $this->assertSame('Disamakan dengan Excel data resmi region', $log->new_values['alasan']);
         $this->assertSame('2026-03-10 09:00:00', $log->old_values['registration_date']);
     }
 

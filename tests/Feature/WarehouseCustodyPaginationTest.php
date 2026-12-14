@@ -55,7 +55,7 @@ class WarehouseCustodyPaginationTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'CPG-PUSAT', 'pop_code' => 'CPGP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat CPG', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'CPG-A', 'pop_code' => 'CPGA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang CPG', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'CPG-A', 'pop_code' => 'CPGA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region CPG', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $this->modem = Item::create(['code' => 'CPG-MODEM', 'name' => 'Modem CPG', 'item_category_id' => $category->id, 'unit' => 'pcs', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);

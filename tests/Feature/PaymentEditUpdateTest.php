@@ -41,7 +41,7 @@ class PaymentEditUpdateTest extends TestCase
             'pop_code' => 'PPE',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Payment Edit',
+            'name' => 'Region Payment Edit',
             'type' => 'cabang',
             'status' => 'active',
         ]);

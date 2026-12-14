@@ -169,7 +169,7 @@ Field yang paling mendekati 1:1:
 - `amount`
 - `payment_date`
 - `service_status`
-- relasi POP / customer / package yang memang jelas di sumber
+- relasi Region / customer / package yang memang jelas di sumber
 
 ### B. Field yang perlu fallback
 

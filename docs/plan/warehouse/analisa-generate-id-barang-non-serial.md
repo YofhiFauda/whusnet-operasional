@@ -37,7 +37,7 @@ Migration tambah kolom `items.auto_generate_serial` (boolean, default `false`, t
 ### 2. Service (`InventoryReceiveService`)
 Tambah `generateSerialCode(Item $item): string` — pola identik `generateRollCode()` (baris 294–306): `{item.code}-{YYYYMMDD}-{6digit}`, counter per bulan per prefix.
 
-`receiveSerialized()` cabang jadi dua jalur:
+`receiveSerialized()` region jadi dua jalur:
 - `auto_generate_serial=false` → tetap terima `array $serialNumbers` manual, gak berubah.
 - `auto_generate_serial=true` → terima `int $count`, loop `generateSerialCode($item)` sejumlah itu, masuk jalur create yang sama (`InventorySerial::create()` + 1 baris ledger per SN).
 
@@ -64,7 +64,7 @@ Stok lama di `inventory_balances` (QUANTITY) dibiarkan apa adanya sampai habis �
 ### 7. Test
 - `InventoryReceiveServiceTest`: receive SERIALIZED auto-generate → jumlah SN sesuai `$count`, format sesuai pola, gak bentrok unique constraint.
 - Guard mismatch mode (manual vs auto) → ditolak dengan pesan jelas.
-- `WarehouseSerialController` print: permission + POP scope (pola sama test print roll kalau ada).
+- `WarehouseSerialController` print: permission + Region scope (pola sama test print roll kalau ada).
 
 ### Alur akhir
 ```

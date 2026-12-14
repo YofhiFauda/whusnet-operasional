@@ -41,7 +41,7 @@ class CustomerBypassRequest extends CustomerRegistrationRequest
         // tidak ikut ke validated() (diabaikan, bukan disimpan). Foto Rumah
         // cuma ada di blok Skip Survey. `status` dicabut supaya klien tidak
         // bisa menyetir status — status bypass selalu ACTIVE dari server.
-        // `distribution_id` dicabut: keputusan user, Mini POP & Distribusi
+        // `distribution_id` dicabut: keputusan user, POP & Distribusi
         // default kosong, diisi belakangan lewat Edit.
         unset(
             $rules['skip_survey'],
@@ -67,9 +67,9 @@ class CustomerBypassRequest extends CustomerRegistrationRequest
         // pelanggan aktif, karena yang dilewati cuma bulan aktivasi.
         $rules['registration_date'] = ['required', 'date', 'before_or_equal:today'];
 
-        // Wajib dalam POP scope actor. Dropdown sudah difilter Pop::forUser(),
-        // tapi request bisa dipalsukan — tanpa ini CS cabang A bisa
-        // mengaktifkan pelanggan di cabang B (kebocoran lintas cabang).
+        // Wajib dalam Region scope actor. Dropdown sudah difilter Pop::forUser(),
+        // tapi request bisa dipalsukan — tanpa ini CS region A bisa
+        // mengaktifkan pelanggan di region B (kebocoran lintas region).
         $rules['pop_id'] = [
             'required',
             Rule::in(Pop::forUser($this->user())->where('type', 'cabang')->pluck('id')->all()),
@@ -81,7 +81,7 @@ class CustomerBypassRequest extends CustomerRegistrationRequest
     public function messages(): array
     {
         return array_merge(parent::messages(), [
-            'pop_id.in' => 'POP yang dipilih di luar cakupan akses Anda.',
+            'pop_id.in' => 'Region yang dipilih di luar cakupan akses Anda.',
             'registration_date.required' => 'Tanggal aktivasi wajib diisi.',
             'registration_date.before_or_equal' => 'Tanggal aktivasi tidak boleh melewati hari ini.',
         ]);

@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * Agent hanya sah selama dia anak kolektor pemegang pelanggan
- * (rancangan-agent-penagih.md §5.2). Begitu kolektor/cabang berubah dari
+ * (rancangan-agent-penagih.md §5.2). Begitu kolektor/region berubah dari
  * jalur mana pun, agent wajib lepas — kalau tidak, agent kolektor lama tetap
  * menagih pelanggan yang sudah bukan tanggungan induknya.
  */

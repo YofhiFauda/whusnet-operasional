@@ -64,7 +64,7 @@ class CashDepositController extends Controller
         $ownerBank = $this->ownerBalance->masukBank($viewer);
         $ownerDalamPerjalanan = $this->ownerBalance->dalamPerjalanan($viewer);
 
-        // Setoran yang MASUK — dari admin mana pun dalam scope POP pembaca.
+        // Setoran yang MASUK — dari admin mana pun dalam scope Region pembaca.
         // `realDeposits()` membuang sentinel titik nol; ia bukan setoran (§7).
         //
         // Yang menunggu diperiksa selalu di atas: itu satu-satunya baris yang
@@ -144,7 +144,7 @@ class CashDepositController extends Controller
 
         // Bukti transfer memuat nomor rekening perusahaan → disk `local`
         // (privat), bukan `public`. Diakses hanya lewat download() yang
-        // memeriksa permission + POP scope.
+        // memeriksa permission + Region scope.
         $proofPath = $request->hasFile('proof')
             ? $request->file('proof')->store('cash-deposits/'.$request->user()->id, 'local')
             : null;
@@ -259,7 +259,7 @@ class CashDepositController extends Controller
         abort_unless(
             $this->balance->isVisibleTo($deposit->depositor ?? $viewer, $viewer),
             403,
-            'Bukti setoran ini di luar scope POP Anda.'
+            'Bukti setoran ini di luar scope Region Anda.'
         );
 
         abort_unless(Storage::disk('local')->exists($deposit->proof_path), 404);

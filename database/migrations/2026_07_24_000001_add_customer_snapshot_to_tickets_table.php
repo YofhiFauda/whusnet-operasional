@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
  * ticket lama bisa "berubah" begitu pelanggan pindah alamat, ganti paket,
  * atau nomor HP-nya diupdate — padahal itu bukan yang terjadi saat keluhan
  * dilaporkan. Field yang backed FK ke master data (pop_id) TIDAK ikut
- * di-snapshot di sini — ID POP sendiri sudah cukup jadi jangkar historis,
+ * di-snapshot di sini — ID Region sendiri sudah cukup jadi jangkar historis,
  * beda dari string/angka bebas seperti alamat atau koordinat.
  */
 return new class extends Migration

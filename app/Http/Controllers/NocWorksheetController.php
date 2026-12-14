@@ -61,7 +61,7 @@ class NocWorksheetController extends Controller
         $ticketQuery = $this->baseQuery($request, $tab)
             ->with([
                 // pop_id/status/distribution_id WAJIB ikut — Customer::getDisplayIdAttribute()
-                // butuh relasi POP buat resolve CID lengkap.
+                // butuh relasi Region buat resolve CID lengkap.
                 'customer:id,full_name,cid,customer_code,pop_id,status,distribution_id,primary_phone',
                 'customer.pop:id,name,cid_prefix',
                 'creator:id,name',
@@ -125,7 +125,7 @@ class NocWorksheetController extends Controller
 
     /**
      * Akar query per tab + seluruh filter. `applyUserScope()` wajib — tanpa itu
-     * halaman ini bocorin tiket lintas cabang.
+     * halaman ini bocorin tiket lintas region.
      *
      * @return Builder<Ticket>
      */
@@ -219,7 +219,7 @@ class NocWorksheetController extends Controller
 
     /**
      * Pilihan "Dikirim oleh" — hanya user yang BENERAN pernah bikin tiket dalam
-     * scope POP user login, bukan seluruh tabel users.
+     * scope Region user login, bukan seluruh tabel users.
      *
      * @return Collection<int, User>
      */

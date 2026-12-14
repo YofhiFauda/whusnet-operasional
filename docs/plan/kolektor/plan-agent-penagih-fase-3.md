@@ -24,7 +24,7 @@
 2. Unverify setoran kolektor oleh kolektor itu sendiri (penyetor) → ditolak.
 3. Unverify setoran yang pernah melunasi kurang setor lama → kurang setor lama muncul lagi, status kembali `selisih`.
 4. Unverify setoran agent yang sudah diteruskan → ditolak; batalkan dari atas dulu.
-5. Admin cabang lain unverify setoran → ditolak guard POP.
+5. Admin region lain unverify setoran → ditolak guard Region.
 
 ---
 
@@ -50,7 +50,7 @@
 
 **Interfaces:**
 - `unverifyBlocker()`: status ∉ {terverifikasi, selisih, lebih_setor}; `settled_amount > 0`; setoran agent dengan `forwarded_deposit_id`; setoran ke admin dengan `cash_deposit_id`; melunasi setoran yang kini `dihapus_buku`.
-- `unverify(CollectorDeposit, User $actor, string $reason): CollectorDeposit` — pelaku = `verified_by` atau pemegang `collector_worksheet.validate` (Owner lewat `*`); ≠ penyetor; guard POP; cek ulang di bawah `lockForUpdate`. Kosongkan `declared_amount`, `difference`, `note`, `verified_by`, `verified_at`, `settles_deposit_id`, `settlement_amount`; balik pelunasan (setoran lama `settled_amount −=`, `selisih_lunas → selisih`). Audit `verifikasi_dibatalkan` (nilai lama), notifikasi penyetor, `CollectorDepositUpdated` aksi `verifikasi_dibatalkan`.
+- `unverify(CollectorDeposit, User $actor, string $reason): CollectorDeposit` — pelaku = `verified_by` atau pemegang `collector_worksheet.validate` (Owner lewat `*`); ≠ penyetor; guard Region; cek ulang di bawah `lockForUpdate`. Kosongkan `declared_amount`, `difference`, `note`, `verified_by`, `verified_at`, `settles_deposit_id`, `settlement_amount`; balik pelunasan (setoran lama `settled_amount −=`, `selisih_lunas → selisih`). Audit `verifikasi_dibatalkan` (nilai lama), notifikasi penyetor, `CollectorDepositUpdated` aksi `verifikasi_dibatalkan`.
 - Route `POST /collector-deposits/{deposit}/unverify` → `collector-deposits.unverify`, `permission:collector_worksheet.validate|agent_worksheet.validate`.
 
 - [ ] Test: `verifikator_membatalkan_lalu_hitung_ulang`, `admin_lain_boleh_membatalkan`, `admin_cabang_lain_ditolak`, `penyetor_tidak_bisa_membatalkan_setorannya`, `kolektor_lain_tidak_bisa_membatalkan_setoran_agent`, `setoran_agent_sudah_diteruskan_tidak_bisa_dibatalkan`, `setoran_sudah_masuk_setoran_kas_tidak_bisa_dibatalkan`, `pembatalan_membuka_lagi_kurang_setor_yang_dilunasi`, `setoran_yang_sudah_dicicil_tidak_bisa_dibatalkan`, `alasan_wajib_dan_tercatat_di_audit`, `tombol_batal_hanya_tampil_bila_boleh`.

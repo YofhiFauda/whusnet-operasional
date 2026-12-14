@@ -67,13 +67,13 @@ class InternetPackageSeeder extends Seeder
             // 35, 7 baris NetP125 semua 40), bukan tebakan satu baris.
             $this->home('NetP110', 'Penawaran Khusus', '35 Mbps', 35, 110000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
             $this->home('NetP125', 'Penawaran Khusus', '40 Mbps', 40, 125000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
-            // Ditambah 2026-11-21 (rekonsiliasi Cabang Siman) — kode katalog
+            // Ditambah 2026-11-21 (rekonsiliasi Region Siman) — kode katalog
             // baru. NetP150 BEDA dari Net150 yang udah ada walau harga/speed
             // kebetulan sama (150000/45Mbps) — dikonfirmasi user ini memang
             // 2 paket terpisah, bukan typo.
             $this->home('NetP130', 'Penawaran Khusus', '40 Mbps', 40, 130000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
             $this->home('NetP150', 'Penawaran Khusus', '45 Mbps', 45, 150000, null, [], null, null, '-', 'Khusus pelanggan lama, minimal langganan 6 bulan'),
-            // Ditambah 2026-11-23 (rekonsiliasi Cabang Caruban) — kode
+            // Ditambah 2026-11-23 (rekonsiliasi Region Caruban) — kode
             // katalog baru lagi. NetP150B BEDA dari NetP150 (sama harga
             // 150000, speed beda 50 vs 45 Mbps) — bukan typo, dikonfirmasi
             // dari kolom "Paket (Mbps)" excel.

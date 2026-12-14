@@ -15,7 +15,7 @@ Dokumentasi ini menjelaskan fitur yang sudah tersedia pada aplikasi WHUSNET Oper
 | `docs/fop-task/` | Dokumentasi modul FOP Task (tiket kerja lapangan, team harian, dashboard FOP). |
 | `docs/ticketing/` | Dokumentasi modul Ticketing (tiket internal perusahaan MTN/C-REQ, auto-sync ke FOP Task). |
 | `docs/billing-pembayaran/` | Dokumentasi modul tagihan (Invoice) dan pembayaran (Payment). |
-| `docs/rbac/` | Dokumentasi RBAC (Role, Permission, Feature/Action, Scope POP). |
+| `docs/rbac/` | Dokumentasi RBAC (Role, Permission, Feature/Action, Scope Region). |
 | `docs/customer-lifecycle/` | Dokumentasi Customer Verifikasi & Onboarding Lifecycle (registrasi→survey→pemasangan→aktivasi). |
 | `docs/task-teknisi/` | Dokumentasi Task Teknisi (eksekusi lapangan: checklist, evidence, review FOP). |
 | `docs/master/sla-timeline/` | Dokumentasi Master Timeline SLA (batas waktu wajib ditangani per jenis tiket, per paket internet). |
@@ -58,7 +58,7 @@ Dokumentasi ini menjelaskan fitur yang sudah tersedia pada aplikasi WHUSNET Oper
 | FOP Task (tiket kerja, team harian, dashboard) | [docs/fop-task/README.md](fop-task/README.md) |
 | Ticketing (tiket internal perusahaan MTN/C-REQ, auto-sync ke FOP Task) | [docs/ticketing/README.md](ticketing/README.md) |
 | Billing & Pembayaran (invoice, payment) | [docs/billing-pembayaran/README.md](billing-pembayaran/README.md) |
-| RBAC (role, permission, scope POP) | [docs/rbac/README.md](rbac/README.md) |
+| RBAC (role, permission, scope Region) | [docs/rbac/README.md](rbac/README.md) |
 | Customer Verifikasi & Onboarding Lifecycle | [docs/customer-lifecycle/README.md](customer-lifecycle/README.md) |
 | Task Teknisi (eksekusi lapangan) | [docs/task-teknisi/README.md](task-teknisi/README.md) |
 | Master Timeline SLA (batas waktu wajib ditangani per paket) | [docs/master/sla-timeline/README.md](master/sla-timeline/README.md) |

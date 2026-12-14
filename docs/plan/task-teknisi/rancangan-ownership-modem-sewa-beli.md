@@ -4,7 +4,7 @@ Tanggal: 2026-10-09
 Status: **spec disetujui user, belum dikerjakan — lanjut ke implementation plan.**
 Terkait: `docs/plan/task-teknisi/analisa-gap-ownership-modem-dan-rincian-billing-creq.md` (Gap 1 — dasar analisa & Q&A bisnis awal). Dokumen ini adalah desain teknis lengkap hasil brainstorming lanjutan, menggantikan rencana solving sementara di Gap 1 §35-40.
 
-Scope dokumen ini: **Gap 1 utuh** + sebagian **Gap 2** (breakdown nominal jual modem di Verifikasi C-REQ, tanpa mengubah skema Invoice/`ManualInvoiceCategory`) + sebagian **Gap 5** (laporan barang terjual — khusus jual ke pelanggan, BUKAN jual antar cabang). Gap 2 sisanya (breakdown C-REQ non-modem), Gap 3, Gap 4, dan Gap 5 sisanya (jual antar cabang) **di luar scope** — tetap gap terbuka, dikerjakan terpisah nanti.
+Scope dokumen ini: **Gap 1 utuh** + sebagian **Gap 2** (breakdown nominal jual modem di Verifikasi C-REQ, tanpa mengubah skema Invoice/`ManualInvoiceCategory`) + sebagian **Gap 5** (laporan barang terjual — khusus jual ke pelanggan, BUKAN jual antar region). Gap 2 sisanya (breakdown C-REQ non-modem), Gap 3, Gap 4, dan Gap 5 sisanya (jual antar region) **di luar scope** — tetap gap terbuka, dikerjakan terpisah nanti.
 
 ---
 
@@ -146,9 +146,9 @@ Dipasang di:
 
 Halaman/tab baru di Laporan Gudang. Query dari `inventory_serial_sales` join `inventory_serials` → `item`, `customer`, `fop_task` (nullable).
 
-Kolom: tanggal jual, SN, nama barang, pelanggan, cabang (POP pelanggan), harga jual, sumber (PSB jika `fop_task_id` null / C-REQ-MTN jika terisi), diinput oleh (`created_by`).
+Kolom: tanggal jual, SN, nama barang, pelanggan, region (Region pelanggan), harga jual, sumber (PSB jika `fop_task_id` null / C-REQ-MTN jika terisi), diinput oleh (`created_by`).
 
-- **POP scope wajib** — filter pakai `EffectiveAccessService::getAllowedPopIds()`, pola sama laporan gudang lain. Tidak boleh bocor lintas cabang.
+- **Region scope wajib** — filter pakai `EffectiveAccessService::getAllowedPopIds()`, pola sama laporan gudang lain. Tidak boleh bocor lintas region.
 - **Permission baru**: `warehouse_reports.sold_to_customer.view` — granular per halaman, bukan numpang permission generik.
 
 ## 9. Testing
@@ -161,7 +161,7 @@ Feature test baru (nama sesuai gejala, bukan kelas):
 4. `TaskCreqBillingModemSaleBreakdownTest` — Verifikasi C-REQ dengan sale row: breakdown Harga Modem + Jasa ter-sum jadi 1 invoice amount, description auto-compose, `inventory_serial_sales.price` sinkron hasil koreksi CS.
 5. `DeviceRetrievalSkipsCustomerOwnedSerialTest` — DEAC: SN `ownership=customer` tidak muncul di `installedSerials`; kasus semua SN customer-owned → banner otomatis, `TaskDeviceRetrieval` outcome `DIAMBIL` `serials=[]` tanpa guard gagal.
 6. `CustomerDetailShowsAcquisitionSourceBadgeTest` — badge Sewa/Beli Sendiri/Beli dari Gudang tampil benar di Detail Pelanggan & List Pelanggan.
-7. `WarehouseSoldToCustomerReportScopedByPopTest` — laporan baru terpotong POP scope, permission `warehouse_reports.sold_to_customer.view` ditegakkan.
+7. `WarehouseSoldToCustomerReportScopedByPopTest` — laporan baru terpotong Region scope, permission `warehouse_reports.sold_to_customer.view` ditegakkan.
 8. Regresi: `InstallationSerialDropdownAuthorityTest` dan test existing `TaskCreqBillingController::approve()` tetap lolos tanpa sale row.
 
 ## 10. Keputusan Terbuka yang Sudah Diselesaikan (ringkasan Q&A brainstorming)
@@ -178,4 +178,4 @@ Feature test baru (nama sesuai gejala, bukan kelas):
 - Gap 2 sisanya: breakdown nominal C-REQ untuk pekerjaan non-modem (tetap 1 field `amount` manual).
 - Gap 3: form O-REQ/INFR REQ generik.
 - Gap 4: perangkat infrastruktur non-pelanggan (OLT/Switch/SFP/AP).
-- Gap 5 sisanya: jual barang bekas retur **antar cabang** (Pusat → Cabang B) — beda dari laporan di §8 yang khusus jual ke pelanggan.
+- Gap 5 sisanya: jual barang bekas retur **antar region** (Pusat → Region B) — beda dari laporan di §8 yang khusus jual ke pelanggan.

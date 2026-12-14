@@ -79,14 +79,14 @@ class PaymentReceipt extends Model
      * Dua kelompok dengan aturan akses berbeda, sengaja disatukan di sini
      * supaya daftar dan penghitung progresnya mustahil menyimpang:
      *
-     *   - **Sudah tercocokkan** → disaring POP scope seperti query lain, dan
+     *   - **Sudah tercocokkan** → disaring Region scope seperti query lain, dan
      *     dibatasi pembayaran yang ditagih kolektor ini ATAU agent-nya yang
      *     menyetor ke dia (`recipient_id`, snapshot — sama dengan
      *     Payment::scopeReceiptPrintableFor(), tempat kwitansi itu dicetak).
      *   - **Belum tercocokkan** → belum punya `pop_id` sehingga tak bisa
      *     di-scope; penggantinya kepemilikan unggahan. Tanpa pembatas itu,
      *     panel membeberkan SELURUH kwitansi yatim di sistem — nama berkas,
-     *     pengunggah, nomor yang terbaca — ke tiap admin, lintas cabang.
+     *     pengunggah, nomor yang terbaca — ke tiap admin, lintas region.
      *
      * Yang belum tercocokkan tetap ditampilkan: berkas tanpa pemilik adalah
      * pekerjaan yang tertinggal, bukan sesuatu yang boleh hilang diam-diam.

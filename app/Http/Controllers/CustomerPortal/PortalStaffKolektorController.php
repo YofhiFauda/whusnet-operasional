@@ -39,7 +39,7 @@ class PortalStaffKolektorController extends Controller
     /**
      * Worklist tersaring 1 pelanggan
      *
-     * Pola sama `QrScanController::dispatch()` cabang kolektor
+     * Pola sama `QrScanController::dispatch()` region kolektor
      * (`?search=customer_code` di dashboard), cuma di sini beneran di-scope
      * lewat query, bukan parameter pencarian teks bebas. TIDAK mengonsumsi
      * token — boleh dipanggil berkali-kali dalam TTL sebelum submit bayar.

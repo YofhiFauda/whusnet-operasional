@@ -26,7 +26,7 @@ Untuk menjaga prinsip keamanan RBAC dan memberikan akses informasi yang tepat se
 | **Detail Survey** | Melihat laporan hasil survey teknis (foto, koordinat, kelayakan) | `customers.survey.report`<br>`/customers/{customer}/survey/report` | `customers.detail.survey.view`<br>`customers.detail.survey.update` | Teknisi, Sales, CS, Helpdesk, FOP, Admin |
 | **Detail Pemasangan** | Melihat laporan hasil instalasi (foto ODP/modem, signal redaman, test report) | `customers.installation.report`<br>`/customers/{customer}/installation/report` | `customers.detail.installation.view`<br>`customers.detail.installation.update` | Teknisi, FOP, Helpdesk, CS, Admin |
 | **Profil Pelanggan** | Melihat data umum registrasi dan kontak pelanggan | `customers.show`<br>`/customers/{customer}` | `customers.view` | Seluruh Role Operational |
-| **Verifikasi Admin** *(Approval)* | Mengesahkan instalasi, menetapkan ODP/IP, menerbitkan invoice awal, reject/revisi | `customers.verification.admin`<br>`/verifications/{customer}/admin` | `customers.detail.installation.validate` | Khusus Admin Pusat, Admin POP, NOC, Owner |
+| **Verifikasi Admin** *(Approval)* | Mengesahkan instalasi, menetapkan ODP/IP, menerbitkan invoice awal, reject/revisi | `customers.verification.admin`<br>`/verifications/{customer}/admin` | `customers.detail.installation.validate` | Khusus Admin Pusat, Admin Region, NOC, Owner |
 
 ---
 

@@ -58,7 +58,7 @@
  </span>
  </div>
  <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Ubah data identitas, alamat, POP, dokumen, layanan, referral, dan parameter teknis pelanggan.
+                Ubah data identitas, alamat, Region, dokumen, layanan, referral, dan parameter teknis pelanggan.
  </p>
  </div>
 
@@ -144,7 +144,7 @@
                     $stepLabels = [
                         1 => 'Identitas',
                         2 => 'Alamat',
-                        3 => 'POP',
+                        3 => 'Region',
                         4 => 'Dokumen',
                         5 => 'Layanan',
                         6 => 'Referral',
@@ -572,16 +572,16 @@ unset($__errorArgs, $__bag); ?>
  </div>
  </div>
 
- <!-- STEP 3 PANEL: POP & Distribusi -->
+ <!-- STEP 3 PANEL: Region & Distribusi -->
  <div id="step-panel-3" class="step-panel space-y-6 hidden">
  <div class="border-b border-slate-100 dark:border-slate-700/60 pb-3">
- <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">3. POP &amp; DISTRIBUSI</h4>
- <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ubah penugasan POP Cabang dan kode distribusi (ODP) pelanggan</p>
+ <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">3. Region &amp; DISTRIBUSI</h4>
+ <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ubah penugasan Region dan kode distribusi (ODP) pelanggan</p>
  </div>
 
  <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
  <div>
- <label for="pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">POP Cabang <span class="text-rose-500">*</span></label>
+ <label for="pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Region <span class="text-rose-500">*</span></label>
  <select name="pop_id" id="pop_id" data-original-pop-id="<?php echo e($customer->pop_id); ?>" class="w-full text-xs font-sans px-3 py-2.5 border <?php $__errorArgs = ['pop_id'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
@@ -590,7 +590,7 @@ $message = $__bag->first($__errorArgs[0]); ?> border-rose-500 <?php else: ?> bor
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?> rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
- <option value="" disabled selected>Pilih POP Cabang</option>
+ <option value="" disabled selected>Pilih Region</option>
  <?php $__currentLoopData = $pops; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $pop): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
  <option value="<?php echo e($pop->id); ?>" <?php echo e(old('pop_id', $customer->pop_id) == $pop->id ? 'selected' : ''); ?>><?php echo e($pop->name); ?></option>
  <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
@@ -605,16 +605,16 @@ $message = $__bag->first($__errorArgs[0]); ?>
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?>
- <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 leading-relaxed">Ganti POP = Mini POP &amp; Distribusi dipilih ulang, kolektor dilepas. CID ikut berubah, REQ ID tetap. Syarat: piutang bulan-bulan sebelumnya &amp; tagihan yang sudah dicicil sebagian lunas dulu.</p>
+ <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 leading-relaxed">Ganti Region = POP &amp; Distribusi dipilih ulang, kolektor dilepas. CID ikut berubah, REQ ID tetap. Syarat: piutang bulan-bulan sebelumnya &amp; tagihan yang sudah dicicil sebagian lunas dulu.</p>
  <?php if($relocationBlocking['count'] > 0): ?>
- <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1 leading-relaxed">Belum bisa pindah Cabang: <?php echo e($relocationBlocking['count']); ?> tagihan wajib lunas dulu (sisa Rp <?php echo e(number_format($relocationBlocking['total'], 0, ',', '.')); ?>).</p>
+ <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1 leading-relaxed">Belum bisa pindah Region: <?php echo e($relocationBlocking['count']); ?> tagihan wajib lunas dulu (sisa Rp <?php echo e(number_format($relocationBlocking['total'], 0, ',', '.')); ?>).</p>
  <?php elseif($relocationMovable['count'] > 0): ?>
- <p class="text-[11px] text-amber-600 dark:text-amber-400 mt-1 leading-relaxed">Kalau pindah Cabang, <?php echo e($relocationMovable['count']); ?> tagihan bulan berjalan yang belum dibayar (Rp <?php echo e(number_format($relocationMovable['total'], 0, ',', '.')); ?>) ikut pindah dan dibayar ke Cabang baru.</p>
+ <p class="text-[11px] text-amber-600 dark:text-amber-400 mt-1 leading-relaxed">Kalau pindah Region, <?php echo e($relocationMovable['count']); ?> tagihan bulan berjalan yang belum dibayar (Rp <?php echo e(number_format($relocationMovable['total'], 0, ',', '.')); ?>) ikut pindah dan dibayar ke Region baru.</p>
  <?php endif; ?>
  </div>
 
  <div>
- <label for="mini_pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Mini POP (OLT)</label>
+ <label for="mini_pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">POP (OLT)</label>
  <select name="mini_pop_id" id="mini_pop_id" <?php if($networkLockReason !== null): echo 'disabled'; endif; ?> data-network-locked="<?php echo e($networkLockReason !== null ? 1 : 0); ?>" class="w-full text-xs font-sans px-3 py-2.5 border <?php $__errorArgs = ['mini_pop_id'];
 $__bag = $errors->getBag($__errorArgs[1] ?? 'default');
 if ($__bag->has($__errorArgs[0])) :
@@ -623,7 +623,7 @@ $message = $__bag->first($__errorArgs[0]); ?> border-rose-500 <?php else: ?> bor
 if (isset($__messageOriginal)) { $message = $__messageOriginal; }
 endif;
 unset($__errorArgs, $__bag); ?> rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
- <option value="">Pilih Mini POP</option>
+ <option value="">Pilih POP</option>
                                     
  <?php if($customer->miniPop && ! $miniPops->contains('id', $customer->mini_pop_id)): ?>
  <option value="<?php echo e($customer->mini_pop_id); ?>" data-pop-id="<?php echo e($customer->miniPop->parent_id); ?>" selected><?php echo e($customer->miniPop->name); ?></option>
@@ -677,7 +677,7 @@ unset($__errorArgs, $__bag); ?>
  <?php if($networkLockMessage): ?>
  <p class="md:col-span-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed"><?php echo e($networkLockMessage); ?></p>
  <?php else: ?>
- <p id="network-same-pop-hint" class="md:col-span-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Mini POP &amp; Distribusi cuma bisa diubah di sini kalau POP Cabang ikut dipindah. Tanpa pindah Cabang, atur lewat tombol "Atur Mini POP &amp; Distribusi" di Detail Pelanggan.</p>
+ <p id="network-same-pop-hint" class="md:col-span-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">POP &amp; Distribusi cuma bisa diubah di sini kalau Region ikut dipindah. Tanpa pindah Region, atur lewat tombol "Atur POP &amp; Distribusi" di Detail Pelanggan.</p>
  <?php endif; ?>
  </div>
  </div>
@@ -751,7 +751,7 @@ unset($__errorArgs, $__bag); ?> hover:border-sky-500 dark:hover:border-sky-400 r
 
  <div id="preview-container-foto_rumah" style="display: <?php echo e($fotoRumahUrl ? '' : 'none'); ?>;" class="py-2 flex flex-col items-center justify-center">
  <div class="relative inline-block w-full">
- <img id="preview-img-foto_rumah" class="max-h-32 max-w-full rounded-lg object-contain border border-slate-200 dark:border-slate-700 shadow-sm mx-auto" src="<?php echo e($fotoRumahUrl ?? ''); ?>" alt="Preview Foto Rumah">
+ <img id="preview-img-foto_rumah" class="max-h-32 max-w-full rounded-lg object-contain border border-slate-200 dark:border-slate-700 shadow-sm mx-auto" src="<?php echo e(foto_thumb($customer->foto_rumah) ?? ''); ?>" decoding="async" alt="Preview Foto Rumah">
  <button type="button" onclick="clearFile('foto_rumah')" class="absolute -top-2.5 -right-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-full w-6 h-6 flex items-center justify-center shadow-md hover:scale-110 transition-transform focus:outline-none cursor-pointer" title="Hapus File">
                                             <?php if (isset($component)) { $__componentOriginal56804098dcf376a0e2227cb77b6cd00a = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal56804098dcf376a0e2227cb77b6cd00a = $attributes; } ?>
@@ -872,7 +872,7 @@ unset($__errorArgs, $__bag); ?> hover:border-sky-500 dark:hover:border-sky-400 r
 
  <div id="preview-container-foto_kontrak" style="display: <?php echo e($fotoKontrakUrl ? '' : 'none'); ?>;" class="py-2 flex flex-col items-center justify-center">
  <div class="relative inline-block w-full">
- <img id="preview-img-foto_kontrak" class="max-h-32 max-w-full rounded-lg object-contain border border-slate-200 dark:border-slate-700 shadow-sm mx-auto <?php echo e($isPdf ? 'hidden' : ''); ?>" src="<?php echo e(! $isPdf ? $fotoKontrakUrl : ''); ?>" alt="Preview Foto Kontrak">
+ <img id="preview-img-foto_kontrak" class="max-h-32 max-w-full rounded-lg object-contain border border-slate-200 dark:border-slate-700 shadow-sm mx-auto <?php echo e($isPdf ? 'hidden' : ''); ?>" src="<?php echo e(! $isPdf ? foto_thumb($customer->foto_kontrak) : ''); ?>" decoding="async" alt="Preview Foto Kontrak">
 
  <!-- PDF Icon Preview -->
  <div id="preview-pdf-foto_kontrak" class="h-28 w-28 mx-auto bg-red-500/10 border border-red-500/20 rounded-lg flex flex-col items-center justify-center text-red-500 shadow-sm <?php echo e(! $isPdf ? 'hidden' : ''); ?>">
@@ -1566,7 +1566,7 @@ unset($__errorArgs, $__bag); ?>
 <?php unset($__componentOriginal56804098dcf376a0e2227cb77b6cd00a); ?>
 <?php endif; ?> Distribusi Jaringan Detail (ODP / OLT)
  </h5>
- <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Nomor OLT di sini cuma catatan teknis — TIDAK lagi dipakai membentuk CID. Segmen OLT di CID diambil dari Mini POP yang di-assign (ADHOC-107).</p>
+ <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Nomor OLT di sini cuma catatan teknis — TIDAK lagi dipakai membentuk CID. Segmen OLT di CID diambil dari POP yang di-assign (ADHOC-107).</p>
 
  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
  <div class="grid grid-cols-2 gap-2">
@@ -1921,10 +1921,10 @@ unset($__errorArgs, $__bag); ?>
         7: 'operasional'
     };
 
-    /* ── Dropdown POP → Mini POP & POP → Distribusi (dua cabang paralel,
-       bukan berantai lewat Mini POP — Distribusi anak Cabang, ADHOC-312) ──
+    /* ── Dropdown Region → POP & Region → Distribusi (dua region paralel,
+       bukan berantai lewat POP — Distribusi anak Region, ADHOC-312) ──
        Cuma menyembunyikan opsi yang bukan milik induknya & mengosongkan
-       pilihan yang jadi tidak cocok (mis. setelah ganti POP). Validasi
+       pilihan yang jadi tidak cocok (mis. setelah ganti Region). Validasi
        aslinya tetap di CustomerController::update(). */
     function filterChildOptions(select, dataKey, parentValue) {
         Array.from(select.options).forEach(option => {
@@ -1955,9 +1955,9 @@ unset($__errorArgs, $__bag); ?>
             return;
         }
 
-        // Mini POP & Distribusi cuma boleh diubah kalau POP Cabang dipindah
+        // POP & Distribusi cuma boleh diubah kalau Region dipindah
         // (CustomerController::update() mengabaikannya selain itu). Selama
-        // Cabang sama: dropdown dikunci & TIDAK difilter, supaya nilai lama
+        // Region sama: dropdown dikunci & TIDAK difilter, supaya nilai lama
         // (termasuk data legacy di luar hierarki) tetap tampil apa adanya.
         const popChanged = popSelect.value !== popSelect.dataset.originalPopId;
         miniPopSelect.disabled = !popChanged;
@@ -2330,8 +2330,8 @@ unset($__errorArgs, $__bag); ?>
             village_id: 'Desa',
             latitude: 'Latitude',
             longitude: 'Longitude',
-            pop_id: 'POP Cabang',
-            mini_pop_id: 'Mini POP',
+            pop_id: 'Region',
+            mini_pop_id: 'POP',
             distribution_id: 'Kode Distribusi',
             foto_rumah: 'Foto Rumah',
             foto_kontrak: 'Foto Kontrak',

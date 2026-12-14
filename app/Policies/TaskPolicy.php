@@ -121,9 +121,9 @@ class TaskPolicy
     }
 
     /**
-     * Guard scope POP — `task.view.all`/`task.manage` cuma permission, gak
+     * Guard scope Region — `task.view.all`/`task.manage` cuma permission, gak
      * pernah cek `pop_id`. Tanpa ini, role apapun yang pegang permission itu
-     * (lumayan umum, mis. FOP/Admin) bisa lihat/edit task dari POP manapun
+     * (lumayan umum, mis. FOP/Admin) bisa lihat/edit task dari Region manapun
      * lewat URL langsung (IDOR, lihat docs/plan/analisa-celah-scope-pop.md).
      */
     private function withinPopScope(User $user, Task $task): bool

@@ -56,7 +56,7 @@
 
     $tabs = [
         'all' => 'Semua',
-        'insight' => 'Rapor Cabang',
+        'insight' => 'Rapor Region',
         'finance' => 'Keuangan',
         'ops' => 'Pemasangan & Gangguan',
         'crm_warehouse' => 'Pelanggan & Gudang',
@@ -97,9 +97,9 @@
     {{-- ── FILTER BAR (naked, §1.8) + TAB BAR ─────────────────────────── --}}
     <div class="space-y-3">
         <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-center gap-2.5">
-            <label for="pop_id" class="sr-only">Cabang</label>
+            <label for="pop_id" class="sr-only">Region</label>
             <x-ui.select name="pop_id" id="pop_id" class="w-full sm:w-64">
-                <option value="">Semua cabang yang bisa Anda lihat</option>
+                <option value="">Semua region yang bisa Anda lihat</option>
                 @foreach($pops as $pop)
                     <option value="{{ $pop->id }}" @selected((string) $filters['pop_id'] === (string) $pop->id)>{{ $pop->name }}</option>
                 @endforeach
@@ -181,7 +181,7 @@
         </x-dashboard.metric>
     </div>
 
-    {{-- ── ROW 1B: RAPOR & INSIGHT CABANG ──────────────────────────────── --}}
+    {{-- ── ROW 1B: RAPOR & INSIGHT REGION ──────────────────────────────── --}}
     @isset($stats['branch_insight'])
         @include('dashboard.partials.branch-insight', ['insight' => $stats['branch_insight']])
     @endisset
@@ -216,7 +216,7 @@
                                 @forelse($pendingCashDeposits as $deposit)
                                     <a href="{{ route('cash-deposits.index') }}" class="flex items-center justify-between gap-3 py-2 text-xs hover:text-primary">
                                         <span class="min-w-0">
-                                            <span class="block font-semibold text-text-main truncate">{{ $deposit->pop?->name ?? 'Cabang' }}</span>
+                                            <span class="block font-semibold text-text-main truncate">{{ $deposit->pop?->name ?? 'Region' }}</span>
                                             <span class="block text-text-muted">{{ $deposit->depositor?->name ?? '-' }} &middot; <span class="font-mono">{{ $deposit->submitted_at?->format('d/m H:i') }}</span></span>
                                         </span>
                                         <span class="font-mono font-semibold text-text-main shrink-0">{{ $currency($deposit->declared_amount) }}</span>
@@ -252,7 +252,7 @@
                     @if($canViewWarehouse && ($stats['low_stock_count'] ?? 0) > 0)
                         <x-dashboard.action-item tone="warning" :title="$stats['low_stock_count'].' Barang Hampir Habis'"
                             :href="route('warehouse.index')" linkLabel="Gudang">
-                            Segera kirim barang, atau minta kiriman dari cabang lain.
+                            Segera kirim barang, atau minta kiriman dari region lain.
                         </x-dashboard.action-item>
                     @endif
 
@@ -341,7 +341,7 @@
     {{-- ── ROW 2A': POSISI UANG TUNAI (lebar penuh — 4 angka sejajar) ─── --}}
     @if($canViewCash)
         <x-dashboard.panel x-show="activeTab === 'all' || activeTab === 'finance'" x-transition title="Posisi Uang Tunai Saat Ini"
-            subtitle="Uang tunai dari pelanggan yang masih dipegang kasir cabang atau kolektor, belum masuk ke bank/pemilik.">
+            subtitle="Uang tunai dari pelanggan yang masih dipegang kasir region atau kolektor, belum masuk ke bank/pemilik.">
             <x-slot:actions>
                 @if(($stats['cash_deposit_open_difference_count'] ?? 0) > 0)
                     <x-ui.badge variant="error">{{ $stats['cash_deposit_open_difference_count'] }} setoran kasir tidak cocok</x-ui.badge>
@@ -351,7 +351,7 @@
                 @endif
             </x-slot:actions>
             <x-dashboard.stat-strip class="-mb-5 border-b-0">
-                <x-dashboard.stat label="Di Kasir Cabang" :value="$currency($stats['cash_at_office_amount'])" sub="Belum disetor ke bank/pemilik" />
+                <x-dashboard.stat label="Di Kasir Region" :value="$currency($stats['cash_at_office_amount'])" sub="Belum disetor ke bank/pemilik" />
                 <x-dashboard.stat label="Di Tangan Kolektor" :value="$currency($stats['cash_with_collector_amount'])" sub="Hasil penagihan belum disetor" />
                 <x-dashboard.stat label="Setoran Belum Dicek" :value="$currency($stats['cash_deposit_pending_amount'])" tone="primary"
                     :sub="number_format($stats['cash_deposit_pending_count']).' setoran menunggu dicek'" />
@@ -583,7 +583,7 @@
     <div x-show="activeTab === 'all' || activeTab === 'crm_warehouse'" x-transition class="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div class="xl:col-span-2">
             <x-dashboard.panel title="Pertumbuhan Pelanggan per Bulan"
-                subtitle="Aktif baru vs putus, 6 bulan terakhir (seluruh cabang dalam filter cabang di atas).">
+                subtitle="Aktif baru vs putus, 6 bulan terakhir (seluruh region dalam filter region di atas).">
                 <x-slot:actions>
                     <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-success"></span>Aktif Baru</span>
                     <span class="flex items-center gap-1.5 text-xs text-text-secondary"><span class="w-2.5 h-2.5 rounded-sm bg-error"></span>Putus</span>
@@ -594,7 +594,7 @@
             </x-dashboard.panel>
         </div>
 
-        <x-dashboard.panel title="Cabang Penyumbang Terbanyak" subtitle="Periode {{ $filters['period_label'] }}.">
+        <x-dashboard.panel title="Region Penyumbang Terbanyak" subtitle="Periode {{ $filters['period_label'] }}.">
             <div>
                 <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan Baru Terbanyak</p>
                 <div class="divide-y divide-border">
@@ -621,12 +621,12 @@
     {{-- ── ROW 4: PELANGGAN & GUDANG ──────────────────────────────────── --}}
     <div x-show="activeTab === 'all' || activeTab === 'crm_warehouse'" x-transition class="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
-        <x-dashboard.panel title="Pelanggan per Cabang & Kelengkapan Data"
-            subtitle="Jumlah pelanggan di tiap cabang, dan berapa yang datanya sudah lengkap sehingga bisa ditagih."
+        <x-dashboard.panel title="Pelanggan per Region & Kelengkapan Data"
+            subtitle="Jumlah pelanggan di tiap region, dan berapa yang datanya sudah lengkap sehingga bisa ditagih."
             :href="auth()->user()->hasPermission('customers.view') ? route('customers.index') : null" linkLabel="Kelola Data">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan per Cabang</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted mb-2">Pelanggan per Region</p>
                     <div class="h-52 relative">
                         <canvas id="chart-pop-distribution"></canvas>
                     </div>
@@ -651,7 +651,7 @@
                         <thead class="{{ $theadClass }}">
                             <tr>
                                 <th class="{{ $thClass }}">ID / Nama</th>
-                                <th class="{{ $thClass }}">Cabang</th>
+                                <th class="{{ $thClass }}">Region</th>
                                 <th class="{{ $thClass }}">Status</th>
                             </tr>
                         </thead>
@@ -682,7 +682,7 @@
 
             @if($canViewWarehouse)
                 <x-dashboard.stat-strip cols="3">
-                    <x-dashboard.stat label="Sedang Dikirim" :value="number_format($stats['warehouse_asset_overview']['in_transit_count'] ?? 0)" tone="primary" sub="Dalam perjalanan ke cabang" />
+                    <x-dashboard.stat label="Sedang Dikirim" :value="number_format($stats['warehouse_asset_overview']['in_transit_count'] ?? 0)" tone="primary" sub="Dalam perjalanan ke region" />
                     <x-dashboard.stat label="Dibawa Teknisi" :value="number_format($stats['warehouse_asset_overview']['custody_count'] ?? 0)" sub="Barang di lapangan" />
                     <x-dashboard.stat label="Kembali / Rusak" :value="number_format($stats['warehouse_asset_overview']['damaged_returned_count'] ?? 0)"
                         :tone="($stats['warehouse_asset_overview']['damaged_returned_count'] ?? 0) > 0 ? 'danger' : 'default'" sub="Perlu dicek" />
@@ -692,7 +692,7 @@
                 @if(isset($modules['stock_requests_open']) || isset($modules['pengajuan_barang_pending']))
                     <x-dashboard.stat-strip cols="2" class="border-t-0">
                         @isset($modules['stock_requests_open'])
-                            <x-dashboard.stat label="Permintaan Stok Cabang" :value="number_format($modules['stock_requests_open'])"
+                            <x-dashboard.stat label="Permintaan Stok Region" :value="number_format($modules['stock_requests_open'])"
                                 :href="route('warehouse.stock-requests.index')" sub="Belum terpenuhi"
                                 :tone="$modules['stock_requests_open'] > 0 ? 'warning' : 'default'" />
                         @endisset
@@ -706,14 +706,14 @@
 
                 <div class="-mx-5">
                     <div class="flex items-center justify-between px-5 py-3">
-                        <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Barang Hampir Habis di Cabang</span>
+                        <span class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Barang Hampir Habis di Region</span>
                         <x-ui.badge :variant="$lowStockItems->count() > 0 ? 'error' : 'neutral'">{{ $lowStockItems->count() }} barang</x-ui.badge>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-[13px]">
                             <thead class="{{ $theadClass }}">
                                 <tr>
-                                    <th class="{{ $thClass }}">Cabang</th>
+                                    <th class="{{ $thClass }}">Region</th>
                                     <th class="{{ $thClass }}">Nama Barang</th>
                                     <th class="{{ $thClass }} text-right">Sisa Stok</th>
                                     <th class="{{ $thClass }} text-right">Batas Minimum</th>
@@ -971,7 +971,7 @@
             });
         }
 
-        // 5. Sebaran pelanggan per cabang
+        // 5. Sebaran pelanggan per region
         const popData = readJson('data-pop-distribution');
         const popCanvas = document.getElementById('chart-pop-distribution');
         if (popData && popCanvas && popData.labels.length > 0 && !popCanvas._chartInstance) {
@@ -1004,11 +1004,11 @@
             });
         }
 
-        // 7. Tren 6 bulan per cabang (small multiples, Rapor Cabang).
-        // Satu seri berwarna (cabang ini) + pembanding abu putus-putus
-        // (seluruh cabang) + garis target bertitik. Skala Y sama di semua
-        // kartu — kalau tiap kartu auto-scale, garis 85% di satu cabang bisa
-        // tampak setinggi 98% di cabang lain.
+        // 7. Tren 6 bulan per region (small multiples, Rapor Region).
+        // Satu seri berwarna (region ini) + pembanding abu putus-putus
+        // (seluruh region) + garis target bertitik. Skala Y sama di semua
+        // kartu — kalau tiap kartu auto-scale, garis 85% di satu region bisa
+        // tampak setinggi 98% di region lain.
         const trendData = readJson('data-branch-trend');
         if (trendData && trendData.branches.length > 0) {
             // Abu netral khusus garis pembanding/target: token text-disabled
@@ -1018,7 +1018,7 @@
             const reference = isDarkMode ? '#8A8A8A' : '#929292';
             const pct = (v, d) => v === null || v === undefined ? '-' : v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
             const allValues = (key) => trendData.branches.flatMap((b) => b[key]).concat(trendData.network[key]).filter((v) => v !== null);
-            // Tertagih: sumbu TIDAK dari 0 — semua cabang biasanya di 80–100%,
+            // Tertagih: sumbu TIDAK dari 0 — semua region biasanya di 80–100%,
             // di sumbu 0–100 turun 95→86 tampak datar. Garis (bukan batang)
             // sah dipotong; batas bawah tetap SAMA di semua kartu.
             const collectionMin = Math.max(0, Math.floor((Math.min(trendData.target.collection_rate, ...allValues('collection_rate')) - 5) / 10) * 10);
@@ -1056,7 +1056,7 @@
                                 spanGaps: false,
                             },
                             {
-                                label: 'Seluruh Cabang',
+                                label: 'Seluruh Region',
                                 data: trendData.network[key],
                                 borderColor: reference,
                                 borderWidth: 1.5,

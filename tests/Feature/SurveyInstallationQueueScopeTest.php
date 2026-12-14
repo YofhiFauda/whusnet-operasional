@@ -15,6 +15,7 @@ use Database\Seeders\FeatureSeeder;
 use Database\Seeders\RolePermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /**
@@ -46,7 +47,7 @@ class SurveyInstallationQueueScopeTest extends TestCase
             'pop_code' => 'QSC',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Queue Scope Test',
+            'name' => 'Region Queue Scope Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -57,9 +58,9 @@ class SurveyInstallationQueueScopeTest extends TestCase
         $role = Role::where('code', $roleCode)->first();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         // all_pop — testfile ini menguji pembatasan per-assignment (teknisi),
-        // bukan pembatasan POP scope. Tanpa ini applyUserScope() bakal deny-
+        // bukan pembatasan Region scope. Tanpa ini applyUserScope() bakal deny-
         // by-default (scope belum di-setup ≠ akses penuh, lihat CLAUDE.md
-        // § POP Scope) dan bikin assertion "sees all" salah sebab, bukan
+        // § Region Scope) dan bikin assertion "sees all" salah sebab, bukan
         // salah baca.
         $this->giveAllPopScope($user);
 
@@ -288,20 +289,18 @@ class SurveyInstallationQueueScopeTest extends TestCase
         // Technician should only see badge 1 on Antrean Survey
         $response = $this->actingAs($technician)->get(route('surveys.queue'));
         $response->assertOk();
-        $response->assertSee('<span>Antrean Survey</span>', false);
-        $response->assertSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">1</span>', false);
-        $response->assertDontSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">3</span>', false);
+        $this->assertSidebarBadge($response, 'Antrean Survey', 1);
 
         // Other technician also sees badge 1
         $otherResponse = $this->actingAs($otherTechnician)->get(route('surveys.queue'));
         $otherResponse->assertOk();
-        $otherResponse->assertSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">1</span>', false);
+        $this->assertSidebarBadge($otherResponse, 'Antrean Survey', 1);
 
         // NOC (supervisor) sees all 3 in the badge
         $noc = $this->makeUser('noc');
         $nocResponse = $this->actingAs($noc)->get(route('surveys.queue'));
         $nocResponse->assertOk();
-        $nocResponse->assertSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">3</span>', false);
+        $this->assertSidebarBadge($nocResponse, 'Antrean Survey', 3);
     }
 
     public function test_technician_installation_sidebar_badge_only_counts_assigned_customers(): void
@@ -319,20 +318,129 @@ class SurveyInstallationQueueScopeTest extends TestCase
         // Technician should only see badge 1 on Verif & Pemasangan
         $response = $this->actingAs($technician)->get(route('verifications.queue'));
         $response->assertOk();
-        $response->assertSee('<span>Verif &amp; Pemasangan</span>', false);
-        $response->assertSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">1</span>', false);
-        $response->assertDontSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">3</span>', false);
+        $this->assertSidebarBadge($response, 'Verif &amp; Pemasangan', 1);
 
         // Other technician also sees badge 1
         $otherResponse = $this->actingAs($otherTechnician)->get(route('verifications.queue'));
         $otherResponse->assertOk();
-        $otherResponse->assertSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">1</span>', false);
+        $this->assertSidebarBadge($otherResponse, 'Verif &amp; Pemasangan', 1);
 
         // FOP (supervisor) sees all 3 in the badge
         $fop = $this->makeUser('fop');
         $fopResponse = $this->actingAs($fop)->get(route('verifications.queue'));
         $fopResponse->assertOk();
-        $fopResponse->assertSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">3</span>', false);
+        $this->assertSidebarBadge($fopResponse, 'Verif &amp; Pemasangan', 3);
+    }
+
+    // ── Pelanggan yang diinput teknisi (created_by) ───────────────
+    //
+    // Teknisi yang menginput pelanggan ikut melihatnya di antrean Survey dan
+    // Verif & Pemasangan untuk memantau progres. Ini hanya visibilitas: aksi
+    // tetap wajib dijadwalkan FOP (dijaga di CustomerSurveyController::start()
+    // dan CustomerInstallationController::start()).
+
+    /**
+     * Cek badge jumlah di sidebar (layouts/app.blade.php): span label diikuti span
+     * badge dengan angka tepat. Dibuat regex supaya angka 1 di tempat lain di HTML
+     * tidak bikin assertion lolos secara kebetulan.
+     */
+    private function assertSidebarBadge(TestResponse $response, string $labelHtml, int $count): void
+    {
+        $this->assertMatchesRegularExpression(
+            '/<span>'.preg_quote($labelHtml, '/').'<\/span>\s*<span[^>]*leading-none">'.$count.'<\/span>/',
+            $response->getContent()
+        );
+    }
+
+    /** Pastikan label sidebar TIDAK punya badge (jumlah 0 = badge disembunyikan). */
+    private function assertNoSidebarBadge(TestResponse $response, string $labelHtml): void
+    {
+        $this->assertDoesNotMatchRegularExpression(
+            '/<span>'.preg_quote($labelHtml, '/').'<\/span>\s*<span[^>]*leading-none">\d+<\/span>/',
+            $response->getContent()
+        );
+    }
+
+    private function makeCustomerCreatedBy(string $status, string $name, User $creator): Customer
+    {
+        $customer = $this->makeCustomer($status, $name);
+        $customer->update(['created_by' => $creator->id]);
+
+        return $customer;
+    }
+
+    public function test_technician_sees_customer_they_registered_in_survey_queue_without_survey_task(): void
+    {
+        $technician = $this->makeUser('teknisi');
+        $this->makeCustomerCreatedBy('waiting_survey', 'Input Sendiri Survey', $technician);
+
+        $response = $this->actingAs($technician)->get(route('surveys.queue'));
+
+        $response->assertOk();
+        $response->assertSee('Input Sendiri Survey');
+    }
+
+    public function test_technician_does_not_see_customer_registered_by_other_technician_in_survey_queue(): void
+    {
+        $technician = $this->makeUser('teknisi');
+        $otherTechnician = $this->makeUser('teknisi');
+        $this->makeCustomerCreatedBy('waiting_survey', 'Input Orang Lain Survey', $otherTechnician);
+
+        $response = $this->actingAs($technician)->get(route('surveys.queue'));
+
+        $response->assertOk();
+        $response->assertDontSee('Input Orang Lain Survey');
+    }
+
+    public function test_technician_sees_customer_they_registered_in_installation_queue_without_installation_task(): void
+    {
+        $technician = $this->makeUser('teknisi');
+        $this->makeCustomerCreatedBy('waiting_installation', 'Input Sendiri Pasang', $technician);
+
+        $response = $this->actingAs($technician)->get(route('verifications.queue'));
+
+        $response->assertOk();
+        $response->assertSee('Input Sendiri Pasang');
+    }
+
+    public function test_technician_does_not_see_customer_registered_by_other_technician_in_installation_queue(): void
+    {
+        $technician = $this->makeUser('teknisi');
+        $otherTechnician = $this->makeUser('teknisi');
+        $this->makeCustomerCreatedBy('waiting_installation', 'Input Orang Lain Pasang', $otherTechnician);
+
+        $response = $this->actingAs($technician)->get(route('verifications.queue'));
+
+        $response->assertOk();
+        $response->assertDontSee('Input Orang Lain Pasang');
+    }
+
+    public function test_technician_registered_customer_cannot_start_survey_without_fop_schedule(): void
+    {
+        $technician = $this->makeUser('teknisi');
+        $customer = $this->makeCustomerCreatedBy('waiting_survey', 'Input Sendiri Tanpa Jadwal', $technician);
+
+        $response = $this->actingAs($technician)->post(route('customers.survey.start', $customer));
+
+        $response->assertForbidden();
+    }
+
+    public function test_technician_registered_customer_is_counted_in_survey_sidebar_badge(): void
+    {
+        $technician = $this->makeUser('teknisi');
+        $otherTechnician = $this->makeUser('teknisi');
+        $this->makeCustomerCreatedBy('waiting_survey', 'Badge Input Sendiri', $technician);
+        $this->makeCustomerCreatedBy('waiting_survey', 'Badge Input Orang Lain', $otherTechnician);
+
+        $response = $this->actingAs($technician)->get(route('surveys.queue'));
+        $response->assertOk();
+
+        // Angka tepat 1: pelanggan milik teknisi lain tidak ikut terhitung.
+        // Markup badge yang dirender layouts/app.blade.php (bukan komponen sidebar).
+        $this->assertMatchesRegularExpression(
+            '/<span>Antrean Survey<\/span>\s*<span[^>]*leading-none">1<\/span>/',
+            $response->getContent()
+        );
     }
 
     public function test_technician_with_no_tasks_has_no_sidebar_badges(): void
@@ -342,8 +450,12 @@ class SurveyInstallationQueueScopeTest extends TestCase
         $this->makeCustomer('waiting_survey', 'Survey Unassigned');
         $this->makeCustomer('waiting_installation', 'Pasang Unassigned');
 
-        $response = $this->actingAs($technician)->get(route('surveys.queue'));
-        $response->assertOk();
-        $response->assertDontSee('<span class="bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-[9px] font-bold px-1.5 py-0.5 rounded-full">', false);
+        $surveyResponse = $this->actingAs($technician)->get(route('surveys.queue'));
+        $surveyResponse->assertOk();
+        $this->assertNoSidebarBadge($surveyResponse, 'Antrean Survey');
+
+        $verificationResponse = $this->actingAs($technician)->get(route('verifications.queue'));
+        $verificationResponse->assertOk();
+        $this->assertNoSidebarBadge($verificationResponse, 'Verif &amp; Pemasangan');
     }
 }

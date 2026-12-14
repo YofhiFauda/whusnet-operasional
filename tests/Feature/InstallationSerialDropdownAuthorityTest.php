@@ -74,7 +74,7 @@ class InstallationSerialDropdownAuthorityTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
 
         $pusat = Pop::create(['code' => 'PUSAT-SN', 'pop_code' => 'PST', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat SN Test', 'type' => 'pusat', 'status' => 'active']);
-        $pop = Pop::create(['code' => 'CABANG-SN', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang SN Test', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CABANG-SN', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region SN Test', 'type' => 'cabang', 'status' => 'active']);
 
         $role = Role::where('code', 'teknisi')->firstOrFail();
         $technician = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
@@ -425,10 +425,10 @@ class InstallationSerialDropdownAuthorityTest extends TestCase
     }
 
     /**
-     * Keputusan user 2026-10-31: teknisi flexible lintas cabang, gak di-strict
-     * scope POP. SN yang diissue dari Cabang Lain tapi ada di custody TIM
+     * Keputusan user 2026-10-31: teknisi flexible lintas region, gak di-strict
+     * scope Region. SN yang diissue dari Region Lain tapi ada di custody TIM
      * task ini (bukan teknisi lain seperti test di atas) WAJIB diterima —
-     * guard lintas-cabang yang dulu ada (laporan "modem Jetis kepakai di
+     * guard lintas-region yang dulu ada (laporan "modem Jetis kepakai di
      * Sandya") DICABUT PERMANEN. Jangan dipasang balik sebagian.
      */
     #[Test]
@@ -437,11 +437,11 @@ class InstallationSerialDropdownAuthorityTest extends TestCase
         Storage::fake('public');
         [$customer, $technician, , $pusat, $cabangTask] = $this->setupInProgressInstallation();
 
-        $cabangLain = Pop::create(['code' => 'CABANG-LAIN-SN', 'pop_code' => 'CBL', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Lain SN Test', 'type' => 'cabang', 'status' => 'active']);
+        $cabangLain = Pop::create(['code' => 'CABANG-LAIN-SN', 'pop_code' => 'CBL', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Lain SN Test', 'type' => 'cabang', 'status' => 'active']);
 
         $catAktif = ItemCategory::where('equipment_class', 'aktif')->firstOrFail();
         $ont = Item::create([
-            'code' => 'ONT-SN-XBR', 'name' => 'ONT Lintas Cabang Test', 'item_category_id' => $catAktif->id,
+            'code' => 'ONT-SN-XBR', 'name' => 'ONT Lintas Region Test', 'item_category_id' => $catAktif->id,
             'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => OwnershipMode::INSTALLABLE->value,
         ]);
 
@@ -449,7 +449,7 @@ class InstallationSerialDropdownAuthorityTest extends TestCase
         [$serial] = app(InventoryReceiveService::class)->receiveSerialized($pusat, $ont, ['ZTE-XBR-001'], 250000, $admin);
         $transfer = app(InventoryTransferService::class)->createTransfer($pusat, $cabangLain, [['item_id' => $ont->id, 'serial_numbers' => ['ZTE-XBR-001']]], $admin);
         app(InventoryTransferService::class)->receiveTransfer($transfer, ['ZTE-XBR-001'], [], $admin);
-        // Issue dari Cabang Lain, bukan dari $cabangTask (cabang task ini).
+        // Issue dari Region Lain, bukan dari $cabangTask (region task ini).
         app(InventoryIssueService::class)->issue($cabangLain, $technician, [['item_id' => $ont->id, 'serial_numbers' => ['ZTE-XBR-001']]], $admin);
 
         $response = $this->actingAs($technician)->post(route('customers.installation.pemasangan', $customer->id), $this->basePayload() + [

@@ -61,7 +61,7 @@
                 <div class="flex items-center gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
                     <span>Terdaftar pada <strong class="font-mono text-slate-700 dark:text-slate-300">{{ \App\Support\IndonesianDate::dateTime($customer->created_at) }}</strong></span>
                     <span>·</span>
-                    <span>POP: <strong class="text-slate-700 dark:text-slate-300">{{ $customer->pop?->name ?? '—' }}</strong></span>
+                    <span>Region: <strong class="text-slate-700 dark:text-slate-300">{{ $customer->pop?->name ?? '—' }}</strong></span>
                     <span>·</span>
                     @include('customer-registration-verifications.partials.survey-timer', ['compact' => false])
                 </div>
@@ -110,10 +110,10 @@
                 </span>
             </div>
 
-            {{-- Col 3: POP & Wilayah --}}
+            {{-- Col 3: Region & Wilayah --}}
             <div class="p-3.5 sm:p-4 border-r border-b sm:border-b-0 border-slate-200/60 dark:border-slate-700/50">
                 <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                    POP &amp; Lokasi
+                    Region &amp; Lokasi
                 </span>
                 <span class="block text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5 truncate">
                     {{ $customer->pop?->name ?? '—' }}

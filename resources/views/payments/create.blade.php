@@ -271,7 +271,7 @@
                 </div>
 
                 <div>
-                    <p class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">POP / Cabang</p>
+                    <p class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">Region</p>
                     <p class="font-medium text-text-main mt-0.5">{{ $invoice->pop->name ?? '-' }}</p>
                 </div>
 

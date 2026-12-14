@@ -28,7 +28,7 @@ class CustomerImportAddressSyncTest extends TestCase
             'pop_code' => 'SYT',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sync Test',
+            'name' => 'Region Sync Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

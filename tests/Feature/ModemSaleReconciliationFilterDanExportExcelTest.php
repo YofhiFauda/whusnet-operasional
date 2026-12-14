@@ -14,10 +14,10 @@ use Spatie\SimpleExcel\SimpleExcelReader;
 use Tests\TestCase;
 
 /**
- * Halaman Rekonsiliasi Modem Terjual: filter (cari, Cabang, Status, Tanggal
+ * Halaman Rekonsiliasi Modem Terjual: filter (cari, Region, Status, Tanggal
  * Jual) + Export Excel yang ikut filter aktif. Data dari
- * ModemSaleReconciliationDemoSeeder (9 sale — Cabang A 5 baris/2 anomali,
- * Cabang B 4 baris/1 anomali).
+ * ModemSaleReconciliationDemoSeeder (9 sale — Region A 5 baris/2 anomali,
+ * Region B 4 baris/1 anomali).
  */
 class ModemSaleReconciliationFilterDanExportExcelTest extends TestCase
 {
@@ -138,7 +138,7 @@ class ModemSaleReconciliationFilterDanExportExcelTest extends TestCase
         $rows = SimpleExcelReader::create($response->getFile()->getPathname(), 'xlsx')->getRows()->all();
 
         $this->assertCount(3, $rows);
-        $this->assertSame(['SN', 'Barang', 'Pelanggan', 'CID', 'Cabang', 'Harga Jual', 'Tanggal Jual', 'Status', 'Keterangan'], array_keys($rows[0]));
+        $this->assertSame(['SN', 'Barang', 'Pelanggan', 'CID', 'Region', 'Harga Jual', 'Tanggal Jual', 'Status', 'Keterangan'], array_keys($rows[0]));
         $this->assertSame('Anomali', $rows[0]['Status']);
         $this->assertIsNumeric($rows[0]['Harga Jual']);
     }

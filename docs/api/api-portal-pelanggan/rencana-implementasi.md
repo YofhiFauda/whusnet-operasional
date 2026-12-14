@@ -84,10 +84,10 @@ kalau masih terbuka, tetap terbuka independen dari endpoint API-nya.
 
 **DIREVISI 2026-08-26:** `{prefix_pop}` di `login_id` = `pops.cid_prefix` — bukan
 `registration_prefix` seperti keputusan 2026-08-24 semula. `registration_prefix`
-SENGAJA boleh sama di banyak POP (tanpa constraint unique) dan sudah jadi bagian
+SENGAJA boleh sama di banyak Region (tanpa constraint unique) dan sudah jadi bagian
 pembentuk `customer_code` sendiri, jadi hasilnya prefix dobel (`RQ-RQ000004`) dan
 gak beneran unik global — ketahuan dari data migrasi legacy nyata. `cid_prefix`
-WAJIB unik per cabang, format `login_id` jadi `{cid_prefix}00{bare_registration_id}`
+WAJIB unik per region, format `login_id` jadi `{cid_prefix}00{bare_registration_id}`
 (sama seperti `display_id` default pra-aktivasi). Lihat `keputusan.md` §3 poin 1.
 `cid` (kolom) tetap ditolak jadi basis `login_id` — alasan sama seperti §1: baru
 terbit saat pelanggan aktif, cuma index biasa (bukan unique).
@@ -202,7 +202,7 @@ berdasarkan gejala — mengikuti pola `FopTaskCancelCascadeAuthTest`,
 
 | Nama | Menguji |
 |---|---|
-| `PortalLoginIdUniquenessTest` | Dua pelanggan beda POP dengan `customer_code` sama menghasilkan `login_id` berbeda, dan login masing-masing menerbitkan token untuk pelanggan yang benar |
+| `PortalLoginIdUniquenessTest` | Dua pelanggan beda Region dengan `customer_code` sama menghasilkan `login_id` berbeda, dan login masing-masing menerbitkan token untuk pelanggan yang benar |
 | `PortalLoginIpSweepThrottleTest` | 21 percobaan dari satu IP ke 21 login ID berbeda → 429. Ini yang gagal kalau limiter cuma keyed per-login_id |
 | `PortalLockoutSurvivesCacheFlushTest` | `Cache::flush()` setelah 5 kegagalan tidak membuka kunci — `locked_until` di DB yang menahan |
 | `PortalUnclaimedAccountLooksIdenticalTest` | Pelanggan tanpa akun portal → 401 dengan pesan **sama persis** seperti password salah |

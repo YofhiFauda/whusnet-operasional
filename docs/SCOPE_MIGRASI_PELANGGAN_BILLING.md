@@ -69,7 +69,7 @@ Database lama memiliki banyak tabel. Untuk scope pelanggan dan billing, tabel ya
 | `laporan_pemasangan_wifi` | Data teknis hasil pemasangan | Ya, sebagai detail pelanggan | Simpan informasi teknis seperti IP, SN router/ONT, ODP, port, redaman, foto, dan catatan. |
 | `survey_pemasangan_wifi` | Data survey lokasi | Opsional sebagai detail pelanggan | Simpan hanya jika ingin mempertahankan histori lokasi/survey lama. |
 | `tb_alamat` | Referensi wilayah | Ya, jika perlu | Bisa membantu melengkapi desa/kecamatan/kota dari `IDWILAYAH`. |
-| `cabang` | Data cabang | Ya, sederhana | Bisa menjadi field cabang/POP pelanggan. |
+| `cabang` | Data region | Ya, sederhana | Bisa menjadi field cabang/Region pelanggan. |
 | `users` | Akun lama | Tidak wajib | Tidak perlu dimigrasikan sebagai user login baru, kecuali butuh referensi penerima/petugas lama. |
 | `pengguna` prefix `PG` | Staff/petugas lama | Opsional referensi | Bisa disimpan sebagai nama petugas lama di catatan, bukan modul staff lengkap. |
 

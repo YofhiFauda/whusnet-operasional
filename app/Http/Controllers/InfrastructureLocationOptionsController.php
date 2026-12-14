@@ -105,7 +105,7 @@ class InfrastructureLocationOptionsController extends Controller
      * Anchor FopTask sama dengan yang dipakai laporan (`resolveTaskFor`).
      * Task tanpa anchor (dibuat saat laporan disimpan) memakai FopTask
      * SEMENTARA yang tidak disimpan — GET tidak boleh menulis data; akarnya
-     * jatuh ke Cabang task, sama seperti anchor yang nanti dibuat.
+     * jatuh ke Region task, sama seperti anchor yang nanti dibuat.
      */
     private function anchorFor(Task $task): FopTask
     {

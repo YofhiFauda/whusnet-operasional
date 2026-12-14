@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Tambah POP Baru - Whusnet Operasional')
-@section('page_title', 'Tambah POP / Cabang Baru')
+@section('title', 'Tambah Region Baru - Whusnet Operasional')
+@section('page_title', 'Tambah Region Baru')
 
 @section('content')
 <!-- Back link and Title Header -->
@@ -10,7 +10,7 @@
         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
         </svg>
-        Kembali ke Daftar POP
+        Kembali ke Daftar Region
     </a>
 </div>
 
@@ -21,14 +21,14 @@
     <!-- Left Panel: Data Utama -->
     <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 shadow-sm lg:col-span-2 space-y-5">
         <div class="border-b border-slate-100 dark:border-slate-700/50 pb-3">
-            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Informasi Utama POP</h3>
-            <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Definisikan kode unik, tipe, dan struktur organisasi POP di sini.</p>
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Informasi Utama Region</h3>
+            <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Definisikan kode unik, tipe, dan struktur organisasi Region di sini.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Kode POP -->
+            <!-- Kode Region -->
             <div>
-                <label for="code" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Kode POP <span class="text-rose-500">*</span></label>
+                <label for="code" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Kode Region <span class="text-rose-500">*</span></label>
                 <input type="text" name="code" id="code" value="{{ old('code') }}" required placeholder="Contoh: POP-SMN-01"
                        class="w-full px-3 py-2 border @error('code') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1">
                 @error('code')
@@ -36,10 +36,10 @@
                 @enderror
             </div>
 
-            <!-- Nama POP -->
+            <!-- Nama Region -->
             <div>
-                <label for="name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Nama POP <span class="text-rose-500">*</span></label>
-                <input type="text" name="name" id="name" value="{{ old('name') }}" required placeholder="Contoh: POP Cabang Sleman"
+                <label for="name" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Nama Region <span class="text-rose-500">*</span></label>
+                <input type="text" name="name" id="name" value="{{ old('name') }}" required placeholder="Contoh: Region Sleman"
                        class="w-full px-3 py-2 border @error('name') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1">
                 @error('name')
                     <p class="text-[10px] text-rose-500 mt-1 font-semibold">{{ $message }}</p>
@@ -48,9 +48,9 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-100 dark:border-slate-700/50 pt-5">
-            <!-- Kode Identifier POP -->
+            <!-- Kode Identifier Region -->
             <div>
-                <label for="pop_code" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Kode Identifier POP <span class="text-rose-500">*</span></label>
+                <label for="pop_code" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Kode Identifier Region <span class="text-rose-500">*</span></label>
                 <input type="text" name="pop_code" id="pop_code" value="{{ old('pop_code') }}" required placeholder="Contoh: SMN"
                        class="w-full px-3 py-2 border @error('pop_code') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 uppercase">
                 @error('pop_code')
@@ -80,27 +80,27 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <!-- Tipe POP -->
+            <!-- Tipe Region -->
             <div>
-                <label for="type" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Tipe POP <span class="text-rose-500">*</span></label>
+                <label for="type" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Tipe Region <span class="text-rose-500">*</span></label>
                 <select name="type" id="type" required 
                         class="w-full px-3 py-2 border @error('type') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 bg-white dark:bg-slate-800">
-                    <option value="">-- Pilih Tipe POP --</option>
+                    <option value="">-- Pilih Tipe Region --</option>
                     <option value="pusat" {{ old('type') === 'pusat' ? 'selected' : '' }}>Pusat</option>
-                    <option value="cabang" {{ old('type') === 'cabang' ? 'selected' : '' }}>Cabang</option>
-                    <option value="mini_pop" {{ old('type') === 'mini_pop' ? 'selected' : '' }}>Mini POP</option>
+                    <option value="cabang" {{ old('type') === 'cabang' ? 'selected' : '' }}>Region</option>
+                    <option value="mini_pop" {{ old('type') === 'mini_pop' ? 'selected' : '' }}>POP</option>
                 </select>
                 @error('type')
                     <p class="text-[10px] text-rose-500 mt-1 font-semibold">{{ $message }}</p>
                 @enderror
             </div>
 
-            <!-- Parent POP -->
+            <!-- Parent Region -->
             <div>
-                <label for="parent_id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Parent POP</label>
+                <label for="parent_id" class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wide mb-1.5">Parent Region</label>
                 <select name="parent_id" id="parent_id" 
                         class="w-full px-3 py-2 border @error('parent_id') border-rose-500 focus:ring-rose-500 @else border-slate-300 dark:border-slate-600 focus:ring-sky-500 focus:border-sky-500 @enderror rounded-md text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 bg-white dark:bg-slate-800">
-                    <option value="">-- Tanpa Parent (POP Utama) --</option>
+                    <option value="">-- Tanpa Parent (Region Utama) --</option>
                     @foreach($parents as $parent)
                         <option value="{{ $parent->id }}" {{ old('parent_id') == $parent->id ? 'selected' : '' }}>
                             {{ $parent->name }} ({{ $parent->code }})
@@ -116,7 +116,7 @@
         <div class="border-t border-slate-100 dark:border-slate-700/50 pt-5 space-y-4">
             <div class="pb-1">
                 <h3 class="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">Penanggung Jawab (PIC)</h3>
-                <p class="text-[11px] text-slate-400 dark:text-slate-500">Kontak person yang bertanggung jawab penuh terhadap POP ini.</p>
+                <p class="text-[11px] text-slate-400 dark:text-slate-500">Kontak person yang bertanggung jawab penuh terhadap Region ini.</p>
             </div>
             
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -148,7 +148,7 @@
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 shadow-sm space-y-4">
             <div class="border-b border-slate-100 dark:border-slate-700/50 pb-3">
                 <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Detail Alamat & Lokasi</h3>
-                <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Masukkan alamat fisik dan koordinat geografis presisi POP.</p>
+                <p class="text-xs text-slate-400 dark:text-slate-500 mt-0.5">Masukkan alamat fisik dan koordinat geografis presisi Region.</p>
             </div>
 
             <!-- Alamat Lengkap -->
@@ -219,7 +219,7 @@
                 Batal
             </a>
             <button type="submit" class="flex-1 inline-flex items-center justify-center px-4 py-2.5 border border-transparent rounded-md shadow-sm text-sm font-semibold text-white bg-sky-600 dark:bg-sky-500 hover:bg-sky-700 dark:hover:bg-sky-600 transition-colors focus:outline-none cursor-pointer">
-                Simpan POP
+                Simpan Region
             </button>
         </div>
     </div>

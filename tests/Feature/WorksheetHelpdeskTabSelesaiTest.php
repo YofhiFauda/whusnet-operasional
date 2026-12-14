@@ -59,7 +59,7 @@ class WorksheetHelpdeskTabSelesaiTest extends TestCase
         $village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'cabang',
             'address' => 'Polorejo',
@@ -213,7 +213,7 @@ class WorksheetHelpdeskTabSelesaiTest extends TestCase
     #[Test]
     public function tab_selesai_tidak_bocor_lintas_pop(): void
     {
-        $otherPop = Pop::create(['name' => 'POP Lain', 'code' => 'POP-LN', 'type' => 'cabang', 'address' => 'x', 'status' => 'active']);
+        $otherPop = Pop::create(['name' => 'Region Lain', 'code' => 'POP-LN', 'type' => 'cabang', 'address' => 'x', 'status' => 'active']);
         $ticket = $this->submitTicket();
         $this->closeTicket($ticket);
 

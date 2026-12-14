@@ -30,8 +30,8 @@ use Tests\TestCase;
  * Regresi 2026-09-28: tab "Terpasang di Pelanggan" di Riwayat Mutasi selalu
  * kosong walau data pemasangan ada. Baris INSTALL (SN keluar dari tangan
  * teknisi ke pelanggan) tidak punya from_pop_id/to_pop_id, sementara scope
- * halaman cuma meloloskan baris yang punya POP gudang. Sekarang scope baris
- * INSTALL ikut POP pekerjaannya (fop_tasks.pop_id) — tetap per cabang.
+ * halaman cuma meloloskan baris yang punya Region gudang. Sekarang scope baris
+ * INSTALL ikut Region pekerjaannya (fop_tasks.pop_id) — tetap per region.
  */
 class RiwayatMutasiTabTerpasangMenampilkanPemasanganTest extends TestCase
 {
@@ -57,9 +57,9 @@ class RiwayatMutasiTabTerpasangMenampilkanPemasanganTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->seed(ItemCategorySeeder::class);
 
-        $this->jetis = Pop::create(['code' => 'RMT-JETIS', 'pop_code' => 'RMTJ', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'Cabang Jetis', 'type' => 'cabang', 'status' => 'active']);
+        $this->jetis = Pop::create(['code' => 'RMT-JETIS', 'pop_code' => 'RMTJ', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'Region Jetis', 'type' => 'cabang', 'status' => 'active']);
         $this->miniJetis = Pop::create(['code' => 'RMT-MINI', 'pop_code' => 'RMTM', 'registration_prefix' => 'C', 'cid_prefix' => 'C', 'name' => 'Mini Jetis', 'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $this->jetis->id]);
-        $this->sandya = Pop::create(['code' => 'RMT-SANDYA', 'pop_code' => 'RMTS', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Sandya', 'type' => 'cabang', 'status' => 'active']);
+        $this->sandya = Pop::create(['code' => 'RMT-SANDYA', 'pop_code' => 'RMTS', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sandya', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $this->modem = Item::create(['code' => 'RMT-MODEM', 'name' => 'Modem Riwayat', 'item_category_id' => $category->id, 'unit' => 'unit', 'tracking_type' => 'serialized']);

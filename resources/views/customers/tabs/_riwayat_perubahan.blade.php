@@ -40,6 +40,15 @@
         $cityMap = \App\Models\City::pluck('name', 'id')->toArray();
         $districtMap = \App\Models\District::pluck('name', 'id')->toArray();
         $villageMap = \App\Models\Village::pluck('name', 'id')->toArray();
+        // Kolom pelanggan yang menunjuk akun user (ID Sales, Agent referral —
+        // rancangan-satu-master-agent.md) ditampilkan sebagai nama, bukan ID.
+        // Hanya id yang muncul di riwayat pelanggan ini yang dimuat — bukan
+        // seluruh tabel users seperti peta master di atas.
+        $userFields = ['sales_user_id', 'referral_agent_user_id'];
+        $userIds = collect($auditLogs ?? [])
+            ->flatMap(fn ($log) => collect($userFields)->flatMap(fn ($field) => [($log->old_values ?? [])[$field] ?? null, ($log->new_values ?? [])[$field] ?? null]))
+            ->filter()->unique()->values();
+        $userNameMap = $userIds->isEmpty() ? [] : \App\Models\User::whereKey($userIds)->pluck('name', 'id')->toArray();
 
         // Field label dictionary
         $fieldDictionary = [
@@ -60,7 +69,7 @@
             'rt' => 'RT',
             'rw' => 'RW',
             'postal_code' => 'Kode Pos',
-            'pop_id' => 'POP / Cabang Area',
+            'pop_id' => 'Region Area',
             'distribution_id' => 'ODP / Distribusi Area',
             'city_id' => 'Kota / Kabupaten',
             'district_id' => 'Kecamatan',
@@ -95,7 +104,9 @@
             'modem_sn' => 'Serial Number Router',
             'router_type' => 'Tipe Perangkat Router',
             'sales_code' => 'Kode Sales',
+            'sales_user_id' => 'ID Sales',
             'agent_code' => 'Kode Agent / Mitra',
+            'referral_agent_user_id' => 'Agent (Referral)',
             'referral_customer_code' => 'Kode Referral Pelanggan',
             'note' => 'Catatan Tambahan',
             'notes' => 'Catatan Tambahan',
@@ -161,7 +172,7 @@
         // Ignored system fields
         $ignoredFields = ['id', 'customer_id', 'created_at', 'updated_at', 'updated_by', 'remember_token', 'password'];
 
-        $formatValue = function($key, $value) use ($packageMap, $popMap, $cityMap, $districtMap, $villageMap, $formatPendingInvoice) {
+        $formatValue = function($key, $value) use ($packageMap, $popMap, $cityMap, $districtMap, $villageMap, $userFields, $userNameMap, $formatPendingInvoice) {
             if (is_null($value) || $value === '') return '- (Kosong)';
             if (is_bool($value)) return $value ? 'Ya' : 'Tidak';
             if ($key === 'pending_initial_invoice' && is_array($value)) return $formatPendingInvoice($value);
@@ -177,6 +188,7 @@
             if ($key === 'city_id') return $cityMap[$value] ?? "ID #$value";
             if ($key === 'district_id') return $districtMap[$value] ?? "ID #$value";
             if ($key === 'village_id') return $villageMap[$value] ?? "ID #$value";
+            if (in_array($key, $userFields, true)) return $userNameMap[$value] ?? "ID #$value";
 
             if ($key === 'contract_type') {
                 return match ($value) { 'beli' => 'Beli Putus', 'sewa' => 'Sewa', default => (string) $value };

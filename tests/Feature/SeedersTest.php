@@ -91,7 +91,7 @@ class SeedersTest extends TestCase
         for ($i = 1; $i <= 3; $i++) {
             $user = User::where('email', "admingudangcabang{$i}@whusnet.com")->first();
             $this->assertNotNull($user);
-            $this->assertEquals("Admin Gudang Cabang {$i}", $user->name);
+            $this->assertEquals("Admin Gudang Region {$i}", $user->name);
             $this->assertEquals($popAdminRole->id, $user->role_id);
             $this->assertNotNull($user->roleScopes()->first());
         }

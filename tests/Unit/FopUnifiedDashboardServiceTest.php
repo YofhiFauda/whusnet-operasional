@@ -39,14 +39,14 @@ class FopUnifiedDashboardServiceTest extends TestCase
         $pop1 = Pop::create([
             'code' => 'POP1',
             'pop_code' => 'POP1',
-            'name' => 'POP 1',
+            'name' => 'Region 1',
             'type' => 'cabang',
             'status' => 'active',
         ]);
         $pop2 = Pop::create([
             'code' => 'POP2',
             'pop_code' => 'POP2',
-            'name' => 'POP 2',
+            'name' => 'Region 2',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -103,8 +103,8 @@ class FopUnifiedDashboardServiceTest extends TestCase
     #[Test]
     public function material_usage_detail_membedakan_pelanggan_dan_infrastruktur_serta_hormat_scope_pop(): void
     {
-        $pop1 = Pop::create(['code' => 'PU1', 'pop_code' => 'PU1', 'name' => 'POP Usage 1', 'type' => 'cabang', 'status' => 'active']);
-        $pop2 = Pop::create(['code' => 'PU2', 'pop_code' => 'PU2', 'name' => 'POP Usage 2', 'type' => 'cabang', 'status' => 'active']);
+        $pop1 = Pop::create(['code' => 'PU1', 'pop_code' => 'PU1', 'name' => 'Region Usage 1', 'type' => 'cabang', 'status' => 'active']);
+        $pop2 = Pop::create(['code' => 'PU2', 'pop_code' => 'PU2', 'name' => 'Region Usage 2', 'type' => 'cabang', 'status' => 'active']);
         $teknisi = User::factory()->create(['name' => 'Budi Teknisi']);
         $customer = Customer::factory()->create(['pop_id' => $pop1->id, 'full_name' => 'Pelanggan A']);
 
@@ -201,7 +201,7 @@ class FopUnifiedDashboardServiceTest extends TestCase
     {
         $ownerRole = Role::firstOrCreate(['code' => 'owner'], ['name' => 'Owner']);
         $user = User::factory()->create(['role_id' => $ownerRole->id]);
-        $pop = Pop::create(['code' => 'SLA1', 'pop_code' => 'SLA1', 'name' => 'POP SLA', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'SLA1', 'pop_code' => 'SLA1', 'name' => 'Region SLA', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::factory()->create(['pop_id' => $pop->id]);
 
         Ticket::create([

@@ -11,8 +11,8 @@
 <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-6 mb-6 shadow-sm">
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Manajemen Distribusi / Wilayah Cabang</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kelola data distribusi area yang berada di bawah naungan POP / Cabang.</p>
+            <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">Manajemen Distribusi / Wilayah Region</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Kelola data distribusi area yang berada di bawah naungan Region.</p>
         </div>
         <div class="flex flex-wrap items-center gap-4 md:gap-6">
             <div class="text-center">
@@ -42,11 +42,11 @@
                 </div>
             </div>
 
-            <!-- Filter POP -->
+            <!-- Filter Region -->
             <div>
-                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Cabang / POP</label>
+                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Region</label>
                 <select name="pop_id" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500 bg-white dark:bg-slate-800">
-                    <option value="">Semua POP</option>
+                    <option value="">Semua Region</option>
                     @foreach($pops as $pop)
                         <option value="{{ $pop->id }}" {{ (int) $pop_id === $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                     @endforeach
@@ -110,7 +110,7 @@
                     <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Kode</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Nama Distribusi</th>
                     <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Deskripsi</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Cabang</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Region</th>
                     @if(auth()->user()->hasPermission('manage_pop'))
                     <th scope="col" class="px-6 py-3 text-center text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider w-24">Aksi</th>
                     @endif

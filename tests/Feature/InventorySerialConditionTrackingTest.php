@@ -56,7 +56,7 @@ class InventorySerialConditionTrackingTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'CD-PUSAT', 'pop_code' => 'CDP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Kondisi Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'CD-CABANG', 'pop_code' => 'CDC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Kondisi Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'CD-CABANG', 'pop_code' => 'CDC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Kondisi Test', 'type' => 'cabang', 'status' => 'active']);
 
         $catAktif = ItemCategory::where('equipment_class', 'aktif')->firstOrFail();
         $this->modem = Item::create(['code' => 'CD-MODEM', 'name' => 'Modem Kondisi Test', 'item_category_id' => $catAktif->id, 'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);

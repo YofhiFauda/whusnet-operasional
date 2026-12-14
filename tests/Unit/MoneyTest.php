@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Uang tidak boleh dihitung dengan float mentah. Test ini menahan dua hal:
  * hasilnya eksak, dan PERBANDINGANNYA eksak — karena yang ditentukan bukan
- * tampilan angka, melainkan cabang keputusan (Lunas vs Sebagian,
+ * tampilan angka, melainkan region keputusan (Lunas vs Sebagian,
  * Terverifikasi vs Selisih).
  */
 class MoneyTest extends TestCase

@@ -74,10 +74,15 @@ class CustomerVerificationController extends Controller
         // dijadwalkan buat dirinya — bukan seluruh antrean verifikasi/pemasangan.
         // NOC/FOP/Admin/Owner (hasFullAccess) tetap liat semua buat supervisi.
         // Lihat catatan sama di CustomerSurveyController::index().
+        // Teknisi yang menginput pelanggan (created_by) ikut melihatnya supaya bisa
+        // memantau progres pemasangan. Visibilitas saja: aksi tetap wajib dijadwalkan
+        // FOP (lihat CustomerInstallationController::start()).
         if (! auth()->user()->hasFullAccess() && auth()->user()->isTechnician()) {
-            $query->whereHas('tasks', function ($q) {
-                $q->where('task_type', TaskType::PEMASANGAN->value)
-                    ->whereHas('teamMembers', fn ($tm) => $tm->where('user_id', auth()->id()));
+            $query->where(function ($q) {
+                $q->whereHas('tasks', function ($t) {
+                    $t->where('task_type', TaskType::PEMASANGAN->value)
+                        ->whereHas('teamMembers', fn ($tm) => $tm->where('user_id', auth()->id()));
+                })->orWhere('created_by', auth()->id());
             });
         }
 
@@ -95,7 +100,7 @@ class CustomerVerificationController extends Controller
         // Pakai hasAllPopAccess(), bukan `! empty($allowedPopIds)`: getAllowedPopIds()
         // mengembalikan array kosong untuk ALL_POP *dan* untuk user yang scope-nya
         // belum di-setup. Menafsirkan kosong = "jangan filter" membuat user tanpa
-        // scope melihat seluruh teknisi lintas cabang (CLAUDE.md, bagian POP Scope).
+        // scope melihat seluruh teknisi lintas region (CLAUDE.md, bagian Region Scope).
         $accessService = app(EffectiveAccessService::class);
         $user = auth()->user();
         $teknisiList = app(TeknisiWorkloadService::class)->summarize(
@@ -439,7 +444,7 @@ class CustomerVerificationController extends Controller
 
         $pop = $customer->pop;
         if (! $pop || ! $pop->cid_prefix) {
-            return redirect()->back()->with('error', 'Konfigurasi POP/Cabang pelanggan belum lengkap.');
+            return redirect()->back()->with('error', 'Konfigurasi Region pelanggan belum lengkap.');
         }
 
         try {
@@ -943,7 +948,7 @@ class CustomerVerificationController extends Controller
      * showAdmin() diakses LANGSUNG lewat ID (bukan lewat query index()), jadi
      * scope-nya wajib dicek ulang di sini. Tanpa ini, user ber-scope
      * selected_pop/pop_tree tinggal tebak/iterasi ID pelanggan buat baca
-     * antrean verifikasi POP lain (IDOR, lihat docs/plan/analisa-celah-scope-pop.md).
+     * antrean verifikasi Region lain (IDOR, lihat docs/plan/analisa-celah-scope-pop.md).
      */
     private function authorizeCustomerPopScope(User $user, Customer $customer): void
     {
@@ -956,7 +961,7 @@ class CustomerVerificationController extends Controller
         abort_unless(
             in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke pelanggan di POP ini.'
+            'Anda tidak memiliki akses ke pelanggan di Region ini.'
         );
     }
 
@@ -986,9 +991,9 @@ class CustomerVerificationController extends Controller
     }
 
     /**
-     * Semua user berrole $roleCode yang punya akses ke POP $popId (lewat
+     * Semua user berrole $roleCode yang punya akses ke Region $popId (lewat
      * EffectiveAccessService scope: all_pop, atau selected_pop/pop_tree yang
-     * nyakup POP ini) — pola sama persis `TicketService::usersWithRoleInPop()`
+     * nyakup Region ini) — pola sama persis `TicketService::usersWithRoleInPop()`
      * / query "notify FOP users" di `TaskService::complete()`, disalin bukan
      * diekstrak jadi shared service karena cuma dipakai 1 titik di kelas ini
      * (lihat CLAUDE.md: hindari abstraksi sebelum dibutuhkan).

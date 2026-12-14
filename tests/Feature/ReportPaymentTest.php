@@ -64,25 +64,25 @@ class ReportPaymentTest extends TestCase
             'status' => 'active',
         ]);
 
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
 
         $response = $this->actingAs($user)->get('/reports/payments');
         $response->assertStatus(200);
-        $response->assertSee('POP Sidoarjo');
-        $response->assertSee('POP Surabaya');
+        $response->assertSee('Region Sidoarjo');
+        $response->assertSee('Region Surabaya');
     }
 
     public function test_admin_cabang_only_sees_assigned_pop_in_filters_and_data(): void
     {
-        $adminCabangRole = Role::where('name', '=', 'POP Admin', 'and')->firstOrFail();
+        $adminCabangRole = Role::where('name', '=', 'Region Admin', 'and')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
 
         // Assign popA only
         $user->pops()->attach($popA->id);
@@ -106,41 +106,41 @@ class ReportPaymentTest extends TestCase
         $response->assertStatus(200);
 
         // Should see popA but not popB in filters/tables
-        $response->assertSee('POP Sidoarjo');
-        $response->assertDontSee('POP Surabaya');
+        $response->assertSee('Region Sidoarjo');
+        $response->assertDontSee('Region Surabaya');
         $response->assertSee('PAY-SDA-001');
         $response->assertDontSee('PAY-SBY-001');
     }
 
     /**
-     * Regresi bug scope POP (docs/plan/analisa-billing-tagihan-pembayaran-
+     * Regresi bug scope Region (docs/plan/analisa-billing-tagihan-pembayaran-
      * kolektor.md §D-2 no. 3 / §A-7 #9). PaymentReportController dulu
      * memfilter dropdown & validasi pop_id lewat whereHas('users') (pivot
      * user_pops) — jalur itu tidak paham pop_tree, jadi user ber-scope
-     * pop_tree kehilangan POP turunannya di laporan tanpa error apa pun.
+     * pop_tree kehilangan Region turunannya di laporan tanpa error apa pun.
      * Sekarang lewat Pop::forUser() (EffectiveAccessService), yang resolve
      * pop_tree dengan benar.
      */
     public function test_pop_tree_scope_user_sees_pop_and_descendants_in_report(): void
     {
-        $adminCabangRole = Role::where('name', '=', 'POP Admin', 'and')->firstOrFail();
+        $adminCabangRole = Role::where('name', '=', 'Region Admin', 'and')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
-        $mainPop = $this->createPop('POP-MAIN', 'MAIN', 'POP Induk');
+        $mainPop = $this->createPop('POP-MAIN', 'MAIN', 'Region Induk');
         $childPop = Pop::create([
             'code' => 'POP-CHILD',
             'pop_code' => 'CHILD',
             'registration_prefix' => 'CC',
             'cid_prefix' => 'DD',
-            'name' => 'Mini POP Anak',
+            'name' => 'POP Anak',
             'type' => 'mini_pop',
             'status' => 'active',
             'parent_id' => $mainPop->id,
         ]);
-        $unrelatedPop = $this->createPop('POP-OTHER', 'OTHER', 'POP Tak Terkait');
+        $unrelatedPop = $this->createPop('POP-OTHER', 'OTHER', 'Region Tak Terkait');
 
         $scope = UserRoleScope::create([
             'user_id' => $user->id,
@@ -163,14 +163,14 @@ class ReportPaymentTest extends TestCase
         $response = $this->actingAs($user)->get('/reports/payments');
         $response->assertStatus(200);
 
-        // POP induk & turunannya (mini POP anak) harus tampil — inti bug yang diperbaiki.
-        $response->assertSee('POP Induk');
-        $response->assertSee('Mini POP Anak');
+        // Region induk & turunannya (POP anak) harus tampil — inti bug yang diperbaiki.
+        $response->assertSee('Region Induk');
+        $response->assertSee('POP Anak');
         $response->assertSee('PAY-TREE-MAIN');
         $response->assertSee('PAY-TREE-CHILD');
 
-        // POP di luar tree tidak boleh tampil.
-        $response->assertDontSee('POP Tak Terkait');
+        // Region di luar tree tidak boleh tampil.
+        $response->assertDontSee('Region Tak Terkait');
         $response->assertDontSee('PAY-TREE-OTHER');
     }
 
@@ -182,16 +182,16 @@ class ReportPaymentTest extends TestCase
             'status' => 'active',
         ]);
 
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
 
         $invoiceA = $this->createInvoice($popA, 'Pelanggan Satu', 'INV-001');
         $invoiceB = $this->createInvoice($popB, 'Pelanggan Dua', 'INV-002');
 
-        // 1. POP A, method: cash, status: valid, date: 2026-06-01
+        // 1. Region A, method: cash, status: valid, date: 2026-06-01
         $payment1 = $this->createPayment($invoiceA, 'PAY-001', '2026-06-01', 'cash', 'valid', 150000);
 
-        // 2. POP B, method: transfer, status: ditolak, date: 2026-07-10
+        // 2. Region B, method: transfer, status: ditolak, date: 2026-07-10
         $payment2 = $this->createPayment($invoiceB, 'PAY-002', '2026-07-10', 'transfer', 'ditolak', 120000);
 
         // Filter pop_id = popA
@@ -228,7 +228,7 @@ class ReportPaymentTest extends TestCase
         $ownerRole = Role::where('name', 'Owner')->firstOrFail();
         $user = User::factory()->create(['role_id' => $ownerRole->id, 'status' => 'active']);
 
-        $pop = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
+        $pop = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
         $invoice = $this->createInvoice($pop, 'Pelanggan Kolektor', 'INV-KOL-001');
         $this->createPayment($invoice, 'PAY-KOL-001', '2026-06-01', 'kolektor', 'valid', 150000);
 
@@ -243,14 +243,14 @@ class ReportPaymentTest extends TestCase
 
     public function test_export_csv_enforces_pop_boundaries_for_admin_cabang(): void
     {
-        $adminCabangRole = Role::where('name', '=', 'POP Admin', 'and')->firstOrFail();
+        $adminCabangRole = Role::where('name', '=', 'Region Admin', 'and')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
-        $popA = $this->createPop('SDA', 'SDA', 'POP Sidoarjo');
-        $popB = $this->createPop('SBY', 'SBY', 'POP Surabaya');
+        $popA = $this->createPop('SDA', 'SDA', 'Region Sidoarjo');
+        $popB = $this->createPop('SBY', 'SBY', 'Region Surabaya');
         $user->pops()->attach($popA->id);
         $scope = UserRoleScope::create([
             'user_id' => $user->id,
@@ -268,7 +268,7 @@ class ReportPaymentTest extends TestCase
         $paymentA = $this->createPayment($invoiceA, 'PAY-SDA-991', '2026-06-13', 'cash', 'valid', 150000);
         $paymentB = $this->createPayment($invoiceB, 'PAY-SBY-992', '2026-06-13', 'cash', 'valid', 150000);
 
-        // Export without specific pop_id parameter (should only return POP A data)
+        // Export without specific pop_id parameter (should only return Region A data)
         $response = $this->actingAs($user)->get('/reports/payments/export');
         $response->assertStatus(200);
         $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
@@ -277,7 +277,7 @@ class ReportPaymentTest extends TestCase
         $this->assertStringContainsString('PAY-SDA-991', $content);
         $this->assertStringNotContainsString('PAY-SBY-992', $content);
 
-        // Export specifically POP B (which they don't have access to) -> should return 403
+        // Export specifically Region B (which they don't have access to) -> should return 403
         $responseUnauthorizedExport = $this->actingAs($user)->get('/reports/payments/export?pop_id='.$popB->id);
         $responseUnauthorizedExport->assertStatus(403);
     }

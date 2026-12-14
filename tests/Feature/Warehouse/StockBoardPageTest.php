@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Test;
 
 /**
  * Halaman papan Kelola Stok (`?view=papan`): band Gudang → Kategori → Barang,
- * toolbar + chip filter, keadaan kosong, dan kebocoran scope POP.
+ * toolbar + chip filter, keadaan kosong, dan kebocoran scope Region.
  *
  * Banyak cek dilakukan pada FRAGMEN papan saja (antara penanda
  * `papan:awal`/`papan:akhir`), karena header gudang & sidebar sah memuat
@@ -90,7 +90,7 @@ class StockBoardPageTest extends StockBoardTestCase
     {
         $modem = $this->buatItem('SP-MDM', 'Modem Papan', 'serialized', 'unit', null, 'modem_ont');
         $this->sn($this->pusat, $modem, 'SPM-1');
-        $kabel = $this->buatItem('SP-KBL', 'Kabel Papan Cabang', 'quantity', 'meter');
+        $kabel = $this->buatItem('SP-KBL', 'Kabel Papan Region', 'quantity', 'meter');
         $this->stokQuantity($this->cabangA, $kabel, 40);
 
         $response = $this->papan();
@@ -100,10 +100,10 @@ class StockBoardPageTest extends StockBoardTestCase
         $fragmen = $this->fragmen($response);
         $this->assertUrutan([
             'Pusat Papan', $this->namaKategori('modem_ont'), 'Modem Papan',
-            'Cabang Papan A', $this->namaKategori('kabel_dropcore'), 'Kabel Papan Cabang',
+            'Region Papan A', $this->namaKategori('kabel_dropcore'), 'Kabel Papan Region',
         ], $fragmen);
         // Gudang dalam scope tanpa stok tetap tampil sebagai band kosong.
-        $this->assertStringContainsString('Cabang Papan B', $fragmen);
+        $this->assertStringContainsString('Region Papan B', $fragmen);
         $this->assertStringContainsString('Belum ada stok tersedia', $fragmen);
     }
 
@@ -225,12 +225,12 @@ class StockBoardPageTest extends StockBoardTestCase
         $teks = $this->teks($this->fragmen($this->papan(['search' => 'Alfa'])->assertOk()));
         $this->assertStringContainsString('Pusat Papan', $teks);
         $this->assertStringContainsString('Modem Alfa', $teks);
-        $this->assertStringNotContainsString('Cabang Papan A', $teks);
+        $this->assertStringNotContainsString('Region Papan A', $teks);
         $this->assertStringNotContainsString('Splitter Beta', $teks);
-        $this->assertStringNotContainsString('Cabang Papan B', $teks, 'band kosong tidak tampil saat mencari');
+        $this->assertStringNotContainsString('Region Papan B', $teks, 'band kosong tidak tampil saat mencari');
 
         $teksSn = $this->teks($this->fragmen($this->papan(['search' => 'ZZ-777'])->assertOk()));
-        $this->assertStringContainsString('Cabang Papan B', $teksSn);
+        $this->assertStringContainsString('Region Papan B', $teksSn);
         $this->assertStringContainsString('ONT Gamma', $teksSn);
         $this->assertStringContainsString('Cocok: SN ZZ-777', $teksSn);
         $this->assertStringNotContainsString('Pusat Papan', $teksSn);
@@ -265,7 +265,7 @@ class StockBoardPageTest extends StockBoardTestCase
         $this->assertStringContainsString($pesanAkses, $teksAkses);
         $this->assertStringNotContainsString($pesanStok, $teksAkses);
         $this->assertStringNotContainsString($pesanCocok, $teksAkses);
-        foreach (['Pusat Papan', 'Cabang Papan A', 'Cabang Papan B', 'Barang Ada'] as $nama) {
+        foreach (['Pusat Papan', 'Region Papan A', 'Region Papan B', 'Barang Ada'] as $nama) {
             $response->assertDontSee($nama);
         }
         $this->assertStringNotContainsString('SKU', $teksAkses);
@@ -282,7 +282,7 @@ class StockBoardPageTest extends StockBoardTestCase
 
         $response = $this->papan(['pop_id' => $this->cabangB->id], $popAdminA)->assertOk();
 
-        $response->assertDontSee('Cabang Papan B');
+        $response->assertDontSee('Region Papan B');
         $response->assertDontSee('Barang Rahasia B');
         $response->assertDontSee('4.321');
         $this->assertStringNotContainsString('4.321', $this->teks($this->fragmen($response)));
@@ -313,7 +313,7 @@ class StockBoardPageTest extends StockBoardTestCase
 
         // Lebih dari 5 gudang tanpa filter → band dilipat di awal.
         foreach (['X1', 'X2', 'X3'] as $kode) {
-            $this->buatPop('SB-'.$kode, 'Cabang Tambahan '.$kode, 'cabang');
+            $this->buatPop('SB-'.$kode, 'Region Tambahan '.$kode, 'cabang');
         }
         $fragmenBanyak = $this->fragmen($this->papan()->assertOk());
         $this->assertStringContainsString('data-pop-count="6"', $fragmenBanyak);
@@ -360,7 +360,7 @@ class StockBoardPageTest extends StockBoardTestCase
     public function papan_menampilkan_penanggung_jawab_pada_header_pusat_dan_cabang(): void
     {
         $this->pusat->update(['pic_name' => 'Budi Penanggung Jawab Pusat']);
-        $picUser = User::factory()->create(['name' => 'Siti PIC Cabang']);
+        $picUser = User::factory()->create(['name' => 'Siti PIC Region']);
         $this->cabangA->gudangPics()->attach($picUser->id);
 
         $modem = $this->buatItem('SP-MDM-PJ', 'Modem PJ', 'serialized', 'unit');
@@ -371,7 +371,7 @@ class StockBoardPageTest extends StockBoardTestCase
         $teks = $this->teks($fragmen);
 
         $this->assertStringContainsString('PJ: Budi Penanggung Jawab Pusat', $teks);
-        $this->assertStringContainsString('PJ: Siti PIC Cabang', $teks);
+        $this->assertStringContainsString('PJ: Siti PIC Region', $teks);
     }
 
     #[Test]

@@ -82,7 +82,7 @@ class DashboardPushJadiArtisanDanLogTest extends TestCase
     #[Test]
     public function satu_delivery_dihitung_ke_semua_merek_device_milik_penerima(): void
     {
-        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'POP Sooko', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'SMN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Sooko', 'type' => 'cabang', 'status' => 'active']);
         $customer = Customer::factory()->create(['pop_id' => $pop->id]);
         $customer->updatePushSubscription('https://endpoint-a', 'pk', 'auth');
         $customer->updatePushSubscription('https://endpoint-b', 'pk2', 'auth2');

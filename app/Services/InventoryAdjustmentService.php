@@ -80,7 +80,7 @@ class InventoryAdjustmentService
         // "di titik penulisan (Service)" — sebelumnya cuma RECEIVE/TRANSFER/
         // ISSUE yang nurut, Adjustment kelewat (ketauan audit 2026-09-02).
         if (! $pop->isWarehouse()) {
-            throw new InvalidArgumentException("Adjustment cuma boleh ke Gudang Pusat/Cabang — {$pop->name} bertipe '{$pop->type}'.");
+            throw new InvalidArgumentException("Adjustment cuma boleh ke Gudang Pusat/Region — {$pop->name} bertipe '{$pop->type}'.");
         }
 
         if ($qtyDelta == 0.0) {
@@ -88,9 +88,9 @@ class InventoryAdjustmentService
         }
 
         // Kelompok H8, docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md:
-        // adjustment level SALDO POP (beda dari adjustCustody/adjustSerialStatus/
+        // adjustment level SALDO Region (beda dari adjustCustody/adjustSerialStatus/
         // adjustRollStatus di bawah yang nempel ke custody teknisi sendiri,
-        // gak terikat cabang mana pun) dibatasi ke cabang penunjukan PIC.
+        // gak terikat region mana pun) dibatasi ke region penunjukan PIC.
         if ($actor->role?->code === 'pic_gudang' && ! $actor->isPicGudangOf($pop)) {
             throw new InvalidArgumentException(
                 "Gudang {$pop->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
@@ -256,16 +256,16 @@ class InventoryAdjustmentService
             // udah gak ada di node itu, pointer lokasinya harus ikut lepas
             // (sama logikanya dengan customer_id di atas, beda konsep lokasi).
             //
-            // Node + Cabang-nya DISNAPSHOT dulu sebelum pointer dikosongkan —
+            // Node + Region-nya DISNAPSHOT dulu sebelum pointer dikosongkan —
             // kalau tidak, baris ADJUSTMENT gak punya lokasi asal sama sekali
             // (SN DEPLOYED selalu `current_pop_id = null` sejak deploySerial()),
             // jadi kerugian aset infrastruktur gak ketauan dari titik mana dan
             // gak muncul di riwayat Gudang yang memfilter per `from_pop_id`.
-            // Cabang di-resolve SAAT transaksi (pola sama snapshot ledger
+            // Region di-resolve SAAT transaksi (pola sama snapshot ledger
             // DEPLOY/RETRIEVE_INFRA) — node dipindah belakangan, histori tetap.
             //
             // Posisi kanonis (Task 6, §16.1): SN DEPLOYED bisa berada di Mini
-            // POP, node, Slot, atau Port — semua kolom lokasi dilepas dan
+            // Region, node, Slot, atau Port — semua kolom lokasi dilepas dan
             // posisi asal dicatat dengan FK yang sama di ledger.
             $fromNetworkNodePopId = null;
             $fromLocationColumns = [];
@@ -590,7 +590,7 @@ class InventoryAdjustmentService
     {
         $this->assertOperationalItem($itemId);
         if (! $pop->isWarehouse()) {
-            throw new InvalidArgumentException("Stock Opname cuma boleh di Gudang Pusat/Cabang — {$pop->name} bertipe '{$pop->type}'.");
+            throw new InvalidArgumentException("Stock Opname cuma boleh di Gudang Pusat/Region — {$pop->name} bertipe '{$pop->type}'.");
         }
 
         if ($countedQty < 0) {

@@ -149,7 +149,7 @@ class KwitansiIsiSeragamAntarHalamanTest extends TestCase
             'pop_code' => 'KWS1',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Kwitansi Seragam',
+            'name' => 'Region Kwitansi Seragam',
             'type' => 'cabang',
             'status' => 'active',
         ]);

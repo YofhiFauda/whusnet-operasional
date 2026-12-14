@@ -84,7 +84,7 @@ Satu kunjungan ke satu pintu pada satu hari.
 | `id` | bigint | |
 | `collector_id` | FK `users`, cascade delete | |
 | `customer_id` | FK `customers`, cascade delete | |
-| `pop_id` | FK `pops`, nullable, nullOnDelete | **disalin saat kunjungan dicatat** — laporan aging per POP tak boleh berubah kalau pelanggan dipindah POP belakangan; scope admin dibaca dari kolom ini |
+| `pop_id` | FK `pops`, nullable, nullOnDelete | **disalin saat kunjungan dicatat** — laporan aging per Region tak boleh berubah kalau pelanggan dipindah Region belakangan; scope admin dibaca dari kolom ini |
 | `visited_at` | date | |
 | `result` | string, **indexed** | `VisitResult` |
 | `promised_date` | date, nullable | hanya untuk `janji_bayar`; dinolkan untuk hasil lain |
@@ -121,7 +121,7 @@ Arsip kwitansi. **Dokumen, bukan uang** — tak satu pun kolom di sini memengaru
 |---|---|---|
 | `id` | bigint | |
 | `payment_id` | FK `payments`, **nullable**, nullOnDelete | null selama belum tercocokkan; berkas tetap ada supaya pekerjaan yang tertinggal tidak hilang dari layar admin |
-| `pop_id` | FK `pops`, nullable, nullOnDelete | disalin dari payment saat cocok — inilah yang membuat berkas ikut POP scope. **Tidak dinolkan saat `detach()`**: POP-nya sudah pernah diketahui, dan menolkannya justru melebarkan akses karena gerbang melewatkan berkas ber-`pop_id` null |
+| `pop_id` | FK `pops`, nullable, nullOnDelete | disalin dari payment saat cocok — inilah yang membuat berkas ikut Region scope. **Tidak dinolkan saat `detach()`**: Region-nya sudah pernah diketahui, dan menolkannya justru melebarkan akses karena gerbang melewatkan berkas ber-`pop_id` null |
 | `uploaded_by` | FK `users`, cascade delete | |
 | `original_filename`, `path`, `mime_type`, `size_bytes` | | `path` di disk **`local`** (privat) — menunjuk LEMBAR yang diunggah. Satu lembar bisa memuat 8 kwitansi, jadi berkas ini arsip kertasnya, bukan "kwitansi pelanggan X". Kwitansi satuan dirender ulang dari data, tidak disimpan |
 | `checksum` | string(64) | SHA-256 isi berkas yang diunggah. Dipakai `store()` mengenali unggahan ulang. **Unique-nya komposit `(checksum, payment_id)`**, bukan `checksum` sendirian — lihat di bawah |
@@ -159,10 +159,10 @@ Kuncinya digeser jadi **satu baris per (lembar, pembayaran)**. Maksud indeks lam
 
 | Keadaan | Siapa boleh membuka |
 |---|---|
-| `pop_id` terisi | siapa pun dalam POP scope-nya |
-| `pop_id` null (belum pernah tercocokkan) | **hanya pengunggahnya**, atau pemegang akses seluruh POP |
+| `pop_id` terisi | siapa pun dalam Region scope-nya |
+| `pop_id` null (belum pernah tercocokkan) | **hanya pengunggahnya**, atau pemegang akses seluruh Region |
 
-"Belum bisa di-scope" bukan berarti "boleh dilihat semua orang" — tanpa pembatas kedua, tiap admin melihat seluruh berkas yatim di sistem lintas cabang.
+"Belum bisa di-scope" bukan berarti "boleh dilihat semua orang" — tanpa pembatas kedua, tiap admin melihat seluruh berkas yatim di sistem lintas region.
 
 ### Kenapa `payment_id` nullable
 
@@ -185,8 +185,8 @@ Berkas bisa mendarat sebelum diketahui milik siapa. Menolak menyimpan baris tanp
 
 | Kolom | Catatan |
 |---|---|
-| `collector_id` | rute permanen tapi **reassignable**. Tiga guard ditegakkan di aplikasi, bukan di migration: target ber-role `kolektor`, POP pelanggan ⊆ scope kolektor, kolektor bermuatan/bersaldo tak boleh dinonaktifkan |
-| `collecting_agent_id` | **Fase 10.** FK `users`, nullable, nullOnDelete — agent yang menagih pelanggan ini. Selalu anak `collector_id`; dilepas otomatis saat kolektor/cabang berubah (`CustomerObserver`) |
+| `collector_id` | rute permanen tapi **reassignable**. Tiga guard ditegakkan di aplikasi, bukan di migration: target ber-role `kolektor`, Region pelanggan ⊆ scope kolektor, kolektor bermuatan/bersaldo tak boleh dinonaktifkan |
+| `collecting_agent_id` | **Fase 10.** FK `users`, nullable, nullOnDelete — agent yang menagih pelanggan ini. Selalu anak `collector_id`; dilepas otomatis saat kolektor/region berubah (`CustomerObserver`) |
 
 ### `users` (Fase 10)
 

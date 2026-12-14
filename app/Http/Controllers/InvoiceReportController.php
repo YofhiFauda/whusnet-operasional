@@ -38,11 +38,11 @@ class InvoiceReportController extends Controller
         $endDate = $request->query('end_date', '');
         $showTunggakan = $request->query('show_tunggakan', '') === '1';
 
-        // POP yang bisa diakses user
+        // Region yang bisa diakses user
         $pops = Pop::forUser()->orderBy('name')->get();
         $allowedPopIds = $pops->pluck('id')->toArray();
 
-        // Jika user memfilter POP tertentu, pastikan POP itu ada di dalam POP yang diizinkan untuknya
+        // Jika user memfilter Region tertentu, pastikan Region itu ada di dalam Region yang diizinkan untuknya
         if ($popId !== '') {
             if (! in_array((int) $popId, $allowedPopIds)) {
                 $popId = '';
@@ -212,7 +212,7 @@ class InvoiceReportController extends Controller
         $endDate = $request->query('end_date', '');
         $showTunggakan = $request->query('show_tunggakan', '') === '1';
 
-        // Pastikan input pop_id divalidasi dengan POP yang diizinkan untuk user ini
+        // Pastikan input pop_id divalidasi dengan Region yang diizinkan untuk user ini
         $allowedPopIds = Pop::forUser()->pluck('id')->toArray();
         if ($popId !== '') {
             if (! in_array((int) $popId, $allowedPopIds)) {
@@ -263,7 +263,7 @@ class InvoiceReportController extends Controller
             'No. Invoice',
             'Kode Pelanggan',
             'Nama Pelanggan',
-            'POP/Cabang',
+            'Region',
             'Periode',
             'Tanggal Terbit',
             'Tanggal Jatuh Tempo',

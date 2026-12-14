@@ -15,7 +15,6 @@ use App\Enums\StockRequestStatus;
 use App\Enums\TaskStatus;
 use App\Enums\TaskType;
 use App\Enums\VisitResult;
-use App\Models\Agent;
 use App\Models\CollectorVisit;
 use App\Models\Customer;
 use App\Models\CustomerAcquisition;
@@ -50,7 +49,7 @@ use Tests\TestCase;
  * Dashboard Owner Fase 2 (ADHOC-313, docs/plan/analisa-dashboard-owner-fase-2.md):
  * 13 kartu modul yang sebelumnya sama sekali tidak terlihat di dashboard.
  * Fokus test: angka benar, gerbang permission halaman modul ditaati (kartu
- * gak dihitung sama sekali kalau gerbang tertutup), dan POP scope gak bocor.
+ * gak dihitung sama sekali kalau gerbang tertutup), dan Region scope gak bocor.
  */
 class DashboardModuleCoverageTest extends TestCase
 {
@@ -255,24 +254,35 @@ class DashboardModuleCoverageTest extends TestCase
     #[Test]
     public function akuisisi_dikelompokkan_per_agen_dalam_periode(): void
     {
-        $agent = Agent::create(['code' => 'AG-MOD', 'name' => 'Agen Uji Dashboard']);
+        // Referral agent = akun agent penagih (rancangan-satu-master-agent.md).
+        $agent = User::factory()->create([
+            'name' => 'Agen Uji Dashboard',
+            'status' => 'active',
+            'role_id' => Role::where('code', 'agent')->value('id'),
+        ]);
 
         foreach (range(1, 2) as $i) {
             CustomerAcquisition::create([
-                'customer_id' => $this->makeCustomer('waiting_survey', ['agent_id' => $agent->id])->id,
+                'customer_id' => $this->makeCustomer('waiting_survey', ['referral_agent_user_id' => $agent->id])->id,
                 'periode' => '2026-11',
                 'verified_at' => now(),
             ]);
         }
         CustomerAcquisition::create([
-            'customer_id' => $this->makeCustomer('waiting_survey', ['agent_id' => $agent->id])->id,
+            'customer_id' => $this->makeCustomer('waiting_survey', ['referral_agent_user_id' => $agent->id])->id,
             'periode' => '2026-08',
             'verified_at' => now()->subMonths(3),
+        ]);
+        CustomerAcquisition::create([
+            'customer_id' => $this->makeCustomer('waiting_survey')->id,
+            'periode' => '2026-11',
+            'verified_at' => now(),
         ]);
 
         $topAgents = collect($this->actingAs($this->owner)->get('/')->viewData('stats')['modules']['top_agents']);
 
         $this->assertSame(2, $topAgents->firstWhere('name', 'Agen Uji Dashboard')['total']);
+        $this->assertSame(1, $topAgents->firstWhere('name', 'Tanpa Agen')['total']);
     }
 
     // ── P3 ──────────────────────────────────────────────────────────────
@@ -389,7 +399,7 @@ class DashboardModuleCoverageTest extends TestCase
         $this->makeCustomer('registered', ['pop_id' => $this->otherPop->id]);
         $this->makeCustomer('active', ['pop_id' => $this->otherPop->id], 999000);
 
-        $popAdminRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $popAdminRole = Role::where('name', 'Region Admin')->firstOrFail();
         $popAdminRole->permissions()->syncWithoutDetaching(
             Permission::whereIn('code', ['customers.isolir_queue.view', 'customer_registration_verification.view'])->pluck('id')->all()
         );
@@ -401,8 +411,8 @@ class DashboardModuleCoverageTest extends TestCase
 
         $this->assertSame(1, $modules['isolation']['suspended']);
         $this->assertSame(0, $modules['registration_verification_pending']);
-        // Cuma tagihan pelanggan kasus isolir di cabangnya sendiri (150rb);
-        // 999rb + 150rb milik cabang lain gak boleh ikut.
+        // Cuma tagihan pelanggan kasus isolir di regionnya sendiri (150rb);
+        // 999rb + 150rb milik region lain gak boleh ikut.
         $this->assertEquals(150000, $modules['revenue_quality']['mrr']);
     }
 
@@ -422,7 +432,7 @@ class DashboardModuleCoverageTest extends TestCase
     private function makePop(string $code): Pop
     {
         return Pop::create([
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'code' => $code,
             'pop_code' => $code,
             'registration_prefix' => 'C',

@@ -172,15 +172,15 @@ class DashboardTest extends TestCase
 
     public function test_admin_cabang_only_sees_assigned_pop_data(): void
     {
-        $adminCabangRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminCabangRole = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create([
             'role_id' => $adminCabangRole->id,
             'status' => 'active',
         ]);
 
-        // Create 2 POPs
+        // Create 2 Region
         $popA = Pop::create([
-            'name' => 'POP Sidoarjo',
+            'name' => 'Region Sidoarjo',
             'code' => 'SDA',
             'pop_code' => 'SDA',
             'registration_prefix' => 'C',
@@ -190,7 +190,7 @@ class DashboardTest extends TestCase
         ]);
 
         $popB = Pop::create([
-            'name' => 'POP Surabaya',
+            'name' => 'Region Surabaya',
             'code' => 'SBY',
             'pop_code' => 'SBY',
             'registration_prefix' => 'C',
@@ -217,7 +217,7 @@ class DashboardTest extends TestCase
 
         // Create customer in popA (assigned)
         Customer::create([
-            'full_name' => 'Customer POP A',
+            'full_name' => 'Customer Region A',
             'customer_code' => 'C-SDA-000001',
             'primary_phone' => '081122334455',
             'gender' => 'Laki-laki',
@@ -229,7 +229,7 @@ class DashboardTest extends TestCase
 
         // Create customer in popB (unassigned)
         Customer::create([
-            'full_name' => 'Customer POP B',
+            'full_name' => 'Customer Region B',
             'customer_code' => 'C-SBY-000001',
             'primary_phone' => '089988776655',
             'gender' => 'Laki-laki',
@@ -246,8 +246,8 @@ class DashboardTest extends TestCase
         $this->assertEquals(1, $response->viewData('stats')['total_customers']);
 
         // Also check if popA is in the pop list dropdown, but not popB
-        $response->assertSee('POP Sidoarjo');
-        $response->assertDontSee('POP Surabaya');
+        $response->assertSee('Region Sidoarjo');
+        $response->assertDontSee('Region Surabaya');
     }
 
     public function test_dashboard_filtering_by_pop(): void
@@ -259,7 +259,7 @@ class DashboardTest extends TestCase
         ]);
 
         $popA = Pop::create([
-            'name' => 'POP Kediri',
+            'name' => 'Region Kediri',
             'code' => 'KDR',
             'pop_code' => 'KDR',
             'registration_prefix' => 'C',
@@ -269,7 +269,7 @@ class DashboardTest extends TestCase
         ]);
 
         $popB = Pop::create([
-            'name' => 'POP Malang',
+            'name' => 'Region Malang',
             'code' => 'MLG',
             'pop_code' => 'MLG',
             'registration_prefix' => 'C',
@@ -322,7 +322,7 @@ class DashboardTest extends TestCase
         ]);
 
         $pop = Pop::create([
-            'name' => 'POP Jember',
+            'name' => 'Region Jember',
             'code' => 'JMR',
             'pop_code' => 'JMR',
             'registration_prefix' => 'C',

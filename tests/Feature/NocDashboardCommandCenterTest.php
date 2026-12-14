@@ -64,7 +64,7 @@ class NocDashboardCommandCenterTest extends TestCase
         $this->village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->pop1 = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'branch',
             'address' => 'Polorejo',
@@ -73,7 +73,7 @@ class NocDashboardCommandCenterTest extends TestCase
         ]);
 
         $this->pop2 = Pop::create([
-            'name' => 'POP Siman',
+            'name' => 'Region Siman',
             'code' => 'POP-SMN',
             'type' => 'branch',
             'address' => 'Siman',
@@ -243,14 +243,14 @@ class NocDashboardCommandCenterTest extends TestCase
 
     public function test_regional_complaint_rate_calculates_correct_percentage(): void
     {
-        // 2 tiket di POP 1 (dengan 1 customer = 200%)
+        // 2 tiket di Region 1 (dengan 1 customer = 200%)
         Ticket::create([
             'ticket_number' => 'TK-RATE-01',
             'type' => TaskType::MAINTENANCE->value,
             'customer_id' => $this->customer1->id,
             'pop_id' => $this->pop1->id,
             'issue_category_id' => $this->category->id,
-            'detail_keluhan' => 'Komplain POP 1',
+            'detail_keluhan' => 'Komplain Region 1',
             'priority' => FopTaskPriority::LOW->value,
             'handler' => TicketHandler::NOC->value,
             'status' => TicketHandlingStatus::OPEN->value,

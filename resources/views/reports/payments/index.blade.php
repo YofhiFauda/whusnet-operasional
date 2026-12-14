@@ -87,11 +87,11 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4">
-                <!-- Filter POP -->
+                <!-- Filter Region -->
                 <div>
-                    <label for="pop_id" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">POP / Cabang</label>
+                    <label for="pop_id" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Region</label>
                     <select id="pop_id" name="pop_id" class="w-full rounded-md border-slate-300 dark:border-slate-600 text-sm focus:border-sky-500 focus:ring-sky-500">
-                        <option value="">Semua POP Akses</option>
+                        <option value="">Semua Region Akses</option>
                         @foreach($pops as $pop)
                             <option value="{{ $pop->id }}" @selected((string)$popId === (string)$pop->id)>
                                 {{ $pop->name }}
@@ -247,7 +247,7 @@
                         <th class="px-6 py-3">No. Kwitansi</th>
                         <th class="px-6 py-3">No. Invoice</th>
                         <th class="px-6 py-3">Pelanggan</th>
-                        <th class="px-6 py-3">POP / Cabang</th>
+                        <th class="px-6 py-3">Region</th>
                         <th class="px-6 py-3 text-center">Tanggal Bayar</th>
                         <th class="px-6 py-3 text-center">Metode</th>
                         <th class="px-6 py-3">Kolektor</th>

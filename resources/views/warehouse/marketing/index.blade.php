@@ -13,7 +13,7 @@
 
     // Tabel responsif tanpa markup ganda: di < md baris tampil sebagai kartu
     // (tr = flex-wrap, td = item flex), di ≥ md kembali jadi tabel biasa.
-    // Sengaja satu markup `<td>` — test scope POP (`assertDontSee('Cabang A</td>')`)
+    // Sengaja satu markup `<td>` — test scope Region (`assertDontSee('Region A</td>')`)
     // tetap menjaga isi tabel, tidak terlewat oleh salinan versi kartu.
     $thead = 'hidden md:table-header-group bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400';
     $tr = 'flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-3 md:table-row md:p-0 hover:bg-slate-50 dark:hover:bg-slate-700/40';
@@ -22,7 +22,7 @@
 @endphp
 
 @section('content')
-<x-warehouse.header active="stock-requests" title="Barang Nonoperasional" subtitle="Stok merchandise & barang nonoperasional Pusat dan Cabang." />
+<x-warehouse.header active="stock-requests" title="Barang Nonoperasional" subtitle="Stok merchandise & barang nonoperasional Pusat dan Region." />
 
 <div x-data="{ tab: '{{ in_array(request('tab'), ['stock', 'activity', 'report'], true) ? request('tab') : 'stock' }}', showFilter: false }" class="space-y-4">
 
@@ -62,7 +62,7 @@
                 @if(auth()->user()->hasPermission('warehouse_stock_request.create'))
                     <a href="{{ route('warehouse.marketing.create') }}" class="inline-flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-sky-600 px-3 text-sm font-semibold text-white transition hover:bg-sky-700 sm:px-4">
                         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
-                        <span class="sm:hidden">Ke Cabang</span><span class="hidden sm:inline">Pindahkan ke Cabang</span>
+                        <span class="sm:hidden">Ke Region</span><span class="hidden sm:inline">Pindahkan ke Region</span>
                     </a>
                 @endif
             </div>
@@ -103,7 +103,7 @@
             <div x-show="tab !== 'stock'"><label for="to_date" class="{{ $label }}">Sampai tanggal</label><input id="to_date" name="to_date" type="date" value="{{ $filters['to_date'] ?? '' }}" class="{{ $field }}"></div>
             <div><label for="item_category_id" class="{{ $label }}">Kategori</label><select id="item_category_id" name="item_category_id" class="{{ $field }}"><option value="">Semua kategori</option>@foreach($filterCategories as $category)<option value="{{ $category->id }}" @selected(($filters['item_category_id'] ?? null) == $category->id)>{{ $category->name }}</option>@endforeach</select></div>
             <div><label for="item_id" class="{{ $label }}">Barang</label><select id="item_id" name="item_id" class="{{ $field }}"><option value="">Semua barang</option>@foreach($filterItems as $item)<option value="{{ $item->id }}" @selected(($filters['item_id'] ?? null) == $item->id)>{{ $item->name }}</option>@endforeach</select></div>
-            <div><label for="cabang_pop_id" class="{{ $label }}">Cabang</label><select id="cabang_pop_id" name="cabang_pop_id" class="{{ $field }}"><option value="">Semua cabang</option>@foreach($cabangPops as $pop)<option value="{{ $pop->id }}" @selected(($filters['cabang_pop_id'] ?? null) == $pop->id)>{{ $pop->name }}</option>@endforeach</select></div>
+            <div><label for="cabang_pop_id" class="{{ $label }}">Region</label><select id="cabang_pop_id" name="cabang_pop_id" class="{{ $field }}"><option value="">Semua region</option>@foreach($cabangPops as $pop)<option value="{{ $pop->id }}" @selected(($filters['cabang_pop_id'] ?? null) == $pop->id)>{{ $pop->name }}</option>@endforeach</select></div>
             <div class="flex gap-2 sm:col-span-2 lg:col-span-1 lg:col-start-6">
                 <button type="submit" class="min-h-[40px] flex-1 rounded-lg bg-sky-600 px-4 text-sm font-semibold text-white hover:bg-sky-700 lg:flex-none">Terapkan</button>
                 <a href="{{ route('warehouse.marketing.index') }}" class="inline-flex min-h-[40px] items-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:text-sky-700 dark:text-slate-300">Reset</a>
@@ -130,9 +130,9 @@
 
         {{-- AKTIVITAS --}}
         <section id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" x-show="tab === 'activity'" x-cloak>
-            <h2 class="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:text-white md:px-5">Perpindahan ke Cabang</h2>
+            <h2 class="border-b border-slate-100 px-4 py-3 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:text-white md:px-5">Perpindahan ke Region</h2>
             <table class="w-full text-sm">
-                <thead class="{{ $thead }}"><tr><th scope="col" class="px-5 py-3">Waktu / Referensi</th><th scope="col" class="px-5 py-3">Cabang</th><th scope="col" class="px-5 py-3">Barang</th><th scope="col" class="px-5 py-3 text-right">Jumlah</th><th scope="col" class="px-5 py-3">Petugas</th></tr></thead>
+                <thead class="{{ $thead }}"><tr><th scope="col" class="px-5 py-3">Waktu / Referensi</th><th scope="col" class="px-5 py-3">Region</th><th scope="col" class="px-5 py-3">Barang</th><th scope="col" class="px-5 py-3 text-right">Jumlah</th><th scope="col" class="px-5 py-3">Petugas</th></tr></thead>
                 <tbody class="block divide-y divide-slate-100 dark:divide-slate-700 md:table-row-group">
                     @forelse($requests as $stockRequest)
                         @foreach($stockRequest->items as $line)

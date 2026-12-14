@@ -26,9 +26,9 @@ use Tests\TestCase;
 
 /**
  * 2026-09-07 — laporan user (screenshot Riwayat Mutasi): baris TRANSFER yang
- * masih in-transit (belum dikonfirmasi Cabang tujuan) nampilin tujuan
+ * masih in-transit (belum dikonfirmasi Region tujuan) nampilin tujuan
  * "Pelanggan / Luar" — salah total, bikin kelihatan kayak barang dikirim ke
- * pelanggan padahal cuma nunggu konfirmasi terima di gudang Cabang.
+ * pelanggan padahal cuma nunggu konfirmasi terima di gudang Region.
  *
  * Akar masalah: baris ledger dispatch TRANSFER `to_pop_id`-nya emang NULL
  * sampai leg confirm ditulis (dua baris independen per transfer, lihat
@@ -56,7 +56,7 @@ class WarehouseHistoryTransferLabelTest extends TestCase
         $owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $pusat = Pop::create(['code' => 'HTL-PUSAT', 'pop_code' => 'HTLP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Histori Test', 'type' => 'pusat', 'status' => 'active']);
-        $cabang = Pop::create(['code' => 'HTL-A', 'pop_code' => 'HTLA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Histori Test', 'type' => 'cabang', 'status' => 'active']);
+        $cabang = Pop::create(['code' => 'HTL-A', 'pop_code' => 'HTLA', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Histori Test', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $modem = Item::create(['code' => 'HTL-MODEM', 'name' => 'Modem Histori Test', 'item_category_id' => $category->id, 'unit' => 'unit', 'tracking_type' => 'serialized']);
@@ -69,7 +69,7 @@ class WarehouseHistoryTransferLabelTest extends TestCase
         $response = $this->actingAs($owner)->get(route('warehouse.history.index'));
 
         $response->assertOk()
-            ->assertSee('Cabang Histori Test')
+            ->assertSee('Region Histori Test')
             ->assertSee('menunggu konfirmasi')
             ->assertDontSee('Pelanggan / Luar');
     }
@@ -89,7 +89,7 @@ class WarehouseHistoryTransferLabelTest extends TestCase
         $owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $pusat = Pop::create(['code' => 'HTL-PUSAT-2', 'pop_code' => 'HTLP2', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat WHUSNET Test', 'type' => 'pusat', 'status' => 'active']);
-        $cabang = Pop::create(['code' => 'HTL-B', 'pop_code' => 'HTLB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Kauman Test', 'type' => 'cabang', 'status' => 'active']);
+        $cabang = Pop::create(['code' => 'HTL-B', 'pop_code' => 'HTLB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Kauman Test', 'type' => 'cabang', 'status' => 'active']);
 
         $category = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $modem = Item::create(['code' => 'HTL-MODEM-2', 'name' => 'Modem Retur Test', 'item_category_id' => $category->id, 'unit' => 'unit', 'tracking_type' => 'serialized']);
@@ -108,8 +108,8 @@ class WarehouseHistoryTransferLabelTest extends TestCase
         $response = $this->actingAs($owner)->get(route('warehouse.history.index'));
 
         $response->assertOk();
-        // Rute harus Cabang -> Pusat, bukan Pengadaan (Baru) -> Pusat
-        $response->assertSee('Cabang Kauman Test');
+        // Rute harus Region -> Pusat, bukan Pengadaan (Baru) -> Pusat
+        $response->assertSee('Region Kauman Test');
         $response->assertSee('Pusat WHUSNET Test');
         $response->assertDontSee('Pengadaan (Baru)');
     }

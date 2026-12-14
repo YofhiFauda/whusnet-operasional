@@ -257,8 +257,8 @@ class CustomerInstallationController extends Controller
             return collect();
         }
 
-        // Filter cabang DICABUT (keputusan user 2026-10-31) — teknisi di sini
-        // bersifat flexible lintas cabang, gak bisa di-strict scope POP kayak
+        // Filter region DICABUT (keputusan user 2026-10-31) — teknisi di sini
+        // bersifat flexible lintas region, gak bisa di-strict scope Region kayak
         // sebelumnya. Dulu dibatasi karena laporan user "modem Jetis kepakai
         // di Sandya"; sekarang itu risiko yang diterima sadar, bukan bug.
         return InventorySerial::query()
@@ -283,7 +283,7 @@ class CustomerInstallationController extends Controller
      * ditampilkan pun gabungan tim, bukan per-orang).
      *
      * Cuma pagar UI/UX (nunjuk barang mana yang ADA di custody + sisanya
-     * berapa, supaya ketauan dari awal kalau cabang belum nge-issue kabel/RJ
+     * berapa, supaya ketauan dari awal kalau region belum nge-issue kabel/RJ
      * ke teknisi) — penegakan SEBENARNYA tetap di
      * `InventoryService::consumeFromCustody()` saat `storeSpeedtest()`
      * (lihat komentar di sana kenapa potongnya di titik itu, bukan di sini).
@@ -298,8 +298,8 @@ class CustomerInstallationController extends Controller
             return collect();
         }
 
-        // Filter cabang DICABUT (keputusan user 2026-10-31), sama dengan
-        // `eligibleSerialsForTeam()` — teknisi flexible lintas cabang.
+        // Filter region DICABUT (keputusan user 2026-10-31), sama dengan
+        // `eligibleSerialsForTeam()` — teknisi flexible lintas region.
         return TechnicianCustody::query()
             ->whereIn('technician_id', $teamTechnicianIds)
             ->active()
@@ -344,8 +344,8 @@ class CustomerInstallationController extends Controller
             return collect();
         }
 
-        // Filter cabang DICABUT (keputusan user 2026-10-31), sama dengan
-        // `eligibleSerialsForTeam()` — teknisi flexible lintas cabang.
+        // Filter region DICABUT (keputusan user 2026-10-31), sama dengan
+        // `eligibleSerialsForTeam()` — teknisi flexible lintas region.
         return InventoryRoll::query()
             ->whereIn('current_technician_id', $teamTechnicianIds)
             ->whereIn('status', [RollStatus::ISSUED->value, RollStatus::IN_USE->value])
@@ -423,7 +423,7 @@ class CustomerInstallationController extends Controller
         // ini juga, sama prinsipnya dengan SN Perangkat Aktif di atas (ADHOC,
         // 2026-09-12: sebelumnya dropdown ini nampilin SEMUA item master PASIF
         // tanpa peduli teknisi beneran pegang barangnya atau tidak, jadi
-        // laporan bisa diklaim biarpun cabang belum nge-issue kabel/RJ ke
+        // laporan bisa diklaim biarpun region belum nge-issue kabel/RJ ke
         // teknisi — ketauannya baru di storeSpeedtest() lewat
         // InsufficientCustodyException, telat & bikin teknisi harus ngulang
         // dari step 5). Lihat eligiblePassiveCustodyForTeam().
@@ -852,7 +852,7 @@ class CustomerInstallationController extends Controller
                     $message = "🛠 <b>Pemasangan Selesai</b>\n";
                     $message .= "Pelanggan: {$customer->full_name}\n";
                     $message .= "No. HP: {$customer->primary_phone}\n";
-                    $message .= "POP: {$customer->pop->name}\n";
+                    $message .= "Region: {$customer->pop->name}\n";
                     $message .= 'Menunggu Verifikasi Admin untuk Aktivasi & Penagihan.';
                     $telegram->sendMessage($message);
                 } catch (\Exception $e) {
@@ -1827,7 +1827,7 @@ class CustomerInstallationController extends Controller
 
             // 'Beli Sendiri' (rancangan ownership modem sewa/beli, 2026-10-09,
             // task 4) — modem milik pelanggan sendiri, TIDAK PERNAH lewat
-            // gudang: TIDAK gantung custody tim/FopTask (beda dari cabang
+            // gudang: TIDAK gantung custody tim/FopTask (beda dari region
             // SN-install di atas), jadi dieksekusi di luar blok
             // `if ($task && $installFopTask && ...)`, sama pola Task 3
             // (`TaskMaintenanceController::store()`).
@@ -1853,7 +1853,7 @@ class CustomerInstallationController extends Controller
                 $message = "🛠 <b>Pemasangan Selesai</b>\n";
                 $message .= "Pelanggan: {$customer->full_name}\n";
                 $message .= "No. HP: {$customer->primary_phone}\n";
-                $message .= "POP: {$customer->pop->name}\n";
+                $message .= "Region: {$customer->pop->name}\n";
                 $message .= 'Menunggu Verifikasi Admin untuk Aktivasi & Penagihan.';
                 $telegram->sendMessage($message);
             } catch (\Exception $e) {
@@ -1872,8 +1872,8 @@ class CustomerInstallationController extends Controller
     }
 
     /**
-     * Port ODP yang tersedia di cabang pelanggan, termasuk port miliknya
-     * sendiri saat laporan dipilih ulang. Node cabang lain tidak dikirim ke UI.
+     * Port ODP yang tersedia di region pelanggan, termasuk port miliknya
+     * sendiri saat laporan dipilih ulang. Node region lain tidak dikirim ke UI.
      */
     private function managedOdpNodeIds(Customer $customer): Collection
     {

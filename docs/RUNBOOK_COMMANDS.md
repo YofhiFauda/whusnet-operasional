@@ -6,7 +6,7 @@ kelompok C-2 go-live "pelanggan saja"), 2026-11-02 (struktur folder per
 kategori pakai + tabel rekap semua command), 2026-11-05 (`--terminate-missing`
 di `app:customer-package-reconcile-excel` — auto putus langganan pelanggan
 luar Excel), 2026-11-26 (kelompok C-3, `app:customer-onboard-verifikasi-excel`
-— onboarding cabang baru dari rekap Excel verifikasi kolektor, tanpa dump SQL).
+— onboarding region baru dari rekap Excel verifikasi kolektor, tanpa dump SQL).
 
 Aturan umum sebelum mulai:
 
@@ -32,7 +32,7 @@ list` buat memastikan command yang dipindah tetap kedaftar.
 | Folder | Kriteria | Isi |
 |---|---|---|
 | `Scheduled/` | Dipanggil scheduler (`routes/console.php`) lewat `Schedule::command(...)`. **Jangan jalankan manual** dalam keadaan normal. | `CheckCountdownStatus`, `GenerateMonthlyInvoicesCommand`, `ClosePeriodCommand`, `AutoWriteOffTerminatedCustomersCommand`, `PruneReadNotifications`, `CheckFopTaskSlaBreach`, `PruneWebhookOutbox`, `ReleaseOverdueTasksToPending`, `NotifyUnsettledTechnicianCommand` |
-| `Operational/` | Manual, situasional, **benar-benar dipakai ke depan** — perawatan rutin billing/RBAC, atau rangkaian migrasi cabang baru yang masih akan dipakai tiap ada cabang baru. | `CustomerPackageReconcileFromExcelCommand`, `CustomerOnboardFromVerifikasiExcelCommand`, `AuditDuplicateInvoicesCommand`, `ReconcileInvoiceStatusCommand`, `ApplyCustomerBalanceCommand`, `BackfillActivationDateCommand`, `GeneratePermissionsCommand`, `CustomersBackfillPortalLoginId`, `MigrateLegacyDataCommand`, `BackfillLegacyDeviceAndPaymentDataCommand`, `BackfillDeviceRetrievedStatusCommand`, `FixLegacyBillingBatch2Command`, `VerifyPersonBackfill`, `BackfillLegacyServiceBillingFieldsCommand` |
+| `Operational/` | Manual, situasional, **benar-benar dipakai ke depan** — perawatan rutin billing/RBAC, atau rangkaian migrasi region baru yang masih akan dipakai tiap ada region baru. | `CustomerPackageReconcileFromExcelCommand`, `CustomerOnboardFromVerifikasiExcelCommand`, `AuditDuplicateInvoicesCommand`, `ReconcileInvoiceStatusCommand`, `ApplyCustomerBalanceCommand`, `BackfillActivationDateCommand`, `GeneratePermissionsCommand`, `CustomersBackfillPortalLoginId`, `MigrateLegacyDataCommand`, `BackfillLegacyDeviceAndPaymentDataCommand`, `BackfillDeviceRetrievedStatusCommand`, `FixLegacyBillingBatch2Command`, `VerifyPersonBackfill`, `BackfillLegacyServiceBillingFieldsCommand` |
 | `OneOff/` | Sudah dieksekusi buat nambal bug/insiden historis tertentu. Dibiarkan di repo buat jejak & referensi kalau bug sejenis muncul lagi, tapi **tidak diharapkan dijalankan lagi** di kondisi normal. | `BackfillCidDefaultDistributionSegmentCommand`, `BackfillStatusTimestamps`, `BackfillNotificationType`, `BackfillCustomerBalanceFromOverpay`, `BackfillRetrievalLogWarehousePopCommand`, `BackfillRollUnitPriceSnapshotCommand`, `BackfillInvoiceItemsCommand`, `CleanupLegacyDuplicateInvoicesCommand` |
 | `DevOnly/` | **Jangan pernah jalankan di produksi.** Alat bantu development/benchmark/debugging. | `CustomersPortalSetPasswordForTesting`, `SeedVolumeForBenchmark`, `FindPolicy`, `MeasurePagesCommand` |
 
@@ -162,16 +162,16 @@ generik `"Login ID atau PIN salah."` walau `login_id`+PIN yang dikirim BENAR
 
 ## C. Migrasi data legacy — **urutannya wajib**
 
-Ini rangkaian, bukan command tunggal. Jalankan berurutan, satu cabang selesai
-dulu sebelum cabang berikutnya.
+Ini rangkaian, bukan command tunggal. Jalankan berurutan, satu region selesai
+dulu sebelum region berikutnya.
 
 ### Langkah 0 — Pastikan Pop `type=pusat` sudah ada
 
 Command **wajib** diberi `--pusat-code` (pop_code dari Pop `type=pusat` yang
-sudah ada) — Cabang baru yang dibuat command ini jadi anak (`parent_id`) Pusat
+sudah ada) — Region baru yang dibuat command ini jadi anak (`parent_id`) Pusat
 itu. Tanpa Pusat yang sudah ada, command berhenti dengan error, bukan diam-diam
-bikin Cabang orphan. Kalau belum ada, buat dulu lewat Master POP (`type=pusat`)
-sekali di awal — satu Pusat cukup dipakai berulang untuk semua Cabang.
+bikin Region orphan. Kalau belum ada, buat dulu lewat Master Region (`type=pusat`)
+sekali di awal — satu Pusat cukup dipakai berulang untuk semua Region.
 
 ### Langkah 1 — Impor utama
     /**
@@ -182,32 +182,32 @@ sekali di awal — satu Pusat cukup dipakai berulang untuk semua Cabang.
      * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET
      *
      *
-     * JIKA POP DAN MINI POP SUDAH DISI MAKA LAKUKAN COMMAND INI AGAR POP DAN MINI POP TIDAK TEMBAK DEFAULT
+     * JIKA Region DAN POP SUDAH DISI MAKA LAKUKAN COMMAND INI AGAR Region DAN POP TIDAK TEMBAK DEFAULT
      * docker compose exec app php artisan app:import-legacy-sql sand_db_sandya.sql --pusat-code=WHUSNET --no-interaction
      * php artisan app:import-legacy-sql sand_db_sandya.sql --pusat-code=WHUSNET --no-interaction
      *
-     * JIKA NOMOR kategori_perangkat_jaringan LEGACY BEDA DENGAN NOMOR MINI POP
-     * SUNGGUHAN DI CABANG TUJUAN (mis. dump ini semuanya kategori=1 tapi
-     * secara fisik harus jadi Mini POP D6, bukan D1 — karena D1..D5 sudah
-     * dipakai OLT lain di Cabang D yang sama):
-     * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET --mini-pop-map=1:6
+     * JIKA NOMOR kategori_perangkat_jaringan LEGACY BEDA DENGAN NOMOR POP
+     * SUNGGUHAN DI REGION TUJUAN (mis. dump ini semuanya kategori=1 tapi
+     * secara fisik harus jadi POP D6, bukan D1 — karena D1..D5 sudah
+     * dipakai OLT lain di Region D yang sama):
+     * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET --POP-map=1:6
      *  */
     protected $signature = 'app:import-legacy-sql
                         {file? : The path to the legacy sql dump. Default: sand_db_sandya.sql}
-                        {--branch-code= : Tentukan Kode Cabang POP target (contoh: C, D)}
-                        {--branch-name= : Tentukan Nama Cabang POP target (contoh: Jetis, Siman)}
-                        {--pusat-code= : WAJIB. pop_code dari Pop type=pusat yang sudah ada (dibuat manual di Master POP) — Cabang baru dari command ini jadi anak Pusat tsb}
+                        {--branch-code= : Tentukan Kode Region target (contoh: C, D)}
+                        {--branch-name= : Tentukan Nama Region target (contoh: Jetis, Siman)}
+                        {--pusat-code= : WAJIB. pop_code dari Pop type=pusat yang sudah ada (dibuat manual di Master Region) — Region baru dari command ini jadi anak Pusat tsb}
                         {--without-billing : Impor pelanggan/layanan/data teknis saja, tanpa tagihan & pembayaran legacy}
-                        {--mini-pop-map= : Peta ulang nomor kategori_perangkat_jaringan LEGACY (khusus per-dump) ke segmen Mini POP SUNGGUHAN di Master POP, format "1:6,2:7". Wajib dipakai kalau dump berasal dari instalasi/cabang lama yang penomoran OLT-nya sendiri (mis. selalu mulai dari 1) tidak sama dengan penomoran Mini POP nyata di bawah Cabang tujuan (mis. dump ini semuanya harus jadi Mini POP D6, bukan D1). Kategori yang tidak disebut di peta ini tetap dipakai apa adanya.}';
+                        {--POP-map= : Peta ulang nomor kategori_perangkat_jaringan LEGACY (khusus per-dump) ke segmen POP SUNGGUHAN di Master Region, format "1:6,2:7". Wajib dipakai kalau dump berasal dari instalasi/region lama yang penomoran OLT-nya sendiri (mis. selalu mulai dari 1) tidak sama dengan penomoran POP nyata di bawah Region tujuan (mis. dump ini semuanya harus jadi POP D6, bukan D1). Kategori yang tidak disebut di peta ini tetap dipakai apa adanya.}';
 ```bash
 php artisan app:import-legacy-sql jetis_db_aplikasi_jetis.sql --branch-code=C --branch-name=Jetis --pusat-code=WHUSNET
 php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET
 ```
 
 Mengimpor pelanggan, layanan, data teknis, tagihan, dan pembayaran. `--branch-code`
-wajib diisi berbeda per cabang — ID legacy (`PE`/`RQ`/`IDBIAYA`) dimulai dari 1 di
-tiap sistem lama, jadi tanpa pemisahan cabang keduanya bertabrakan. `--pusat-code`
-wajib sama untuk semua Cabang di bawah satu Pusat yang sama.
+wajib diisi berbeda per region — ID legacy (`PE`/`RQ`/`IDBIAYA`) dimulai dari 1 di
+tiap sistem lama, jadi tanpa pemisahan region keduanya bertabrakan. `--pusat-code`
+wajib sama untuk semua Region di bawah satu Pusat yang sama.
 
 Tanpa opsi `--branch-*`, command akan bertanya interaktif — `--pusat-code` tetap
 wajib walau interaktif.
@@ -216,29 +216,29 @@ Ada opsi `--without-billing` untuk mengimpor pelanggan/layanan/data teknis **tan
 tagihan & pembayaran legacy. Dipakai hanya pada skenario go-live "pelanggan saja" —
 lihat kelompok C-2. Untuk migrasi biasa, jangan dipakai.
 
-#### `--mini-pop-map` — kalau penomoran Mini POP legacy beda dengan Master POP asli
+#### `--POP-map` — kalau penomoran POP legacy beda dengan Master Region asli
 
 Command menerjemahkan `kategori_perangkat_jaringan` di dump legacy jadi segmen
-Mini POP **apa adanya** (`1` → cari/bikin `<kode_cabang>1`, `2` → `<kode_cabang>2`,
+POP **apa adanya** (`1` → cari/bikin `<kode_cabang>1`, `2` → `<kode_cabang>2`,
 dst). Ini benar SELAMA penomoran lokal dump lama itu sudah selaras dengan
-penomoran Mini POP sungguhan di Cabang tujuan.
+penomoran POP sungguhan di Region tujuan.
 
 Kalau tidak selaras — contoh: seluruh baris `sand_db_sandya.sql` bernilai
 `kategori_perangkat_jaringan=1`, tapi secara fisik itu harus jadi **D6** (karena
-D1–D5 di Cabang D/Siman sudah dipakai OLT lain, bukan D1) — pemetaan default
+D1–D5 di Region D/Siman sudah dipakai OLT lain, bukan D1) — pemetaan default
 akan salah bikin/menempel ke `D1`. Petakan dulu nomor legacy → segmen asli:
 
 ```bash
-php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET --mini-pop-map=1:6
+php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET --POP-map=1:6
 ```
 
 Format `legacy:asli`, boleh banyak pasangan sekaligus kalau satu dump punya
-beberapa kategori yang semuanya perlu remap: `--mini-pop-map=1:6,2:7,3:8`.
+beberapa kategori yang semuanya perlu remap: `--POP-map=1:6,2:7,3:8`.
 Kategori yang tidak disebut di peta tetap dipakai apa adanya (opsional,
 backward compatible — tanpa flag ini command jalan seperti biasa).
 
 **Cek dulu isi datanya sebelum menjalankan** — kalau satu dump ternyata punya
-beberapa Mini POP fisik berbeda yang perlu remap, semuanya harus masuk peta
+beberapa POP fisik berbeda yang perlu remap, semuanya harus masuk peta
 sekali jalan; kalau cuma sebagian yang dipetakan, sisanya ikut nempel ke
 segmen default yang salah.
 
@@ -473,18 +473,18 @@ php artisan billing:audit-duplicate-invoices --period=<bulan-depan>
 ## C-3. Onboarding cabang/pelanggan baru dari rekap Excel verifikasi — **tanpa dump SQL**
 
 **Beda dari kelompok C/C-2** — kelompok C/C-2 migrasi dari dump SQL sistem lama
-yang SUDAH punya master data lengkap (Cabang, wilayah, pelanggan). Kelompok ini
+yang SUDAH punya master data lengkap (Region, wilayah, pelanggan). Kelompok ini
 dipakai kalau **tidak ada dump SQL sama sekali** — satu-satunya sumber data
-adalah rekap Excel manual kolektor/admin cabang (contoh nyata: Cabang Pacitan
-Kota, 2026-11-26 — 0 Pop, 0 Customer di sistem untuk cabang itu, hanya ada
+adalah rekap Excel manual kolektor/admin region (contoh nyata: Region Pacitan
+Kota, 2026-11-26 — 0 Pop, 0 Customer di sistem untuk region itu, hanya ada
 `LAPORAN_VERIFIKASI_Pacitan.xlsx`).
 
 ### `app:customer-onboard-verifikasi-excel`
 
 Membuat **Customer + CustomerService + CustomerDevice** baru per baris Excel.
-Kalau Cabang/Mini POP tujuan belum ada di Master POP, command ini yang
-membuatnya (lewat `--pop-code`/`--cid-prefix`/`--mini-pop-code`) — beda dari
-`app:customer-package-reconcile-excel` yang mengasumsikan Cabang sudah ada.
+Kalau Region/POP tujuan belum ada di Master Region, command ini yang
+membuatnya (lewat `--pop-code`/`--cid-prefix`/`--POP-code`) — beda dari
+`app:customer-package-reconcile-excel` yang mengasumsikan Region sudah ada.
 
 **Sengaja TIDAK membuat invoice/tagihan apa pun** (keputusan user 2026-11-26) —
 tujuannya cuma memasukkan pelanggan ke daftar Pelanggan Aktif. Billing bulanan
@@ -495,7 +495,7 @@ begitu `customer_service`-nya aktif. Kolom SN modem dicatat di
 `inventory_serials`, modul Gudang/Inventory sengaja tidak disentuh.
 
 **Syarat kolom Excel** (sheet `ALL DATA 2026` bawaan rekap verifikasi):
-`TANGGAL`, `CABANG`, `POP`, `NAMA`, `CID`, `DID`, `SN PELANGGAN`, `ALAMAT`,
+`TANGGAL`, `REGION`, `Region`, `NAMA`, `CID`, `DID`, `SN PELANGGAN`, `ALAMAT`,
 `RT/RW`, `DUKUH`, `DESA ATAU KELUARAHAN`, `KECAMATAN`, `TANGGAL AKTIVASI`,
 `TAGIHAN`, `PPN`, `TOTAL TAGIHAN`, `NOMOR TELP`, `ALAT`, `PIC`.
 
@@ -525,17 +525,17 @@ dilaporkan di tabel "Dilewati", tidak pernah ditebak otomatis. Lihat contoh
 nyata `docs/database/excel/pacitan-nov2026-config.json`.
 
 **`exclude_names`** — baris yang CID-nya memang BENAR tapi ternyata milik
-Cabang LAIN yang sudah ada di sistem (rekap kolektor salah tempat, bukan typo
+Region LAIN yang sudah ada di sistem (rekap kolektor salah tempat, bukan typo
 CID — kasus nyata Pacitan: "rajif-zaky-mubarok" CID `C1X4DRQ000100` ternyata
-pelanggan Cabang Jetis, "novita-sari" CID `H3X8ARQ001072` pelanggan Cabang
+pelanggan Region Jetis, "novita-sari" CID `H3X8ARQ001072` pelanggan Region
 lain). Dikeluarkan total dari import ini (bukan diimport lalu dihapus
-manual) — kalau memang perlu masuk sistem, lakukan lewat import Cabang
+manual) — kalau memang perlu masuk sistem, lakukan lewat import Region
 asalnya, bukan command ini.
 
 **`--pusat-code`** — wajib diisi (pop_code dari Pop `type=pusat` yang sudah
-ada) kalau Cabang tujuan (`--pop-name`) belum ada di Master POP. Sama seperti
-`app:import-legacy-sql` — Cabang baru jadi anak (`parent_id`) Pusat itu, tidak
-ada Cabang orphan tanpa induk hierarki. Diabaikan kalau Cabang-nya sudah ada
+ada) kalau Region tujuan (`--pop-name`) belum ada di Master Region. Sama seperti
+`app:import-legacy-sql` — Region baru jadi anak (`parent_id`) Pusat itu, tidak
+ada Region orphan tanpa induk hierarki. Diabaikan kalau Region-nya sudah ada
 (ketemu lewat `--pop-name`).
 
 **Idempotent** — baris dengan CID yang SUDAH ada di `customers` dilewati, aman
@@ -546,7 +546,7 @@ dilengkapi).
 # 1. Dry-run dulu (wajib, cek tabel "siap diimport" + "Dilewati")
 docker compose exec -u www-data app php artisan app:customer-onboard-verifikasi-excel \
   "docs/database/excel/paket-internet/LAPORAN_VERIFIKASI_Pacitan.xlsx" \
-  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --mini-pop-code=K1 \
+  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --POP-code=K1 \
   --config=docs/database/excel/pacitan-nov2026-config.json
 
 # 2. Cari user id pelaku (dicatat sebagai created_by)
@@ -556,7 +556,7 @@ docker compose exec -u www-data app php artisan tinker --execute \
 # 3. Kalau dry-run aman, jalankan beneran
 docker compose exec -u www-data app php artisan app:customer-onboard-verifikasi-excel \
   "docs/database/excel/paket-internet/LAPORAN_VERIFIKASI_Pacitan.xlsx" \
-  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --mini-pop-code=K1 \
+  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --POP-code=K1 \
   --config=docs/database/excel/pacitan-nov2026-config.json \
   --apply --actor-id=<id>
 ```
@@ -565,9 +565,9 @@ Paket tidak lagi dipilih lewat opsi: tiap baris dicocokkan ke katalog Home
 lewat harga (TAGIHAN) + KAPASITAS. Baris yang harganya tidak ada di katalog
 atau ambigu muncul di tabel "Dilewati" — bukan ditebak.
 
-`--pop-code`/`--cid-prefix`/`--mini-pop-code` hanya dipakai kalau Cabang/Mini
-POP-nya belum ada — kalau sudah ada (nama Cabang ketemu persis via
-`--pop-name`, atau Mini POP ketemu via `pop_code`), command langsung
+`--pop-code`/`--cid-prefix`/`--POP-code` hanya dipakai kalau Region/
+POP-nya belum ada — kalau sudah ada (nama Region ketemu persis via
+`--pop-name`, atau POP ketemu via `pop_code`), command langsung
 memakainya, opsi itu diabaikan.
 
 **Catatan data yang sengaja tidak dipetakan**: kolom `TANGGAL LAHIR` tidak
@@ -616,13 +616,13 @@ sama. Kolom **Sumber**:
 Tidak pernah menulis apa pun. Cocok dijalankan rutin (mingguan) atau setiap
 selesai migrasi.
 
-### `app:customer-package-reconcile-excel` — migrasi/rekonsiliasi paket & harga dari Excel tagihan cabang
+### `app:customer-package-reconcile-excel` — migrasi/rekonsiliasi paket & harga dari Excel tagihan region
 
 > **UI web buat command ini DICOBA lalu DIHAPUS (2026-11-03)** — user: lebih susah dipahami lewat UI dibanding langsung di terminal (istilah teknisnya — CID, kode paket katalog, config alias/skip — tetap kelihatan teknis walau sudah dibungkus form). Command ini TETAP cuma lewat terminal. Kalau ide UI muncul lagi, baca dulu kenapa percobaan sebelumnya dibatalkan sebelum mencoba ulang.
 
 Dipakai saat data `internet_package_id`/`monthly_price` di `customer_services`
 (hasil migrasi legacy, atau salah input manual) tidak sesuai dengan Excel
-tagihan resmi cabang (mis. "Tagihan Sambit Oktober 2026.xlsx"). Dalam SATU
+tagihan resmi region (mis. "Tagihan Sambit Oktober 2026.xlsx"). Dalam SATU
 transaksi: membetulkan paket + harga pelanggan, menyinkronkan
 `customers.internet_package_id` (kolom duplikat yang dibaca List/Detail
 Pelanggan), **dan** menghitung ulang invoice BULANAN `belum_dibayar` yang
@@ -631,8 +631,8 @@ untuk ketiganya — jangan bikin command terpisah buat salah satunya (keputusan
 user 2026-11-02, "1 command aja biar semuanya teratasi").
 
 ```bash
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>"           # dry-run
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --apply
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama Region>"           # dry-run
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama Region>" --apply
 ```
 
 **Selalu dry-run dulu** — command ini **tidak punya opsi `--dry-run`**
@@ -679,7 +679,7 @@ pola (lihat contoh nyata `docs/database/excel/sambit-okt2026-config.json`):
 
 #### `manual_overrides` — koreksi migrasi skala besar yang gak bisa dicocokkan otomatis
 
-**Kapan dipakai**: migrasi cabang besar (ribuan pelanggan), sebagian nama gak
+**Kapan dipakai**: migrasi region besar (ribuan pelanggan), sebagian nama gak
 bisa dicocokkan otomatis dari Excel (ambigu, typo parah, atau memang gak ada
 baris Excel-nya) dan masuk daftar `skip_names`/"dilewati" — butuh review
 manual satu-satu buat mastiin identitas pelanggannya.
@@ -693,7 +693,7 @@ bulan itu sudah terbit. Itu benar untuk event ganti paket SUNGGUHAN, tapi
 beneran mereka jalani di paket lama. Mem-prorate koreksi migrasi berarti
 menagih pelanggan sebagian pakai harga yang gak pernah mereka pakai sungguhan.
 
-**Skenario nyata yang wajib dihindari**: migrasi cabang 5.000 pelanggan,
+**Skenario nyata yang wajib dihindari**: migrasi region 5.000 pelanggan,
 2.000 auto-match lewat Excel (aman — lihat di bawah), 3.000 sisanya masih
 direview manual. Review itu bisa makan waktu berminggu-minggu, sementara
 `billing:generate-monthly-invoices` tetap jalan tiap tanggal 1 — kalau salah
@@ -733,7 +733,7 @@ ketemu. Aman diulang — dry-run ulang pasca-apply harus hasilnya 0 diubah.
 
 ```bash
 # Verifikasi idempoten setelah apply:
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>"   # tanpa --apply, harus 0 diubah
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama Region>"   # tanpa --apply, harus 0 diubah
 ```
 
 #### `--terminate-missing` — putus langganan otomatis buat pelanggan luar Excel (2026-11-05)
@@ -747,9 +747,9 @@ terbaru (bukan sekadar membetulkan harga/paket pelanggan yang masih aktif).
 
 ```bash
 # Dry-run WAJIB dulu — cek tabel "Akan Diputus Langganan" sebelum --apply
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --config=<config>.json --terminate-missing --rekap-date=<YYYY-MM-DD> --actor-id=<user_id>
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama Region>" --config=<config>.json --terminate-missing --rekap-date=<YYYY-MM-DD> --actor-id=<user_id>
 
-php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --config=<config>.json --terminate-missing --rekap-date=<YYYY-MM-DD> --actor-id=<user_id> --apply
+php artisan app:customer-package-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama Region>" --config=<config>.json --terminate-missing --rekap-date=<YYYY-MM-DD> --actor-id=<user_id> --apply
 ```
 
 - **`--actor-id` wajib** kalau `--terminate-missing` dipakai — console command
@@ -785,7 +785,7 @@ jadi target transisi putus langganan).
 
 #### Prosedur Rekonsiliasi Data Pelanggan (berlaku sejak 2026-12-01)
 
-Satu putaran rekonsiliasi = menyamakan data pelanggan SATU cabang dengan rekap
+Satu putaran rekonsiliasi = menyamakan data pelanggan SATU region dengan rekap
 Excel kolektor bulan itu: harga/paket dikoreksi, pelanggan yang sudah berhenti
 diputus **dengan tanggal berhenti yang benar**.
 
@@ -816,9 +816,9 @@ Form "Putus Langganan" di aplikasi tidak berubah (tanggal = saat diklik).
 ##### Langkah
 
 **0. Siapkan bahan**
-- File Excel rekap cabang → `docs/database/excel/paket-internet/<CABANG>_<bulan>.xlsx`.
+- File Excel rekap region → `docs/database/excel/paket-internet/<REGION>_<bulan>.xlsx`.
 - **Tanggal rekap**: tanggal Excel itu disusun kolektor (tanya kolektor/admin
-  cabang kalau ragu — ini yang jadi tanggal putus `--terminate-missing`).
+  region kalau ragu — ini yang jadi tanggal putus `--terminate-missing`).
 - Config cabang `docs/database/excel/paket-internet/<cabang>-<bulan>-config.json`
   (salin dari bulan sebelumnya). Isi `manual_terminate_cids` hanya dengan CID
   yang **dipastikan admin** sudah berhenti, idealnya **dengan tanggalnya**:
@@ -836,7 +836,7 @@ Form "Putus Langganan" di aplikasi tidak berubah (tanggal = saat diklik).
 **1. Dry-run** (tanpa `--apply` — tidak menulis apa pun):
 ```bash
 docker compose exec -u www-data app php artisan app:customer-package-reconcile-excel \
-  "docs/database/excel/paket-internet/<file>.xlsx" --pop-name="<Cabang>" \
+  "docs/database/excel/paket-internet/<file>.xlsx" --pop-name="<Region>" \
   --config=docs/database/excel/paket-internet/<config>.json \
   --terminate-missing --rekap-date=<YYYY-MM-DD> --actor-id=<id>
 # tambahkan --terminated-at=<YYYY-MM-DD> kalau ada manual_terminate_cids bentuk
@@ -877,7 +877,7 @@ foreach ($pairs as $excel => $benar) {
 | CID Excel | CID benar | Artinya | Tindakan |
 |---|---|---|---|
 | `-` | ada | Database sudah benar, Excel yang salah | Betulkan Excel/config saja. **Jangan ubah database.** |
-| ada | `-` | Database memang salah | Berhenti, eskalasi ke developer — CID dihitung dari REQ ID + Mini POP + Distribusi, tidak boleh ditimpa manual |
+| ada | `-` | Database memang salah | Berhenti, eskalasi ke developer — CID dihitung dari REQ ID + POP + Distribusi, tidak boleh ditimpa manual |
 | ada | ada (orang sama) | Pelanggan tercatat dobel | Berhenti, eskalasi — butuh keputusan baris mana yang dipakai |
 
 **b. Semua CID di config ada PERSIS di database.** Kunci `manual_overrides`,
@@ -886,7 +886,7 @@ lewat akhiran `RQ…` (tanpa cek nama) dan bisa kena orang lain:
 
 ```php
 $cfg = json_decode(file_get_contents(base_path('docs/database/excel/paket-internet/<config>.json')), true);
-$popId = App\Models\Pop::where('name', '<Cabang>')->where('type', 'cabang')->value('id');
+$popId = App\Models\Pop::where('name', '<Region>')->where('type', 'cabang')->value('id');
 $cids = array_merge(array_keys($cfg['manual_overrides'] ?? []), $cfg['keep_cids'] ?? [],
     array_is_list($cfg['manual_terminate_cids'] ?? []) ? ($cfg['manual_terminate_cids'] ?? []) : array_keys($cfg['manual_terminate_cids']));
 $hilang = array_values(array_filter($cids, fn ($c) => ! App\Models\Customer::where('pop_id', $popId)->where('cid', $c)->exists()));
@@ -917,7 +917,7 @@ langganan.
 **4. Cek hasil**
 - List Putus Langganan: pelanggan baru diputus muncul dengan tanggal putus
   sesuai tabel dry-run & tombol "Ambil Alat".
-- Dashboard Utama → tab Rapor Cabang: churn cabang itu masuk ke bulan tanggal
+- Dashboard Utama → tab Rapor Region: churn region itu masuk ke bulan tanggal
   putusnya (bukan bulan command dijalankan).
 - Jalankan ulang dry-run: harus "0 diubah, … 0 diputus" (idempotent).
 
@@ -932,16 +932,16 @@ langganan.
 - Tanpa `--terminate-missing`, tanpa `manual_terminate_cids`, dan tanpa sheet
   DEAKTIVASI = tidak ada yang diputus; `--actor-id`/tanggal tidak diperlukan.
 
-### `app:customer-serial-reconcile-excel` — selaraskan Serial Number dari rekap kegiatan Excel cabang
+### `app:customer-serial-reconcile-excel` — selaraskan Serial Number dari rekap kegiatan Excel region
 
 Dipakai saat Serial Number (SN) modem/ONT yang tampil di Detail Pelanggan
 sudah usang — beda dengan rekap kegiatan lapangan Excel kolektor/teknisi
-cabang (mis. "SN-SAMBIT-26 - rekap kegiatan.xlsx"), baik karena SN-nya pernah
+region (mis. "SN-SAMBIT-26 - rekap kegiatan.xlsx"), baik karena SN-nya pernah
 diganti (kegiatan "ganti modem") maupun karena typo input manual.
 
 ```bash
-php artisan app:customer-serial-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>"
-php artisan app:customer-serial-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>" --apply
+php artisan app:customer-serial-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama Region>"
+php artisan app:customer-serial-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama Region>" --apply
 ```
 
 **Selalu jalan tanpa `--apply` dulu** (default dry-run — cetak daftar
@@ -985,7 +985,7 @@ ketemu otomatis, atau perlu set SN tertentu tanpa lewat Excel) — pakai
 
 ```bash
 # Verifikasi idempoten setelah apply:
-php artisan app:customer-serial-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama POP>"   # harus 0 diubah
+php artisan app:customer-serial-reconcile-excel "docs/database/excel/<file>.xlsx" --pop-name="<Nama Region>"   # harus 0 diubah
 ```
 
 ### `billing:backfill-activation-date` — betulkan tanggal aktivasi lama
@@ -1131,7 +1131,7 @@ php artisan migrate --seed
 php artisan rbac:generate-permissions
 ```
 
-### Impor data cabang baru dari sistem lama
+### Impor data region baru dari sistem lama
 
 ```bash
 php artisan app:import-legacy-sql <file>.sql --branch-code=X --branch-name=Nama --pusat-code=WHUSNET
@@ -1230,7 +1230,7 @@ nama barang; SN didaftarkan satu per satu **saat modemnya benar-benar ditarik**
 ## Yang TIDAK boleh dilakukan
 
 1. **Jangan** jalankan `app:import-legacy-sql` dua kali untuk dump yang sama
-   tanpa memeriksa hasil impor pertama — pengecekan duplikat di-scope per cabang,
+   tanpa memeriksa hasil impor pertama — pengecekan duplikat di-scope per region,
    bukan global.
 2. **Jangan** jalankan command backfill dengan `--force` sebelum membaca hasil
    mode amannya.
@@ -1255,4 +1255,4 @@ nama barang; SN didaftarkan satu per satu **saat modemnya benar-benar ditarik**
 - `routes/console.php` — jadwal
 - `docs/billing-pembayaran/analisa-pencegahan-tagihan-dobel.md` — lapis pencegahan tagihan dobel
 - `docs/PLAN_MIGRASI_PELANGGAN_BILLING.md`, `docs/IMPORT_SPEC.md` — detail migrasi
-- `docs/ID_NUMBERING_RULES.md` — kenapa `--branch-code` wajib beda per cabang
+- `docs/ID_NUMBERING_RULES.md` — kenapa `--branch-code` wajib beda per region

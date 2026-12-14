@@ -28,7 +28,7 @@ class BusinessDevelopmentFeatureSeeder extends Seeder
         Feature::updateOrCreate(
             ['code' => 'agents'],
             [
-                'name' => 'Master Agent',
+                'name' => 'Daftar Agent',
                 'type' => FeatureType::ROOT,
                 'sort_order' => 25,
                 'is_active' => true,

@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * dibuat manual di spreadsheet (`docs/plan/billing/tabel-bayar-list-kolektor.md`).
  *
  * Berbeda dari Laporan Bulanan Admin Collector: ini daftar TRANSAKSI per
- * kolektor, bukan rekap per POP. Satu kelompok = satu sesi kolektor input
+ * kolektor, bukan rekap per Region. Satu kelompok = satu sesi kolektor input
  * bayar (`payment_batch_id`); "Total Sub" = jumlah kelompok itu. Pembayaran
  * tanpa batch (jalur single) jadi kelompok sendiri.
  *

@@ -18,7 +18,7 @@ Kabel sendiri sebenarnya sudah aman: `TrackingType::ROLL` bikin 1 baris `invento
 
 ## 3. Bukti dari pembukuan real — bukan hipotesis
 
-Dicek langsung `docs/plan/warehouse/laporan/LAPORAN ADMIN GUDANG PER AGST 26.xlsx` (laporan bulanan Admin Warehouse per OLT/cabang, Agustus 2026). Struktur kolom per baris barang:
+Dicek langsung `docs/plan/warehouse/laporan/LAPORAN ADMIN GUDANG PER AGST 26.xlsx` (laporan bulanan Admin Warehouse per OLT/region, Agustus 2026). Struktur kolom per baris barang:
 
 ```
 No | Nama Barang | Satuan | STOK BELI(Qty-lama, Harga-lama, Qty-baru, Harga-baru, Nilai)

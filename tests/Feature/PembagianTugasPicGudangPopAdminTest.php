@@ -27,7 +27,7 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * ADHOC-120 Pilar 4 — Pembagian tugas PIC Gudang vs POP Admin. Lihat
+ * ADHOC-120 Pilar 4 — Pembagian tugas PIC Gudang vs Region Admin. Lihat
  * docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §7, §8 Kelompok
  * H/I. Pilar 1-3 (siapa teknisi, role pic_gudang) ada di TeknisiPicGudangCabangTest.
  */
@@ -98,7 +98,7 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     #[Test]
     public function issuing_stock_to_self_is_rejected_for_non_pic_roles(): void
     {
-        $cabang = $this->createCabang('PTG-01', 'Cabang PTG 1');
+        $cabang = $this->createCabang('PTG-01', 'Region PTG 1');
         $popAdmin = $this->makeScopedUser('pop_admin', 'selected_pop', $cabang);
         $item = $this->kabelItem('PTG-K1');
         $this->seedStockAt($cabang, $item, 100);
@@ -112,7 +112,7 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     #[Test]
     public function pop_admin_at_branch_with_active_pic_can_only_issue_to_the_pic(): void
     {
-        $cabang = $this->createCabang('PTG-02', 'Cabang PTG 2');
+        $cabang = $this->createCabang('PTG-02', 'Region PTG 2');
         $popAdmin = $this->makeScopedUser('pop_admin', 'selected_pop', $cabang);
         $pic = $this->makePicOf($cabang);
         $otherTeknisi = $this->makeScopedUser('teknisi', 'selected_pop', $cabang);
@@ -128,7 +128,7 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     #[Test]
     public function pop_admin_at_branch_with_active_pic_can_issue_to_that_pic(): void
     {
-        $cabang = $this->createCabang('PTG-03', 'Cabang PTG 3');
+        $cabang = $this->createCabang('PTG-03', 'Region PTG 3');
         $popAdmin = $this->makeScopedUser('pop_admin', 'selected_pop', $cabang);
         $pic = $this->makePicOf($cabang);
         $item = $this->kabelItem('PTG-K3');
@@ -176,7 +176,7 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     #[Test]
     public function reassigning_custody_to_self_is_rejected(): void
     {
-        $cabang = $this->createCabang('PTG-06', 'Cabang PTG 6');
+        $cabang = $this->createCabang('PTG-06', 'Region PTG 6');
         $teknisi = $this->makeScopedUser('teknisi', 'selected_pop', $cabang);
         $item = $this->kabelItem('PTG-K6');
         $custody = TechnicianCustody::create([
@@ -227,7 +227,7 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     #[Test]
     public function pop_admin_cannot_confirm_receive_at_branch_with_active_pic(): void
     {
-        $cabang = $this->createCabang('PTG-08', 'Cabang PTG 8');
+        $cabang = $this->createCabang('PTG-08', 'Region PTG 8');
         $popAdmin = $this->makeScopedUser('pop_admin', 'selected_pop', $cabang);
         $this->makePicOf($cabang);
         $item = $this->kabelItem('PTG-K8');
@@ -241,7 +241,7 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     #[Test]
     public function pic_gudang_can_confirm_receive_at_its_own_branch(): void
     {
-        $cabang = $this->createCabang('PTG-09', 'Cabang PTG 9');
+        $cabang = $this->createCabang('PTG-09', 'Region PTG 9');
         $pic = $this->makePicOf($cabang);
         $item = $this->kabelItem('PTG-K9');
         app(InventoryReceiveService::class)->receiveQuantity($this->pusat, $item, 100, 1000, $this->owner);
@@ -256,8 +256,8 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     #[Test]
     public function pop_admin_can_still_confirm_receive_at_branch_without_any_pic(): void
     {
-        // Regresi masa transisi (§7.2) — cabang BELUM punya PIC, perilaku lama tetap.
-        $cabang = $this->createCabang('PTG-10', 'Cabang PTG 10');
+        // Regresi masa transisi (§7.2) — region BELUM punya PIC, perilaku lama tetap.
+        $cabang = $this->createCabang('PTG-10', 'Region PTG 10');
         $popAdmin = $this->makeScopedUser('pop_admin', 'selected_pop', $cabang);
         $item = $this->kabelItem('PTG-K10');
         app(InventoryReceiveService::class)->receiveQuantity($this->pusat, $item, 100, 1000, $this->owner);
@@ -286,7 +286,7 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     }
 
     // ---------------------------------------------------------------
-    // H8 — InventoryAdjustmentService (level saldo POP, bukan custody sendiri)
+    // H8 — InventoryAdjustmentService (level saldo Region, bukan custody sendiri)
     // ---------------------------------------------------------------
 
     #[Test]
@@ -307,7 +307,7 @@ class PembagianTugasPicGudangPopAdminTest extends TestCase
     #[Test]
     public function pic_gudang_can_report_lost_or_damaged_on_its_own_custody_regardless_of_branch_assignment(): void
     {
-        // §9 Kelompok H8 — adjustCustody TIDAK terikat cabang mana pun.
+        // §9 Kelompok H8 — adjustCustody TIDAK terikat region mana pun.
         $jetis = $this->createCabang('PTG-13', 'Jetis PTG 13');
         $pic = $this->makePicOf($jetis, scopeType: 'all_pop');
         $item = $this->kabelItem('PTG-K13');

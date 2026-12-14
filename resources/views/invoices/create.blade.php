@@ -120,7 +120,7 @@
             <div class="bg-surface border border-border rounded-xl p-6 shadow-2xs h-fit space-y-3 text-xs">
                 <h2 class="text-xs font-bold text-text-main uppercase tracking-wider pb-3 border-b border-border">Ringkasan</h2>
                 <div>
-                    <p class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">POP / Cabang</p>
+                    <p class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">Region</p>
                     <p class="font-medium text-text-main mt-0.5">{{ $customer->pop->name ?? '-' }}</p>
                 </div>
                 @if($customer->customerService)

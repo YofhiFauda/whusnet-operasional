@@ -61,7 +61,7 @@ class InstallationAdditionalDeviceStepTest extends TestCase
         $this->seed(PermissionSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'CABANG-ADS', 'pop_code' => 'ADS', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Additional Step', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'CABANG-ADS', 'pop_code' => 'ADS', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Additional Step', 'type' => 'cabang', 'status' => 'active']);
 
         $role = Role::where('code', 'teknisi')->firstOrFail();
         $this->technician = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);

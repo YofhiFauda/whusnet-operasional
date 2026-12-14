@@ -28,9 +28,9 @@ use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
- * Transfer Pusat→Cabang (ADHOC-54, rancangan-ui.md §2.2-2.3). Dua fase:
+ * Transfer Pusat→Region (ADHOC-54, rancangan-ui.md §2.2-2.3). Dua fase:
  * `create()`/`store()` = dispatch (Pusat), `show()`+`receive()` = confirm
- * (Cabang) — di HALAMAN YANG SAMA (`show`), bukan dua halaman terpisah.
+ * (Region) — di HALAMAN YANG SAMA (`show`), bukan dua halaman terpisah.
  *
  * Controller SENGAJA tipis — validasi request + delegasi penuh ke
  * `InventoryTransferService`. Semua invariant bisnis (tipe pop, cukup
@@ -189,7 +189,7 @@ class WarehouseTransferController extends Controller
      * Halaman khusus "Konfirmasi Barang Transfer" (permintaan eksplisit
      * user 2026-09-16) — sebelumnya transfer yang lagi `in_transit` cuma
      * kelihatan kececer di antara ledger Dashboard/Riwayat Mutasi, gak ada
-     * satu tempat buat Pusat/Cabang langsung liat "apa yang masih nunggu
+     * satu tempat buat Pusat/Region langsung liat "apa yang masih nunggu
      * dikonfirmasi". Dua daftar, BEDA tindakan:
      *
      *   - `actionable` — `to_pop_id` dalam scope aktor (sama syarat `$canReceive`
@@ -198,7 +198,7 @@ class WarehouseTransferController extends Controller
      *     sini — halaman ini murni hub/daftar, bukan form baru).
      *   - `awaitingOtherSide` — `from_pop_id` dalam scope TAPI `to_pop_id`
      *     DI LUAR scope — buat Pusat mantau kiriman sendiri yang masih
-     *     nunggu cabang tujuan konfirmasi, read-only (gak ada tombol aksi,
+     *     nunggu region tujuan konfirmasi, read-only (gak ada tombol aksi,
      *     scope penerima bukan urusan aktor ini).
      *
      * User full access (`hasAllPopAccess`) otomatis py `to_pop_id` "dalam
@@ -284,9 +284,9 @@ class WarehouseTransferController extends Controller
         $dispatchLines = $transfer->transactions()->whereNotNull('from_pop_id')->with(['item.category', 'serial', 'roll', 'fromPop', 'toPop', 'fromTechnician', 'toTechnician'])->get();
         $confirmedLines = $transfer->transactions()->whereNotNull('to_pop_id')->with(['item.category', 'serial', 'roll', 'fromPop', 'toPop', 'fromTechnician', 'toTechnician'])->get();
 
-        // Tombol "Konfirmasi Penerimaan" cuma buat sisi Cabang TUJUAN — beda
+        // Tombol "Konfirmasi Penerimaan" cuma buat sisi Region TUJUAN — beda
         // dari show() di atas yang boleh dua sisi. Sebelumnya view cuma cek
-        // permission (bukan scope), jadi admin Pusat/cabang lain yang
+        // permission (bukan scope), jadi admin Pusat/region lain yang
         // kebetulan bisa buka halaman ini (dari sisi Pusat) tetap ngeliat
         // tombol Konfirmasi walau `receive()` bakal nolak 403 pas beneran
         // diklik — dirapikan biar tombolnya emang gak nongol kalau bakal
@@ -299,7 +299,7 @@ class WarehouseTransferController extends Controller
     }
 
     /**
-     * Terima seluruh sisa transfer sekaligus — internal Pusat↔Cabang,
+     * Terima seluruh sisa transfer sekaligus — internal Pusat↔Region,
      * tanpa mode partial/tutup-hilang (disederhanakan 2026-11-01, ADHOC-250
      * lanjutan: dianggap semua internal, rugi-kirim tidak ditracking di sini).
      */
@@ -374,7 +374,7 @@ class WarehouseTransferController extends Controller
      * dari sisi Pusat, gak nunggu fase confirm — lihat rancangan §5). Akses
      * digerbangi permission root TERPISAH `warehouse_transfer_invoice.view`
      * di routes/web.php (BUKAN `warehouse_transfer.view`, itu juga dipegang
-     * pop_admin cabang yang gak boleh liat harga — lihat config/rbac.php).
+     * pop_admin region yang gak boleh liat harga — lihat config/rbac.php).
      *
      * docs/plan/warehouse/rancangan-invoice-surat-jalan-transfer.md §4.1, §6.
      */
@@ -490,7 +490,7 @@ class WarehouseTransferController extends Controller
     }
 
     /**
-     * Transfer harus kelihatan dari DUA sisi (Pusat pengirim & Cabang
+     * Transfer harus kelihatan dari DUA sisi (Pusat pengirim & Region
      * penerima) — scope lolos kalau salah satu pop-nya ada di allowed scope
      * aktor, bukan cuma to_pop_id. Dipakai `show()`, `invoice()`, `suratJalan()`.
      */
@@ -511,10 +511,10 @@ class WarehouseTransferController extends Controller
      * Baris form (item_id + qty/lot_no ATAU serial_numbers teks multi-baris)
      * → bentuk array yang diharapkan `InventoryTransferService::createTransfer()`.
      *
-     * Cabang diputuskan dari `tracking_type` BARANG-nya (query balik ke DB),
+     * Region diputuskan dari `tracking_type` BARANG-nya (query balik ke DB),
      * BUKAN dari ada/enggaknya key `serial_numbers` di request — sebelumnya
      * item serialized yang textarea SN-nya dikosongin (lupa isi) kepeleset
-     * ke cabang qty (`filled()` gagal → qty=0 diam-diam), gak ada error
+     * ke region qty (`filled()` gagal → qty=0 diam-diam), gak ada error
      * jelas "SN wajib diisi" (ketauan audit 2026-09-02).
      *
      * @param  array<int, array<string, mixed>>  $rows

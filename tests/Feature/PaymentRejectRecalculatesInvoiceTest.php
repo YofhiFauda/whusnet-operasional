@@ -45,7 +45,7 @@ class PaymentRejectRecalculatesInvoiceTest extends TestCase
 
     private function createAdminWithRejectPermission(Pop $pop): User
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $user = User::factory()->create(['role_id' => $role->id, 'status' => 'active']);
         $user->pops()->attach($pop->id);
 
@@ -69,7 +69,7 @@ class PaymentRejectRecalculatesInvoiceTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -293,7 +293,7 @@ class PaymentRejectRecalculatesInvoiceTest extends TestCase
         $adminA = $this->createAdminWithRejectPermission($popA);
 
         $response = $this->actingAs($adminA)->post(route('payments.reject', $paymentB->id), [
-            'reject_reason' => 'Coba tembus scope POP lain.',
+            'reject_reason' => 'Coba tembus scope Region lain.',
         ]);
 
         $response->assertForbidden();

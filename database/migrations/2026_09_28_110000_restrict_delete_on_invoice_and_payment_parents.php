@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Sebelumnya semua FK induk → invoices/payments `cascadeOnDelete`:
  * menghapus customer_services (CustomerController::update() dengan paket
- * kosong), pelanggan (tombol Hapus, hard delete), POP, atau paket ikut
+ * kosong), pelanggan (tombol Hapus, hard delete), Region, atau paket ikut
  * menyapu SELURUH tagihan + pembayaran di level database — tanpa observer,
  * tanpa audit log. Melanggar "tagihan lunas tidak dihapus sembarangan" &
  * "semua perubahan pembayaran masuk audit".

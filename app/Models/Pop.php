@@ -38,7 +38,7 @@ class Pop extends Model
 {
     use HasFactory, RecordsAuditLogs;
 
-    protected string $auditModule = 'POP/Cabang';
+    protected string $auditModule = 'Region';
 
     /**
      * @return array<string, string>
@@ -61,7 +61,7 @@ class Pop extends Model
     /**
      * Kode `type` yang boleh punya Anak Gudang (ADHOC-54). `mini_pop`
      * SENGAJA gak masuk — itu titik distribusi fisik (klaster ODC), bukan
-     * kantor cabang berstaf yang butuh gudang+admin gudang sendiri. Lihat
+     * kantor region berstaf yang butuh gudang+admin gudang sendiri. Lihat
      * docs/plan/warehouse/warehouse_inventory_asset_traceability_analysis.md §29.1.
      *
      * @var list<string>
@@ -81,7 +81,7 @@ class Pop extends Model
     /**
      * `isPusat()`/`isCabang()` — dua dari `WAREHOUSE_TYPES` di atas, dipakai
      * titik yang butuh cek SATU sisi spesifik (mis. RECEIVE cuma boleh di
-     * Pusat, ISSUE cuma boleh dari Cabang), beda dari `isWarehouse()` yang
+     * Pusat, ISSUE cuma boleh dari Region), beda dari `isWarehouse()` yang
      * cek "salah satu dari dua-duanya". Ditambah karena 3 Service (`InventoryReceiveService`,
      * `InventoryTransferService`, `InventoryIssueService`) sebelumnya
      * masing-masing nulis `$pop->type !== 'pusat'`/`'cabang'` sendiri-sendiri
@@ -103,19 +103,19 @@ class Pop extends Model
     }
 
     /**
-     * Naik dari sebuah id POP (bisa Mini POP) sampai ketemu POP bertipe
-     * `cabang` — satu sumber kebenaran buat "dua POP ini satu Cabang atau
-     * beda Cabang", dipakai guard lintas-cabang di `InventoryService`,
+     * Naik dari sebuah id Region (bisa POP) sampai ketemu Region bertipe
+     * `cabang` — satu sumber kebenaran buat "dua Region ini satu Region atau
+     * beda Region", dipakai guard lintas-region di `InventoryService`,
      * `NetworkPortAssignmentService`, dan `NetworkNode::resolvePop()`.
      *
-     * BERHENTI di Cabang, JANGAN naik ke akar. Hierarki produksi tiga tingkat:
-     * Pusat > Cabang > Mini POP (`app:import-legacy-sql --pusat-code` memasang
-     * `parent_id` Cabang ke Pusat). Versi lama naik sampai akar, jadi semua
-     * Cabang terbaca sebagai Pusat dan guard lintas-cabang lolos diam-diam
+     * BERHENTI di Region, JANGAN naik ke akar. Hierarki produksi tiga tingkat:
+     * Pusat > Region > POP (`app:import-legacy-sql --pusat-code` memasang
+     * `parent_id` Region ke Pusat). Versi lama naik sampai akar, jadi semua
+     * Region terbaca sebagai Pusat dan guard lintas-region lolos diam-diam
      * (Jetis = Sandya). Dijaga `CabangResolutionUnderPusatTest`.
      *
-     * POP Pusat (atau POP tanpa Cabang di atasnya) mengembalikan akarnya
-     * sendiri — Pusat bukan bagian Cabang mana pun. Pohon POP dangkal, jadi
+     * Pusat (atau Region tanpa Region di atasnya) mengembalikan akarnya
+     * sendiri — Pusat bukan bagian Region mana pun. Pohon Region dangkal, jadi
      * walk ini aman tanpa cache.
      */
     public static function resolveCabangId(?int $popId): ?int
@@ -147,7 +147,7 @@ class Pop extends Model
     }
 
     /**
-     * Get the parent POP.
+     * Get the parent Region.
      *
      * @return BelongsTo<Pop, $this>
      */
@@ -157,7 +157,7 @@ class Pop extends Model
     }
 
     /**
-     * Get the child POPs.
+     * Get the child Region.
      *
      * @return HasMany<Pop, $this>
      */
@@ -172,7 +172,7 @@ class Pop extends Model
     }
 
     /**
-     * Aset berserial DEPLOYED langsung di Mini POP ini (tanpa OLT/Switch
+     * Aset berserial DEPLOYED langsung di POP ini (tanpa OLT/Switch
      * tujuan) — pasangan `NetworkNode::deployedSerials()` (§16.1). Bukan stok
      * Gudang (`current_pop_id`).
      *
@@ -194,7 +194,7 @@ class Pop extends Model
     }
 
     /**
-     * Get identifier sequences for this POP.
+     * Get identifier sequences for this Region.
      *
      * @return HasMany<PopSequence, $this>
      */
@@ -204,7 +204,7 @@ class Pop extends Model
     }
 
     /**
-     * Get payments recorded under this POP.
+     * Get payments recorded under this Region.
      *
      * @return HasMany<Payment, $this>
      */
@@ -214,7 +214,7 @@ class Pop extends Model
     }
 
     /**
-     * Get the users assigned to this POP.
+     * Get the users assigned to this Region.
      *
      * @return BelongsToMany<User, $this>
      */
@@ -224,25 +224,25 @@ class Pop extends Model
     }
 
     /**
-     * User yang ditunjuk jadi PIC Gudang cabang ini (role `pic_gudang`,
+     * User yang ditunjuk jadi PIC Gudang region ini (role `pic_gudang`,
      * `status = active`). SENGAJA bersumber dari tabel `warehouse_pop_pics`,
-     * BUKAN dari scope POP user (`user_role_scopes`) — scope cuma menjawab
+     * BUKAN dari scope Region user (`user_role_scopes`) — scope cuma menjawab
      * "data mana yang boleh dia lihat", sedangkan penunjukan PIC menjawab
      * "gudang mana yang dia urus". Teknisi keliling (scope `all_pop`) bisa
-     * saja cuma PIC di 1 cabang; menyimpulkan dari scope akan salah.
+     * saja cuma PIC di 1 region; menyimpulkan dari scope akan salah.
      *
      * @return BelongsToMany<User, $this>
      */
     public function gudangPics(): BelongsToMany
     {
-        // withPivot('id') — view "Kelola PIC Gudang per Cabang" butuh id
+        // withPivot('id') — view "Kelola PIC Gudang per Region" butuh id
         // baris pivot buat tombol cabut penunjukan (WarehousePopPicController::destroy()).
         return $this->belongsToMany(User::class, 'warehouse_pop_pics')->withPivot('id')->where('status', 'active');
     }
 
     /**
-     * Satu-satunya definisi "apakah cabang ini sudah punya PIC Gudang aktif?"
-     * — dipakai buat membedakan hak POP Admin cabang ber-PIC vs cabang
+     * Satu-satunya definisi "apakah region ini sudah punya PIC Gudang aktif?"
+     * — dipakai buat membedakan hak Region Admin region ber-PIC vs region
      * belum ber-PIC (docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md §7.2).
      * Jangan ditulis ulang di controller/service lain.
      */
@@ -252,9 +252,9 @@ class Pop extends Model
     }
 
     /**
-     * Nama Penanggung Jawab (PIC) gudang / POP:
+     * Nama Penanggung Jawab (PIC) gudang / Region:
      * Prioritaskan user PIC Gudang aktif (tabel warehouse_pop_pics),
-     * fallback ke field pic_name master POP jika belum ada penunjukan user.
+     * fallback ke field pic_name master Region jika belum ada penunjukan user.
      */
     public function getPicDisplayNameAttribute(): ?string
     {
@@ -271,7 +271,7 @@ class Pop extends Model
     }
 
     /**
-     * Scope a query to only include POPs accessible by the given user.
+     * Scope a query to only include Region accessible by the given user.
      *
      * @param  Builder  $query
      * @param  User|null  $user
@@ -288,7 +288,7 @@ class Pop extends Model
         // Fase 5.5 — pakai EffectiveAccessService, BUKAN pivot user_pops via
         // whereHas('users'). Dua bug di versi lama:
         //  1. Jalur user_pops TIDAK paham pop_tree — user ber-scope pop_tree bisa
-        //     lihat daftar POP yang salah di dropdown (kebocoran lintas cabang).
+        //     lihat daftar Region yang salah di dropdown (kebocoran lintas region).
         //  2. Cek akses penuh memakai role NAME ('Owner'/'Admin'/'Admin Pusat')
         //     padahal seluruh repo pakai role CODE, dan 'Admin Pusat' tidak ada
         //     di RoleSeeder → cek itu praktis mati.
@@ -297,10 +297,10 @@ class Pop extends Model
         $access = app(EffectiveAccessService::class);
 
         if ($access->hasAllPopAccess($user)) {
-            return $query; // akses semua POP — tanpa filter
+            return $query; // akses semua Region — tanpa filter
         }
 
-        // Scope kosong → whereIn('id', []) → tidak ada POP (deny-by-default).
+        // Scope kosong → whereIn('id', []) → tidak ada Region (deny-by-default).
         return $query->whereIn($this->getTable().'.id', $access->getAllowedPopIds($user));
     }
 
@@ -317,17 +317,17 @@ class Pop extends Model
     public function generateRegistrationNumber(): string
     {
         if (! $this->cid_prefix) {
-            throw new LogicException('POP cid_prefix belum dikonfigurasi.');
+            throw new LogicException('Region cid_prefix belum dikonfigurasi.');
         }
         if (! $this->registration_prefix) {
-            throw new LogicException('POP registration_prefix belum dikonfigurasi.');
+            throw new LogicException('Region registration_prefix belum dikonfigurasi.');
         }
 
         $prefix = $this->registration_prefix;
 
         // customer_code only needs to be unique within a branch (mini-pops share
-        // their cabang's cid_prefix, so the collision check must cover the whole
-        // cabang subtree — not just this exact POP row — to stay consistent with
+        // their region's cid_prefix, so the collision check must cover the whole
+        // region subtree — not just this exact Region row — to stay consistent with
         // the (pop_id, customer_code) DB constraint's real-world guarantee).
         $branchPopId = $this->parent_id ?? $this->id;
 
@@ -347,7 +347,7 @@ class Pop extends Model
             }
 
             // Sinkronisasi counter: pastikan current_number >= nomor tertinggi
-            // yang sudah ada di tabel customers untuk POP ini (menghindari collision
+            // yang sudah ada di tabel customers untuk Region ini (menghindari collision
             // akibat data import/migrasi yang memiliki kode lebih tinggi dari counter).
             $prefixLen = strlen($prefix) + 1;
             $maxExistingNumber = Customer::where('pop_id', $this->id)
@@ -359,7 +359,7 @@ class Pop extends Model
                 $sequence->current_number = $maxExistingNumber;
             }
 
-            // Loop sampai menemukan kode yang belum dipakai DI CABANG INI
+            // Loop sampai menemukan kode yang belum dipakai DI REGION INI
             do {
                 $sequence->current_number++;
                 $candidate = sprintf('%s%06d', $prefix, $sequence->current_number);
@@ -451,11 +451,11 @@ class Pop extends Model
      * controller; pakai CustomerCidService::resolve(), yang juga menegakkan
      * kapan CID boleh ada (status active/suspended).
      *
-     * Format: {cid_prefix Cabang}{segmen Mini POP}{kode Distribusi}{REQ ID}
-     *   - segmen Mini POP  = pop_code Mini POP dikurangi cid_prefix-nya; '0' kalau belum ada
+     * Format: {cid_prefix Region}{segmen POP}{kode Distribusi}{REQ ID}
+     *   - segmen POP  = pop_code POP dikurangi cid_prefix-nya; '0' kalau belum ada
      *   - kode Distribusi  = distribution.code; '0' kalau belum ada
-     * Contoh: tanpa Mini POP & Distribusi `C00RQ000631`, Mini POP C1 saja
-     * `C10RQ000631`, Mini POP C1 + Distribusi 4A `C14ARQ000631`.
+     * Contoh: tanpa POP & Distribusi `C00RQ000631`, POP C1 saja
+     * `C10RQ000631`, POP C1 + Distribusi 4A `C14ARQ000631`.
      */
     public function generateComplexCid(Customer $customer, ?Distribution $distribution = null): string
     {
@@ -488,15 +488,15 @@ class Pop extends Model
     }
 
     /**
-     * Segmen Mini POP untuk CID — cuma dari Mini POP yang di-assign ke
+     * Segmen POP untuk CID — cuma dari POP yang di-assign ke
      * pelanggan (`customers.mini_pop_id`), '0' kalau belum ada.
      *
-     * Fallback lama (pop_code Cabang, lalu `customer_technical_details.
+     * Fallback lama (pop_code Region, lalu `customer_technical_details.
      * olt_number`) DIHAPUS (ADHOC-107 K3, keputusan user 2026-09-28):
      * `olt_number` teks bebas dari laporan teknisi, tidak ikut dilepas saat
-     * pindah POP, dan jadi sumber CID campuran (prefix cabang baru + nomor
-     * OLT cabang lama). Default '0', bukan '1': "1" itu kode Mini POP
-     * sungguhan di Master POP (mis. "C1"/"D1").
+     * pindah Region, dan jadi sumber CID campuran (prefix region baru + nomor
+     * OLT region lama). Default '0', bukan '1': "1" itu kode POP
+     * sungguhan di Master Region (mis. "C1"/"D1").
      *
      * Dibaca lewat query by id, BUKAN relasi `$customer->miniPop`: dipanggil
      * dari CustomerObserver::updating() tepat saat mini_pop_id baru di-set
@@ -531,7 +531,7 @@ class Pop extends Model
     public function generateCid(): string
     {
         if (! $this->cid_prefix) {
-            throw new LogicException('POP cid_prefix belum dikonfigurasi.');
+            throw new LogicException('Region cid_prefix belum dikonfigurasi.');
         }
 
         $nextNumber = DB::transaction(function (): int {

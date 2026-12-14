@@ -104,7 +104,7 @@ Fakta:
 Keputusan K6 (user): **jangan beri `payments.update` ke role lain dulu; siapkan RBAC agar bisa disesuaikan nanti.** Artinya:
 1. **Tidak ada perubahan seeder dan tidak ada migrasi data** — `RolePermissionSeeder` tidak diubah. Hanya `owner` dan `admin` yang punya izin edit.
 2. Route `payments.edit` dan `payments.update` dipindah ke `permission:payments.update` (grup baru, terpisah dari `payments.create`) supaya izin ini **benar-benar menggerbangi** fitur, dan bisa diberikan per role dari Role Matrix kapan saja tanpa deploy.
-3. **Dampak yang harus disadari & dicatat:** `pop_admin` (dan role ber-`payments.create` lain) **kehilangan kemampuan edit** begitu deploy, karena selama ini lolos lewat grup `payments.create`. Bukan bug — konsekuensi K6. Bila operasional butuh, admin tinggal mencentang `payments.update` untuk `pop_admin` di Role Matrix (scope POP tetap membatasi datanya; `Payment::applyUserScope()` tidak berubah).
+3. **Dampak yang harus disadari & dicatat:** `pop_admin` (dan role ber-`payments.create` lain) **kehilangan kemampuan edit** begitu deploy, karena selama ini lolos lewat grup `payments.create`. Bukan bug — konsekuensi K6. Bila operasional butuh, admin tinggal mencentang `payments.update` untuk `pop_admin` di Role Matrix (scope Region tetap membatasi datanya; `Payment::applyUserScope()` tidak berubah).
 4. Label matrix `payments.update` diganti, dan harus **menjelaskan sensitivitasnya** karena kini izin ini mengubah uang (nominal, saldo), bukan cuma metode:
    > `'payments.update' => 'Ubah pembayaran bulan berjalan: tanggal, metode, nominal, saldo pelanggan yang dipakai, bukti, catatan — setoran/tagihan ikut terhitung ulang. Tidak berlaku untuk pembayaran bulan lalu, pembayaran Saldo, atau yang sudah masuk setoran terverifikasi. Berikan hanya ke peran yang memegang kas.'`
    Label deskripsi `payments.reject` tidak berubah (koreksi bulan lalu tetap lewat Kembalikan).
@@ -212,7 +212,7 @@ Tanggal memakai `now()`/`Carbon`, **bukan** string hard-code.
 | 16 | Invoice `BATAL` / `TAK_TERTAGIH` | Ditolak |
 | 17 | Rekening nonaktif dipilih baru vs rekening lama yang kini nonaktif dipertahankan | Ditolak vs lolos |
 | 18 | Metode Transfer→Cash | `bank_*`, `sender_name` dikosongkan |
-| 19 | Scope POP | Payment POP lain → 403 di `edit` & `update` |
+| 19 | Scope Region | Payment Region lain → 403 di `edit` & `update` |
 | 20 | Permission | Tanpa `payments.update` → 403 (termasuk yang hanya `payments.create`) |
 | 21 | Gagal validasi | Redirect ke halaman edit dengan error + input lama |
 | 22 | Format `150.000` | Terbaca 150000 |
@@ -222,7 +222,7 @@ Tanggal memakai `now()`/`Carbon`, **bukan** string hard-code.
 | 26 | Kas | `physicalAmount()` & saldo kas admin/kolektor benar setelah koreksi (overpay & saldo dipakai) |
 | 27 | Penjaga statis | `PostTargetRenderedServerSideTest` hijau; tak ada modal edit tersisa |
 | 28 | **RBAC default (K6)** — setelah `DatabaseSeeder`: hanya `owner` & `admin` yang lolos `userCan('payments.update')`; `pop_admin`, `helpdesk`, `noc`, `fop`, `teknisi`, `sales`, `kolektor`, `atasan` **tidak** | Penjaga agar izin tak bocor lewat perubahan seeder. Tidak memakai daftar role hard-code yang menyembunyikan role baru: iterasi semua role seeded, kecualikan owner/admin |
-| 29 | **RBAC dinamis (K6)** — `RoleManagementService::syncPermissions()` mencentang `payments.update` untuk `pop_admin` | `pop_admin` (dalam scope POP-nya) lolos `edit`/`update`; `payments.view` ikut otomatis; di luar scope → 403; cache di-clear (tanpa restart); mencabutnya lagi → 403 |
+| 29 | **RBAC dinamis (K6)** — `RoleManagementService::syncPermissions()` mencentang `payments.update` untuk `pop_admin` | `pop_admin` (dalam scope Region-nya) lolos `edit`/`update`; `payments.view` ikut otomatis; di luar scope → 403; cache di-clear (tanpa restart); mencabutnya lagi → 403 |
 | 30 | **RBAC gerbang tombol** — user tanpa `payments.update` membuka `payments.index` / `payments.show` | Tombol/link Edit tidak dirender; user ber-`payments.create` saja pun tidak melihatnya dan `PUT` ke `payments.update` → 403 |
 | 31 | **Matrix** — halaman Role Matrix | Baris `payments.update` tidak lagi berlabel "[Belum aktif]"; deskripsi memuat batas (bulan berjalan, bukan Saldo, bukan setoran terverifikasi). Update `RolePermissionMatrixTest` bila ada assertion label lama |
 | 32 | **Migrasi K7** — ledger | Baris lama `revision = 0`; unique baru menolak duplikat `(payment_id,type,source,revision)` tetapi mengizinkan `KOREKSI` revisi 1 lalu 2; `down()` memulihkan index lama |

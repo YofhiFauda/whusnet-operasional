@@ -52,7 +52,7 @@ class CustomerBalanceDebitOnPaymentTest extends TestCase
     public function test_paying_with_partial_customer_balance_reduces_balance_and_updates_invoice(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-BAL-1', 'BAL1', 'POP Balance Test');
+        $pop = $this->createPop('POP-BAL-1', 'BAL1', 'Region Balance Test');
         $customer = $this->makeCustomer($pop, 'C-BAL-0001');
 
         $this->giveCustomerBalance($customer, $pop, 50000);
@@ -80,7 +80,7 @@ class CustomerBalanceDebitOnPaymentTest extends TestCase
     public function test_paying_with_full_customer_balance_and_zero_cash_amount_is_successful(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-BAL-FULL', 'BALFULL', 'POP Balance Full Test');
+        $pop = $this->createPop('POP-BAL-FULL', 'BALFULL', 'Region Balance Full Test');
         $customer = $this->makeCustomer($pop, 'C-BAL-FULL-0001');
 
         $this->giveCustomerBalance($customer, $pop, 150000);
@@ -114,7 +114,7 @@ class CustomerBalanceDebitOnPaymentTest extends TestCase
     public function test_paying_with_zero_amount_and_zero_balance_is_rejected(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-BAL-ZERO', 'BALZERO', 'POP Balance Zero Test');
+        $pop = $this->createPop('POP-BAL-ZERO', 'BALZERO', 'Region Balance Zero Test');
         $customer = $this->makeCustomer($pop, 'C-BAL-ZERO-0001');
         $invoice = $this->createInvoice($pop, $customer, 'INV-BAL-ZERO-0001');
 
@@ -131,7 +131,7 @@ class CustomerBalanceDebitOnPaymentTest extends TestCase
     public function test_full_page_payment_form_shows_balance_checklist_only_when_customer_has_balance(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-BAL-3', 'BAL3', 'POP Balance Test 3');
+        $pop = $this->createPop('POP-BAL-3', 'BAL3', 'Region Balance Test 3');
         $customer = $this->makeCustomer($pop, 'C-BAL-0003');
 
         $invoiceNoBalance = $this->createInvoice($pop, $customer, 'INV-BAL-0003');
@@ -153,7 +153,7 @@ class CustomerBalanceDebitOnPaymentTest extends TestCase
     public function test_using_more_balance_than_available_is_rejected_without_creating_payment(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-BAL-2', 'BAL2', 'POP Balance Test 2');
+        $pop = $this->createPop('POP-BAL-2', 'BAL2', 'Region Balance Test 2');
         $customer = $this->makeCustomer($pop, 'C-BAL-0002');
 
         $this->giveCustomerBalance($customer, $pop, 20000);

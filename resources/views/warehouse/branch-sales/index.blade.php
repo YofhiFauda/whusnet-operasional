@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Jual Beli SN Antar Cabang')
-@section('page_title', 'Jual Beli Antar Cabang')
+@section('title', 'Jual Beli SN Antar Region')
+@section('page_title', 'Jual Beli Antar Region')
 
 @section('content')
-<x-warehouse.header active="branch-sales" title="Jual Beli SN Antar Cabang" subtitle="Dokumen jual beli dan nominal acuan untuk cross-check pembayaran internal." />
+<x-warehouse.header active="branch-sales" title="Jual Beli SN Antar Region" subtitle="Dokumen jual beli dan nominal acuan untuk cross-check pembayaran internal." />
 
 <div class="space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <p class="text-sm text-slate-600 dark:text-slate-400">Hanya barang ber-SN pabrikan atau SN sistem yang dapat dijual antar Cabang.</p>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Hanya barang ber-SN pabrikan atau SN sistem yang dapat dijual antar Region.</p>
         <div class="flex items-center gap-2">
             <a href="{{ route('warehouse.branch-sales.report') }}" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200">Laporan per SN</a>
             @if(auth()->user()->hasPermission('warehouse_branch_sale.create'))
@@ -17,11 +17,11 @@
         </div>
     </div>
     <form method="GET" class="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-2 lg:grid-cols-5">
-        <select name="from_pop_id" aria-label="Cabang penjual" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+        <select name="from_pop_id" aria-label="Region penjual" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
             <option value="">Semua penjual</option>
             @foreach($pops as $pop)<option value="{{ $pop->id }}" @selected(request('from_pop_id') == $pop->id)>{{ $pop->name }}</option>@endforeach
         </select>
-        <select name="to_pop_id" aria-label="Cabang pembeli" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+        <select name="to_pop_id" aria-label="Region pembeli" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
             <option value="">Semua pembeli</option>
             @foreach($pops as $pop)<option value="{{ $pop->id }}" @selected(request('to_pop_id') == $pop->id)>{{ $pop->name }}</option>@endforeach
         </select>
@@ -32,7 +32,7 @@
     @if($crossCheck !== null)
         <div class="rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-slate-700 dark:border-sky-900 dark:bg-slate-900 dark:text-slate-200">
             <h2 class="font-semibold">Cross-check pembayaran internal</h2>
-            <p class="mt-1">Cocokkan nomor dokumen, Cabang, periode, dan nominal di laporan ini dengan pembayaran internal. Sistem Gudang tidak mencatat status atau transaksi pembayaran.</p>
+            <p class="mt-1">Cocokkan nomor dokumen, Region, periode, dan nominal di laporan ini dengan pembayaran internal. Sistem Gudang tidak mencatat status atau transaksi pembayaran.</p>
             @foreach($crossCheck as $label => $total)
                 <p class="mt-3 text-xs uppercase tracking-wide text-slate-500">{{ $label }}</p>
                 <p class="text-xl font-bold tabular-nums">Rp{{ number_format($total, 0, ',', '.') }}</p>

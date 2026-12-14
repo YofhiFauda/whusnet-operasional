@@ -417,7 +417,7 @@ class TaskService
 
         broadcast(new TaskCompleted($task));
 
-        // Notify FOP users in the same POP
+        // Notify FOP users in the same Region
         $fopUsers = User::whereHas('role', fn ($q) => $q->where('code', 'fop'))
             ->where(function ($query) use ($task) {
                 $query->whereHas('roleScopes', fn ($q) => $q->where('scope_type', ScopeType::ALL_POP->value))

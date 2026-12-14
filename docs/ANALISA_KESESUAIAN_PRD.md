@@ -38,8 +38,8 @@ Implementasi sudah mencakup banyak fitur inti:
 * Login dan logout.
 * Role dan permission dasar.
 * Middleware permission.
-* Pembatasan data berdasarkan POP pada banyak query utama.
-* Master POP/Cabang.
+* Pembatasan data berdasarkan Region pada banyak query utama.
+* Master Region.
 * Master paket internet.
 * Input pelanggan manual.
 * Import pelanggan lama.
@@ -58,26 +58,26 @@ Namun masih ada gap penting yang perlu ditutup sebelum project dapat dianggap se
 | Modul | Status | Catatan |
 | --- | --- | --- |
 | Login | Sesuai sebagian besar | Login, logout, redirect guest, user nonaktif sudah tercakup test. |
-| User Management | Belum lengkap | Baru ada daftar user dan assign POP. Belum ada CRUD user penuh dan assign role dari UI. |
+| User Management | Belum lengkap | Baru ada daftar user dan assign Region. Belum ada CRUD user penuh dan assign role dari UI. |
 | RBAC Dasar | Sebagian sesuai | Role, permission, pivot, middleware, dan seeder sudah ada. Belum ada CRUD role/permission UI. |
-| POP/Cabang | Sesuai sebagian besar | CRUD POP, parent-child, tipe, status, dan scope sudah ada. |
+| Region | Sesuai sebagian besar | CRUD Region, parent-child, tipe, status, dan scope sudah ada. |
 | Paket Internet | Sesuai sebagian besar | CRUD paket, harga, speed, status aktif/nonaktif, snapshot layanan sudah ada. |
-| Pelanggan Manual | Sebagian sesuai | Input, edit, detail, dokumen, layanan, teknis sudah ada. Ada risiko POP scope pada direct URL. |
+| Pelanggan Manual | Sebagian sesuai | Input, edit, detail, dokumen, layanan, teknis sudah ada. Ada risiko Region scope pada direct URL. |
 | Import Pelanggan | Sesuai sebagian besar | Template, validasi, preview, konfirmasi, batch, error log sudah ada. |
 | Validasi Kelengkapan Data | Sesuai sebagian besar | Service validasi dan status kelengkapan sudah ada. |
 | Aktivasi Layanan | Sesuai sebagian besar | Aktivasi menolak data belum lengkap dan membuat status siap billing/aktif. |
 | Tagihan Manual | Sesuai sebagian besar | Invoice manual, cek duplikasi periode, filter, status invoice sudah ada. |
 | Pembayaran | Sesuai sebagian besar | Input pembayaran, bukti pembayaran, update status invoice, detail pelanggan sudah ada. |
-| Dashboard | Sesuai sebagian besar | Ringkasan pelanggan, invoice, pembayaran, tunggakan, due invoice, filter POP/periode sudah ada. |
-| Laporan | Sesuai sebagian besar | Laporan dan export CSV tersedia, controller melakukan permission dan POP scope check. |
+| Dashboard | Sesuai sebagian besar | Ringkasan pelanggan, invoice, pembayaran, tunggakan, due invoice, filter Region/periode sudah ada. |
+| Laporan | Sesuai sebagian besar | Laporan dan export CSV tersedia, controller melakukan permission dan Region scope check. |
 | Audit Log | Sesuai sebagian besar | Model penting dan pembayaran tercatat, audit log bisa dilihat role berwenang. |
 | Advanced RBAC | Belum sesuai | Masih roadmap Sprint 11+, belum implementasi database/kode. |
 
 ## Gap Prioritas Tinggi
 
-### 1. Direct URL Pelanggan Belum Selalu Terkunci POP Scope
+### 1. Direct URL Pelanggan Belum Selalu Terkunci Region Scope
 
-Controller pelanggan memakai route-model binding untuk detail/edit/update. Pada beberapa action belum terlihat pengecekan bahwa pelanggan tersebut masuk scope POP user.
+Controller pelanggan memakai route-model binding untuk detail/edit/update. Pada beberapa action belum terlihat pengecekan bahwa pelanggan tersebut masuk scope Region user.
 
 File terkait:
 
@@ -88,8 +88,8 @@ File terkait:
 
 Risiko:
 
-* Admin cabang atau user terbatas dapat mencoba membuka URL pelanggan POP lain secara langsung.
-* Acceptance criteria "Admin cabang hanya melihat data cabangnya" belum aman penuh jika hanya mengandalkan list/filter.
+* Admin region atau user terbatas dapat mencoba membuka URL pelanggan Region lain secara langsung.
+* Acceptance criteria "Admin region hanya melihat data regionnya" belum aman penuh jika hanya mengandalkan list/filter.
 
 Rekomendasi:
 
@@ -103,11 +103,11 @@ abort_unless(
 ```
 
 * Terapkan pada `show`, `edit`, `update`, dan action lain berbasis `Customer $customer`.
-* Tambahkan test direct URL untuk customer detail/edit/update lintas POP.
+* Tambahkan test direct URL untuk customer detail/edit/update lintas Region.
 
-### 2. Input `pop_id` pada Create/Update Pelanggan Belum Dibatasi ke POP User
+### 2. Input `pop_id` pada Create/Update Pelanggan Belum Dibatasi ke Region User
 
-Form create/edit sudah mengambil POP dengan `Pop::forUser()`, tetapi validasi request masih memakai:
+Form create/edit sudah mengambil Region dengan `Pop::forUser()`, tetapi validasi request masih memakai:
 
 ```php
 'pop_id' => 'required|exists:pops,id'
@@ -115,13 +115,13 @@ Form create/edit sudah mengambil POP dengan `Pop::forUser()`, tetapi validasi re
 
 Risiko:
 
-* User bisa memanipulasi request dan menyimpan pelanggan ke POP lain.
+* User bisa memanipulasi request dan menyimpan pelanggan ke Region lain.
 
 Rekomendasi:
 
-* Validasi `pop_id` harus memakai daftar POP yang boleh diakses user.
+* Validasi `pop_id` harus memakai daftar Region yang boleh diakses user.
 * Alternatif: buat custom rule atau `Rule::in(Pop::forUser()->pluck('id'))`.
-* Tambahkan test user cabang tidak bisa create/update pelanggan pada POP lain.
+* Tambahkan test user region tidak bisa create/update pelanggan pada Region lain.
 
 ### 3. User Management Belum CRUD Penuh
 
@@ -129,12 +129,12 @@ Dokumen `MVP_SCOPE.md` mensyaratkan:
 
 * CRUD user.
 * Assign role ke user.
-* Assign POP ke user.
+* Assign Region ke user.
 
 Implementasi saat ini baru mencakup:
 
 * List user.
-* Assign POP ke user.
+* Assign Region ke user.
 
 File terkait:
 
@@ -188,7 +188,7 @@ Rekomendasi:
 
 `docs/TASKS.md` Sprint 11 menargetkan Advanced Hierarchical RBAC:
 
-* Role utama: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, POP Admin.
+* Role utama: Owner, Atasan, Admin, NOC, Helpdesk, FOP, Teknisi, Sales, Region Admin.
 * Feature Tree.
 * Action Permission.
 * User Scope: `all_pop`, `selected_pop`, `pop_tree`, `assigned_only`, `own_created`.
@@ -198,7 +198,7 @@ Implementasi saat ini masih role MVP:
 
 * Owner.
 * Admin Pusat.
-* Admin Cabang.
+* Admin Region.
 * Finance/Kasir.
 * Teknisi.
 * Customer Service.
@@ -315,7 +315,7 @@ Rekomendasi:
 
 ## Hal yang Sudah Baik
 
-### POP Scope Sudah Banyak Dipakai
+### Region Scope Sudah Banyak Dipakai
 
 Model utama sudah memiliki scope:
 
@@ -333,7 +333,7 @@ Test yang sudah ada mencakup:
 * RBAC middleware.
 * Customer create/edit/list/detail.
 * Import pelanggan.
-* POP CRUD.
+* Region CRUD.
 * Paket internet.
 * Invoice create/list.
 * Payment input/list/audit.
@@ -365,9 +365,9 @@ Pembayaran:
 
 ## Rekomendasi Urutan Perbaikan
 
-1. Kunci POP scope di semua action detail/edit/update pelanggan.
-2. Validasi `pop_id` create/update pelanggan harus sesuai POP user.
-3. Tambahkan test direct URL lintas POP untuk pelanggan.
+1. Kunci Region scope di semua action detail/edit/update pelanggan.
+2. Validasi `pop_id` create/update pelanggan harus sesuai Region user.
+3. Tambahkan test direct URL lintas Region untuk pelanggan.
 4. Lengkapi User CRUD dan assign role dari UI.
 5. Tambahkan Role/Permission management minimal atau matrix assign permission.
 6. Selaraskan nama permission antara dokumen dan seeder.

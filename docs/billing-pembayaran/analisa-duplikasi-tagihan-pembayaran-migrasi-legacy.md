@@ -356,7 +356,7 @@ Diverifikasi 2026-07-22, tidak perlu diperiksa ulang saat remediasi:
 
 Dua temuan yang **terlihat** seperti bug tapi bukan:
 
-- **25 pasang nama+POP kembar** — semuanya pendaftaran ulang legacy
+- **25 pasang nama+Region kembar** — semuanya pendaftaran ulang legacy
   (`old_customer_id` berbeda, satu `rejected`/`terminated` + satu `active`).
   Contoh: Mistiani `PE000001` rejected + `PE000899` active. Data sah.
 - **1.411 / 1.956 `customer_services.monthly_price ≠ harga paket`** — harga nego

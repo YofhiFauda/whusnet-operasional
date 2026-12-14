@@ -33,8 +33,8 @@ class InvoiceListTest extends TestCase
     public function test_invoice_list_can_be_filtered_by_pop_period_status_and_customer(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $popA = $this->createPop('POP-A', 'PONA', 'POP A');
-        $popB = $this->createPop('POP-B', 'PONB', 'POP B');
+        $popA = $this->createPop('POP-A', 'PONA', 'Region A');
+        $popB = $this->createPop('POP-B', 'PONB', 'Region B');
 
         $invoiceA = $this->createInvoice($popA, 'Ahmad Invoice Filter', 'INV-202606-9001', '2026-06', 'belum_dibayar');
         $invoiceB = $this->createInvoice($popB, 'Budi Invoice Filter', 'INV-202607-9002', '2026-07', 'lunas');
@@ -56,7 +56,7 @@ class InvoiceListTest extends TestCase
     public function test_dropdown_filter_pop_hanya_menampilkan_pop_bertipe_cabang(): void
     {
         $owner = $this->loginAsAdmin();
-        $cabang = $this->createPop('POP-CABANG', 'PCBG', 'Cabang Filter Test');
+        $cabang = $this->createPop('REGION', 'PCBG', 'Region Filter Test');
         $pusat = Pop::create([
             'code' => 'POP-PUSAT', 'pop_code' => 'PPST', 'registration_prefix' => 'E', 'cid_prefix' => 'E',
             'name' => 'Pusat Filter Test', 'type' => 'pusat', 'status' => 'active',
@@ -69,21 +69,21 @@ class InvoiceListTest extends TestCase
         $response = $this->actingAs($owner)->get(route('invoices.index'));
 
         $response->assertOk();
-        $response->assertSee('Cabang Filter Test');
+        $response->assertSee('Region Filter Test');
         $response->assertDontSee('Pusat Filter Test');
         $response->assertDontSee('Mini Filter Test');
     }
 
     public function test_admin_cabang_only_sees_assigned_pop_invoices(): void
     {
-        $role = Role::where('name', 'POP Admin')->firstOrFail();
+        $role = Role::where('name', 'Region Admin')->firstOrFail();
         $adminCabang = User::factory()->create([
             'status' => 'active',
             'role_id' => $role->id,
         ]);
 
-        $popA = $this->createPop('POP-A', 'PONA', 'POP A');
-        $popB = $this->createPop('POP-B', 'PONB', 'POP B');
+        $popA = $this->createPop('POP-A', 'PONA', 'Region A');
+        $popB = $this->createPop('POP-B', 'PONB', 'Region B');
         $adminCabang->pops()->attach($popA->id);
 
         $userScope = UserRoleScope::create([
@@ -97,16 +97,16 @@ class InvoiceListTest extends TestCase
             'pop_id' => $popA->id,
         ]);
 
-        $invoiceA = $this->createInvoice($popA, 'Customer Cabang Sendiri', 'INV-202606-9101', '2026-06', 'belum_dibayar');
-        $invoiceB = $this->createInvoice($popB, 'Customer Cabang Lain', 'INV-202606-9102', '2026-06', 'belum_dibayar');
+        $invoiceA = $this->createInvoice($popA, 'Customer Region Sendiri', 'INV-202606-9101', '2026-06', 'belum_dibayar');
+        $invoiceB = $this->createInvoice($popB, 'Customer Region Lain', 'INV-202606-9102', '2026-06', 'belum_dibayar');
 
         $response = $this->actingAs($adminCabang)->get(route('invoices.index'));
 
         $response->assertOk();
         $response->assertSee($invoiceA->invoice_number);
-        $response->assertSee('Customer Cabang Sendiri');
+        $response->assertSee('Customer Region Sendiri');
         $response->assertDontSee($invoiceB->invoice_number);
-        $response->assertDontSee('Customer Cabang Lain');
+        $response->assertDontSee('Customer Region Lain');
 
         $detailResponse = $this->actingAs($adminCabang)->get(route('invoices.show', $invoiceB->id));
         $detailResponse->assertForbidden();
@@ -115,7 +115,7 @@ class InvoiceListTest extends TestCase
     public function test_invoice_detail_displays_customer_package_total_and_status(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-C', 'PONC', 'POP C');
+        $pop = $this->createPop('POP-C', 'PONC', 'Region C');
         $invoice = $this->createInvoice($pop, 'Detail Invoice Customer', 'INV-202608-9201', '2026-08', 'sebagian');
 
         $response = $this->actingAs($owner)->get(route('invoices.show', $invoice->id));
@@ -144,7 +144,7 @@ class InvoiceListTest extends TestCase
     public function test_invoice_detail_back_button_defaults_to_belum_lunas_and_preserves_referrer_filter(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-BACK', 'PNBK', 'POP Back');
+        $pop = $this->createPop('POP-BACK', 'PNBK', 'Region Back');
         $invoice = $this->createInvoice($pop, 'Customer Back', 'INV-202608-9210', '2026-08', 'belum_dibayar');
 
         // 1. Default fallback tanpa referrer harus ke /invoices/belum-lunas
@@ -165,7 +165,7 @@ class InvoiceListTest extends TestCase
     public function test_invoice_list_lunas_shows_only_lunas(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-C', 'PONC', 'POP C');
+        $pop = $this->createPop('POP-C', 'PONC', 'Region C');
         $invoiceLunas = $this->createInvoice($pop, 'Customer Lunas', 'INV-202608-9202', '2026-08', 'lunas');
         $invoiceBelumLunas = $this->createInvoice($pop, 'Customer Belum Lunas', 'INV-202608-9203', '2026-08', 'belum_dibayar');
 
@@ -179,7 +179,7 @@ class InvoiceListTest extends TestCase
     public function test_invoice_list_belum_lunas_shows_only_unpaid_or_partial(): void
     {
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-C', 'PONC', 'POP C');
+        $pop = $this->createPop('POP-C', 'PONC', 'Region C');
         $invoiceLunas = $this->createInvoice($pop, 'Customer Lunas', 'INV-202608-9202', '2026-08', 'lunas');
         $invoiceBelumLunas = $this->createInvoice($pop, 'Customer Belum Lunas', 'INV-202608-9203', '2026-08', 'belum_dibayar');
         $invoiceSebagian = $this->createInvoice($pop, 'Customer Sebagian', 'INV-202608-9204', '2026-08', 'sebagian');
@@ -196,7 +196,7 @@ class InvoiceListTest extends TestCase
     {
         $this->travelTo(now()->parse('2026-09-25'));
         $owner = User::where('email', 'owner@whusnet.net')->firstOrFail();
-        $pop = $this->createPop('POP-D', 'POND', 'POP D');
+        $pop = $this->createPop('POP-D', 'POND', 'Region D');
 
         // Customer 1: Hanya punya tagihan bulan ini (2026-09) -> No Piutang -> Biru (text-sky-700)
         $invoiceBulanIni = $this->createInvoice($pop, 'Pelanggan Normal', 'INV-202609-0001', '2026-09', 'belum_dibayar');

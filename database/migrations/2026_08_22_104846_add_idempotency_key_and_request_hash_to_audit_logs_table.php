@@ -14,7 +14,7 @@ return new class extends Migration
      *
      * Dedup di-scope ke PASANGAN (idempotency_key, request_hash), bukan
      * idempotency_key sendirian: idempotency_key yang sama dipakai ulang
-     * kalau assignment Mini POP/Distribusi dan kredensial jaringan
+     * kalau assignment POP/Distribusi dan kredensial jaringan
      * (`perangkat`) dikonfirmasi lewat request terpisah (assignment selalu
      * manual, kredensial timing-nya independen — lihat business-logic.md
      * §"Alur nyata"). Cek hanya berdasar key akan salah menganggap request

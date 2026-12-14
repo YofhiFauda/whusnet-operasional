@@ -1,7 +1,7 @@
 # Analisa: Penyederhanaan Penyusunan, Laporan, dan Barang Terpasang Infrastruktur (Skala 10k Node)
 
 Tanggal: 17 November 2026
-Status: **Fase 0 (F1–F5) selesai di ADHOC-316; Fase 1 (L1, L2, L3, L5, B2, B3, P4 sebagian) di ADHOC-318 (2026-11-24); sisa P4 (inspector Master Node lazy), B1 (saldo kabel per lokasi — user memutuskan membalik §16.4 #2), dan unique key `infrastructure_balances` (dengan dedupe) selesai di ADHOC-324 (2026-11-25).** Fase 0 dan 1 tuntas. Dari Fase 3, L4 (Paket Aksi) sempat dikoding di ADHOC-329 lalu **dibatalkan & dihapus 2026-11-26** (keputusan user: terlalu ribet untuk FOP); sisa Fase 2–4 belum dikerjakan. Dua bug di §3 sudah diperbaiki di ADHOC-302. Catatan implementasi F1: kolomnya `root_pop_id` (anchor mentah node puncak), **bukan** `cabang_id` — Cabang diturunkan saat dibaca supaya tidak basi kalau Mini POP pindah Cabang. Tiap fase di §6 jadi task terpisah setelah dipilih user (sprint aktif masih ADHOC-202).
+Status: **Fase 0 (F1–F5) selesai di ADHOC-316; Fase 1 (L1, L2, L3, L5, B2, B3, P4 sebagian) di ADHOC-318 (2026-11-24); sisa P4 (inspector Master Node lazy), B1 (saldo kabel per lokasi — user memutuskan membalik §16.4 #2), dan unique key `infrastructure_balances` (dengan dedupe) selesai di ADHOC-324 (2026-11-25).** Fase 0 dan 1 tuntas. Dari Fase 3, L4 (Paket Aksi) sempat dikoding di ADHOC-329 lalu **dibatalkan & dihapus 2026-11-26** (keputusan user: terlalu ribet untuk FOP); sisa Fase 2–4 belum dikerjakan. Dua bug di §3 sudah diperbaiki di ADHOC-302. Catatan implementasi F1: kolomnya `root_pop_id` (anchor mentah node puncak), **bukan** `cabang_id` — Region diturunkan saat dibaca supaya tidak basi kalau POP pindah Region. Tiap fase di §6 jadi task terpisah setelah dipilih user (sprint aktif masih ADHOC-202).
 
 Baca dulu: `diagnosa-awal-temuan-infrastruktur.md` (folder yang sama) untuk kondisi sistem sekarang dan akar masalahnya.
 
@@ -9,7 +9,7 @@ Baca dulu: `diagnosa-awal-temuan-infrastruktur.md` (folder yang sama) untuk kond
 
 Permintaan user (2026-11-17): cari cara supaya tiga fitur ini tidak ribet dan tidak susah dipakai:
 
-1. **Penyusunan Infrastruktur** — membangun hierarki POP → Mini POP → OLT/Switch → Slot → PON/Port → ODP.
+1. **Penyusunan Infrastruktur** — membangun hierarki Region → POP → OLT/Switch → Slot → PON/Port → ODP.
 2. **Laporan Infrastruktur** — laporan teknisi pada Task INFR REQ / O-REQ (pasang, ganti, cabut, sambung port).
 3. **Pencatatan Barang Gudang yang terpasang di Infrastruktur** — SN, qty, dan roll kabel yang menempel di node.
 
@@ -26,12 +26,12 @@ Pilihan cara lain yang diusulkan sebelum penggalian kode, diurutkan dari dampak 
 
 | # | Cara | Yang dipermudah | Effort |
 |---|---|---|---|
-| 1 | Import Excel struktur per cabang (preview + dry-run) | Penyusunan awal dan data lama | Sedang |
-| 2 | Opname infrastruktur per POP | Pencatatan barang lama, audit berkala | Sedang |
+| 1 | Import Excel struktur per region (preview + dry-run) | Penyusunan awal dan data lama | Sedang |
+| 2 | Opname infrastruktur per Region | Pencatatan barang lama, audit berkala | Sedang |
 | 3 | QR/label di ODP/OLT, scan lalu lapor | Laporan: node tujuan otomatis benar | Sedang–besar |
 | 4 | Status node `rencana` → `aktif` lewat DEPLOY | Peta jujur, commissioning menyatu | Kecil–sedang |
 | 5 | Paket barang standar (BOM) | Input barang di laporan | Sedang |
-| 6 | Rekap laporan bulanan per POP + export | Laporan ke atasan | Kecil |
+| 6 | Rekap laporan bulanan per Region + export | Laporan ke atasan | Kecil |
 
 Penggalian di bawah ini memperluas daftar itu dan menambahkan fondasi skala yang dibutuhkan supaya semuanya tetap cepat di 10k node.
 
@@ -56,7 +56,7 @@ Penggalian di bawah ini memperluas daftar itu dan menambahkan fondasi skala yang
 ### B. Laporan Infrastruktur
 
 **Ribet:**
-- Lokasi (cascade 4–6 dropdown POP → Mini POP → OLT → Slot → PON → ODP) harus diisi ulang **di setiap baris aksi**. Tidak ada "sama dengan baris sebelumnya".
+- Lokasi (cascade 4–6 dropdown Region → POP → OLT → Slot → PON → ODP) harus diisi ulang **di setiap baris aksi**. Tidak ada "sama dengan baris sebelumnya".
 - Contoh pasang ODP baru + splitter + kabel + sambung port ≈ **39 input**, 4 klik tambah aksi, dan ±20 fetch dropdown.
 - Cascade berhenti di ODP, tidak ada cari-ketik, dan node baru tidak bisa dibuat atau dijangkau dari laporan. Akibatnya teknisi terdorong ke mode lama "Titik jaringan lama".
 - Ada dua jalur paralel: aksi vs koreksi, dan mode Hierarki vs mode lama.
@@ -64,18 +64,18 @@ Penggalian di bawah ini memperluas daftar itu dan menambahkan fondasi skala yang
 - **Bug (sudah diperbaiki, ADHOC-302):** `port_connect` di mode Hierarki. `targetNodes()` (`resources/js/task-infrastructure-report.js`) dulu memfilter `row.network_node_id`, padahal kolom itu kosong di mode Hierarki, sehingga daftar "Node tujuan" selalu kosong. Sekarang memakai `portNodeId(row)`. Dijaga test JS `tests/task-infrastructure-report.test.mjs` dan test server `TaskInfrastructureHierarchicalLocationTest::sambung_port_mode_hierarki_*`.
 
 **Berat:**
-- `TaskMaintenanceController::report` menanam JSON berisi semua node Cabang (:453), semua port node tersebut (:468), dan semua transaksi DEPLOY tanpa batas tanggal (:456) ke halaman.
+- `TaskMaintenanceController::report` menanam JSON berisi semua node Region (:453), semua port node tersebut (:468), dan semua transaksi DEPLOY tanpa batas tanggal (:456) ke halaman.
 - `NetworkNode::breadcrumbLabel()` (:494-531) memanggil `self::find()` untuk tiap leluhur yang belum dimuat, ±2–3 query per node. Di 10k node itu berarti puluhan ribu query.
-- Daftar SN yang bisa dicabut di mode lama dihitung atas seluruh Cabang (:355).
+- Daftar SN yang bisa dicabut di mode lama dihitung atas seluruh Region (:355).
 - `assetsAt` menjalankan recursive query atas seluruh tabel node tiap kali lokasi dipilih (`TaskInfrastructureActionService.php:168`).
-- Belum ada rekap laporan infrastruktur per POP/bulan. `WarehouseUsageController` (Rekap Pemakaian Material) memfilter dan memaginasi di memori PHP.
+- Belum ada rekap laporan infrastruktur per Region/bulan. `WarehouseUsageController` (Rekap Pemakaian Material) memfilter dan memaginasi di memori PHP.
 
 ### C. Pencatatan Barang Terpasang
 
 **Ribet:**
 - Registrasi barang lama hanya bisa **satu SN per submit**, di level node saja (`InventoryService::registerExistingInfraSerial`, :747-795). **Barang qty/roll lama belum punya jalur sama sekali.** Tidak ada batch atau import.
 - Tidak ada opname untuk barang terpasang. `recordSerialStockOpname()` hanya untuk stok gudang. Tabel `infrastructure_reconciliation_runs` dan `infrastructure_legacy_mappings` sudah ada tapi belum dipakai kode mana pun.
-- `/warehouse/infra-stock` tidak punya filter atau pencarian (SN, barang, node, Cabang).
+- `/warehouse/infra-stock` tidak punya filter atau pencarian (SN, barang, node, Region).
 - Tidak ada export Excel/CSV untuk kondisi terpasang saat ini dari sisi gudang.
 
 **Berat / data:**
@@ -98,19 +98,19 @@ Aturan yang berlaku untuk semua solusi di §5:
 
 ### F. Fondasi — wajib duluan, menopang ketiga fitur
 
-- **F1. Materialized path.** Tambah kolom `network_nodes.path` (mis. `/12/45/301/`), `depth`, dan `cabang_id` (Cabang efektif, didenormalisasi).
+- **F1. Materialized path.** Tambah kolom `network_nodes.path` (mis. `/12/45/301/`), `depth`, dan `cabang_id` (Region efektif, didenormalisasi).
   - Subtree = `path LIKE '/12/45/%'` (ber-index).
-  - Scope = `cabang_id IN (...)` / Mini POP.
+  - Scope = `cabang_id IN (...)` / POP.
   - Breadcrumb = satu query `whereIn` atas ID yang ada di `path`.
   - Dirawat di satu tempat: `NetworkNodeService::move` + observer saat create/ganti induk + `rederiveCodes`. Disertai command backfill dan test konsistensi.
 - **F2. `path_label`** — teks breadcrumb yang disimpan, untuk tampilan dan pencarian.
-- **F3. Komponen "Cari Titik" universal.** Combobox Alpine + endpoint pencarian kode/nama/`path_label`, limit 20, ter-scope POP, dan bisa dibatasi ke subtree tertentu. Dipakai di Master Node, laporan, scope Task FOP, dan filter barang terpasang. Cascade tetap tersedia sebagai mode jelajah.
+- **F3. Komponen "Cari Titik" universal.** Combobox Alpine + endpoint pencarian kode/nama/`path_label`, limit 20, ter-scope Region, dan bisa dibatasi ke subtree tertentu. Dipakai di Master Node, laporan, scope Task FOP, dan filter barang terpasang. Cascade tetap tersedia sebagai mode jelajah.
 - **F4. Index:** `network_node_ports(network_node_id, is_used)`, `network_nodes(status)`, `network_nodes(cabang_id, node_type_id)`, `network_nodes(path)`. Unique key `infrastructure_balances(item_id, lot_no, network_node_id, …)` dipasang setelah data dobel dibersihkan.
 - **F5.** Ganti `scopeInPops`, `scopedNodeIds`, dan `subtreeNodeIds` supaya memakai F1.
 
 ### P. Penyusunan Infrastruktur
 
-- **P1. Import Excel struktur per Cabang** (`spatie/simple-excel`, sudah terpasang).
+- **P1. Import Excel struktur per Region** (`spatie/simple-excel`, sudah terpasang).
   - Template: tipe, kode, kode induk, nama, kapasitas/jumlah port, lat/lng, alamat, (opsional) SN/qty terpasang.
   - Alur: upload → validasi per baris + preview diff (baru / berubah / error) → konfirmasi → job antrian. Upsert berdasarkan `code` (aman diulang), port di-insert massal per batch. File error bisa diunduh.
   - Halaman create tersendiri (pola #2 di CLAUDE.md, karena ini mutasi data).
@@ -126,13 +126,13 @@ Aturan yang berlaku untuk semua solusi di §5:
 - **L4. Paket aksi (template/BOM).** Contoh: "Pasang ODP baru" otomatis membuat baris box ODP + splitter + kabel dengan barang sudah terisi. Teknisi tinggal mengoreksi SN/qty. **Dibatalkan 2026-11-26 (ADHOC-329):** sempat dibuat Master Paket `/network/action-packages`, lalu dihapus total atas keputusan user — FOP harus menyusun Master Paket dulu sebelum menjadwalkan, terlalu ribet untuk satu task. Pengganti: rencana "Satu tindakan" di Task FOP (ADHOC-330).
 - **L5. Tombol GPS** (`navigator.geolocation`) untuk koordinat. Catatan hasil cukup satu per laporan, catatan per baris jadi opsional.
 - **L6. ~~Perbaiki bug `port_connect`~~ di mode Hierarki** — **selesai di ADHOC-302.**
-- **L7. Rekap Laporan Infrastruktur** per Cabang/bulan. Agregasi SQL: jumlah task, node baru/aktif, barang dipasang/dicabut, PON Red Zone, ODP penuh. Paginasi di database, export lewat job (dipakai bersama B4).
+- **L7. Rekap Laporan Infrastruktur** per Region/bulan. Agregasi SQL: jumlah task, node baru/aktif, barang dipasang/dicabut, PON Red Zone, ODP penuh. Paginasi di database, export lewat job (dipakai bersama B4).
 - **L8. (Fase akhir) QR label node.** Token per node dengan pola `CustomerQrTokenService`, discan lewat `QrInAppScanController`, lalu laporan terbuka dengan lokasi sudah terisi.
 
 ### B. Pencatatan Barang Terpasang
 
 - **B1. Satukan sumber data.** (Angka tab Roll sudah benar sejak ADHOC-302; yang tersisa adalah sumber dan beban query-nya.) Tab Roll dan Qty membaca `infrastructure_balances` (saldo saat ini). Pastikan `deployRoll`, retrieve, dan koreksi konsisten menulis balance. Tambah command rekonsiliasi balance vs ledger yang mengisi `infrastructure_reconciliation_runs`.
-- **B2. Filter & cari di `/warehouse/infra-stock`:** Cabang, barang, SN/lot, lokasi (F3 → `path LIKE`). Query di database dengan paginasi keyset/simple.
+- **B2. Filter & cari di `/warehouse/infra-stock`:** Region, barang, SN/lot, lokasi (F3 → `path LIKE`). Query di database dengan paginasi keyset/simple.
 - **B3. Tab Barang Terpasang di Peta** memakai query database terpaginasi lewat `path`, bukan `build()`.
 - **B4. Export streaming lewat job** (cursor/lazy + SimpleExcel writer) untuk infra-stock, tab Barang Terpasang, dan CSV Peta.
 - **B5. Registrasi massal barang lama** (SN + qty + roll) lewat import Excel yang sama dengan P1. Butuh method baru untuk registrasi qty/roll lama (ledger `REGISTER_INFRA`, tanpa Issue/DEPLOY palsu).
@@ -159,7 +159,7 @@ Diuji dengan seeder dummy 10k node (pola `docs/plan/rancangan-index-performa-15k
 ## 8. Risiko & keputusan terbuka
 
 - **Backfill `path`/`cabang_id`** harus konsisten. Kalau salah, data bocor lintas scope, jadi test scope wajib ada.
-- **B1 bertentangan dengan rancangan hierarki §16.4 #2** (`rancangan-hierarki-infrastruktur-server-pop-mini-pop.md`): kabel sengaja **tidak** punya saldo per lokasi, saldo sah kabel cuma sisa roll. Membuat tab Roll membaca `infrastructure_balances` berarti membalik keputusan itu → butuh keputusan user (ditemukan saat ADHOC-316). **Diputuskan 2026-11-25: dijalankan (ADHOC-324).**
+- **B1 bertentangan dengan rancangan hierarki §16.4 #2** (`rancangan-hierarki-infrastruktur-server-pop-POP.md`): kabel sengaja **tidak** punya saldo per lokasi, saldo sah kabel cuma sisa roll. Membuat tab Roll membaca `infrastructure_balances` berarti membalik keputusan itu → butuh keputusan user (ditemukan saat ADHOC-316). **Diputuskan 2026-11-25: dijalankan (ADHOC-324).**
 - **Unique key `infrastructure_balances`** butuh pembersihan data dobel lebih dulu. Ini migrasi berisiko data, jadi butuh konfirmasi user. **Diputuskan 2026-11-25: dijalankan dengan dedupe (gabung qty) lewat kolom `location_key` (ADHOC-324).**
 - **Status `rencana`** berdampak ke Peta, kapasitas PON, dan pemilih ODP pelanggan (node rencana tidak boleh dipilih untuk pelanggan).
 - **Import upsert berdasarkan `code`:** perlu diputuskan apakah import boleh **mengubah** node lama atau hanya **menambah**.

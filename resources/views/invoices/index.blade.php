@@ -103,9 +103,9 @@
         </div>
 
         <div>
-            <label for="pop_id" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">POP / cabang</label>
+            <label for="pop_id" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Region / region</label>
             <select name="pop_id" id="pop_id" class="w-full font-sans text-sm px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-200 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25">
-                <option value="">Semua POP</option>
+                <option value="">Semua Region</option>
                 @foreach($pops as $pop)
                     <option value="{{ $pop->id }}" {{ (string) $popId === (string) $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                 @endforeach
@@ -171,7 +171,7 @@
                     <th class="px-6 py-3.5 w-12 text-center">No</th>
                     <x-sortable-th sort-key="invoice_number" label="No. tagihan" class="px-6 py-3.5" :current-sort="$activeSort" :current-dir="request()->query('dir', 'asc')" />
                     <x-sortable-th sort-key="customer" label="Pelanggan" class="px-6 py-3.5" :current-sort="$activeSort" :current-dir="request()->query('dir', 'asc')" />
-                    <x-sortable-th sort-key="pop" label="POP" class="px-6 py-3.5" :current-sort="$activeSort" :current-dir="request()->query('dir', 'asc')" />
+                    <x-sortable-th sort-key="pop" label="Region" class="px-6 py-3.5" :current-sort="$activeSort" :current-dir="request()->query('dir', 'asc')" />
                     <x-sortable-th sort-key="billing_period" label="Periode" class="px-6 py-3.5" :current-sort="$activeSort" :current-dir="request()->query('dir', 'asc')" />
                     <x-sortable-th sort-key="total_amount" label="Total" align="center" class="px-6 py-3.5" :current-sort="$activeSort" :current-dir="request()->query('dir', 'asc')" />
                     <x-sortable-th sort-key="remaining_amount" label="Sisa" align="center" class="px-6 py-3.5" :current-sort="$activeSort" :current-dir="request()->query('dir', 'asc')" />
@@ -377,7 +377,7 @@
 
 {{-- Realtime tanpa reload: patch baris invoice di tempat begitu payment
      tercatat, baik dari aksi sendiri (event `payment-recorded` dari modal)
-     maupun dari user lain di POP yang sama (broadcast Reverb
+     maupun dari user lain di Region yang sama (broadcast Reverb
      App\Events\InvoiceStatusUpdated). Baris cicilan baru tetap butuh buka
      ulang/expand — di luar cakupan Fase 1 (docs/plan/analisa-realtime-spa-
      operasional.md §2.1 no. 2 & 11). --}}
@@ -460,7 +460,7 @@
             }
         });
 
-        // Aksi user lain di POP yang sama, lewat Reverb.
+        // Aksi user lain di Region yang sama, lewat Reverb.
         // onPageReady, bukan DOMContentLoaded: event itu cuma nyala sekali per
         // tab — buka halaman ini lewat navigasi boost ⇒ listener tak pernah
         // terpasang dan update realtime mati diam-diam (ADHOC-297 P4).

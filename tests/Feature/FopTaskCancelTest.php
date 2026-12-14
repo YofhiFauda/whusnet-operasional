@@ -59,7 +59,7 @@ class FopTaskCancelTest extends TestCase
         $city = City::create(['name' => 'Kota']);
         $district = District::create(['city_id' => $city->id, 'name' => 'Distrik']);
         $this->village = Village::create(['district_id' => $district->id, 'name' => 'Desa', 'postal_code' => '11111']);
-        $this->pop = Pop::create(['name' => 'POP', 'code' => 'POP-X', 'type' => 'branch', 'address' => 'x', 'status' => 'active', 'city_id' => $city->id]);
+        $this->pop = Pop::create(['name' => 'Region', 'code' => 'POP-X', 'type' => 'branch', 'address' => 'x', 'status' => 'active', 'city_id' => $city->id]);
     }
 
     private function createFopTask(string $tugas = 'Perbaikan FO', array $technicianIds = []): FopTask
@@ -164,7 +164,7 @@ class FopTaskCancelTest extends TestCase
         $this->actingAs($this->fopUser)
             ->putJson(route('fop-tasks.update', $fopTask), [
                 'status' => 'dibatalkan',
-                'cancel_reason' => 'Salah input POP',
+                'cancel_reason' => 'Salah input Region',
             ])
             ->assertOk();
 

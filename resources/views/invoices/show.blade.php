@@ -97,7 +97,7 @@
             <p><span class="text-slate-500">Tanggal Terbit:</span> <span class="font-semibold">{{ optional($invoice->issue_date)->format('d/m/Y') }}</span></p>
             <p><span class="text-slate-500">Jatuh Tempo:</span> <span class="font-semibold">{{ optional($invoice->due_date)->format('d/m/Y') }}</span></p>
             <p><span class="text-slate-500">Periode Tagihan:</span> <span class="font-mono font-semibold">{{ $invoice->billing_period }}</span></p>
-            <p><span class="text-slate-500">POP / Cabang:</span> <span class="font-semibold">{{ $invoice->pop->name ?? '-' }}</span></p>
+            <p><span class="text-slate-500">Region:</span> <span class="font-semibold">{{ $invoice->pop->name ?? '-' }}</span></p>
         </div>
     </div>
 
@@ -169,7 +169,7 @@
     <div class="flex justify-between items-start gap-6 text-xs">
         <div class="space-y-2 max-w-xs">
             <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">KETERANGAN & CATATAN</p>
-            <p class="text-[11px] text-slate-600">Dokumen faktur/kwitansi ini diterbitkan secara resmi oleh sistem WHUSNET Operasional. Pembayaran melalui Kasir POP / Transfer Bank resmi.</p>
+            <p class="text-[11px] text-slate-600">Dokumen faktur/kwitansi ini diterbitkan secara resmi oleh sistem WHUSNET Operasional. Pembayaran melalui Kasir Region / Transfer Bank resmi.</p>
             <p class="text-[10px] text-slate-400 italic mt-4">Struk / Kwitansi sah tanpa tanda tangan &bull; Dicetak {{ now()->format('d/m/Y H:i') }}</p>
         </div>
 
@@ -316,7 +316,7 @@
                             <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                             <div>
                                 <p class="font-semibold text-slate-900 dark:text-slate-100 leading-tight">Cetak Kwitansi</p>
-                                <p class="text-[10px] text-slate-500 dark:text-slate-400">Kwitansi bukti bayar kasir POP</p>
+                                <p class="text-[10px] text-slate-500 dark:text-slate-400">Kwitansi bukti bayar kasir Region</p>
                             </div>
                         </a>
                     @else
@@ -403,9 +403,9 @@
                 </span>
             </div>
 
-            <!-- 4. POP / Cabang -->
+            <!-- 4. Region -->
             <div class="p-3.5 sm:p-4 bg-white dark:bg-slate-800 flex flex-col justify-center min-w-0">
-                <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">POP / CABANG</span>
+                <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">REGION</span>
                 <span class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mt-0.5 truncate" title="{{ $invoice->pop->name ?? '-' }}">
                     {{ $invoice->pop->name ?? '-' }}
                 </span>
@@ -688,7 +688,7 @@
                             <span class="font-mono font-semibold text-slate-900 dark:text-slate-100">{{ $invoice->customer->primary_phone ?? $invoice->customer->phone ?? '-' }}</span>
                         </div>
                         <div class="flex justify-between gap-2">
-                            <span class="text-slate-500 dark:text-slate-400">POP / Cabang:</span>
+                            <span class="text-slate-500 dark:text-slate-400">Region:</span>
                             <span class="font-semibold text-slate-900 dark:text-slate-100">{{ $invoice->pop->name ?? '-' }}</span>
                         </div>
                         <div>

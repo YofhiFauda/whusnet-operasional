@@ -169,7 +169,7 @@
                         <tr>
                             <th class="py-2.5 px-3">Tiket</th>
                             <th class="py-2.5 px-3">Pelanggan &amp; Issue</th>
-                            <th class="py-2.5 px-3">Cabang/POP</th>
+                            <th class="py-2.5 px-3">Region</th>
                             <th class="py-2.5 px-3 text-center">Status SLA</th>
                             <th class="py-2.5 px-3 text-right">Aksi</th>
                         </tr>
@@ -328,7 +328,7 @@
                                 @if($ticket->priority)
                                     <span class="text-[10px] font-bold px-2 py-0.5 rounded border bg-slate-100 dark:bg-slate-800 text-text-muted">{{ $ticket->priority->value }}</span>
                                 @endif
-                                <span class="text-[10px] font-medium text-text-muted">POP: {{ $ticket->pop->name ?? '—' }}</span>
+                                <span class="text-[10px] font-medium text-text-muted">Region: {{ $ticket->pop->name ?? '—' }}</span>
                             </div>
                             <p class="text-xs font-extrabold text-text-main truncate mt-1">
                                 {{ $ticket->customer->full_name ?? $ticket->customer_name ?? '—' }}

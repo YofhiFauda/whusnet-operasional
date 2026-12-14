@@ -15,8 +15,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * Mencabut penunjukan PIC Gudang hanya boleh untuk cabang yang masuk scope actor.
- * Dulu `destroy()` menerima id pivot mana pun — actor cabang A bisa mencabut PIC cabang B.
+ * Mencabut penunjukan PIC Gudang hanya boleh untuk region yang masuk scope actor.
+ * Dulu `destroy()` menerima id pivot mana pun — actor region A bisa mencabut PIC region B.
  */
 class PicGudangCabutLintasCabangTest extends TestCase
 {
@@ -57,7 +57,7 @@ class PicGudangCabutLintasCabangTest extends TestCase
             'pop_code' => 'PIC'.$suffix,
             'registration_prefix' => 'R'.$suffix,
             'cid_prefix' => 'C'.$suffix,
-            'name' => 'Cabang '.$suffix,
+            'name' => 'Region '.$suffix,
             'type' => 'cabang',
             'status' => 'active',
         ]);

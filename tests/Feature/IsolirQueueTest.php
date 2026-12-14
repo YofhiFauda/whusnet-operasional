@@ -68,7 +68,7 @@ class IsolirQueueTest extends TestCase
         $this->seed(PonorogoRegionSeeder::class);
 
         $this->pop = Pop::create([
-            'name' => 'POP Ponorogo Kota',
+            'name' => 'Region Ponorogo Kota',
             'code' => 'PNO-01',
             'pop_code' => 'PNO',
             'cid_prefix' => 'P',
@@ -835,7 +835,7 @@ class IsolirQueueTest extends TestCase
     public function user_tanpa_pop_scope_ditolak_menandai_pelanggan_pop_lain(): void
     {
         $otherPop = Pop::create([
-            'name' => 'POP Siman',
+            'name' => 'Region Siman',
             'code' => 'SMN-01',
             'pop_code' => 'SMN',
             'type' => 'branch',
@@ -923,7 +923,7 @@ class IsolirQueueTest extends TestCase
     public function filter_pop_hanya_menampilkan_kasus_pop_tersebut(): void
     {
         $otherPop = Pop::create([
-            'name' => 'POP Siman',
+            'name' => 'Region Siman',
             'code' => 'SMN-01',
             'pop_code' => 'SMN',
             'type' => 'branch',
@@ -932,14 +932,14 @@ class IsolirQueueTest extends TestCase
 
         $customerA = $this->createCustomer('active');
         $this->actingAs($this->customerServiceUser)
-            ->postJson(route('customers.isolir-queue.store'), ['customer_id' => $customerA->id, 'note' => 'kasus POP A'])
+            ->postJson(route('customers.isolir-queue.store'), ['customer_id' => $customerA->id, 'note' => 'kasus Region A'])
             ->assertOk();
         $caseA = IsolationCase::where('service_id', $customerA->customerService->id)->first();
 
         $customerB = $this->createCustomer('active');
         $customerB->update(['pop_id' => $otherPop->id]);
         $this->actingAs($this->customerServiceUser)
-            ->postJson(route('customers.isolir-queue.store'), ['customer_id' => $customerB->id, 'note' => 'kasus POP B'])
+            ->postJson(route('customers.isolir-queue.store'), ['customer_id' => $customerB->id, 'note' => 'kasus Region B'])
             ->assertOk();
         $caseB = IsolationCase::where('service_id', $customerB->customerService->id)->first();
 

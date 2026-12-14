@@ -13,7 +13,7 @@
     Tab hanya ditampilkan untuk segmen yang boleh dibuka user; kalau cuma
     punya satu izin, tab tidak perlu (judul halaman sudah menyebut segmennya).
     Filter ikut terbawa (request()->query()) supaya pindah tab tidak
-    mengosongkan periode/cabang yang sedang dilihat.
+    mengosongkan periode/region yang sedang dilihat.
 --}}
 @php
     $tabs = collect(\App\Enums\BillingSegment::cases())

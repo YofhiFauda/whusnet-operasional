@@ -64,11 +64,11 @@
                 </div>
             </div>
 
-            <!-- POP Select -->
+            <!-- Region Select -->
             <div>
-                <label for="pop_id" class="block text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">POP / Cabang</label>
+                <label for="pop_id" class="block text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">Region</label>
                 <select name="pop_id" id="pop_id" class="w-full px-3 py-2 text-xs border border-border rounded-lg bg-surface text-text-main focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 transition-colors">
-                    <option value="">Semua POP</option>
+                    <option value="">Semua Region</option>
                     @foreach($pops as $pop)
                         <option value="{{ $pop->id }}" {{ (string) $popId === (string) $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                     @endforeach
@@ -101,7 +101,7 @@
                         <th class="px-4 py-3.5 w-10 text-center">No</th>
                         <th class="px-4 py-3.5">No. Transaksi</th>
                         <th class="px-4 py-3.5">Pelanggan</th>
-                        <th class="px-4 py-3.5">POP / Cabang</th>
+                        <th class="px-4 py-3.5">Region</th>
                         <th class="px-4 py-3.5">Tanggal</th>
                         <th class="px-4 py-3.5 text-right">Nominal Bayar</th>
                         <th class="px-4 py-3.5 text-right">Nominal Lebih</th>

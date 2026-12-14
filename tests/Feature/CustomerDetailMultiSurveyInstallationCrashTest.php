@@ -37,7 +37,7 @@ class CustomerDetailMultiSurveyInstallationCrashTest extends TestCase
     {
         $pop = Pop::create([
             'code' => 'MULTI-SRV', 'pop_code' => 'MULTISRV', 'registration_prefix' => 'MS', 'cid_prefix' => 'MS',
-            'name' => 'POP Multi Survey', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Multi Survey', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $customer = Customer::create([

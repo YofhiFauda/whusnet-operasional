@@ -1278,7 +1278,7 @@
                                 <a href="/master/wilayah" aria-current="<?php echo e(Request::is('master/wilayah') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/wilayah') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Data Wilayah</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('pops.view')): ?>
-                                <a href="/master/pop" aria-current="<?php echo e(Request::is('master/pop*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/pop*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master POP/Cabang</span></a>
+                                <a href="/master/pop" aria-current="<?php echo e(Request::is('master/pop*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/pop*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Region</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('master_distribusi.view')): ?>
                                 <a href="/master/distribusi" aria-current="<?php echo e(Request::is('master/distribusi*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('master/distribusi*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Master Distribusi</span></a>
@@ -1364,7 +1364,7 @@
                              class="submenu-container <?php echo e($isUsersActive ? 'is-open' : ''); ?>">
                             <div class="submenu-inner mt-1 ml-4 border-l border-slate-200 dark:border-slate-700 space-y-0.5 py-0.5">
                                 <?php if(auth()->user()->hasPermission('users.view')): ?>
-                                <a href="/users" aria-current="<?php echo e(Request::is('users*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('users*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Manajemen User &amp; POP</span></a>
+                                <a href="/users" aria-current="<?php echo e(Request::is('users*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('users*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Manajemen User &amp; Region</span></a>
                                 <?php endif; ?>
                                 <?php if(auth()->user()->hasPermission('roles.view')): ?>
                                 <a href="<?php echo e(route('roles.index')); ?>" aria-current="<?php echo e(Request::is('roles*') ? 'page' : 'false'); ?>" class="sidebar-subitem <?php echo e(Request::is('roles*') ? 'sidebar-subitem-active' : ''); ?>"><span class="truncate">Role &amp; Permission</span></a>
@@ -1387,10 +1387,10 @@
             if ($sidebarUser) {
                 $sidebarAccess = app(\App\Services\EffectiveAccessService::class);
                 if ($sidebarAccess->hasAllPopAccess($sidebarUser)) {
-                    $sidebarScopeLabel = 'Semua POP';
+                    $sidebarScopeLabel = 'Semua Region';
                 } else {
                     $popCount = count($sidebarAccess->getAllowedPopIds($sidebarUser));
-                    $sidebarScopeLabel = $popCount > 0 ? "{$popCount} POP" : 'POP Terbatas';
+                    $sidebarScopeLabel = $popCount > 0 ? "{$popCount} Region" : 'Region Terbatas';
                 }
             }
         ?>
@@ -2570,9 +2570,9 @@
     /*
      * Badge "Verifikasi Registrasi" realtime. Dulu angkanya cuma dihitung View
      * Composer saat render, jadi registrasi baru baru kelihatan setelah user
-     * pindah halaman. Sekarang tiap RegistrationVerificationQueueChanged di POP
+     * pindah halaman. Sekarang tiap RegistrationVerificationQueueChanged di Region
      * yang kelihatan user ⇒ ambil ulang angkanya dari server (lolos permission
-     * + POP scope) lalu tulis ke badge menu & badge induk "Pelanggan".
+     * + Region scope) lalu tulis ke badge menu & badge induk "Pelanggan".
      *
      * Subscribe SEKALI per tab (pola sama lonceng notifikasi): script ini
      * dieksekusi ulang tiap navigasi hx-boost, sedangkan channel Echo hidup
@@ -2598,7 +2598,7 @@
 
         let timer = null;
         const refresh = () => {
-            // Debounce: beberapa event berdekatan (approve beruntun, pindah POP
+            // Debounce: beberapa event berdekatan (approve beruntun, pindah Region
             // = 2 event) cukup satu fetch.
             clearTimeout(timer);
             timer = setTimeout(async () => {
@@ -2676,7 +2676,7 @@
         const popIds = JSON.parse(el.dataset.popIds || '[]');
         // Hanya channel yang izinnya dipegang user (App\Support\
         // IsolirQueueRealtimeChannels) — dulu ketiganya selalu di-subscribe
-        // ⇒ 403 per POP di setiap halaman untuk role tanpa invoices.view.
+        // ⇒ 403 per Region di setiap halaman untuk role tanpa invoices.view.
         const channels = JSON.parse(el.dataset.channels || '{}');
         if (popIds.length === 0 || Object.keys(channels).length === 0) {
             return;

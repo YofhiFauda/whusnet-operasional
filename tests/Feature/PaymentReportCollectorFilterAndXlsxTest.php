@@ -96,7 +96,7 @@ class PaymentReportCollectorFilterAndXlsxTest extends TestCase
             'pop_code' => 'RPT1',
             'registration_prefix' => 'CR',
             'cid_prefix' => 'DR',
-            'name' => 'POP Report Filter',
+            'name' => 'Region Report Filter',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -146,7 +146,7 @@ class PaymentReportCollectorFilterAndXlsxTest extends TestCase
             'pop_code' => 'RPT2',
             'registration_prefix' => 'CX',
             'cid_prefix' => 'DX',
-            'name' => 'POP Report XLSX',
+            'name' => 'Region Report XLSX',
             'type' => 'cabang',
             'status' => 'active',
         ]);

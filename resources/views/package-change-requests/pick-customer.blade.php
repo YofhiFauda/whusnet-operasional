@@ -31,7 +31,7 @@
             <thead class="bg-surface-muted/50 text-[10px] uppercase tracking-wider text-text-muted">
                 <tr>
                     <th class="px-4 py-3 text-left">Pelanggan</th>
-                    <th class="px-4 py-3 text-left">POP</th>
+                    <th class="px-4 py-3 text-left">Region</th>
                     <th class="px-4 py-3 text-left">Paket Sekarang</th>
                     <th class="px-4 py-3"></th>
                 </tr>

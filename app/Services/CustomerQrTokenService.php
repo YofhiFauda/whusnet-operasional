@@ -123,10 +123,10 @@ class CustomerQrTokenService
     /**
      * Bahan tanda tangan: pop_id | customer_code | token (§3.3).
      *
-     * - pop_id     WAJIB — customer_code cuma unik per POP (composite unique
+     * - pop_id     WAJIB — customer_code cuma unik per Region (composite unique
      *              (pop_id, customer_code), migration
      *              scope_customer_code_unique_to_pop). Tanpa pop_id, 2
-     *              pelanggan beda cabang dengan RQ sama menghasilkan
+     *              pelanggan beda region dengan RQ sama menghasilkan
      *              signature identik.
      * - token      mengikat signature ke SATU token — tanpa ini, token yang
      *              sudah dicabut masih membawa signature sah, dan
@@ -150,7 +150,7 @@ class CustomerQrTokenService
      * Verifikasi signature terhadap token yang SUDAH ditemukan di DB — bahan
      * HMAC (signed_pop_id, signed_customer_code) dibaca dari baris token itu
      * sendiri, BUKAN dari relasi `customer` (lihat kenapa di §4.1: kalau
-     * pelanggan pindah POP, membaca ulang dari customer bikin signature
+     * pelanggan pindah Region, membaca ulang dari customer bikin signature
      * mismatch dengan yang tercetak di stiker).
      *
      * Cuma satu secret aktif — dukungan secret lama (rotasi §7.5, "stiker

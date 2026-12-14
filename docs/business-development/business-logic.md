@@ -7,7 +7,7 @@
 - Baris `customer_acquisitions` dibuat **otomatis** oleh `CustomerObserver::updated()`, **tepat sekali** saat `customers.status` pertama kali menyentuh `WorkflowTransition::ACTIVE` (`firstOrCreate` by `customer_id`) — pelanggan yang suspend lalu diaktifkan lagi TIDAK bikin baris baru; modul ini mencatat "akuisisi baru", bukan tiap kali status balik ACTIVE.
 - Dikelompokkan per `periode` (`YYYY-MM`, bulan verifikasi). "Reset tanggal 1" **tanpa job/cron** — `CustomerAcquisitionController::index()` default filter periode bulan berjalan (otomatis kosong lagi begitu bulan ganti); bulan lalu tetap bisa dibuka read-only lewat filter.
 - `CustomerAcquisition::isEditable()` = `periode === bulan berjalan` — periode lampau ditolak di server juga (bukan cuma disembunyikan di UI).
-- Kolom tabel: No, Nama, POP/Cabang, Alamat, Tanggal Aktivasi, Biaya Langganan, **Harga Dikurangi PPN** (`getHargaDikurangiPpnAttribute()` — Biaya Langganan × 89%, dihitung live bukan disimpan), **Diinput Oleh** (`customers.sales_user_id` → nama + role, buat filter Role Penginput/Nama Penginput khusus role ber-`is_package_restricted`).
+- Kolom tabel: No, Nama, Region, Alamat, Tanggal Aktivasi, Biaya Langganan, **Harga Dikurangi PPN** (`getHargaDikurangiPpnAttribute()` — Biaya Langganan × 89%, dihitung live bukan disimpan), **Diinput Oleh** (`customers.sales_user_id` → nama + role, buat filter Role Penginput/Nama Penginput khusus role ber-`is_package_restricted`).
 - Permission: `customer_acquisitions.view` (feature root, TANPA create/delete — baris otomatis), `customer_acquisitions.installation_fee.update` (sub-feature terpisah, lihat §3).
 
 ## 2. Master Kategori Paket — Saklar Gate
@@ -73,7 +73,7 @@ Mekanisme penundaan:
 1. Terbitkan **satu** Invoice Awal yang ditunda (§3.1) — nominal Biaya Instalasi BD disuntikkan ke snapshot CS lebih dulu (`InitialInvoiceService::withInstallationFee()`), baru diterbitkan (`InitialInvoiceService::issue()`). **Bukan dua invoice** — koreksi 2026-09-16 (laporan user: "kenapa muncul 2 tagihan pada 1 pelanggan"), lihat §3.3.
 2. `customers.status` → `ACTIVE` — memicu `CustomerObserver` bikin baris `customer_acquisitions` (§1) seperti biasa; baris itu **langsung** diisi `installation_fee` + `installation_fee_invoice_id` (**invoice yang sama** dengan Invoice Awal) di request yang sama, jadi tidak pernah nongol "Menunggu Validasi" buat pelanggan yang lewat gate ini.
 
-Gerbang akses: `Customer::canInstallationFeeBeValidatedBy()` (dua lapis, sama seperti §2.1) + wajib POP scope (`EffectiveAccessService`). Permission `business_development_verification.view` cuma buka HALAMAN (index/show) — aksi tulis gerbangnya dinamis per pelanggan, bukan permission statis kedua.
+Gerbang akses: `Customer::canInstallationFeeBeValidatedBy()` (dua lapis, sama seperti §2.1) + wajib Region scope (`EffectiveAccessService`). Permission `business_development_verification.view` cuma buka HALAMAN (index/show) — aksi tulis gerbangnya dinamis per pelanggan, bukan permission statis kedua.
 
 ### 3.3 Satu Invoice, Bukan Dua — dan Kenapa Ini Aman
 
@@ -92,8 +92,8 @@ Kategori "Jasa Instalasi" (`RevenueCategory::CODE_JASA_INSTALASI` / `RevenueSubc
 
 `/business-development-verifications/{customer}` **me-reuse** `resources/views/verifications/admin.blade.php` — view yang sama persis dipakai CS di `/verifications/{id}/admin` (tab Registrasi/Survey/Pemasangan/Pengujian identik, badge status jadi "Verifikasi BD"). Data dimuat lewat service bersama `CustomerVerificationDetailService::load()` supaya CS & BD selalu melihat data yang identik — cuma tab "Verifikasi" yang bercabang isi (`$isWaitingBdStage`):
 
-- **Cabang CS** — form `extra_installation_fee` dkk, posting ke `customers.verification.final`.
-- **Cabang BD** — kartu "Hasil Verifikasi CS" (§3.1 datanya) + form satu-field `installation_fee` (prefill dari `internet_packages.installation_fee` bawaan paket, bisa diubah BD kalau nego harga), posting ke `business-development-verifications.verify`.
+- **Region CS** — form `extra_installation_fee` dkk, posting ke `customers.verification.final`.
+- **Region BD** — kartu "Hasil Verifikasi CS" (§3.1 datanya) + form satu-field `installation_fee` (prefill dari `internet_packages.installation_fee` bawaan paket, bisa diubah BD kalau nego harga), posting ke `business-development-verifications.verify`.
 
 Kartu "Hasil Verifikasi CS" punya dua bentuk tergantung sudah/belum terbit:
 
@@ -110,17 +110,17 @@ Dikelola di `/business-development/package-restrictions` (checkbox paket, permis
 
 ## 5. Skema 2 — Dashboard Omset Sales
 
-`/business-development/sales-omset` (`SalesOmsetDashboardController`) — agregat per `customers.sales_user_id`, wajib POP scope. Metrik `omset_sales` (`CustomerAcquisition::getOmsetSalesAttribute()`, Biaya Langganan × 11%) **BEDA** dari `harga_dikurangi_ppn` (§1, Biaya Langganan × 89%) — dua metrik beda pemilik (Sales vs Busdev), jangan disatukan lagi (pernah salah, dikoreksi 2026-09-12).
+`/business-development/sales-omset` (`SalesOmsetDashboardController`) — agregat per `customers.sales_user_id`, wajib Region scope. Metrik `omset_sales` (`CustomerAcquisition::getOmsetSalesAttribute()`, Biaya Langganan × 11%) **BEDA** dari `harga_dikurangi_ppn` (§1, Biaya Langganan × 89%) — dua metrik beda pemilik (Sales vs Busdev), jangan disatukan lagi (pernah salah, dikoreksi 2026-09-12).
 
-Kolom tabel utama: Sales | Role | Jumlah Pelanggan | Total Biaya Langganan | Total Harga Dikurangi PPN | Total Omset. Modal breakdown per Sales: Pelanggan | Tanggal Aktivasi | POP | Biaya Langganan | Harga Dikurangi PPN | Omset. Filter Role/Nama sama pola dengan §1 (khusus role ber-`is_package_restricted`).
+Kolom tabel utama: Sales | Role | Jumlah Pelanggan | Total Biaya Langganan | Total Harga Dikurangi PPN | Total Omset. Modal breakdown per Sales: Pelanggan | Tanggal Aktivasi | Region | Biaya Langganan | Harga Dikurangi PPN | Omset. Filter Role/Nama sama pola dengan §1 (khusus role ber-`is_package_restricted`).
 
 ## 6. Skema 3 — FK Sales/Agent/Referral
 
-`customers.sales_user_id` (FK `users`, dipaksa `= auth()->id()` di server buat Sales yang login — submission spoof diabaikan), `agent_id` (FK `agents` — master mitra, **bukan** akun login, dikelola BD; field hanya tampil buat actor ber-permission `agents.view`), `referral_customer_id` (FK self `customers`, autocomplete cari CID/nama existing). Kolom lama (`sales_code`/`agent_code`/`referral_customer_code` varchar) **tidak dihapus** — fallback tampilan data legacy.
+`customers.sales_user_id` (FK `users`, dipaksa `= auth()->id()` di server buat Sales yang login — submission spoof diabaikan), `referral_agent_user_id` (FK `users` role `agent` — akun agent penagih, satu-satunya identitas agent sejak 2026-12-12; field hanya tampil buat actor ber-permission `agents.view`. Dulu `agent_id` FK ke master `agents` milik BD — kolom & tabel itu dipensiunkan, lihat `docs/plan/kolektor/rancangan-satu-master-agent.md`), `referral_customer_id` (FK self `customers`, autocomplete cari CID/nama existing). Kolom lama (`sales_code`/`agent_code`/`referral_customer_code` varchar) **tidak dihapus** — fallback tampilan data legacy.
 
 ## 7. Seed Data Demo
 
-`database/seeders/BusinessDevelopmentSeeder.php` — user `busdev@whusnet.com`/`password` (role `business_development`, scope `all_pop`), 8 paket contoh masuk `restricted_packages`, 2 Master Agent, 3 pelanggan demo lengkap `CustomerService`+`CustomerAcquisition`. Idempoten penuh.
+`database/seeders/BusinessDevelopmentSeeder.php` — user `busdev@whusnet.com`/`password` (role `business_development`, scope `all_pop`), 8 paket contoh masuk `restricted_packages`, 2 akun agent demo (`agent.ponorogo@`/`agent.jetis@whusnet.com`, kolektor induk = kolektor pertama atau kolektor demo), 3 pelanggan demo lengkap `CustomerService`+`CustomerAcquisition`. Idempoten penuh.
 
 ---
 

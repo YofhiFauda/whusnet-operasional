@@ -44,7 +44,7 @@ class CustomerTerminationRbacTest extends TestCase
             'pop_code' => 'TRM',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Termination Test',
+            'name' => 'Region Termination Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -99,7 +99,7 @@ class ModemSaleReconciliationReportTest extends TestCase
     {
         return Pop::firstOrCreate(
             ['code' => 'MSR-POP'],
-            ['pop_code' => 'MSRP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang MSR Test', 'type' => 'cabang', 'status' => 'active']
+            ['pop_code' => 'MSRP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region MSR Test', 'type' => 'cabang', 'status' => 'active']
         );
     }
 

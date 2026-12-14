@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Dashboard NOC — pusat analisa dan pemantauan operasional tiket NOC.
- * Mendukung filter periode (default: 1 bulan berjalan) & POP scope,
+ * Mendukung filter periode (default: 1 bulan berjalan) & Region scope,
  * kalkulasi durasi rata-rata di Ticketing, statistik daerah, issue category,
  * trend daerah x issue category, tren harian, SLA compliance, distribusi
  * aging, leaderboard performa individu Helpdesk/NOC, serta daftar antrean
@@ -58,7 +58,7 @@ class NocDashboardController extends Controller
         $userPops = Pop::forUser($user)->get(['id', 'name', 'code']);
         $scopeFingerprint = hash('sha256', $userPops->pluck('id')->sort()->values()->implode(','));
 
-        // Base Query with User Scope (RBAC) & POP Filter
+        // Base Query with User Scope (RBAC) & Region Filter
         $baseQuery = Ticket::query()->applyUserScope();
 
         if ($selectedPopId) {
@@ -74,7 +74,7 @@ class NocDashboardController extends Controller
             $filteredQuery->where('created_at', '<=', $dateTo);
         }
 
-        // Cache 60 detik per user+filter+scope POP — HANYA data array/skalar polos,
+        // Cache 60 detik per user+filter+scope Region — HANYA data array/skalar polos,
         // aman diserialize (lihat catatan korupsi Collection Eloquent di
         // bawah). $activeTickets, $activityFeed, dan leaderboard SENGAJA
         // tidak ikut cache tuple ini kalau butuh Collection Model mentah;
@@ -168,7 +168,7 @@ class NocDashboardController extends Controller
                 ];
 
                 // 5-7. Hitung pasangan daerah dan issue dari tiket yang sudah
-                // dibatasi scope POP dan periode. Nama yang sama tetap digabung
+                // dibatasi scope Region dan periode. Nama yang sama tetap digabung
                 // sebagaimana groupBy pada Collection sebelumnya.
                 $scopedStatsTickets = (clone $filteredQuery)
                     ->select(['id', 'customer_id', 'pop_id', 'issue_category_id'])
@@ -304,12 +304,12 @@ class NocDashboardController extends Controller
             $leaderboard = $this->buildPerformanceLeaderboard($selectedPopId, $dateFrom, $dateTo);
         }
 
-        // 13. Tren bulanan komplain pelanggan + performa per POP, SEMUA POP
+        // 13. Tren bulanan komplain pelanggan + performa per Region, SEMUA Region
         // dalam scope user — SENGAJA independen dari filter periode/pop_id
-        // dashboard di atas: tujuannya justru membandingkan POP satu sama
-        // lain buat cari daerah paling sering komplain, milih satu POP di
+        // dashboard di atas: tujuannya justru membandingkan Region satu sama
+        // lain buat cari daerah paling sering komplain, milih satu Region di
         // filter atas malah mematikan tujuan itu. Cache TERPISAH dari tuple
-        // filter di atas (kuncinya per-user+scope POP, granularitas bulanan —
+        // filter di atas (kuncinya per-user+scope Region, granularitas bulanan —
         // gak perlu ikut refresh 60 detik punya stat lain).
         //
         // Digabung SATU cache entry (bukan dua) — dua-duanya butuh koleksi
@@ -329,7 +329,7 @@ class NocDashboardController extends Controller
         [$monthlyComplaintTrend, $perPopAnalytics] = $this->rememberAnalytics($monthlyCacheKey, 300, $buildMonthlyAnalytics);
 
         // Data Live Command Center & Deep Analytics dari NocAnalyticsService
-        // Cache 60 detik per user+filter+scope POP (hanya skalar array aman)
+        // Cache 60 detik per user+filter+scope Region (hanya skalar array aman)
         $telemetryCacheKey = sprintf(
             'dashboard:noc:telemetry:%d:%s:%s:%s',
             auth()->id(),
@@ -793,7 +793,7 @@ class NocDashboardController extends Controller
             ->select(['created_at', 'pop_id', 'customer_id', 'issue_category_id'])
             ->toBase();
 
-        // Scope POP selesai di subquery sebelum join, sehingga kolom pop_id
+        // Scope Region selesai di subquery sebelum join, sehingga kolom pop_id
         // pada scope tidak ambigu dan relasi pelanggan tidak dihidrasi massal.
         $tickets = DB::query()
             ->fromSub($scopedTickets, 'trend_tickets')
@@ -818,7 +818,7 @@ class NocDashboardController extends Controller
     }
 
     /**
-     * Tren bulanan komplain lintas SEMUA POP dalam scope user — trailing 12
+     * Tren bulanan komplain lintas SEMUA Region dalam scope user — trailing 12
      * bulan, SENGAJA tidak terikat filter periode/pop_id dashboard (lihat
      * komentar pemanggilan di index()).
      *
@@ -859,9 +859,9 @@ class NocDashboardController extends Controller
     }
 
     /**
-     * Card performa per POP — Bar (jumlah komplain/bulan) + Line (total
-     * pelanggan/bulan, dual-axis) + analisa teks. POP yang gak pernah punya
-     * pelanggan sepanjang window (mis. POP demo/gudang) di-SKIP dari hasil,
+     * Card performa per Region — Bar (jumlah komplain/bulan) + Line (total
+     * pelanggan/bulan, dual-axis) + analisa teks. Region yang gak pernah punya
+     * pelanggan sepanjang window (mis. Region demo/gudang) di-SKIP dari hasil,
      * bukan ditampilkan kosong (keputusan produk, bukan asumsi diam-diam).
      *
      * "Total Pelanggan" = kumulatif customer NON-`rejected` yang
@@ -883,9 +883,9 @@ class NocDashboardController extends Controller
             return [];
         }
 
-        // Total pelanggan per POP per akhir bulan dihitung di SQL (satu baris per
-        // POP, satu kolom per bulan). Dulu semua pelanggan dihidrasi lalu disaring
-        // ulang di PHP untuk tiap POP × tiap bulan — O(pelanggan × 12) di memori.
+        // Total pelanggan per Region per akhir bulan dihitung di SQL (satu baris per
+        // Region, satu kolom per bulan). Dulu semua pelanggan dihidrasi lalu disaring
+        // ulang di PHP untuk tiap Region × tiap bulan — O(pelanggan × 12) di memori.
         $monthEnds = array_map(fn (string $key) => Carbon::createFromFormat('Y-m', $key)->endOfMonth(), $monthKeys);
         $monthColumns = [];
         $monthBindings = [];
@@ -924,7 +924,7 @@ class NocDashboardController extends Controller
             $customerRow = $customerRows->get($pop->id);
             $customerCounts = array_map(fn (int $i) => (int) ($customerRow->{"m{$i}"} ?? 0), array_keys($monthEnds));
 
-            // POP yang gak pernah punya pelanggan sepanjang window — skip,
+            // Region yang gak pernah punya pelanggan sepanjang window — skip,
             // bukan tampilkan card kosong (keputusan user).
             if (array_sum($customerCounts) === 0) {
                 continue;
@@ -952,7 +952,7 @@ class NocDashboardController extends Controller
 
     /**
      * Insight rule-based (BUKAN AI) dari 2 bulan terakhir tren komplain vs
-     * total pelanggan satu POP — delta % komplain, delta % pelanggan, dan
+     * total pelanggan satu Region — delta % komplain, delta % pelanggan, dan
      * rasio komplain-per-pelanggan (indikator paling jujur: pelanggan naik
      * WAJAR komplain ikut naik, yang perlu diwaspadai rasio-nya, bukan
      * angka absolut). null-safe kalau sample kurang dari 2 bulan atau

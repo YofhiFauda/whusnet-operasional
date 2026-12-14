@@ -22,10 +22,10 @@ use Tests\Concerns\BuildsPindahPopScenario;
 use Tests\TestCase;
 
 /**
- * Kategori C-REQ `MIGRASI` (ADHOC-108) — pindah lokasi LINTAS POP, beda dari
- * `PINDAH_LOKASI` yang POP-nya tetap sama. Laporan teknisi memilih POP
+ * Kategori C-REQ `MIGRASI` (ADHOC-108) — pindah lokasi LINTAS Region, beda dari
+ * `PINDAH_LOKASI` yang Region-nya tetap sama. Laporan teknisi memilih Region
  * tujuan; task complete langsung memindah `pop_id` pelanggan lewat
- * `CustomerObserver`, jadi guard piutang (CLAUDE.md § Pindah Cabang) ikut
+ * `CustomerObserver`, jadi guard piutang (CLAUDE.md § Pindah Region) ikut
  * berlaku di jalur ini juga.
  */
 class TaskCreqMigrasiTest extends TestCase
@@ -73,7 +73,7 @@ class TaskCreqMigrasiTest extends TestCase
     private function basePayload(): array
     {
         return [
-            'kendala_teknis' => 'Pelanggan migrasi ke cabang baru.',
+            'kendala_teknis' => 'Pelanggan migrasi ke region baru.',
             'opm_photo' => UploadedFile::fake()->image('opm.jpg'),
             'speedtest_photo' => UploadedFile::fake()->image('speed.jpg'),
         ];
@@ -138,8 +138,8 @@ class TaskCreqMigrasiTest extends TestCase
         $this->assertEquals(TaskStatus::SELESAI, $task->status);
 
         $this->assertSame($this->sandya->id, (int) $customer->fresh()->pop_id);
-        // Kolektor dilepas, hierarki Mini POP/Distribusi ikut dilepas (CustomerObserver) —
-        // efek samping standar pindah Cabang, bukan sesuatu yang perlu diduplikasi di sini.
+        // Kolektor dilepas, hierarki POP/Distribusi ikut dilepas (CustomerObserver) —
+        // efek samping standar pindah Region, bukan sesuatu yang perlu diduplikasi di sini.
         $this->assertNull($customer->fresh()->mini_pop_id);
 
         $detail = $task->creqDetail;

@@ -57,7 +57,7 @@ class TagihanGantiPaketTanpaSenTest extends TestCase
         Village::create(['district_id' => $district->id, 'name' => 'Babadan']);
 
         $pop = Pop::create([
-            'name' => 'POP Sen',
+            'name' => 'Region Sen',
             'type' => 'cabang',
             'code' => 'SEN',
             'cid_prefix' => 'SEN',

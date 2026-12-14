@@ -45,7 +45,7 @@ class UserSeeder extends Seeder
             ]
         );
 
-        // 3. Berikan Aksesibilitas Scope "All POP" (Dapat melihat seluruh data cabang/nasional)
+        // 3. Berikan Aksesibilitas Scope "All Region" (Dapat melihat seluruh data cabang/nasional)
         UserRoleScope::updateOrCreate(
             ['user_id' => $superAdmin->id, 'role_id' => $roleOwner->id],
             [

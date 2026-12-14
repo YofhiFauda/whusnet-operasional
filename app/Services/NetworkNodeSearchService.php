@@ -13,11 +13,11 @@ use App\Models\User;
  * seluruh node yang ditanam di halaman.
  *
  * Aturan skala: dicari di SERVER, maksimal 20 baris, jumlah query konstan
- * (1 query node + 1 query nama POP) berapa pun jumlah node. Pencocokan atas
+ * (1 query node + 1 query nama Region) berapa pun jumlah node. Pencocokan atas
  * `code`, `name`, dan `path_label` (jalur nama puncak → node, dirawat
  * `NetworkNodePathService`) — jadi "OLT A ODP 7" cukup diketik "ODP 7".
  *
- * Scope POP = `inPops()` yang sama dengan listing/otorisasi Master Node;
+ * Scope Region = `inPops()` yang sama dengan listing/otorisasi Master Node;
  * scope kosong = tolak (bukan semua). `$within` membatasi ke subtree node
  * tertentu (mis. root lokasi Task FOP) lewat prefix `path`.
  */

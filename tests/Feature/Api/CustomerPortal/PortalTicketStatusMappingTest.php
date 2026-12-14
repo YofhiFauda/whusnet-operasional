@@ -28,7 +28,7 @@ class PortalTicketStatusMappingTest extends TestCase
         $pop = Pop::create([
             'code' => 'TSM', 'pop_code' => 'TSM',
             'registration_prefix' => 'TSM', 'cid_prefix' => 'D',
-            'name' => 'POP TSM', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region TSM', 'type' => 'cabang', 'status' => 'active',
         ]);
         $customer = Customer::create([
             'customer_code' => 'RQ'.random_int(100000, 999999),

@@ -119,7 +119,7 @@ class RedamanKomaDesimalTest extends TestCase
     private function pemasanganBerjalan(): array
     {
         $pusat = Pop::create(['code' => 'PUSAT-RDM', 'pop_code' => 'PRD', 'registration_prefix' => 'C', 'cid_prefix' => 'F', 'name' => 'Pusat Redaman', 'type' => 'pusat', 'status' => 'active']);
-        $pop = Pop::create(['code' => 'CABANG-RDM', 'pop_code' => 'CRD', 'registration_prefix' => 'C', 'cid_prefix' => 'G', 'name' => 'Cabang Redaman', 'type' => 'cabang', 'status' => 'active']);
+        $pop = Pop::create(['code' => 'CABANG-RDM', 'pop_code' => 'CRD', 'registration_prefix' => 'C', 'cid_prefix' => 'G', 'name' => 'Region Redaman', 'type' => 'cabang', 'status' => 'active']);
 
         $technician = User::factory()->create();
         $role = Role::where('name', 'Teknisi')->firstOrFail();

@@ -41,12 +41,12 @@ class NetworkDeviceTest extends TestCase
     private function seedMiniPop(Pop $cabang, string $popCode = 'C1'): Pop
     {
         return Pop::create([
-            'code' => 'JTS-'.$popCode, 'pop_code' => $popCode, 'name' => 'Mini POP '.$popCode,
+            'code' => 'JTS-'.$popCode, 'pop_code' => $popCode, 'name' => 'POP '.$popCode,
             'type' => 'mini_pop', 'status' => 'active', 'parent_id' => $cabang->id,
         ]);
     }
 
-    // Distribusi anak Cabang, BUKAN anak Mini POP (ADHOC-312).
+    // Distribusi anak Region, BUKAN anak POP (ADHOC-312).
     private function seedDistribution(Pop $cabang, string $code = 'A'): Distribution
     {
         return Distribution::create(['pop_id' => $cabang->id, 'code' => $code, 'name' => 'Distribusi '.$code, 'description' => '-']);
@@ -66,7 +66,7 @@ class NetworkDeviceTest extends TestCase
     }
 
     /**
-     * Pelanggan dengan assignment Mini POP/Distribusi yang SUDAH ada —
+     * Pelanggan dengan assignment POP/Distribusi yang SUDAH ada —
      * prasyarat network-device (endpoint ini gak pernah mengisi mini_pop_id/
      * distribution_id sendiri).
      */

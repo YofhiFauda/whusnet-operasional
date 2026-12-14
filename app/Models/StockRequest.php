@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * Permintaan Stok Cabang→Pusat (2026-09-03) — lihat docblock lengkap di
+ * Permintaan Stok Region→Pusat (2026-09-03) — lihat docblock lengkap di
  * migration `create_stock_requests_table` buat alasan kenapa ini dibikin.
  */
 #[Fillable([

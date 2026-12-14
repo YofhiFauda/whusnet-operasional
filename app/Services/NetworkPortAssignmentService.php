@@ -83,7 +83,7 @@ class NetworkPortAssignmentService
 
             $sourcePopId = Pop::resolveCabangId($port->node->resolvePop()?->id);
             if ($sourcePopId === null) {
-                throw new InvalidArgumentException('Lokasi port tidak memiliki cabang yang valid.');
+                throw new InvalidArgumentException('Lokasi port tidak memiliki region yang valid.');
             }
 
             if ($customer !== null) {
@@ -91,7 +91,7 @@ class NetworkPortAssignmentService
                     throw new InvalidArgumentException('Pelanggan hanya boleh ditempatkan pada port ODP.');
                 }
                 if ($sourcePopId !== Pop::resolveCabangId($customer->pop_id)) {
-                    throw new InvalidArgumentException('Pelanggan dan ODP berada di cabang berbeda.');
+                    throw new InvalidArgumentException('Pelanggan dan ODP berada di region berbeda.');
                 }
                 if (NetworkPortAssignment::query()->where('customer_id', $customer->id)->where('active_key', 1)->exists()) {
                     throw new InvalidArgumentException('Pelanggan sudah menempati port ODP lain.');
@@ -103,7 +103,7 @@ class NetworkPortAssignmentService
                     throw new InvalidArgumentException('Node tujuan harus anak langsung dari pemilik port.');
                 }
                 if ($sourcePopId !== Pop::resolveCabangId($target->resolvePop()?->id)) {
-                    throw new InvalidArgumentException('Node tujuan berada di cabang berbeda.');
+                    throw new InvalidArgumentException('Node tujuan berada di region berbeda.');
                 }
                 if ($target->id === $port->network_node_id) {
                     throw new InvalidArgumentException('Port tidak dapat diarahkan ke node pemiliknya sendiri.');

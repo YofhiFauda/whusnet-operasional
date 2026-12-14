@@ -30,7 +30,7 @@ Database sistem ini harus menjadikan pelanggan sebagai pusat relasi.
 Urutan relasi utama:
 
 ```txt
-POP/Cabang
+Region
 → Pelanggan
 → Layanan/Paket Aktif
 → Invoice/Tagihan
@@ -40,13 +40,13 @@ POP/Cabang
 
 Aturan utama:
 
-1. Customer wajib terhubung ke POP.
+1. Customer wajib terhubung ke Region.
 2. Customer wajib terhubung ke package jika masuk billing.
 3. Invoice wajib terhubung ke customer.
-4. Invoice wajib terhubung ke POP.
+4. Invoice wajib terhubung ke Region.
 5. Payment wajib terhubung ke invoice.
 6. Payment wajib terhubung ke customer.
-7. Payment wajib terhubung ke POP.
+7. Payment wajib terhubung ke Region.
 8. Data hasil input manual dan import wajib masuk struktur tabel yang sama.
 9. Data lama boleh memiliki ID pelanggan lama.
 10. Sistem baru tetap harus memiliki ID pelanggan baru.
@@ -118,7 +118,7 @@ updated_at
 1. Email harus unique.
 2. Password wajib di-hash.
 3. User memiliki role.
-4. User dapat memiliki akses ke satu atau banyak POP.
+4. User dapat memiliki akses ke satu atau banyak Region.
 5. User nonaktif tidak boleh login.
 6. Perubahan user harus masuk audit log.
 
@@ -142,7 +142,7 @@ Menyimpan role user.
 ```txt
 Owner
 Admin Pusat
-Admin Cabang
+Admin Region
 Finance/Kasir
 Teknisi
 Customer Service
@@ -261,7 +261,7 @@ foreign(permission_id)
 
 ## Fungsi
 
-Menyimpan struktur POP/Cabang.
+Menyimpan struktur Region.
 
 ## Field Minimal
 
@@ -286,15 +286,15 @@ created_at
 updated_at
 ```
 
-## Tipe POP
+## Tipe Region
 
 ```txt
 pusat
-cabang
+region
 mini_pop
 ```
 
-## Status POP
+## Status Region
 
 ```txt
 aktif
@@ -303,21 +303,21 @@ nonaktif
 
 ## Aturan
 
-1. Setiap POP wajib memiliki `pop_code`.
+1. Setiap Region wajib memiliki `pop_code`.
 2. `pop_code` harus unique.
-3. POP dapat memiliki parent.
-4. POP dapat memiliki child.
-5. POP nonaktif tidak boleh dipilih untuk pelanggan baru.
-6. POP yang masih memiliki pelanggan aktif tidak boleh dihapus sembarangan.
+3. Region dapat memiliki parent.
+4. Region dapat memiliki child.
+5. Region nonaktif tidak boleh dipilih untuk pelanggan baru.
+6. Region yang masih memiliki pelanggan aktif tidak boleh dihapus sembarangan.
 7. Gunakan status nonaktif daripada hard delete.
-8. Perubahan POP harus masuk audit log.
+8. Perubahan Region harus masuk audit log.
 
 ## Aturan Prefix ID
 
 1. `registration_prefix` digunakan untuk ID Request/Registrasi.
 2. `cid_prefix` digunakan untuk CID pelanggan aktif.
-3. Prefix dapat berbeda per POP.
-4. Jika semua POP memakai prefix yang sama, tetap simpan di tabel agar fleksibel.
+3. Prefix dapat berbeda per Region.
+4. Jika semua Region memakai prefix yang sama, tetap simpan di tabel agar fleksibel.
 
 ## Index/Constraint
 
@@ -334,7 +334,7 @@ index(status)
 
 ## Fungsi
 
-Menentukan hak akses role user dan batasan wilayah (scope) POP-nya secara dinamis.
+Menentukan hak akses role user dan batasan wilayah (scope) Region-nya secara dinamis.
 
 ## Field Minimal `user_role_scopes`
 
@@ -365,7 +365,7 @@ own_created
 ## Aturan
 
 1. Setiap user yang memiliki role harus ditentukan tipe scopenya (`scope_type`).
-2. Jika `scope_type` adalah `selected_pop`, maka target POP disimpan di `user_role_scope_targets`.
+2. Jika `scope_type` adalah `selected_pop`, maka target Region disimpan di `user_role_scope_targets`.
 3. Digunakan oleh Global Scope Eloquent (misal: `PopScope`) untuk memfilter data.
 4. Perubahan scope harus masuk audit log.
 
@@ -862,7 +862,7 @@ batal
 ## Aturan
 
 1. Invoice wajib terhubung ke customer.
-2. Invoice wajib terhubung ke POP.
+2. Invoice wajib terhubung ke Region.
 3. Invoice wajib terhubung ke layanan pelanggan.
 4. Invoice dibuat dari pelanggan aktif/siap billing.
 5. Invoice mengambil harga dari layanan pelanggan.
@@ -932,7 +932,7 @@ ditolak
 
 1. Payment wajib terhubung ke invoice.
 2. Payment wajib terhubung ke customer.
-3. Payment wajib terhubung ke POP.
+3. Payment wajib terhubung ke Region.
 4. Payment wajib memiliki nominal.
 5. Payment valid memengaruhi status invoice.
 6. Payment pending tidak boleh membuat invoice menjadi lunas.
@@ -1117,7 +1117,7 @@ Gunakan aturan berikut:
 
 ## Master Data
 
-Untuk data master seperti POP dan paket:
+Untuk data master seperti Region dan paket:
 
 1. Jangan langsung hard delete.
 2. Gunakan status `nonaktif`.
@@ -1198,9 +1198,9 @@ Tujuannya:
 
 ---
 
-# 25. Aturan Query Scope POP
+# 25. Aturan Query Scope Region
 
-Setiap query berikut harus memperhatikan scope POP user:
+Setiap query berikut harus memperhatikan scope Region user:
 
 ```txt
 customers
@@ -1216,10 +1216,10 @@ Aturan:
 
 1. Owner melihat semua.
 2. Admin Pusat melihat semua.
-3. Admin Cabang hanya melihat POP yang ditugaskan.
-4. Finance/Kasir melihat sesuai POP yang ditugaskan.
-5. Teknisi melihat sesuai assignment/POP.
-6. Customer Service melihat sesuai POP yang ditugaskan.
+3. Admin Region hanya melihat Region yang ditugaskan.
+4. Finance/Kasir melihat sesuai Region yang ditugaskan.
+5. Teknisi melihat sesuai assignment/Region.
+6. Customer Service melihat sesuai Region yang ditugaskan.
 
 ---
 
@@ -1229,12 +1229,12 @@ AI/developer tidak boleh:
 
 1. Membuat invoice tanpa customer.
 2. Membuat payment tanpa invoice.
-3. Membuat customer tanpa POP.
+3. Membuat customer tanpa Region.
 4. Membuat invoice untuk customer belum siap billing.
 5. Menghapus invoice lunas tanpa audit log.
 6. Menghapus payment valid tanpa audit log.
 7. Mengubah harga invoice lama ketika harga paket berubah.
-8. Mengabaikan POP scope pada query.
+8. Mengabaikan Region scope pada query.
 9. Menyimpan password user tanpa hash.
 10. Menampilkan field sensitif tanpa permission.
 11. Membuat tabel post-MVP tanpa persetujuan.
@@ -1248,14 +1248,14 @@ Database dianggap sesuai jika:
 
 * [ ] Semua tabel MVP tersedia.
 * [ ] Relasi utama sesuai PRD.
-* [ ] Customer terhubung ke POP.
+* [ ] Customer terhubung ke Region.
 * [ ] Customer service terhubung ke package.
-* [ ] Invoice terhubung ke customer dan POP.
-* [ ] Payment terhubung ke invoice, customer, dan POP.
+* [ ] Invoice terhubung ke customer dan Region.
+* [ ] Payment terhubung ke invoice, customer, dan Region.
 * [ ] Import batch dan import error tersedia.
 * [ ] Audit log tersedia.
 * [ ] Unique constraint penting tersedia.
 * [ ] Index penting tersedia.
 * [ ] Harga paket tersimpan sebagai snapshot.
-* [ ] Query cabang dapat dibatasi berdasarkan POP.
+* [ ] Query region dapat dibatasi berdasarkan Region.
 * [ ] Field sensitif dapat dibatasi berdasarkan permission.

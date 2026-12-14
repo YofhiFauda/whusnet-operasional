@@ -32,9 +32,9 @@ class PopCidGenerationTest extends TestCase
         ]);
 
         // customer_code menggunakan format baru: {cid_prefix}00{registration_prefix}{######}
-        // Segmen Mini POP cuma dari mini_pop_id yang di-assign (ADHOC-107 K3) —
-        // dulu test ini lolos lewat fallback pop_code Cabang/olt_number, yang
-        // sudah dihapus karena jadi sumber CID campuran saat pindah POP.
+        // Segmen POP cuma dari mini_pop_id yang di-assign (ADHOC-107 K3) —
+        // dulu test ini lolos lewat fallback pop_code Region/olt_number, yang
+        // sudah dihapus karena jadi sumber CID campuran saat pindah Region.
         $customer = Customer::create([
             'pop_id' => $branch->id,
             'mini_pop_id' => $pop->id,
@@ -65,7 +65,7 @@ class PopCidGenerationTest extends TestCase
 
     public function test_generates_default_zero_segments_when_unassigned()
     {
-        // Skema 3 (ID_NUMBERING_RULES.md): belum di-assign mini POP maupun
+        // Skema 3 (ID_NUMBERING_RULES.md): belum di-assign POP maupun
         // distribusi → kedua segmen default "0", bukan "XX"/"1" (bug lama).
         $pop = Pop::factory()->create(['cid_prefix' => 'C', 'registration_prefix' => 'RQ', 'pop_code' => 'C', 'type' => 'cabang']);
 

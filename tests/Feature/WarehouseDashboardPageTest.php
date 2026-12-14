@@ -54,7 +54,7 @@ class WarehouseDashboardPageTest extends TestCase
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
         $this->pusat = Pop::create(['code' => 'WS-PUSAT', 'pop_code' => 'WSP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Gudang Pusat Ponorogo', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabangSiman = Pop::create(['code' => 'WS-SIMAN', 'pop_code' => 'WSS', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Gudang Cabang Siman', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabangSiman = Pop::create(['code' => 'WS-SIMAN', 'pop_code' => 'WSS', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Gudang Region Siman', 'type' => 'cabang', 'status' => 'active']);
 
         UserRoleScope::create([
             'user_id' => $this->owner->id,
@@ -139,12 +139,12 @@ class WarehouseDashboardPageTest extends TestCase
         $response->assertSee('Karantina', false);
         $response->assertSee('Arus Barang Hari Ini', false);
         $response->assertSee('Peringatan Stok Rendah', false);
-        $response->assertSee('Aktivitas &amp; Mutasi per Gudang (POP)', false);
+        $response->assertSee('Aktivitas &amp; Mutasi per Gudang (Region)', false);
         $response->assertSee('Barang Masuk', false);
-        $response->assertSee('Transfer ke Cabang', false);
+        $response->assertSee('Transfer ke Region', false);
         $response->assertSee('Diserahkan ke Teknisi', false);
         $response->assertSee('Gudang Pusat Ponorogo');
-        $response->assertSee('Gudang Cabang Siman');
+        $response->assertSee('Gudang Region Siman');
         $response->assertSee('ONT Huawei HG8245H5');
         $response->assertSee('DO-88912');
     }
@@ -216,7 +216,7 @@ class WarehouseDashboardPageTest extends TestCase
             'minimum_stock' => 500,
         ]);
 
-        // Filter for Cabang Siman only
+        // Filter for Region Siman only
         $response = $this->actingAs($this->owner)->get(route('warehouse.index', ['pop_id' => $this->cabangSiman->id]));
 
         $response->assertStatus(200);

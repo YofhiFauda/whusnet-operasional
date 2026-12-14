@@ -9,10 +9,10 @@ use App\Support\Money;
 use Illuminate\Support\Collection;
 
 /**
- * Laporan jual beli antar Cabang per SN (Task 5 rencana ADHOC-217).
+ * Laporan jual beli antar Region per SN (Task 5 rencana ADHOC-217).
  *
  * Satu baris = satu SN dalam satu dokumen. Status fisik DITURUNKAN dari ledger,
- * bukan disimpan: SN `diterima` bila ada baris TRANSFER ke Cabang pembeli,
+ * bukan disimpan: SN `diterima` bila ada baris TRANSFER ke Region pembeli,
  * selain itu masih `dalam_perjalanan` (tidak ada jalur "hilang": SN yang belum
  * tiba menunggu penerimaan). Laporan sengaja TIDAK memuat status bayar —
  * pembayaran dicocokkan manual di luar aplikasi dengan nominal "diterima" di sini.
@@ -31,7 +31,7 @@ class BranchInventorySaleReportService
 
     /**
      * @param  array{from_pop_id?:?int, to_pop_id?:?int, date_from?:?string, date_to?:?string, status?:?string, q?:?string}  $filters
-     * @param  list<int>|null  $allowedPopIds  null = akses semua POP. Dokumen terlihat bila Cabang
+     * @param  list<int>|null  $allowedPopIds  null = akses semua Region. Dokumen terlihat bila Region
      *                                         penjual ATAU pembeli ada di scope (sama dengan index).
      * @return Collection<int, array<string, mixed>>
      */
@@ -122,8 +122,8 @@ class BranchInventorySaleReportService
         }
 
         return [
-            'Penjualan (Cabang Anda sebagai penjual)' => $make($received->filter(fn ($row) => in_array($row['from_pop']->id, $allowedPopIds, true))),
-            'Pembelian (Cabang Anda sebagai pembeli)' => $make($received->filter(fn ($row) => in_array($row['to_pop']->id, $allowedPopIds, true))),
+            'Penjualan (Region Anda sebagai penjual)' => $make($received->filter(fn ($row) => in_array($row['from_pop']->id, $allowedPopIds, true))),
+            'Pembelian (Region Anda sebagai pembeli)' => $make($received->filter(fn ($row) => in_array($row['to_pop']->id, $allowedPopIds, true))),
         ];
     }
 }

@@ -337,7 +337,7 @@
                 <!-- <span class="hero-eyebrow">Dari pelanggan baru sampai jaringan menyala</span> -->
                 <h1 id="hero-title">Satu tempat,<br><em>semua kerja lapangan dan tagihan selesai.</em></h1>
                 <p class="hero-description">
-                    Dari pendaftaran pelanggan, tagihan bulanan, sampai pantau kondisi jaringan ke tiap cabang semua bisa dikerjakan tanpa bongkar banyak aplikasi.
+                    Dari pendaftaran pelanggan, tagihan bulanan, sampai pantau kondisi jaringan ke tiap region semua bisa dikerjakan tanpa bongkar banyak aplikasi.
                 </p>
                 <div class="hero-features" aria-label="Fokus operasional Ruang Kerja Whusnet">
                     <div>
@@ -352,7 +352,7 @@
                     </div>
                     <div>
                         <div class="feature-line" aria-hidden="true"></div>
-                        <h2 class="feature-title">Jaringan tiap cabang</h2>
+                        <h2 class="feature-title">Jaringan tiap region</h2>
                         <p class="feature-desc">Tahu kondisi tiap titik, tanpa harus turun ke lokasi.</p>
                     </div>
                 </div>

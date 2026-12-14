@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Enums\DocumentType;
-use App\Models\Agent;
+use App\Enums\UserStatus;
 use App\Models\City;
 use App\Models\Customer;
 use App\Models\CustomerDocument;
@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\Village;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 
 /**
  * Pembuatan record pelanggan hasil form Registrasi: customer + person +
@@ -78,7 +79,7 @@ class CustomerRegistrationService
             // role yang paketnya dibatasi (Skema 1) otomatis JUGA jadi "role
             // penjual" di dropdown ID Sales & Dashboard Omset (Skema 2).
             'salesUsers' => User::whereHas('role', fn ($q) => $q->where('is_package_restricted', true))->orderBy('name')->get(),
-            'agents' => $user->hasPermission('agents.view') ? Agent::active()->orderBy('name')->get() : collect(),
+            'referralAgents' => self::referralAgentOptions($user),
             // Nama role yang diatur (2026-09-14) — blade menjelaskan ke actor
             // di luar role itu kenapa ID Sales gak auto-terisi.
             'restrictedRoleNames' => Role::where('is_package_restricted', true)->pluck('name'),
@@ -93,6 +94,31 @@ class CustomerRegistrationService
      * @param  array<string, mixed>  $validated  Hasil validasi form registrasi TANPA field survey/skip_survey.
      * @param  array{foto_rumah?: ?UploadedFile, foto_kontrak?: ?UploadedFile, fab_document?: ?UploadedFile}  $files
      */
+    /**
+     * Pilihan dropdown "Agent" (referral) — akun agent penagih aktif, dengan
+     * kolektor induk di label supaya dua agent bernama sama bisa dibedakan.
+     * Kosong untuk actor tanpa `agents.view` (field disembunyikan).
+     *
+     * `$keepUserId` = referral yang sudah tersimpan di pelanggan (form Edit):
+     * tetap jadi opsi walau agent-nya nonaktif/rolenya diganti, kalau tidak
+     * `<select>` jatuh ke "Tidak ada" dan referral terhapus saat simpan.
+     *
+     * @return Collection<int, User>
+     */
+    public static function referralAgentOptions(User $actor, ?int $keepUserId = null): Collection
+    {
+        if (! $actor->hasPermission('agents.view')) {
+            return collect();
+        }
+
+        return User::query()
+            ->where(fn ($q) => $q->agentAccounts()->where('status', UserStatus::ACTIVE->value))
+            ->when($keepUserId, fn ($q) => $q->orWhere('id', $keepUserId))
+            ->with('parentCollector:id,name')
+            ->orderBy('name')
+            ->get(['id', 'name', 'parent_collector_id']);
+    }
+
     public function create(array $validated, User $actor, string $status, array $files = []): Customer
     {
         $validated['created_by'] = $actor->id;
@@ -102,14 +128,14 @@ class CustomerRegistrationService
         // Skema 3 (2026-09-12) — ID Sales/Agent/Referral. Actor ber-role
         // "restricted paket" TIDAK BOLEH mendaftarkan pelanggan atas nama
         // orang lain (paksa `sales_user_id` = dirinya sendiri, abaikan apa
-        // pun yang disubmit klien — cegah spoofing komisi). `agent_id` cuma
-        // berlaku dari actor yang punya akses Master Agent — Agent gak pernah
-        // login, jadi kalau field ini nyelip dari role lain, abaikan.
+        // pun yang disubmit klien — cegah spoofing komisi). Referral agent
+        // cuma berlaku dari actor yang punya akses Daftar Agent
+        // (`agents.view`) — kalau field ini nyelip dari role lain, abaikan.
         $validated['sales_user_id'] = $actor->role?->is_package_restricted
             ? $actor->id
             : ($validated['sales_user_id'] ?? null);
         if (! $actor->hasPermission('agents.view')) {
-            $validated['agent_id'] = null;
+            $validated['referral_agent_user_id'] = null;
         }
 
         $serviceStatus = self::SERVICE_STATUS_MAP[$status] ?? 'calon_pelanggan';

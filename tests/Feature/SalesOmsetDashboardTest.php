@@ -186,8 +186,8 @@ class SalesOmsetDashboardTest extends TestCase
         $response->assertOk();
         $response->assertSee($salesA->name);
         // $salesB TETAP boleh nongol di dropdown filter "Nama" (daftar semua
-        // user role restricted, gak di-scope POP — sama pola
-        // /customer-acquisitions) — yang wajib POP scope itu DATA
+        // user role restricted, gak di-scope Region — sama pola
+        // /customer-acquisitions) — yang wajib Region scope itu DATA
         // omsetnya (tabel), bukan daftar nama di filter.
         $response->assertViewHas('bySales', function ($bySales) use ($salesB) {
             return $bySales->pluck('sales_user_id')->doesntContain($salesB->id);

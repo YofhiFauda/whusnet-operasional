@@ -24,7 +24,7 @@ use Illuminate\View\View;
 /**
  * Master Kabel (ADHOC-326) — tipis: validasi bentuk input, cek scope, lalu
  * delegasi ke `InfrastructureCableService` (aturan ujung, kode unik per
- * Cabang, transisi status). Tanpa delete: kabel yang tidak dipakai
+ * Region, transisi status). Tanpa delete: kabel yang tidak dipakai
  * dibongkar, riwayat meter & laporan tetap menunjuk ke barisnya.
  */
 class InfrastructureCableController extends Controller
@@ -63,8 +63,8 @@ class InfrastructureCableController extends Controller
     }
 
     /**
-     * Cari kabel untuk combobox (form Task FOP). Maks 20, ter-scope POP,
-     * opsional dibatasi satu Cabang (`pop`) — kabel `dibongkar` tidak
+     * Cari kabel untuk combobox (form Task FOP). Maks 20, ter-scope Region,
+     * opsional dibatasi satu Region (`pop`) — kabel `dibongkar` tidak
      * ditawarkan karena tidak ada lagi yang bisa dikerjakan di sana.
      */
     public function search(Request $request): JsonResponse

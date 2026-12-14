@@ -90,12 +90,12 @@ Tagihan manual boleh terbit di bulan yang sama dengan tagihan bulanan pelanggan.
 2. **`InvoiceType::MANUAL`** (case baru, di luar `SUBSCRIPTION_TYPES`) + **enum jenis tagihan manual** (3 nilai) + migrasi kolom di `invoices` (§3.3).
 3. **Detail Pelanggan:** tombol "Buat Tagihan Manual" jadi link ke `/invoices/create?customer_id=…`.
 4. **Halaman Tagihan:** tombol "Buat Tagihan" → `/invoices/create`.
-5. **POP scope:** pencarian pelanggan & submit tunduk `applyUserScope()`.
+5. **Region scope:** pencarian pelanggan & submit tunduk `applyUserScope()`.
 6. **Hapus bersih tagihan manual lama di Detail Pelanggan** (keputusan §5.1) — tidak boleh ada kode mati atau rujukan yang tersisa:
    - `routes/web.php:297-299` — grup `permission:invoices.create` berisi hanya route `customers.invoices.manual`; hapus route + grupnya (permission `invoices.create` **dipertahankan**, dipakai ulang untuk `/invoices/create`).
    - `CustomerController::storeManualInvoice()` (± `:3734` s.d. akhir method) + import yang jadi tidak terpakai.
    - `resources/views/customers/show.blade.php`: tombol pembuka modal (± `:107-109` dan `:934-936`, beserta `@can` pembungkusnya — ganti jadi link ke `/invoices/create?customer_id=…`, §3.1), blok modal `#manual-invoice-modal` (± `:1234-1295`), dan JS `openInvoiceModal()`/`closeInvoiceModal()` (± `:1599-1600`).
-   - `tests/Feature/InvoiceCreateTest.php` — seluruh isinya menembak route yang dihapus (`customers.invoices.manual`). Tes yang menjaga aturan yang **masih berlaku** (POP scope, anti-dobel per periode) dipindahkan ke tes fitur baru, bukan hilang. Penghapusan/penggantian file tes ini **minta persetujuan user dulu** saat implementasi.
+   - `tests/Feature/InvoiceCreateTest.php` — seluruh isinya menembak route yang dihapus (`customers.invoices.manual`). Tes yang menjaga aturan yang **masih berlaku** (Region scope, anti-dobel per periode) dipindahkan ke tes fitur baru, bukan hilang. Penghapusan/penggantian file tes ini **minta persetujuan user dulu** saat implementasi.
    - Komentar yang masih menyebut `storeManualInvoice`: `GenerateMonthlyInvoicesCommand.php:127`, `InvoiceNumberGenerator.php:10`, `ManualInvoiceService.php:20`.
    - Dokumentasi: `docs/billing-pembayaran/README.md` (`:43`, `:85`, `:100`), `flowchart.md:9`, `database-schema.md:59`, dan tabel di `docs/TASKS.md:493`. Catatan `README.md:85` menyebut guard anti-dobel invoice "ditegakkan di `storeManualInvoice`" — setelah dihapus, guard itu tinggal di `InvoiceObserver`; tulis ulang kalimatnya, jangan sekadar dicoret.
 
@@ -117,7 +117,7 @@ Tagihan manual boleh terbit di bulan yang sama dengan tagihan bulanan pelanggan.
 - Jenis **Lainnya** wajib nama ketikan; jenis lain tidak.
 - Tagihan manual **bisa terbit di periode yang sama** dengan tagihan bulanan pelanggan (regresi guard `rejectSecondSubscriptionInvoice`).
 - Nominal wajib diisi, format ribuan (`150.000`) ternormalisasi benar.
-- POP scope: tidak bisa membuat tagihan untuk pelanggan di luar POP yang diizinkan.
+- Region scope: tidak bisa membuat tagihan untuk pelanggan di luar Region yang diizinkan.
 - Route `customers.invoices.manual` dan modal lama sudah tidak ada; `grep` `storeManualInvoice|invoices.manual|manual-invoice-modal` di `app/ routes/ resources/ tests/ docs/billing-pembayaran/` bersih (§4 butir 6).
 
 ---

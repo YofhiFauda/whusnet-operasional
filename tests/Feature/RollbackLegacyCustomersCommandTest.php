@@ -33,7 +33,7 @@ class RollbackLegacyCustomersCommandTest extends TestCase
 
     public function test_dry_run_tanpa_force_tidak_menghapus_apa_pun(): void
     {
-        $pop = $this->createPop('POP-RB-A', 'RBA', 'Cabang Rollback A');
+        $pop = $this->createPop('POP-RB-A', 'RBA', 'Region Rollback A');
         $customer = $this->createLegacyCustomer($pop, 'RBA001', 'OLD-RBA001', 'Pelanggan Legacy A');
         $this->createLegacyInvoice($customer, $pop, 'INV-RBA-001', 'OLD-INV-RBA-001');
 
@@ -45,7 +45,7 @@ class RollbackLegacyCustomersCommandTest extends TestCase
 
     public function test_force_menghapus_customer_legacy_beserta_invoice_dan_payment_bersih(): void
     {
-        $pop = $this->createPop('POP-RB-B', 'RBB', 'Cabang Rollback B');
+        $pop = $this->createPop('POP-RB-B', 'RBB', 'Region Rollback B');
         $customer = $this->createLegacyCustomer($pop, 'RBB001', 'OLD-RBB001', 'Pelanggan Legacy B');
         $invoice = $this->createLegacyInvoice($customer, $pop, 'INV-RBB-001', 'OLD-INV-RBB-001');
         $this->createLegacyPayment($invoice, 'PAY-RBB-001', 'OLD-PAY-RBB-001');
@@ -60,7 +60,7 @@ class RollbackLegacyCustomersCommandTest extends TestCase
 
     public function test_customer_bukan_hasil_import_tidak_disentuh(): void
     {
-        $pop = $this->createPop('POP-RB-C', 'RBC', 'Cabang Rollback C');
+        $pop = $this->createPop('POP-RB-C', 'RBC', 'Region Rollback C');
         $manualCustomer = Customer::create([
             'customer_code' => 'RBC-MANUAL',
             'full_name' => 'Pelanggan Manual',
@@ -82,7 +82,7 @@ class RollbackLegacyCustomersCommandTest extends TestCase
 
     public function test_customer_legacy_dengan_tiket_terkunci_tidak_dihapus(): void
     {
-        $pop = $this->createPop('POP-RB-D', 'RBD', 'Cabang Rollback D');
+        $pop = $this->createPop('POP-RB-D', 'RBD', 'Region Rollback D');
         $customer = $this->createLegacyCustomer($pop, 'RBD001', 'OLD-RBD001', 'Pelanggan Legacy Dengan Tiket');
         $staff = User::factory()->create(['status' => 'active']);
 
@@ -104,7 +104,7 @@ class RollbackLegacyCustomersCommandTest extends TestCase
 
     public function test_customer_legacy_dengan_invoice_baru_terkunci_tidak_dihapus(): void
     {
-        $pop = $this->createPop('POP-RB-E', 'RBE', 'Cabang Rollback E');
+        $pop = $this->createPop('POP-RB-E', 'RBE', 'Region Rollback E');
         $customer = $this->createLegacyCustomer($pop, 'RBE001', 'OLD-RBE001', 'Pelanggan Legacy Dengan Tagihan Baru');
         // Invoice TANPA old_invoice_id = tagihan baru yang terbit pasca-migrasi (bukan hasil import).
         $this->createLegacyInvoice($customer, $pop, 'INV-RBE-002', null);
@@ -117,18 +117,18 @@ class RollbackLegacyCustomersCommandTest extends TestCase
 
     public function test_rollback_cabang_ikut_menghapus_customer_di_mini_pop_anaknya(): void
     {
-        $cabang = $this->createPop('POP-RB-F', 'RBF', 'Cabang Rollback F');
+        $cabang = $this->createPop('POP-RB-F', 'RBF', 'Region Rollback F');
         $miniPop = Pop::create([
             'code' => 'POP-RB-F1',
             'pop_code' => 'RBF1',
             'registration_prefix' => 'RQ',
             'cid_prefix' => 'RBF',
-            'name' => 'Mini POP Rollback F1',
+            'name' => 'POP Rollback F1',
             'type' => 'mini_pop',
             'parent_id' => $cabang->id,
             'status' => 'active',
         ]);
-        $customer = $this->createLegacyCustomer($miniPop, 'RBF1001', 'OLD-RBF1001', 'Pelanggan Legacy Mini POP');
+        $customer = $this->createLegacyCustomer($miniPop, 'RBF1001', 'OLD-RBF1001', 'Pelanggan Legacy POP');
 
         $this->artisan('app:rollback-legacy-customers', ['pop_code' => 'RBF', '--force' => true])
             ->assertSuccessful();
@@ -137,14 +137,14 @@ class RollbackLegacyCustomersCommandTest extends TestCase
     }
 
     /**
-     * Regresi 2026-11-23: rollback Siman (Cabang D, Mini POP D1 + D2) meledak
+     * Regresi 2026-11-23: rollback Siman (Region D, POP D1 + D2) meledak
      * `LazyLoadingViolationException` di `descendantPopIds()`. Laravel cuma
      * mencegah lazy load pada model yang diambil sebagai koleksi >1 baris —
-     * test di atas cuma punya SATU Mini POP, jadi tidak pernah menangkapnya.
+     * test di atas cuma punya SATU POP, jadi tidak pernah menangkapnya.
      */
     public function test_rollback_cabang_dengan_beberapa_mini_pop_tidak_meledak_lazy_loading(): void
     {
-        $cabang = $this->createPop('POP-RB-G', 'RBG', 'Cabang Rollback G');
+        $cabang = $this->createPop('POP-RB-G', 'RBG', 'Region Rollback G');
         $customers = [];
         foreach (['1', '2'] as $segment) {
             $miniPop = Pop::create([
@@ -152,7 +152,7 @@ class RollbackLegacyCustomersCommandTest extends TestCase
                 'pop_code' => 'RBG'.$segment,
                 'registration_prefix' => 'RQ',
                 'cid_prefix' => 'RBG',
-                'name' => 'Mini POP Rollback G'.$segment,
+                'name' => 'POP Rollback G'.$segment,
                 'type' => 'mini_pop',
                 'parent_id' => $cabang->id,
                 'status' => 'active',
@@ -170,7 +170,7 @@ class RollbackLegacyCustomersCommandTest extends TestCase
 
     public function test_data_survey_dan_pemasangan_hasil_import_ikut_terhapus_tanpa_mengunci_rollback(): void
     {
-        $pop = $this->createPop('POP-RB-G', 'RBG', 'Cabang Rollback G');
+        $pop = $this->createPop('POP-RB-G', 'RBG', 'Region Rollback G');
         $customer = $this->createLegacyCustomer($pop, 'RBG001', 'OLD-RBG001', 'Pelanggan Legacy Survey Pemasangan');
 
         CustomerSurvey::create([

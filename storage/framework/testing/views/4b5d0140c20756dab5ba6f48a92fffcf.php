@@ -6,7 +6,7 @@
     // 'waiting_business_development_verification' (kategori Bisnis, gate BD,
     // ADHOC-67 susulan) TERMASUK di sini — pelanggan tahap ini SUDAH lolos
     // CS (tab Registrasi/Survey/Pemasangan/Pengujian sudah final), cuma tab
-    // Verifikasi yang beda isinya (lihat cabang BD di dalamnya).
+    // Verifikasi yang beda isinya (lihat region BD di dalamnya).
     $isVerifAdminStage = in_array($status, ['installed', 'verification_admin', 'active', \App\Enums\WorkflowTransition::WAITING_BUSINESS_DEVELOPMENT_VERIFICATION->value]);
     $isWaitingBdStageForBadge = $status === \App\Enums\WorkflowTransition::WAITING_BUSINESS_DEVELOPMENT_VERIFICATION->value;
 
@@ -1702,7 +1702,7 @@ unset($__errorArgs, $__bag); ?>
     }
 
     function calculateFees() {
-        // Cabang BD (WAITING_BUSINESS_DEVELOPMENT_VERIFICATION) tidak
+        // Region BD (WAITING_BUSINESS_DEVELOPMENT_VERIFICATION) tidak
         // merender form CS sama sekali — `billing_params`/`verifyForm`
         // gak ada di DOM. Guard di sini (satu titik), bukan di tiap
         // pemanggil (inline onkeyup/onchange DAN initial call di

@@ -54,10 +54,10 @@ class CollectorPaymentService
      * Validasi cepat tanpa lock — supaya pesan gagal per baris bisa
      * dikembalikan tanpa perlu masuk transaksi dulu untuk kasus umum.
      *
-     * `$viewer` menentukan POP scope yang dipakai: admin memakai scope-nya
+     * `$viewer` menentukan Region scope yang dipakai: admin memakai scope-nya
      * sendiri, kolektor memakai scope dirinya. Dua-duanya harus lolos —
      * pelanggan di luar scope penagih tetap ditolak walau `collector_id`-nya
-     * cocok (guard §14.2 no. 4: scope POP bisa dipersempit setelah assign).
+     * cocok (guard §14.2 no. 4: scope Region bisa dipersempit setelah assign).
      *
      * SENGAJA tidak mengecek jendela jatuh tempo (§10). Jendela itu aturan
      * TAMPILAN — kalau ikut ditegakkan di tulis, pembayaran sah bisa ditolak
@@ -93,15 +93,15 @@ class CollectorPaymentService
             if (! $invoice) {
                 $failures[] = [
                     'invoice_id' => $row['invoice_id'],
-                    'reason' => 'Invoice tidak ditemukan atau di luar scope POP Anda.',
+                    'reason' => 'Invoice tidak ditemukan atau di luar scope Region Anda.',
                 ];
 
                 continue;
             }
 
             // Kepemilikan pelanggan hanya berlaku untuk kolektor (penugasan
-            // admin). Teknisi mencatat pelanggan mana pun dalam POP scope-nya
-            // (rancangan-pembayaran-teknisi §5) — POP scope tetap dicek di
+            // admin). Teknisi mencatat pelanggan mana pun dalam Region scope-nya
+            // (rancangan-pembayaran-teknisi §5) — Region scope tetap dicek di
             // `applyUserScope($viewer)` di atas.
             if (! $invoice->customer) {
                 $failures[] = [
@@ -495,10 +495,10 @@ class CollectorPaymentService
     }
 
     /**
-     * Notif ke pop_admin per POP yang kena setoran ini — sistem ini gak punya
+     * Notif ke pop_admin per Region yang kena setoran ini — sistem ini gak punya
      * role "Finance Pusat", jadi penerima paling pas adalah pop_admin: dialah
-     * yang pegang payments.validate/reject buat POP-nya. Di-grup per pop_id
-     * karena satu batch kolektor secara teknis bisa nyentuh invoice lintas POP
+     * yang pegang payments.validate/reject buat Region-nya. Di-grup per pop_id
+     * karena satu batch kolektor secara teknis bisa nyentuh invoice lintas Region
      * walau jarang terjadi di praktik.
      *
      * Pesan murni informatif ("dicatat"). Verifikasi setoran kas baru masuk di
@@ -565,7 +565,7 @@ class CollectorPaymentService
     }
 
     /**
-     * Semua user berrole $roleCode yang punya akses ke POP $popId — pola sama
+     * Semua user berrole $roleCode yang punya akses ke Region $popId — pola sama
      * persis `TicketService::usersWithRoleInPop()`.
      */
     private function notifyRoleUsersInPop(int $popId, string $roleCode, string $title, string $message, string $actionUrl): void

@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-warehouse.header active="transfers-pending" title="Konfirmasi Barang Transfer" subtitle="Daftar transfer yang masih dalam perjalanan (in transit) — Pusat & Cabang bisa cek status konfirmasinya di sini." backUrl="{{ route('warehouse.stock.index') }}" />
+<x-warehouse.header active="transfers-pending" title="Konfirmasi Barang Transfer" subtitle="Daftar transfer yang masih dalam perjalanan (in transit) — Pusat & Region bisa cek status konfirmasinya di sini." backUrl="{{ route('warehouse.stock.index') }}" />
 
 <div class="space-y-6">
 
@@ -73,7 +73,7 @@
         @endif
     </div>
 
-    {{-- Dikirim dari sini, masih menunggu cabang tujuan konfirmasi --}}
+    {{-- Dikirim dari sini, masih menunggu region tujuan konfirmasi --}}
     <div class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl shadow-xs overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-700/80 flex items-center gap-3">
             <div class="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-600 dark:text-sky-400 flex items-center justify-center border border-sky-100 dark:border-sky-800/60 shrink-0">
@@ -82,7 +82,7 @@
                 </svg>
             </div>
             <div>
-                <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Terkirim, Menunggu Cabang Tujuan</h3>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Terkirim, Menunggu Region Tujuan</h3>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Transfer yang Anda kirim, masih menunggu gudang tujuan mengonfirmasi penerimaan.</p>
             </div>
             <span class="ml-auto inline-flex px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
@@ -92,7 +92,7 @@
 
         @if($awaitingOtherSide->isEmpty())
             <div class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                Tidak ada transfer yang sedang menunggu konfirmasi dari cabang lain.
+                Tidak ada transfer yang sedang menunggu konfirmasi dari region lain.
             </div>
         @else
             <div class="overflow-x-auto">

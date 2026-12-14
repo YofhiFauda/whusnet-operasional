@@ -64,7 +64,7 @@ class RuasKabelAntarNodeTest extends TestCase
         $this->seed(NetworkNodeTypeSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang K1']);
+        $this->cabang = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region K1']);
         $this->mini = Pop::factory()->create(['type' => 'mini_pop', 'parent_id' => $this->cabang->id, 'name' => 'K1-M1']);
         $this->olt = NetworkNode::factory()->create([
             'node_type_id' => $this->typeId('olt_chassis'), 'anchor_pop_id' => $this->mini->id, 'code' => 'OLT-K', 'name' => 'OLT-K',
@@ -119,7 +119,7 @@ class RuasKabelAntarNodeTest extends TestCase
 
         try {
             $this->cable('KBL-1');
-            $this->fail('Kode kembar di Cabang yang sama harus ditolak.');
+            $this->fail('Kode kembar di Region yang sama harus ditolak.');
         } catch (ValidationException $exception) {
             $this->assertArrayHasKey('code', $exception->errors());
         }

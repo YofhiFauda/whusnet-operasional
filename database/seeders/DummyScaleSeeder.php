@@ -129,7 +129,7 @@ class DummyScaleSeeder extends Seeder
         $items = DB::table('items')->get()->keyBy('code');
         $adminId = DB::table('users')->orderBy('id')->value('id');
 
-        $needed = ['teknisi', 'kolektor', 'pic_gudang', 'sales', 'business_development'];
+        $needed = ['teknisi', 'kolektor', 'pic_gudang', 'sales', 'business_development', 'agent'];
         $villages = DB::table('villages')
             ->join('districts', 'districts.id', '=', 'villages.district_id')
             ->where('districts.city_id', 1)
@@ -143,7 +143,7 @@ class DummyScaleSeeder extends Seeder
             return false;
         }
 
-        // Cabang → Mini POP (anak) → distribusi. Pelanggan dummy dibagi rata antar cabang.
+        // Region → POP (anak) → distribusi. Pelanggan dummy dibagi rata antar region.
         $branches = [];
         foreach ($cabang as $pop) {
             $mini = Pop::query()->where('parent_id', $pop->id)->where('type', 'mini_pop')->orderBy('id')->first();
@@ -158,7 +158,7 @@ class DummyScaleSeeder extends Seeder
         }
 
         if ($branches === []) {
-            $this->command?->error('Tidak ada pasangan Cabang → Mini POP aktif.');
+            $this->command?->error('Tidak ada pasangan Region → POP aktif.');
 
             return false;
         }
@@ -201,7 +201,7 @@ class DummyScaleSeeder extends Seeder
             'kolektor' => [3, 2],
             'pic_gudang' => [1, 1],
             'sales' => [2, 1],
-            'business_development' => [1, 0], // satu BD lintas cabang cukup (index 0 = cabang pertama)
+            'business_development' => [1, 0], // satu BD lintas region cukup (index 0 = cabang pertama)
         ];
 
         foreach ($this->ref['branches'] as $b => $branch) {
@@ -242,12 +242,34 @@ class DummyScaleSeeder extends Seeder
             }
         }
 
-        // Master Agent (Skema 3) — kode `DMY-AGT-n` jadi penanda purge.
+        // Agent referral (Skema 3) = akun agent penagih di bawah kolektor
+        // (rancangan-satu-master-agent.md). Email `dummy.agent.*` ikut purge
+        // user dummy yang sudah ada.
         $agents = [];
+        $branchKeys = array_keys($this->ref['branches']);
         foreach (range(1, 4) as $n) {
-            $code = "DMY-AGT-{$n}";
-            DB::table('agents')->updateOrInsert(['code' => $code], ['name' => "Agent Dummy {$n}", 'phone' => '0813'.str_pad((string) mt_rand(0, 99999999), 8, '0', STR_PAD_LEFT), 'is_active' => 1, 'created_at' => now(), 'updated_at' => now()]);
-            $agents[$code] = DB::table('agents')->where('code', $code)->value('id');
+            $b = $branchKeys[($n - 1) % count($branchKeys)];
+            $branch = $this->ref['branches'][$b];
+            $email = sprintf('dummy.agent.%s%d@whusnet.test', strtolower($branch['pop']->code), $n);
+            $id = DB::table('users')->where('email', $email)->value('id') ?? DB::table('users')->insertGetId([
+                'role_id' => $this->ref['roles']['agent'],
+                'parent_collector_id' => $staff[$b]['kolektor'][0],
+                'name' => "Agent Dummy {$n}",
+                'email' => $email,
+                'email_verified_at' => now(),
+                'password' => $hash,
+                'phone' => '0813'.str_pad((string) mt_rand(0, 99999999), 8, '0', STR_PAD_LEFT),
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            $scopeId = DB::table('user_role_scopes')->where(['user_id' => $id, 'role_id' => $this->ref['roles']['agent']])->value('id')
+                ?? DB::table('user_role_scopes')->insertGetId([
+                    'user_id' => $id, 'role_id' => $this->ref['roles']['agent'], 'scope_type' => 'selected_pop',
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            DB::table('user_role_scope_targets')->updateOrInsert(['user_role_scope_id' => $scopeId, 'pop_id' => $branch['pop']->id]);
+            $agents[] = $id;
         }
 
         $this->ref['agents'] = $agents;
@@ -258,10 +280,10 @@ class DummyScaleSeeder extends Seeder
     // ───────────────────────── infrastruktur ─────────────────────────
 
     /**
-     * Pohon per Mini POP: OLT chassis → Slot → PON → ODP (aturan induk-anak ada di
-     * `network_node_type_rules`), plus Switch Mini POP berport. Kapasitas ODP
+     * Pohon per POP: OLT chassis → Slot → PON → ODP (aturan induk-anak ada di
+     * `network_node_type_rules`), plus Switch POP berport. Kapasitas ODP
      * 16 port × 8 ODP/PON = 128 pelanggan/PON, jadi 3 chassis × 4 slot × 16 PON
-     * × 8 ODP × 16 port ≈ 24.5k port per Mini POP (cukup buat ~25k pelanggan).
+     * × 8 ODP × 16 port ≈ 24.5k port per POP (cukup buat ~25k pelanggan).
      */
     private function seedInfrastructure(): void
     {
@@ -484,7 +506,7 @@ class DummyScaleSeeder extends Seeder
             }
         }
 
-        // 4) Transfer Pusat → Cabang.
+        // 4) Transfer Pusat → Region.
         $transferId = $this->takeId('inventory_transfers');
         $transfers = [];
         foreach ($this->ref['branches'] as $b => $branch) {
@@ -744,8 +766,8 @@ class DummyScaleSeeder extends Seeder
                     'address' => $address, 'latitude' => $lat, 'longitude' => $lng, 'foto_rumah' => null, 'city_id' => 1,
                     'district_id' => $village->district_id, 'village_id' => $village->id, 'internet_package_id' => $package->id,
                     'contract_period_months' => 12, 'discount_amount' => $discount, 'tax_percent' => 11, 'sales_code' => $salesUserId ? 'SLS-'.$salesUserId : null,
-                    'agent_code' => $agentId ? array_search($agentId, $this->ref['agents'], true) : null,
-                    'referral_customer_code' => $referrer['code'] ?? null, 'sales_user_id' => $salesUserId, 'agent_id' => $agentId, 'referral_customer_id' => $referrer['id'] ?? null, 'foto_kontrak' => null,
+                    'agent_code' => null,
+                    'referral_customer_code' => $referrer['code'] ?? null, 'sales_user_id' => $salesUserId, 'referral_agent_user_id' => $agentId, 'referral_customer_id' => $referrer['id'] ?? null, 'foto_kontrak' => null,
                     'ont_sn' => $ontSerial, 'odp_code' => $odp['code'] ?? null, 'olt_code' => $odp['olt'] ?? null, 'vlan_id' => isset($odp['vlan']) ? (string) $odp['vlan'] : null,
                     'created_at' => $registeredAt, 'updated_at' => now(), 'created_by' => $this->ref['adminId'], 'updated_by' => null,
                 ];
@@ -1053,6 +1075,7 @@ class DummyScaleSeeder extends Seeder
             DB::table('fop_task_team_user')->whereIn('fop_task_team_id', $chunk->all())->delete();
         }
         DB::table('fop_task_teams')->where('name', 'like', 'DMY %')->delete();
+        // Sisa master agent dummy dari run sebelum Satu Master Agent (2026-12-12).
         DB::table('agents')->where('code', 'like', 'DMY-AGT-%')->delete();
 
         $nodeIds = DB::table('network_nodes')->where('code', 'like', 'DMY-%')->pluck('id');
@@ -1181,7 +1204,7 @@ class DummyScaleSeeder extends Seeder
         return ++$this->docCounters[$key];
     }
 
-    /** Nomor urut pelanggan berikutnya di satu Cabang (maks angka `customer_code` yang ada + 1). */
+    /** Nomor urut pelanggan berikutnya di satu Region (maks angka `customer_code` yang ada + 1). */
     private function nextCustomerNumber(int $popId): int
     {
         $max = (int) DB::table('customers')->where('pop_id', $popId)

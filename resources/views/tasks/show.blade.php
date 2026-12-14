@@ -142,9 +142,9 @@
                     @endif
                 </div>
             </div>
-            {{-- Metric 4: POP / Cabang --}}
+            {{-- Metric 4: Region --}}
             <div class="p-4 flex flex-col justify-between min-w-0">
-                <span class="text-[9px] font-bold uppercase tracking-wider text-text-muted font-ui select-none">POP / Cabang</span>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-text-muted font-ui select-none">Region</span>
                 <span class="text-xs font-bold text-text-main mt-1.5 font-ui truncate" title="{{ $task->pop?->name ?? '—' }}">{{ $task->pop?->name ?? '—' }}</span>
             </div>
             {{-- Metric 5: Durasi Aktual --}}
@@ -677,12 +677,12 @@
                 <div class="space-y-3 text-xs select-text">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div class="bg-surface-muted border border-border rounded-xl p-3 shadow-xs">
-                            <span class="block text-[9px] text-text-muted font-bold uppercase font-ui select-none">POP Pembina</span>
+                            <span class="block text-[9px] text-text-muted font-bold uppercase font-ui select-none">Region Pembina</span>
                             <span class="text-xs font-bold text-text-main mt-1 block font-ui">{{ $task->pop?->name ?? 'Pusat' }}</span>
                         </div>
                         <div class="bg-surface-muted border border-border rounded-xl p-3 shadow-xs">
                             <span class="block text-[9px] text-text-muted font-bold uppercase font-ui select-none">Target / Lokasi</span>
-                            <span class="text-xs text-text-main font-semibold mt-1 block font-ui">{{ $task->pop?->address ?: 'Infrastruktur POP' }}</span>
+                            <span class="text-xs text-text-main font-semibold mt-1 block font-ui">{{ $task->pop?->address ?: 'Infrastruktur Region' }}</span>
                         </div>
                     </div>
                     <div class="bg-surface-muted border border-border rounded-xl p-3.5 shadow-xs">
@@ -1452,7 +1452,7 @@ $taskData = [
         const taskId = {{ (int) $task->id }};
         // Channel dipilih server sesuai izin pembuka halaman. fop.{pop_id}
         // digerbang task.view.all (sama dengan /fop) — payload-nya memuat
-        // task & pelanggan se-POP, jadi tidak dibuka untuk task.view.own.
+        // task & pelanggan se-Region, jadi tidak dibuka untuk task.view.own.
         // Teknisi cukup channel pribadinya: TaskStarted/TaskCompleted juga
         // disiarkan ke teknisi.{user_id} tiap anggota tim. Dulu halaman ini
         // selalu subscribe fop.{pop_id} ⇒ teknisi kena 403 (audit Coolify

@@ -25,10 +25,10 @@ use Illuminate\View\View;
  *
  * Dua batasan query yang dua-duanya wajib, bukan salah satu:
  *   - `collector_id = auth()->id()` — pelanggan tanggung jawabnya;
- *   - `applyUserScope()` (di dalam service) — POP scope efektifnya SEKARANG.
- * Assign yang benar menjamin keduanya sejalan, tapi scope POP bisa dipersempit
- * belakangan (kolektor dipindah cabang) tanpa assign lamanya dibersihkan —
- * tanpa lapis kedua, pelanggan di luar cabang barunya tetap muncul.
+ *   - `applyUserScope()` (di dalam service) — Region scope efektifnya SEKARANG.
+ * Assign yang benar menjamin keduanya sejalan, tapi scope Region bisa dipersempit
+ * belakangan (kolektor dipindah region) tanpa assign lamanya dibersihkan —
+ * tanpa lapis kedua, pelanggan di luar region barunya tetap muncul.
  *
  * docs/plan/kolektor/analisa-alur-kolektor-2.0.md §9, §10, §14.2.
  */
@@ -46,7 +46,7 @@ class CollectorWorklistController extends Controller
         // Teknisi (termasuk PIC gudang) TIDAK punya worklist kolektor. Pelanggan
         // teknisi tidak di-assign admin, jadi worklist ini (yang berbasis
         // assignment) tidak pernah relevan buat mereka. Teknisi dikirim ke
-        // halaman Catat Pembayaran yang mencari pelanggan dalam POP scope-nya.
+        // halaman Catat Pembayaran yang mencari pelanggan dalam Region scope-nya.
         if ($collector->isTechnician()) {
             return redirect()->route('technician-payments.index');
         }

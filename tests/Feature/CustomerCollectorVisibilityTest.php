@@ -35,7 +35,7 @@ class CustomerCollectorVisibilityTest extends TestCase
             'pop_code' => 'CCV1',
             'registration_prefix' => 'CV',
             'cid_prefix' => 'DV',
-            'name' => 'POP Collector Visibility',
+            'name' => 'Region Collector Visibility',
             'type' => 'cabang',
             'status' => 'active',
         ]);

@@ -12,9 +12,9 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * Otorisasi banyak channel Echo dalam satu request.
  *
  * Kenapa ada: layout mendengarkan 4 jenis channel badge (registrasi,
- * customers-list, invoices, isolation-cases) untuk TIAP POP yang boleh
+ * customers-list, invoices, isolation-cases) untuk TIAP Region yang boleh
  * dilihat user + lonceng notifikasi. pusher-js meminta auth per channel, jadi
- * owner dengan 8 POP menembak 33× `POST /broadcasting/auth` tiap load halaman
+ * owner dengan 8 Region menembak 33× `POST /broadcasting/auth` tiap load halaman
  * — 33 request PHP penuh (session, auth, middleware) cuma untuk tanda tangan
  * HMAC (audit Lighthouse List Pelanggan 2026-11-24). Klien
  * (resources/js/broadcast-auth-batch.js) menampung permintaan auth dalam satu
@@ -30,7 +30,7 @@ class BroadcastAuthBatchController extends Controller
 {
     /**
      * Batas atas channel per request — jauh di atas kebutuhan nyata
-     * (±5 jenis channel × jumlah Cabang), cuma penjaga input ekstrem.
+     * (±5 jenis channel × jumlah Region), cuma penjaga input ekstrem.
      */
     public const MAX_CHANNELS = 200;
 

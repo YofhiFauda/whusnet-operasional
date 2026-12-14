@@ -202,11 +202,11 @@ Status: **sesuai**
 
 Pelanggan bisa disimpan walaupun belum lengkap, lalu diberi status kelengkapan data sebelum masuk billing aktif.
 
-### 2.4 POP/Cabang dan pembatasan data per user
+### 2.4 Region dan pembatasan data per user
 
 Status: **sesuai**
 
-Implementasi sudah membatasi data berdasarkan POP/cabang dan role user.
+Implementasi sudah membatasi data berdasarkan Region/region dan role user.
 
 ### 2.5 RBAC dasar
 

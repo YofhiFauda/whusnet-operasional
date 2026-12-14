@@ -15,11 +15,11 @@ Dokumen terkait: `docs/master/sla-timeline/`, `docs/plan/analisa-target-sla-tick
 | Penanganan FOP Task | `fop_tasks.handling_sla_hours` | SURVEY: pelanggan daftar. PSB: survey selesai. Lainnya: `task_date` |
 | Pengerjaan teknisi | `tasks.sla_minutes` | Tombol Mulai. SURVEY: akhir hari jadwal |
 
-`FopTask::slaDeadline()` punya satu cabang tambahan: PSB yang punya `client_request_date` dan belum dijadwalkan memakai akhir hari tanggal itu.
+`FopTask::slaDeadline()` punya satu region tambahan: PSB yang punya `client_request_date` dan belum dijadwalkan memakai akhir hari tanggal itu.
 
 ### Akar masalah
 
-Tanggal permintaan pelanggan adalah janji, tetapi sistem hanya menghormatinya di satu cabang (PSB, belum dijadwalkan, papan FOP).
+Tanggal permintaan pelanggan adalah janji, tetapi sistem hanya menghormatinya di satu region (PSB, belum dijadwalkan, papan FOP).
 
 ### Temuan
 

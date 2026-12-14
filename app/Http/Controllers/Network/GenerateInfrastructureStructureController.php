@@ -76,7 +76,7 @@ class GenerateInfrastructureStructureController extends Controller
 
         $user = auth()->user();
         if (! $this->access->hasAllPopAccess($user)) {
-            // Perangkat yang belum tertambat ke POP (resolver melempar) tidak
+            // Perangkat yang belum tertambat ke Region (resolver melempar) tidak
             // pernah bisa dibuktikan masuk scope → 404 seperti node tak
             // dikenal, bukan 500.
             try {

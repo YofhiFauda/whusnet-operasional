@@ -88,7 +88,7 @@ Prinsip yang sama seperti `api-portal-pelanggan`: **webhook memberi tahu, API ya
 | Event baru (`customer.suspended`, dst) | Satu listener baru + satu entri destinasi di `config/webhooks.php` |
 | Tujuan baru (WhatsApp, email, Slack) | Satu adapter transport + satu entri config |
 | Konsumen baru (Website C, dst) | Satu entri config **dan** satu pemanggilan eksplisit di listener |
-| Routing per cabang | **Dilepas di rev. 8.** Kalau dibutuhkan lagi, ini alasan pertama untuk membangun ulang tabel dinamis |
+| Routing per region | **Dilepas di rev. 8.** Kalau dibutuhkan lagi, ini alasan pertama untuk membangun ulang tabel dinamis |
 
 ### Paling bernilai berikutnya: arah balik
 

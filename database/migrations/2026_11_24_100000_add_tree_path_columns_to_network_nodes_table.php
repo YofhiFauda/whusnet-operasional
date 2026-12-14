@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Schema;
  * `docs/plan/infrastruktur/plan/analisa-penyederhanaan-infrastruktur-skala-10k.md`).
  *
  * Kolom turunan pohon yang dirawat `NetworkNodePathService` — alasan desain
- * (kenapa `root_pop_id` = anchor mentah, bukan Cabang) ada di docblock
+ * (kenapa `root_pop_id` = anchor mentah, bukan Region) ada di docblock
  * service itu. Backfill memanggil service yang sama supaya aturan turunannya
  * cuma ada di satu tempat; di DB kosong (test) backfill = no-op.
  */

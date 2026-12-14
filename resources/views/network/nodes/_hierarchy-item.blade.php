@@ -35,10 +35,10 @@
          @if(str_starts_with((string) $item['parent'], 'node:')) data-tree-parent-id="{{ substr($item['parent'], 5) }}" @endif
      @endif
      @if($lazyPending)
-         {{-- Cabang lazy MULAI TERTUTUP dan memuat anak saat dibuka
+         {{-- Region lazy MULAI TERTUTUP dan memuat anak saat dibuka
               (`lazyTreeNode.setOpen`). Dulu mulai terbuka + `$watch('isOpen')`
               — watcher tidak terpanggil untuk nilai awal, jadi anak tidak
-              pernah dimuat sampai cabang ditutup lalu dibuka lagi. --}}
+              pernah dimuat sampai region ditutup lalu dibuka lagi. --}}
          x-data="lazyTreeNode(@js(route('network.nodes.children', $item['id'])))"
          {{-- Buka otomatis bila perangkat ini leluhur Slot/PON/ODP terpilih
               lewat `?node=` (`treeOpenIds`, dihitung server dalam scope). --}}
@@ -54,7 +54,7 @@
          @if($isNode) @click="selectNode({{ $item['id'] }}){{ $item['type'] === 'odp' ? '; isOpen = true' : '' }}" :class="{ 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-l-2 border-l-sky-600 font-semibold shadow-2xs': selectedNodeId === {{ $item['id'] }} }" @endif>
         <div class="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
             @if($childKeys !== [] || $lazyPending)
-                <button type="button" @click.stop="toggle()" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted hover:text-text-main transition-colors cursor-pointer" title="Buka/Tutup Cabang">
+                <button type="button" @click.stop="toggle()" class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-text-muted hover:bg-surface-muted hover:text-text-main transition-colors cursor-pointer" title="Buka/Tutup Region">
                     <svg class="h-3.5 w-3.5 transition-transform duration-150" :class="{ '-rotate-90': !isOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" /></svg>
                 </button>
             @else
@@ -109,7 +109,7 @@
         </div>
     @elseif($lazyPending)
         {{-- Slot ke bawah tidak dimuat di proyeksi default (lazy load) —
-             diambil lewat `network.nodes.children` saat cabang ini dibuka.
+             diambil lewat `network.nodes.children` saat region ini dibuka.
              URL datang dari `data-children-url` yang dirender server-side
              lewat `route()` di atas. Anak lazy dirender REKURSIF lewat
              `#lazy-tree-node-template` (Slot → PON → ODP), jadi ODP di

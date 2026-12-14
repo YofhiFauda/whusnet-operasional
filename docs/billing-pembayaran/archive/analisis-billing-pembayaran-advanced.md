@@ -8,7 +8,7 @@ Dokumen ini menyajikan analisis mendalam dan rancangan solusi teknis untuk menga
 
 ## 1. Analisis Alur Logika Bisnis & Kasus Finansial Khusus
 
-Sistem billing internal kita menempatkan pelanggan (`customers`) sebagai pusat data. Seluruh tagihan (`invoices`) dan pembayaran (`payments`) harus mengacu pada satu pelanggan dan dikaitkan dengan POP/Cabang untuk pembatasan data yang aman.
+Sistem billing internal kita menempatkan pelanggan (`customers`) sebagai pusat data. Seluruh tagihan (`invoices`) dan pembayaran (`payments`) harus mengacu pada satu pelanggan dan dikaitkan dengan Region untuk pembatasan data yang aman.
 
 Berikut adalah pemecahan logika bisnis untuk setiap skenario transaksi keuangan:
 
@@ -89,12 +89,12 @@ Alih-alih memaksa kasir masuk ke halaman pelanggan -> klik invoice -> klik input
 5. Submit diproses via AJAX (Fetch API) ke endpoint pembayaran. Setelah sukses, baris tabel ter-update secara reaktif dan status tagihan langsung berubah (misal: badge abu-abu "Belum Dibayar" langsung berganti hijau "Lunas").
 
 ### B. Pembayaran Masal Berdasarkan Kolektor (Bulk Field Payment)
-Dalam model operasional ISP, staf kolektor lapangan sering mengumpulkan tunai dari puluhan pelanggan di daerah tertentu, kemudian menyetorkan uang terkumpul secara kolektif kepada kasir di kantor pusat/cabang.
+Dalam model operasional ISP, staf kolektor lapangan sering mengumpulkan tunai dari puluhan pelanggan di daerah tertentu, kemudian menyetorkan uang terkumpul secara kolektif kepada kasir di kantor pusat/region.
 
 **Mekanisme UX**:
 1. Buat menu/halaman baru `/payments/bulk-collector`.
 2. Admin memilih **Nama Kolektor** (dropdown berisi daftar sales/teknisi/kolektor) dan **Periode Tagihan**.
-3. Sistem memunculkan tabel berisi seluruh tagihan aktif (unpaid) dari pelanggan yang ditugaskan ke kolektor tersebut (POP/Wilayah yang sama).
+3. Sistem memunculkan tabel berisi seluruh tagihan aktif (unpaid) dari pelanggan yang ditugaskan ke kolektor tersebut (Region/Wilayah yang sama).
 4. Setiap baris memiliki checkbox dan input field **"Nominal Diterima"** (default auto-fill sisa tagihan berjalan).
 5. Admin dapat mencentang seluruh pelanggan yang pembayarannya disetorkan oleh kolektor, melakukan penyesuaian nominal jika ada yang mencicil atau membayar lebih, lalu mengklik **"Proses Pembayaran Masal (X Data)"**.
 6. Sistem memproses transaksi bulk ini secara aman di database dalam satu database transaction block.
@@ -170,9 +170,9 @@ ADD COLUMN `deposit_applied` DECIMAL(12, 2) NULL DEFAULT 0.00 AFTER `remaining_a
 2. **Risiko Overlapping Pembayaran Masal (Bulk)**:
    - *Penyebab*: Admin menekan tombol proses massal berkali-kali karena koneksi lambat (double-submit).
    - *Mitigasi*: Implementasikan penonaktifan tombol submit (loading state) pada UI/UX, dan tambahkan pengaman tingkat DB berupa pengecekan status invoice ter-lock (`lockForUpdate()`) sebelum memproses record pembayaran.
-3. **Risiko Kebocoran Data Scope Cabang**:
-   - *Penyebab*: Kasir cabang tertentu memproses bulk payment kolektor dari wilayah cabang lain.
-   - *Mitigasi*: Terapkan filter scope POP ketat di level query controller. Kasir dengan scope POP terbatas hanya diizinkan melihat tagihan pelanggan di wilayah POP yang di-assign padanya (`user_pops`).
+3. **Risiko Kebocoran Data Scope Region**:
+   - *Penyebab*: Kasir region tertentu memproses bulk payment kolektor dari wilayah region lain.
+   - *Mitigasi*: Terapkan filter scope Region ketat di level query controller. Kasir dengan scope Region terbatas hanya diizinkan melihat tagihan pelanggan di wilayah Region yang di-assign padanya (`user_pops`).
 
 ---
 

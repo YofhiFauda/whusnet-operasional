@@ -40,7 +40,7 @@ enum CollectorRole: string
         return $collector->isAgent() ? self::AGENT : self::KOLEKTOR;
     }
 
-    /** Sumber yang tunduk pada kepemilikan pelanggan (penugasan), bukan sekadar POP scope. */
+    /** Sumber yang tunduk pada kepemilikan pelanggan (penugasan), bukan sekadar Region scope. */
     public function ownsCustomers(): bool
     {
         return $this !== self::TEKNISI;

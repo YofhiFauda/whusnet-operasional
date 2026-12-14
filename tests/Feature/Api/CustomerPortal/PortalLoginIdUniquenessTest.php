@@ -12,12 +12,12 @@ use Tests\TestCase;
 
 /**
  * `login_id` = `{cid_prefix}00{bare_registration_id}` — dua pelanggan beda
- * POP dengan `customer_code` sama HARUS punya `login_id` beda, dan login
+ * Region dengan `customer_code` sama HARUS punya `login_id` beda, dan login
  * masing-masing HARUS resolve ke pelanggan yang benar (docs/api/api-portal-
  * pelanggan/business-logic.md §Autentikasi: kenapa bukan `cid`).
  *
  * Pakai `cid_prefix`, BUKAN `registration_prefix` — field itu SENGAJA boleh
- * sama di banyak POP (ID_NUMBERING_RULES.md §4, tanpa constraint unique),
+ * sama di banyak Region (ID_NUMBERING_RULES.md §4, tanpa constraint unique),
  * jadi gak beneran menjamin `login_id` unik global (bug ditemukan &
  * diperbaiki 2026-08-26, lihat `Customer::getPortalLoginIdAttribute()`).
  */

@@ -59,7 +59,7 @@ class TaskBillingItemsBreakdownTest extends TestCase
         $this->seed(CreqBillingVerificationFeatureSeeder::class);
         $this->seed(RolePermissionSeeder::class);
 
-        $this->pop = Pop::create(['code' => 'CREQBI-TEST', 'pop_code' => 'CQB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Breakdown Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->pop = Pop::create(['code' => 'CREQBI-TEST', 'pop_code' => 'CQB', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Breakdown Test', 'type' => 'cabang', 'status' => 'active']);
 
         $this->customer = Customer::create([
             'customer_code' => 'TEST-CREQBI-001',

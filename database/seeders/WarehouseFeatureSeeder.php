@@ -14,7 +14,7 @@ use Illuminate\Database\Seeder;
  * docs/plan/warehouse/rancangan-ui.md §1.2):
  *
  *   warehouse               — Dashboard stok + Ledger/riwayat transaksi (§2.1, §2.9)
- *   warehouse_transfer      — Transfer Pusat→Cabang, buat & terima (§2.2, §2.3)
+ *   warehouse_transfer      — Transfer Pusat→Region, buat & terima (§2.2, §2.3)
  *   warehouse_issue         — Issue ke Teknisi (§2.4)
  *   warehouse_custody       — Lihat custody SEMUA teknisi (admin/gudang).
  *                              "Lihat custody SENDIRI" (teknisi) SENGAJA TIDAK
@@ -31,14 +31,14 @@ use Illuminate\Database\Seeder;
  *   warehouse_reassign      — Reassign custody teknisi resign/cuti (§3.6).
  *                              Sama, Service Fase 6, permission nyusul Fase 8.
  *   warehouse_report        — Laporan agregat periodik (movement & kerugian
- *                              per gudang/cabang) — Fase 2 P2 (2026-09-03,
+ *                              per gudang/region) — Fase 2 P2 (2026-09-03,
  *                              fase-2-adaptasi-wms.md).
  *     └─ warehouse_report.sold_to_customer — Laporan Barang Terjual ke
  *                              Pelanggan (Ownership Modem Sewa/Beli, Task 9) —
- *                              daftar `InventorySerialSale`, discope POP
+ *                              daftar `InventorySerialSale`, discope Region
  *                              pelanggan sama seperti root-nya.
- *   warehouse_stock_request — Permintaan Stok Cabang→Pusat (2026-09-03) —
- *                              jawaban gap "cabang habis stok, Pusat gak
+ *   warehouse_stock_request — Permintaan Stok Region→Pusat (2026-09-03) —
+ *                              jawaban gap "region habis stok, Pusat gak
  *                              sadar" (sebelumnya cuma badge Stok Rendah
  *                              pasif, gak ada sinyal aktif ke Pusat).
  *   warehouse_pengajuan_barang — Surat Pengajuan Barang (2026-11-06) — buat
@@ -70,29 +70,29 @@ class WarehouseFeatureSeeder extends Seeder
         $roots = [
             ['code' => 'warehouse', 'name' => 'Dashboard & Ledger Gudang', 'sort_order' => 13],
             ['code' => 'warehouse_transfer', 'name' => 'Transfer Antar Gudang', 'sort_order' => 14],
-            ['code' => 'warehouse_branch_sale', 'name' => 'Jual Beli SN Antar Cabang', 'sort_order' => 23],
-            ['code' => 'warehouse_branch_sale_price', 'name' => 'Harga Jual Beli Antar Cabang', 'sort_order' => 24],
+            ['code' => 'warehouse_branch_sale', 'name' => 'Jual Beli SN Antar Region', 'sort_order' => 23],
+            ['code' => 'warehouse_branch_sale_price', 'name' => 'Harga Jual Beli Antar Region', 'sort_order' => 24],
             ['code' => 'warehouse_issue', 'name' => 'Issue ke Teknisi', 'sort_order' => 15],
             ['code' => 'warehouse_custody', 'name' => 'Custody Teknisi (Semua)', 'sort_order' => 16],
             ['code' => 'warehouse_traceability', 'name' => 'Asset Traceability', 'sort_order' => 17],
             ['code' => 'warehouse_adjustment', 'name' => 'Adjustment Stok (Rusak/Hilang/Opname)', 'sort_order' => 18],
             ['code' => 'warehouse_reassign', 'name' => 'Reassign Custody Teknisi', 'sort_order' => 19],
             ['code' => 'warehouse_report', 'name' => 'Laporan Gudang (Agregat Periodik)', 'sort_order' => 20],
-            ['code' => 'warehouse_stock_request', 'name' => 'Permintaan Stok Cabang', 'sort_order' => 21],
+            ['code' => 'warehouse_stock_request', 'name' => 'Permintaan Stok Region', 'sort_order' => 21],
             // Cetak Invoice Transfer (rancangan-invoice-surat-jalan-transfer.md)
             // — root TERPISAH dari `warehouse_transfer` karena py data harga
             // satuan barang, audience-nya lebih sempit (Gudang Pusat doang,
-            // BUKAN pop_admin cabang yang juga pegang `warehouse_transfer.view`).
+            // BUKAN pop_admin region yang juga pegang `warehouse_transfer.view`).
             ['code' => 'warehouse_transfer_invoice', 'name' => 'Invoice Transfer Gudang', 'sort_order' => 22],
             // Surat Pengajuan Barang (gap #2 dari 3 feature report
             // 2026-11-05) — barang yang BELUM ada di gudang, beda dari
             // `warehouse_stock_request` (barang YANG SUDAH ada di katalog
             // tapi stoknya kosong). Satu keputusan approval: FOP.
             ['code' => 'warehouse_pengajuan_barang', 'name' => 'Surat Pengajuan Barang', 'sort_order' => 25],
-            // Kelola PIC Gudang per Cabang (ADHOC-313) — dulu numpang
+            // Kelola PIC Gudang per Region (ADHOC-313) — dulu numpang
             // `users.update`, kini root sendiri supaya bisa diatur di Role
             // Matrix terpisah dari Manajemen User.
-            ['code' => 'warehouse_pic_gudang', 'name' => 'Kelola PIC Gudang per Cabang', 'sort_order' => 26],
+            ['code' => 'warehouse_pic_gudang', 'name' => 'Kelola PIC Gudang per Region', 'sort_order' => 26],
         ];
 
         foreach ($roots as $root) {

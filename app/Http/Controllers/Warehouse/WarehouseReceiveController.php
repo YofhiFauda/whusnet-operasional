@@ -145,12 +145,12 @@ class WarehouseReceiveController extends Controller
     /**
      * Baris form (item_id + qty ATAU serial_numbers teks multi-baris,
      * + unit_price) → bentuk array yang diharapkan `InventoryReceiveService`.
-     * Cabang diputuskan dari `tracking_type` BARANG-nya — lihat docblock
+     * Region diputuskan dari `tracking_type` BARANG-nya — lihat docblock
      * `WarehouseTransferController::normalizeLines()` buat alasan lengkap.
      * Gak ada `lot_no` di sini lagi (ADHOC-75) — `InventoryReceiveService`
      * yang nentuin lot QUANTITY otomatis.
      *
-     * SERIALIZED pecah dua sub-cabang lagi berdasar `auto_generate_serial`
+     * SERIALIZED pecah dua sub-region lagi berdasar `auto_generate_serial`
      * item-nya: manual (daftar SN diketik) vs auto (jumlah unit doang, SN
      * digenerate sistem) — lihat
      * docs/plan/warehouse/analisa-generate-id-barang-non-serial.md.

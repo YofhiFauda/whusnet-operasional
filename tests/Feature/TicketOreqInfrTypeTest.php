@@ -25,8 +25,8 @@ use Tests\TestCase;
 /**
  * Tipe O-REQ & INFR REQ ikut bisa diajukan lewat Ticketing (dulu cuma MTN &
  * C-REQ — store() menolak 422 "Tipe ticket hanya boleh MTN atau C-REQ.").
- * Pelanggan opsional: boleh pilih pelanggan, boleh juga label bebas + POP
- * manual — tapi POP manualnya wajib Cabang, aturan yang sama dengan FopTask
+ * Pelanggan opsional: boleh pilih pelanggan, boleh juga label bebas + Region
+ * manual — tapi Region manualnya wajib Region, aturan yang sama dengan FopTask
  * O-REQ/INFR (FopTaskInfrastructureScopeService), supaya FopTask hasil
  * eskalasi tetap bisa diedit FOP.
  */
@@ -64,7 +64,7 @@ class TicketOreqInfrTypeTest extends TestCase
         $village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
 
         $this->cabang = Pop::create([
-            'name' => 'POP Jetis',
+            'name' => 'Region Jetis',
             'code' => 'POP-JTS',
             'type' => 'cabang',
             'address' => 'Jetis',
@@ -73,7 +73,7 @@ class TicketOreqInfrTypeTest extends TestCase
         ]);
 
         $this->miniPop = Pop::create([
-            'name' => 'Mini POP Jetis Utara',
+            'name' => 'POP Jetis Utara',
             'code' => 'MP-JTS-U',
             'type' => 'mini_pop',
             'parent_id' => $this->cabang->id,
@@ -134,8 +134,8 @@ class TicketOreqInfrTypeTest extends TestCase
     }
 
     /**
-     * Keputusan user 2026-12-08: POP manual O-REQ/INFR boleh Pusat, Cabang,
-     * maupun Mini POP — tiket menyimpan POP apa adanya.
+     * Keputusan user 2026-12-08: Region manual O-REQ/INFR boleh Pusat, Region,
+     * maupun POP — tiket menyimpan Region apa adanya.
      */
     #[Test]
     #[DataProvider('networkTypes')]
@@ -163,10 +163,10 @@ class TicketOreqInfrTypeTest extends TestCase
     }
 
     /**
-     * Form FOP O-REQ/INFR cuma terima POP Cabang (FopTaskController) — tiket
-     * Mini POP yang dieskalasi dinaikkan ke Cabang induknya, supaya FOP bisa
-     * langsung menyimpan Edit task tanpa memilih ulang Cabang. Tiket tetap
-     * menyimpan Mini POP aslinya.
+     * Form FOP O-REQ/INFR cuma terima Region (FopTaskController) — tiket
+     * POP yang dieskalasi dinaikkan ke Region induknya, supaya FOP bisa
+     * langsung menyimpan Edit task tanpa memilih ulang Region. Tiket tetap
+     * menyimpan POP aslinya.
      */
     #[Test]
     #[DataProvider('networkTypes')]

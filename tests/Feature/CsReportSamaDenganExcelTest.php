@@ -124,7 +124,7 @@ class CsReportSamaDenganExcelTest extends TestCase
             $this->assertEqualsWithDelta($expectedGrowth[$i], $growth, 0.0001);
         }
 
-        // B84:F95 Branch Contribution + B126:N137 cabang × bulan.
+        // B84:F95 Branch Contribution + B126:N137 region × bulan.
         $this->assertSame(163, collect($ins['by_branch'])->firstWhere('label', 'Whusnet')['total']);
         $this->assertEqualsWithDelta(0.2007, collect($ins['by_branch'])->firstWhere('label', 'Whusnet')['share'], 0.0001);
         $this->assertSame([1 => 24, 24, 11, 34, 39, 31], $ins['branch_month']['Whusnet']);
@@ -143,7 +143,7 @@ class CsReportSamaDenganExcelTest extends TestCase
             $dea['total'], $dea['revenue_loss'], $dea['reactivation'], $dea['average'], $dea['top_branch'], $dea['dismantle'],
         ]);
 
-        // B264:D271 per bulan, B333:F344 kontribusi cabang, B375:N386 cabang × bulan.
+        // B264:D271 per bulan, B333:F344 kontribusi region, B375:N386 region × bulan.
         $this->assertSame([1 => 131, 58, 41, 89, 65, 60], $dea['per_month']);
         $this->assertEqualsWithDelta(1.1707317073170731, $dea['growth_per_month']['April - Maret'], 0.0000001);
         $this->assertEqualsWithDelta(0.20945945945945946, collect($dea['by_branch'])->firstWhere('label', 'Whusnet')['share'], 0.0000001);

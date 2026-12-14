@@ -8,11 +8,11 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Fase 5.4b — filter POP (Cabang) + Mini POP multi-pilih (dropdown, cascade).
+ * Fase 5.4b — filter Region + POP multi-pilih (dropdown, cascade).
  *
- * Menjaga: render komponen, filter pop_id[] (cabang → customers.pop_id) &
- * mini_pop_id[] (Mini POP → customers.mini_pop_id) via whereIn, endpoint
- * /api/pop/mini cascade dari cabang, dan scope forUser di endpoint.
+ * Menjaga: render komponen, filter pop_id[] (region → customers.pop_id) &
+ * mini_pop_id[] (POP → customers.mini_pop_id) via whereIn, endpoint
+ * /api/pop/mini cascade dari region, dan scope forUser di endpoint.
  */
 class CustomerListPopFilterTest extends TestCase
 {
@@ -22,7 +22,7 @@ class CustomerListPopFilterTest extends TestCase
     {
         return Pop::create([
             'code' => $code, 'pop_code' => $code, 'registration_prefix' => 'RQ',
-            'cid_prefix' => $code, 'name' => "Cabang {$code}", 'type' => 'cabang', 'status' => 'active',
+            'cid_prefix' => $code, 'name' => "Region {$code}", 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 
@@ -42,26 +42,26 @@ class CustomerListPopFilterTest extends TestCase
         $mA1 = $this->mini($cA, 'AAA1');
         $mA2 = $this->mini($cA, 'AAA2');
 
-        Customer::factory()->create(['full_name' => 'Di Cabang A', 'status' => 'active', 'pop_id' => $cA->id, 'mini_pop_id' => $mA1->id]);
-        Customer::factory()->create(['full_name' => 'Di Cabang A Mini2', 'status' => 'active', 'pop_id' => $cA->id, 'mini_pop_id' => $mA2->id]);
-        Customer::factory()->create(['full_name' => 'Di Cabang B', 'status' => 'active', 'pop_id' => $cB->id]);
+        Customer::factory()->create(['full_name' => 'Di Region A', 'status' => 'active', 'pop_id' => $cA->id, 'mini_pop_id' => $mA1->id]);
+        Customer::factory()->create(['full_name' => 'Di Region A Mini2', 'status' => 'active', 'pop_id' => $cA->id, 'mini_pop_id' => $mA2->id]);
+        Customer::factory()->create(['full_name' => 'Di Region B', 'status' => 'active', 'pop_id' => $cB->id]);
 
         // Render komponen tanpa error.
         $this->get('/customers')->assertStatus(200);
 
-        // Filter Cabang A.
+        // Filter Region A.
         $res = $this->get("/customers?pop_id[]={$cA->id}&status=");
-        $res->assertSee('Di Cabang A');
-        $res->assertDontSee('Di Cabang B');
+        $res->assertSee('Di Region A');
+        $res->assertDontSee('Di Region B');
 
-        // Filter Mini POP A1 saja.
+        // Filter POP A1 saja.
         $res = $this->get("/customers?mini_pop_id[]={$mA1->id}&status=");
-        $res->assertSee('Di Cabang A');
-        $res->assertDontSee('Di Cabang A Mini2');
+        $res->assertSee('Di Region A');
+        $res->assertDontSee('Di Region A Mini2');
     }
 
     /**
-     * Regresi: panel dropdown POP/Cabang & Wilayah dulu `absolute` biasa di
+     * Regresi: panel dropdown Region & Wilayah dulu `absolute` biasa di
      * dalam bar filter — section pembungkusnya (_list_filters.blade.php)
      * punya `overflow-hidden` + `x-collapse`, yang diam-diam memotong panel
      * absolute itu sampai gak kelihatan sama sekali walau tombolnya ke-klik
@@ -92,7 +92,7 @@ class CustomerListPopFilterTest extends TestCase
         $names = collect($res->json())->pluck('name');
 
         $this->assertTrue($names->contains('Mini AAA1'));
-        $this->assertFalse($names->contains('Mini BBB1'), 'Mini dari cabang tak terpilih tidak boleh muncul.');
+        $this->assertFalse($names->contains('Mini BBB1'), 'Mini dari region tak terpilih tidak boleh muncul.');
     }
 
     public function test_endpoint_mini_kosong_tanpa_cabang(): void

@@ -28,7 +28,7 @@ use Tests\TestCase;
 /**
  * ADHOC-54 Fase Service — jalur hidup lengkap satu barang: RECEIVE (Pusat) →
  * TRANSFER (dispatch+confirm, termasuk skenario partial/mismatch) → ISSUE
- * (Cabang→Teknisi) → consumeFromCustody (FIFO lintas lot) → REASSIGN →
+ * (Region→Teknisi) → consumeFromCustody (FIFO lintas lot) → REASSIGN →
  * ADJUSTMENT. Satu test class besar karena tiap tahap butuh state dari tahap
  * sebelumnya — pola sama alur bisnisnya sendiri, bukan unit test terisolasi.
  */
@@ -55,7 +55,7 @@ class InventoryServiceLifecycleTest extends TestCase
         parent::setUp();
 
         $this->pusat = Pop::create(['code' => 'PUSAT', 'pop_code' => 'PST', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Gudang Pusat', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'CABANG', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Siman', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'CABANG', 'pop_code' => 'CBG', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Siman', 'type' => 'cabang', 'status' => 'active']);
 
         $catAktif = ItemCategory::where('code', 'media_converter')->firstOrFail();
         $catPasif = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
@@ -122,7 +122,7 @@ class InventoryServiceLifecycleTest extends TestCase
 
         $this->assertSame(TransferStatus::RECEIVED_PARTIAL, $transfer->status);
         $this->assertSame(SerialStatus::AVAILABLE, $serials[0]->fresh()->status);
-        $this->assertSame(SerialStatus::TRANSFERRED, $serials[1]->fresh()->status, 'SN hilang tetap TRANSFERRED, gak nyasar AVAILABLE di cabang');
+        $this->assertSame(SerialStatus::TRANSFERRED, $serials[1]->fresh()->status, 'SN hilang tetap TRANSFERRED, gak nyasar AVAILABLE di region');
 
         // 4. ISSUE ke teknisi A — dua lot beda harga.
         $issueSvc->issue($this->cabang, $this->teknisiA, [

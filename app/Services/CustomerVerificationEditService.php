@@ -21,9 +21,9 @@ use Illuminate\Validation\ValidationException;
  * buat benerin typo nama/HP/paket, padahal semua data itu sudah tampil di
  * layar yang sama (bug 2026-09-30, laporan user).
  *
- * Scope field SENGAJA sempit dan tetap — field jaringan (POP/Mini
+ * Scope field SENGAJA sempit dan tetap — field jaringan (Region/
  * POP/Distribusi/CID) dan data perangkat pemasangan TIDAK disentuh di sini.
- * Keduanya punya guard berat sendiri (lock pra-pemasangan, hierarki POP,
+ * Keduanya punya guard berat sendiri (lock pra-pemasangan, hierarki Region,
  * dampak ke CID) yang cuma benar kalau lewat NetworkAssignmentService/Edit
  * Pelanggan — menyalinnya jadi form cepat di sini gampang menyimpang dari
  * guard aslinya.

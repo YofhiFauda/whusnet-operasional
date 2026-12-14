@@ -19,9 +19,9 @@
                class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm text-slate-800 dark:text-slate-200 bg-white dark:bg-slate-800">
     </div>
     <div>
-        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Cabang</label>
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Region</label>
         <select name="pop_id" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-md text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200">
-            <option value="">Semua Cabang</option>
+            <option value="">Semua Region</option>
             @foreach($cabangs as $cabang)
                 <option value="{{ $cabang->id }}" @selected($popId === $cabang->id)>{{ $cabang->name }}</option>
             @endforeach
@@ -60,7 +60,7 @@
                         <th class="px-4 py-3">Jenis</th>
                         <th class="px-4 py-3 text-right">Terpasang</th>
                         <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3">Cabang</th>
+                        <th class="px-4 py-3">Region</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">

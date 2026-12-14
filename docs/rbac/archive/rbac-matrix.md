@@ -12,7 +12,7 @@ Pengembang/AI wajib merujuk ke dokumen ini saat membangun atau memodifikasi:
 - Menu Navigasi & Sidebar
 - Route & Controller Middleware
 - Eloquent Queries & Model Policies
-- Global Data Scopes (POP/Cabang)
+- Global Data Scopes (Region)
 - Tampilan Field Sensitif (PPPoE, WiFi, Data Teknis)
 - Audit Logs
 
@@ -22,9 +22,9 @@ Pengembang/AI wajib merujuk ke dokumen ini saat membangun atau memodifikasi:
 
 Untuk menghindari kompleksitas berlebih dan menjaga sistem tetap fleksibel, desain ini memisahkan secara tegas tiga dimensi keamanan:
 
-1. **Role (Siapa Anda):** Menentukan profil umum pekerjaan (misal: NOC, Teknisi, Sales). **Dilarang keras membuat Role per cabang** (seperti *NOC Cabang Ponorogo* atau *Teknisi Siman*).
+1. **Role (Siapa Anda):** Menentukan profil umum pekerjaan (misal: NOC, Teknisi, Sales). **Dilarang keras membuat Role per region** (seperti *NOC Region Ponorogo* atau *Teknisi Siman*).
 2. **Permission (Aksi Apa yang Bisa Dilakukan):** Ditentukan dengan format `{feature_code}.{action_code}` yang merepresentasikan akses spesifik pada node Feature Tree.
-3. **User Scope (Data Wilayah Mana yang Bisa Dilihat):** Menentukan cakupan data (POP/Cabang) yang boleh diakses oleh user.
+3. **User Scope (Data Wilayah Mana yang Bisa Dilihat):** Menentukan cakupan data (Region) yang boleh diakses oleh user.
 
 ```mermaid
 graph TD
@@ -34,19 +34,19 @@ graph TD
     Role -->|Memiliki| Permission[Permissions]
     Permission -->|Kombinasi| Feature[Feature Tree]
     Permission -->|Kombinasi| Action[Actions]
-    ScopeType -->|Membatasi| DataQuery[Query Database / POP Filter]
+    ScopeType -->|Membatasi| DataQuery[Query Database / Region Filter]
 ```
 
 ### Kasus Contoh Riil:
 - **NOC Pusat:** 
   - Role: `NOC`
-  - Scope: `all_pop` (Dapat memantau dan mengelola seluruh POP di Indonesia)
-- **POP Admin Siman:** 
-  - Role: `POP Admin`
-  - Scope: `selected_pop` dengan target `POP Siman` (Hanya dapat mengelola operasional untuk wilayah POP Siman saja)
+  - Scope: `all_pop` (Dapat memantau dan mengelola seluruh Region di Indonesia)
+- **Region Admin Siman:** 
+  - Role: `Region Admin`
+  - Scope: `selected_pop` dengan target `Region Siman` (Hanya dapat mengelola operasional untuk wilayah Region Siman saja)
 - **Teknisi Lapangan Jetis:** 
   - Role: `Teknisi`
-  - Scope: `assigned_only` atau `selected_pop` dengan target `POP Jetis` (Hanya melihat tugas survey/pemasangan miliknya atau data di POP Jetis)
+  - Scope: `assigned_only` atau `selected_pop` dengan target `Region Jetis` (Hanya melihat tugas survey/pemasangan miliknya atau data di Region Jetis)
 
 ---
 
@@ -56,15 +56,15 @@ Sistem memiliki **9 Role Utama** berikut:
 
 | No | Role Code | Role Name | Deskripsi Singkat |
 |---|---|---|---|
-| 1 | `owner` | Owner | Pemilik bisnis dengan akses penuh tanpa batas ke seluruh fitur dan cabang. |
+| 1 | `owner` | Owner | Pemilik bisnis dengan akses penuh tanpa batas ke seluruh fitur dan region. |
 | 2 | `atasan` | Atasan / Manager | Manajemen pusat untuk memantau dashboard, laporan, audit log, tanpa akses mengubah konfigurasi sistem inti. |
-| 3 | `admin` | Admin | Operator pusat yang mengelola konfigurasi master data (paket, user, POP) dan operasional nasional. |
-| 4 | `noc` | NOC (Network Operations) | Tim teknis jaringan pusat/cabang yang mengelola data teknis pelanggan (IP, VLAN, OLT, PPPoE). |
-| 5 | `helpdesk` | Helpdesk / CS Pusat | Layanan pelanggan tingkat pusat/cabang untuk pendaftaran, keluhan awal, dan informasi billing dasar. |
-| 6 | `fop` | FOP (Field Operations) | Koordinator lapangan yang mengatur penjadwalan survey, pemasangan, dan tim teknisi di cabang. |
+| 3 | `admin` | Admin | Operator pusat yang mengelola konfigurasi master data (paket, user, Region) dan operasional nasional. |
+| 4 | `noc` | NOC (Network Operations) | Tim teknis jaringan pusat/region yang mengelola data teknis pelanggan (IP, VLAN, OLT, PPPoE). |
+| 5 | `helpdesk` | Helpdesk / CS Pusat | Layanan pelanggan tingkat pusat/region untuk pendaftaran, keluhan awal, dan informasi billing dasar. |
+| 6 | `fop` | FOP (Field Operations) | Koordinator lapangan yang mengatur penjadwalan survey, pemasangan, dan tim teknisi di region. |
 | 7 | `teknisi` | Teknisi | Eksekutor lapangan yang mengisi laporan survey, melakukan instalasi fisik, dan mencatat perangkat. |
 | 8 | `sales` | Sales / Marketing | Agen penjualan yang berfokus menginput registrasi calon pelanggan baru. |
-| 9 | `pop_admin` | POP Admin | Administrator lokal POP/Cabang yang mengelola operasional harian cabang terkait. |
+| 9 | `pop_admin` | Region Admin | Administrator lokal Region yang mengelola operasional harian region terkait. |
 
 ---
 
@@ -130,7 +130,7 @@ Berikut adalah struktur fitur MVP yang valid. **Dilarang memasukkan fitur post-M
 
 Matriks berikut menentukan permission default yang dimasukkan melalui database seeder.
 
-| Feature / Sub-Feature | Owner | Atasan | Admin | NOC | Helpdesk | FOP | Teknisi | Sales | POP Admin |
+| Feature / Sub-Feature | Owner | Atasan | Admin | NOC | Helpdesk | FOP | Teknisi | Sales | Region Admin |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **dashboard.view** | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | **pops.*** | Yes | View | Yes | View | View | No | No | No | View |
@@ -180,7 +180,7 @@ Untuk menjamin kepatuhan bisnis, batasan-batasan berikut wajib diterapkan baik d
 2. **Teknisi:**
    - Sama sekali tidak boleh mengakses menu pembayaran atau mencatat pembayaran baru.
    - Tidak boleh membuat invoice tagihan atau mengubah nominal tagihan.
-   - Tidak boleh mengakses laporan keuangan global maupun cabang.
+   - Tidak boleh mengakses laporan keuangan global maupun region.
 3. **Helpdesk:**
    - Tidak boleh mengubah nominal tagihan yang sudah terbit.
    - Tidak boleh melakukan validasi pembayaran masuk.
@@ -189,20 +189,20 @@ Untuk menjamin kepatuhan bisnis, batasan-batasan berikut wajib diterapkan baik d
 4. **Sales:**
    - Hanya boleh mendaftarkan pelanggan baru.
    - Tidak boleh melihat laporan keuangan maupun audit log.
-   - Data pelanggan yang bisa dilihat dibatasi hanya pelanggan yang dia daftarkan (`own_created`) atau pelanggan dalam satu POP jika disetujui.
+   - Data pelanggan yang bisa dilihat dibatasi hanya pelanggan yang dia daftarkan (`own_created`) atau pelanggan dalam satu Region jika disetujui.
 
 ---
 
-## 7. Definisi User Scope (Pembatasan Data Cabang)
+## 7. Definisi User Scope (Pembatasan Data Region)
 
-User Scope menentukan baris data mana (wilayah POP/Cabang) yang boleh diakses oleh user. Filter scope harus dievaluasi secara otomatis pada query database.
+User Scope menentukan baris data mana (wilayah Region) yang boleh diakses oleh user. Filter scope harus dievaluasi secara otomatis pada query database.
 
 ### 7.1 Tipe-tipe Scope:
-- **`all_pop`**: User memiliki akses ke seluruh data tanpa filter wilayah POP.
+- **`all_pop`**: User memiliki akses ke seluruh data tanpa filter wilayah Region.
   - *Digunakan oleh:* Owner, Atasan, Admin Pusat, NOC Pusat.
-- **`selected_pop`**: User hanya memiliki akses ke data yang terhubung dengan daftar POP tertentu yang telah ditugaskan secara eksplisit di tabel `user_role_scope_targets`.
-  - *Digunakan oleh:* POP Admin, Helpdesk Cabang, Sales Cabang.
-- **`pop_tree`**: User memiliki akses ke satu POP Cabang utama beserta seluruh Mini POP (sub-POP) di bawah hierarkinya.
+- **`selected_pop`**: User hanya memiliki akses ke data yang terhubung dengan daftar Region tertentu yang telah ditugaskan secara eksplisit di tabel `user_role_scope_targets`.
+  - *Digunakan oleh:* Region Admin, Helpdesk Region, Sales Region.
+- **`pop_tree`**: User memiliki akses ke satu Region utama beserta seluruh POP (sub-Region) di bawah hierarkinya.
 - **`assigned_only`**: User hanya dapat melihat data pekerjaan (seperti survey/pemasangan) yang di-assign langsung kepada dirinya.
   - *Digunakan oleh:* Teknisi Lapangan.
 - **`own_created`**: User hanya dapat melihat data yang dibuat oleh ID user yang bersangkutan.
@@ -228,7 +228,7 @@ Route::post('/payments', [PaymentController::class, 'store'])->middleware('permi
 ```
 
 ### 8.2 Enforcement Query (Global Scope)
-Filter wilayah cabang wajib dilakukan di tingkat database menggunakan Eloquent Global Scope (misalnya `PopScope`) untuk menghindari kebocoran data tak sengaja.
+Filter wilayah region wajib dilakukan di tingkat database menggunakan Eloquent Global Scope (misalnya `PopScope`) untuk menghindari kebocoran data tak sengaja.
 
 ```php
 // Sketsa Penerapan Eloquent Global Scope

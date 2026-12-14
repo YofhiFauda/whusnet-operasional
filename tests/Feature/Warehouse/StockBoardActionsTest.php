@@ -128,7 +128,7 @@ class StockBoardActionsTest extends StockBoardTestCase
         $this->assertNoHref($this->url('warehouse.stock-requests.create', $this->pusat, $modem), $fragmen);
         $this->assertNoHref($this->url('warehouse.issues.create', $this->pusat, $modem), $fragmen);
 
-        // Cabang: kebalikannya — Minta Stok & Serah Teknisi, tanpa Transfer.
+        // Region: kebalikannya — Minta Stok & Serah Teknisi, tanpa Transfer.
         $cabang = $this->payload($fragmen, $this->cabangA, $konektor)['actions'];
         $this->assertNull($cabang['transferUrl']);
         $this->assertSame($this->url('warehouse.stock-requests.create', $this->cabangA, $konektor, ['lot_no' => '']), $cabang['requestStockUrl']);
@@ -197,7 +197,7 @@ class StockBoardActionsTest extends StockBoardTestCase
     #[Test]
     public function quantity_dua_harga_di_cabang_minta_dan_serah_tanpa_lot_no_opname_per_harga(): void
     {
-        $dua = $this->buatItem('SA-C2', 'Dropcore Dua Harga Cabang', 'quantity', 'meter');
+        $dua = $this->buatItem('SA-C2', 'Dropcore Dua Harga Region', 'quantity', 'meter');
         $lotBaru = 'SA-C2-20261001-000002';
         $this->stokQuantity($this->cabangA, $dua, 8);
         $this->stokQuantity($this->cabangA, $dua, 5, $lotBaru);

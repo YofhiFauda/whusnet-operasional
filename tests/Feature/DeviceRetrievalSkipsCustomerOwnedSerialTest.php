@@ -86,7 +86,7 @@ class DeviceRetrievalSkipsCustomerOwnedSerialTest extends TestCase
         $this->owner->roleScopes()->create(['role_id' => $ownerRole->id, 'scope_type' => ScopeType::ALL_POP->value]);
 
         $this->pusat = Pop::create(['code' => 'DO-PUSAT', 'pop_code' => 'DOP', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Pusat Ownership Test', 'type' => 'pusat', 'status' => 'active']);
-        $this->cabang = Pop::create(['code' => 'DO-CABANG', 'pop_code' => 'DOC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Ownership Test', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'DO-CABANG', 'pop_code' => 'DOC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Ownership Test', 'type' => 'cabang', 'status' => 'active']);
 
         $cat = ItemCategory::where('equipment_class', 'aktif')->firstOrFail();
         $this->modem = Item::create(['code' => 'DO-MODEM', 'name' => 'Modem Ownership Test', 'item_category_id' => $cat->id, 'unit' => 'unit', 'tracking_type' => 'serialized', 'ownership_mode' => 'installable']);

@@ -36,7 +36,7 @@ class CustomerWorkflowQrAutoIssueTest extends TestCase
     {
         $pop = Pop::create([
             'code' => 'WFA', 'pop_code' => 'WFA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Workflow QR', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Workflow QR', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         return Customer::factory()->create([

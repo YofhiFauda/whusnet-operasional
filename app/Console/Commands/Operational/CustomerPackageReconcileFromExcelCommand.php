@@ -5,8 +5,10 @@ namespace App\Console\Commands\Operational;
 use App\Console\Commands\Concerns\ParsesLegacySqlDump;
 use App\Enums\InvoiceType;
 use App\Enums\WorkflowTransition;
+use App\Models\AuditLog;
 use App\Models\Customer;
 use App\Models\CustomerService;
+use App\Models\CustomerStatusLog;
 use App\Models\CustomerTerminationReason;
 use App\Models\InternetPackage;
 use App\Models\Invoice;
@@ -17,6 +19,7 @@ use App\Models\RevenueSubcategory;
 use App\Models\User;
 use App\Models\Village;
 use App\Services\CustomerTerminationService;
+use App\Services\CustomerWorkflowService;
 use App\Services\InvoiceItemBuilder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -31,8 +34,8 @@ class CustomerPackageReconcileFromExcelCommand extends Command
 
     /**
      * Generalisasi dari command satu-off `app:sambit-okt2026-reconcile`
-     * (dibuat 2026-11-02 utk cabang Sambit) — dirubah per permintaan user
-     * biar bisa dipakai cabang mana pun yang punya rekap Excel manual
+     * (dibuat 2026-11-02 utk region Sambit) — dirubah per permintaan user
+     * biar bisa dipakai region mana pun yang punya rekap Excel manual
      * kolektor dengan format serupa. Fokus utama Data Pelanggan & Paket
      * (+harga layanan yang ikut nempel ke paket), DAN ikut membetulkan
      * invoice BULANAN yang belum dibayar sama sekali kalau kena generate
@@ -46,17 +49,17 @@ class CustomerPackageReconcileFromExcelCommand extends Command
      * Invoice yang SUDAH kena bayar sebagian/lunas TIDAK PERNAH disentuh —
      * itu butuh keputusan eksplisit beda, bukan backfill otomatis.
      *
-     * Setiap cabang punya kuirk beda (nama ditulis bebas kolektor, duplikat
+     * Setiap region punya kuirk beda (nama ditulis bebas kolektor, duplikat
      * nama, typo kode paket) — SATU set alias/skip/typo-fix tidak akan pas
-     * dipakai cabang lain begitu saja. Daripada hardcode per cabang di kelas
-     * PHP (dan harus bikin file command baru tiap cabang), konfigurasi itu
-     * dipisah ke JSON per cabang lewat --config, hasil review manual
-     * laporan reconcile cabang itu (JANGAN diisi otomatis dari fuzzy-
+     * dipakai region lain begitu saja. Daripada hardcode per region di kelas
+     * PHP (dan harus bikin file command baru tiap region), konfigurasi itu
+     * dipisah ke JSON per region lewat --config, hasil review manual
+     * laporan reconcile region itu (JANGAN diisi otomatis dari fuzzy-
      * matching — satu alias salah nempelin harga pelanggan ke orang yang
      * salah). Lihat `docs/database/excel/sambit-okt2026-config.json` sebagai
-     * contoh/referensi cabang Sambit.
+     * contoh/referensi region Sambit.
      *
-     * Root cause harga awal (temuan Sambit, kemungkinan berlaku juga cabang
+     * Root cause harga awal (temuan Sambit, kemungkinan berlaku juga region
      * lain yang sumbernya sama): `monthly_price` hasil migrasi
      * `app:import-legacy-sql` diisi dari `biaya_tagihan.BIAYABULANAN` baris
      * TERAKHIR per request — bisa kecatet promo/diskon/tagihan parsial,
@@ -80,7 +83,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
      * `updateQuietly()` konsisten dengan `FixLegacyBillingBatch2Command`.
      *
      * **`manual_overrides` (2026-11-02, migrasi skala besar >10k pelanggan
-     * lintas cabang):** nama yang GAK BISA dicocokkan otomatis (ambigu, salah
+     * lintas region):** nama yang GAK BISA dicocokkan otomatis (ambigu, salah
      * ketik parah, atau memang gak ada baris Excel-nya) tetap WAJIB lewat
      * command ini, JANGAN dibetulin manual via tombol "Ganti Paket" di UI.
      * Alasannya BUKAN selera — "Ganti Paket" lewat `CustomerPackageService::
@@ -168,11 +171,28 @@ class CustomerPackageReconcileFromExcelCommand extends Command
      * dibuat), dan melaporkan nama sistem yang beda dari legacy (tidak
      * ditimpa — nama sistem sudah dirapikan kapitalisasinya). (2) 26 baris
      * Excel kolom kode paketnya kosong; dulu paket legacy hasil tabrakan
-     * kode `PK0000xx` lintas cabang ("100k Up to 10M") tertinggal.
+     * kode `PK0000xx` lintas region ("100k Up to 10M") tertinggal.
      * `empty_code_price_map` = peta harga → kode paket hasil review. (3) CID
      * Excel salah tulis ("suyanto peting" pakai CID milik Sudji Pendot).
      * `cid_fixes` = nama Excel → CID benar, hasil cek ke legacy — CID dari
      * peta ini dipercaya tanpa sanity check nama, karena SUDAH direview.
+     *
+     * **`reactivate_cids` (2026-12-12, kasus Slahung):** kebalikan
+     * `manual_terminate_cids` — daftar CID yang admin KONFIRMASI masih aktif
+     * walau legacy mencatatnya PUTUS/GAGAL (namanya tetap ditagih di rekap
+     * kolektor Nov 2026). Temuan nyata: 6 pelanggan Slahung masuk sebagai
+     * `terminated`/`waiting_installation` dengan `cid` NULL karena status
+     * legacy-nya PUTUS, padahal jelas masih berlangganan — CID NULL juga
+     * sebabnya mereka tidak pernah ketemu saat dicari per CID.
+     * `terminated`/`suspended` lewat jalur resmi state machine
+     * (`CustomerWorkflowService::transition()` → ACTIVE, sama dengan tombol
+     * "Langganan Lagi"). Status lain yang state machine-nya tidak punya
+     * jalur langsung ke ACTIVE (`waiting_installation`, `rejected`, dst.)
+     * dikoreksi langsung + audit `reactivate_migrated_stuck` — pola yang
+     * SAMA dengan koreksi manual pelanggan migrasi yang tertahan
+     * (audit 2026-12-11, customer 1799). CID dari config ditulis eksplisit
+     * (bukan hasil generate ulang) supaya tetap sama dengan rekap Excel.
+     * Daftar ini WAJIB hasil review admin, bukan ditebak.
      */
     private const TERMINATION_REASON_NAME = 'Rekonsiliasi Data Excel';
 
@@ -185,16 +205,19 @@ class CustomerPackageReconcileFromExcelCommand extends Command
     /** Config `package_by_price_fallback` — lihat resolveHomePackageByPrice(). */
     private bool $packageByPriceFallback = false;
 
+    /** Config `reactivate_cids` — lihat blok `reactivate_cids` di docblock kelas. */
+    private array $reactivateCids = [];
+
     protected $signature = 'app:customer-package-reconcile-excel
                         {file : Path Excel sumber (relatif ke base_path, atau absolut)}
                         {--pop-id= : ID Pop tujuan. Wajib kalau nama Pop ambigu/tidak diisi --pop-name}
                         {--pop-name= : Nama Pop tujuan, alternatif --pop-id}
-                        {--config= : Path JSON alias/skip/typo-fix/manual_overrides khusus cabang ini (opsional, lihat contoh docs/database/excel/sambit-okt2026-config.json)}
+                        {--config= : Path JSON alias/skip/typo-fix/manual_overrides khusus region ini (opsional, lihat contoh docs/database/excel/sambit-okt2026-config.json)}
                         {--terminate-missing : Putus langganan pelanggan di Pop ini yang TIDAK ada baris Excel-nya (opt-in, default OFF)}
                         {--rekap-date= : Tanggal rekap Excel disusun (Y-m-d), wajib kalau --terminate-missing. Pelanggan yang aktif SETELAH tanggal ini tidak diputus}
                         {--actor-id= : User id pelaku, wajib kalau --terminate-missing (dicatat di audit log)}
                         {--terminated-at= : Tanggal putus (Y-m-d) yang dicatat di terminated_at. Default = --rekap-date; wajib diisi salah satunya kalau ada pelanggan yang akan diputus}
-                        {--legacy-sql= : Dump SQL legacy cabang ini (mis. docs/database/caru_db_caruban.sql) — identitas Nama/CID/Desa dicek ke legacy, desa dikoreksi}
+                        {--legacy-sql= : Dump SQL legacy region ini (mis. docs/database/caru_db_caruban.sql) — identitas Nama/CID/Desa dicek ke legacy, desa dikoreksi}
                         {--apply : Tulis perubahan ke database. Tanpa flag ini cuma dry-run (tampilkan diff)}';
 
     // php artisan app:customer-package-reconcile-excel "docs/database/excel/OKT_sambit_Tagihan Sambit Oktober 2026.xlsx" --pop-name=Sambit --config=docs/database/excel/sambit-okt2026-config.json --apply
@@ -247,12 +270,24 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         }
         $deactivationRows = $this->readDeactivationSheet($fullPath);
 
+        // CID yang masuk dua daftar sekaligus = konflik keputusan (putus vs
+        // aktifkan). Ditolak di awal, bukan diam-diam dimenangkan salah satu.
+        $terminateReactivateConflict = array_values(array_intersect(
+            $this->reactivateCids,
+            array_keys($manualTerminateCids),
+        ));
+        if ($terminateReactivateConflict !== []) {
+            $this->error('CID berikut ada di manual_terminate_cids DAN reactivate_cids — tidak bisa diputus sekaligus diaktifkan: '.implode(', ', $terminateReactivateConflict));
+
+            return self::FAILURE;
+        }
+
         $actor = null;
-        if ($terminateMissing || $manualTerminateCids !== [] || $deactivationRows !== []) {
+        if ($terminateMissing || $manualTerminateCids !== [] || $deactivationRows !== [] || $this->reactivateCids !== []) {
             $actorId = $this->option('actor-id');
             $actor = $actorId ? User::find((int) $actorId) : null;
             if (! $actor) {
-                $this->error('--terminate-missing / manual_terminate_cids / sheet DEAKTIVASI butuh --actor-id yang valid (user id pelaku, dicatat di audit log).');
+                $this->error('--terminate-missing / manual_terminate_cids / reactivate_cids / sheet DEAKTIVASI butuh --actor-id yang valid (user id pelaku, dicatat di audit log).');
 
                 return self::FAILURE;
             }
@@ -319,12 +354,24 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         // skip_names), bukan cuma dari baris yang berhasil dikoreksi.
         $presentCustomerIds = [];
 
+        // `reactivate_cids` dijalankan SEBELUM loop Excel, bukan sesudah:
+        // pelanggan hasil migrasi yang putus tidak punya CID, jadi baris
+        // Excel-nya (yang memakai CID Excel) tidak akan pernah ketemu dan
+        // koreksi paket/harganya ikut terlewat (kasus nyata Yani Broto:
+        // layanan legacy 0 rupiah padahal rekap menagih 100.000). Dengan
+        // diaktifkan lebih dulu, CID terisi dan baris Excel-nya diproses
+        // normal di loop yang sama.
+        $reactivated = [];
+        if ($this->reactivateCids !== []) {
+            $this->reactivateConfiguredCustomers($pop, $actor, $apply, $skipped, $reactivated);
+        }
+
         foreach (SimpleExcelReader::create($fullPath)->getRows() as $row) {
             // Normalisasi key kolom (trim) SEKALI di sini — temuan nyata
-            // cabang Caruban: header aslinya "Nama Paket " (ADA trailing
+            // region Caruban: header aslinya "Nama Paket " (ADA trailing
             // space), gak pernah match exact-key 'Nama Paket' di bawah,
             // bikin $kodeRaw diam-diam kosong buat SEMUA baris walau
-            // datanya jelas ADA. File excel kolektor beda cabang gak
+            // datanya jelas ADA. File excel kolektor beda region gak
             // konsisten soal trailing space di header, jangan percaya
             // array_key_exists exact tanpa normalisasi ini lagi.
             $row = array_combine(array_map('trim', array_keys($row)), array_values($row));
@@ -335,7 +382,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             // `Paket`/`paket` (huruf kecil, nyaris gak kebeda dari `Paket`
             // biasa) nama kolom LAMA peninggalan file Sambit asli, tetap
             // didukung buat file lama yang belum dirapiin. Kalau kolom
-            // `Harga` ada tapi isinya bukan harga (misal cabang nulis ulang
+            // `Harga` ada tapi isinya bukan harga (misal region nulis ulang
             // header `Paket` jadi teks speed seperti "Up to 25 Mbps"),
             // `Harga` TETAP menang — jangan pernah diam-diam jatuh balik ke
             // `Paket` cuma karena `Harga` kosong/0, itu nyembunyiin
@@ -391,11 +438,11 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                 : null;
 
             // Fallback suffix CID (2026-11-21, kasus Siman) — CID Excel bisa
-            // pakai skema LAMA (prefix POP/MiniPOP/Distribusi beda dari CID
-            // sistem SEKARANG, karena nomenklatur CID migrasi/rename cabang),
+            // pakai skema LAMA (prefix Region/MiniPOP/Distribusi beda dari CID
+            // sistem SEKARANG, karena nomenklatur CID migrasi/rename region),
             // tapi nomor urut "RQ+NNNNNN" di buntutnya tetap sama persis.
             // Exact match di atas gagal, coba lagi cuma cocokkan suffix-nya.
-            // Kalau suffix ini jatuh ke >1 pelanggan (beda Cabang/Mini POP
+            // Kalau suffix ini jatuh ke >1 pelanggan (beda Region/POP
             // kebetulan nomor urut sama), JANGAN ditebak — biarkan gagal,
             // fallback ke pencarian nama di bawah. Sanity check nama
             // (namaCocokLonggar di bawah) tetap wajib jalan buat kasus CID
@@ -420,7 +467,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             // yang sama lewat alias di config, bukan ditebak otomatis.
             $resolvedName = $nameAliases[$namaExcel] ?? $namaExcel;
 
-            // Temuan nyata cabang Caruban: CID di Excel kolektor bisa off-by-
+            // Temuan nyata region Caruban: CID di Excel kolektor bisa off-by-
             // satu/beda segmen distribusi dari CID asli di DB (migrasi lama
             // regenerate CID pakai distribusi SAAT INI, bukan distribusi lama
             // yang ketulis di Excel) — CID yang "ketemu" bisa KEBETULAN jatuh
@@ -504,7 +551,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             // beda; ganti id di sini cuma churn tanpa guna, sama kasusnya
             // dengan "NEW 45 Mbps (150K)" vs "Net150").
             // Resolusi 4 tahap — DUA kolom (`Nama Paket`/kodeRaw dan `Paket`)
-            // bisa jadi yang isinya KODE ASLI, tergantung cabang: Siman taruh
+            // bisa jadi yang isinya KODE ASLI, tergantung region: Siman taruh
             // kode di `Paket` (Nama Paket cuma teks speed), Caruban taruh
             // kode di `Nama Paket` (Paket cuma teks speed "Up to 35 Mbps").
             // typo_fix yang dicek DULUAN terhadap kolom yang SALAH bisa
@@ -591,7 +638,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                 $targetPackage = InternetPackage::where('package_code', $typoFixes[$paketKolRaw])->first();
             }
 
-            // Kode paket Excel kosong + cabang punya `empty_code_price_map`:
+            // Kode paket Excel kosong + region punya `empty_code_price_map`:
             // paket ditentukan dari harga lewat peta hasil review. Harga yang
             // tidak ada di peta DILAPORKAN — jangan jatuh ke jalur "cuma
             // betulkan harga" di bawah, itu persis yang membuat paket legacy
@@ -665,7 +712,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             $customer = $this->findCustomerByCidWithSuffixFallback($pop, $cid);
 
             if (! $customer) {
-                $skipped[] = ["[manual_override] {$cid}", 'CID ini tidak ditemukan di Cabang yang dipilih — cek lagi CID-nya atau Cabang yang dipilih'];
+                $skipped[] = ["[manual_override] {$cid}", 'CID ini tidak ditemukan di Region yang dipilih — cek lagi CID-nya atau Region yang dipilih'];
 
                 continue;
             }
@@ -798,7 +845,11 @@ class CustomerPackageReconcileFromExcelCommand extends Command
                 $customer?->load(['customerService.customer', 'portalAccount']);
 
                 if (! $customer) {
-                    $skipped[] = ["[manual_terminate] {$cid}", 'CID ini tidak ditemukan di Cabang yang dipilih — cek lagi CID-nya atau Cabang yang dipilih'];
+                    // CID tidak ada di DB Region ini = sudah dicoret dari sistem
+                    // (putus lama, CID dikosongkan). Keputusan admin "harus putus"
+                    // sudah terpenuhi, jadi BUKAN "dilewati butuh review" — kalau
+                    // masuk tabel Dilewati, laporan minta review yang sama tiap run.
+                    $this->line("[manual_terminate] {$cid}: tidak ada di Region ini — dianggap sudah putus, tidak diproses.");
 
                     continue;
                 }
@@ -830,7 +881,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             $customer = $this->findCustomerFromRow($pop, $cid, $nameAliases[$nama] ?? $nama);
 
             if (! $customer) {
-                $skipped[] = ["[DEAKTIVASI] {$cid} {$nama}", 'tidak ketemu pelanggan di Cabang ini (CID/nama tidak cocok) — cek manual'];
+                $skipped[] = ["[DEAKTIVASI] {$cid} {$nama}", 'tidak ketemu pelanggan di Region ini (CID/nama tidak cocok) — cek manual'];
 
                 continue;
             }
@@ -861,6 +912,12 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             $this->table(['Customer ID', 'Nama', 'Tanggal Putus'], $terminated);
         }
 
+        if ($reactivated !== []) {
+            $this->newLine();
+            $this->warn('Akan Diaktifkan Kembali:');
+            $this->table(['Customer ID', 'Nama', 'CID', 'Status Lama', 'Jalur'], $reactivated);
+        }
+
         if ($skipped !== []) {
             $this->newLine();
             $this->warn('Dilewati (butuh review manual):');
@@ -880,12 +937,13 @@ class CustomerPackageReconcileFromExcelCommand extends Command
 
         $this->newLine();
         $this->info(sprintf(
-            '%s: %d diubah, %d sudah cocok (tidak disentuh), %d dilewati, %d diputus langganan%s.',
+            '%s: %d diubah, %d sudah cocok (tidak disentuh), %d dilewati, %d diputus langganan, %d diaktifkan kembali%s.',
             $apply ? 'Selesai' : 'Dry-run selesai',
             count($changed),
             $unchanged,
             count($skipped),
             count($terminated),
+            count($reactivated),
             $legacyIdentities !== null ? ', '.count($villageChanges).' desa dikoreksi' : '',
         ));
 
@@ -1132,7 +1190,7 @@ class CustomerPackageReconcileFromExcelCommand extends Command
      *
      * Temuan nyata Siman 2026-12-04: config ditulis pakai CID lama/salah
      * prefix (`D00RQ000030`) padahal CID sistem SEKARANG `D1X6ARQ000030`
-     * (migrasi/rename cabang meregenerasi prefix CID, nomor urut "RQ…" di
+     * (migrasi/rename region meregenerasi prefix CID, nomor urut "RQ…" di
      * buntutnya tetap sama). Exact match `where('cid', $cid)` gagal diam-
      * diam — override TIDAK terpasang dan pelanggannya malah dianggap
      * "tidak ada" (bisa ikut salah diputus `--terminate-missing` kalau CID
@@ -1149,6 +1207,157 @@ class CustomerPackageReconcileFromExcelCommand extends Command
         }
 
         return $customer;
+    }
+
+    /**
+     * Aktivasi kembali CID hasil review admin (`reactivate_cids`) — kebalikan
+     * `manual_terminate_cids`. Keputusan admin, bukan hasil deteksi otomatis.
+     *
+     * @param  array<int, array{0: string, 1: string}>  $skipped
+     * @param  array<int, array<int, string>>  $reactivated
+     */
+    private function reactivateConfiguredCustomers(Pop $pop, ?User $actor, bool $apply, array &$skipped, array &$reactivated): void
+    {
+        foreach ($this->reactivateCids as $cid) {
+            $customer = $this->findCustomerForReactivation($pop, $cid);
+
+            if (! $customer) {
+                $skipped[] = ["[reactivate] {$cid}", 'CID/kode ini tidak ditemukan di Region yang dipilih — cek lagi CID-nya atau Region yang dipilih'];
+
+                continue;
+            }
+
+            if (in_array($customer->status, [WorkflowTransition::ACTIVE->value, WorkflowTransition::SUSPENDED->value], true)) {
+                if ((string) $customer->cid === $cid) {
+                    continue;
+                }
+
+                $skipped[] = ["[reactivate] {$cid}", "sudah aktif, tapi CID sistem '{$customer->cid}' beda dari CID config — tidak ditimpa, cek manual"];
+
+                continue;
+            }
+
+            $oldStatus = (string) $customer->status;
+            $oldCid = $customer->cid;
+            $currentStatus = WorkflowTransition::tryFrom($oldStatus);
+            // State machine punya jalur langsung TERMINATED/SUSPENDED → ACTIVE
+            // (jalur resmi "Langganan Lagi"). Status lain (waiting_installation,
+            // rejected, dst.) tidak punya — dikoreksi langsung lewat
+            // activateMigratedStuck(), lihat docblock method itu.
+            $viaWorkflow = $currentStatus !== null && $currentStatus->canTransitionTo(WorkflowTransition::ACTIVE);
+
+            $reactivated[] = [
+                (string) $customer->id,
+                $customer->full_name,
+                $cid,
+                $oldStatus,
+                $viaWorkflow ? 'State machine (Langganan Lagi)' : 'Koreksi data migrasi',
+            ];
+
+            if (! $apply) {
+                continue;
+            }
+
+            $note = "Rekonsiliasi Excel: dikonfirmasi masih aktif (status lama {$oldStatus})";
+
+            DB::transaction(function () use ($customer, $cid, $oldCid, $oldStatus, $viaWorkflow, $note, $actor) {
+                // CID ditulis eksplisit SEBELUM transisi. CustomerObserver hanya
+                // menghitung ulang CID kalau kosong atau jaringan berubah, jadi
+                // nilai hasil review admin yang dipakai — bukan generateComplexCid
+                // yang segmennya bisa beda (mis. E00RQ… vs E1X7ARQ…).
+                if ((string) $customer->cid !== $cid) {
+                    $customer->cid = $cid;
+                    $customer->save();
+                }
+
+                if ($viaWorkflow) {
+                    app(CustomerWorkflowService::class)->transition($customer, WorkflowTransition::ACTIVE, $note);
+                } else {
+                    $this->activateMigratedStuck($customer, $cid, $oldCid, $oldStatus, $note, $actor);
+                }
+
+                $customer->customerService?->update([
+                    'service_status' => 'active',
+                    'billing_status' => 'active',
+                ]);
+
+                // Samakan dengan tombol "Langganan Lagi": flag "alat sudah
+                // diambil" dari masa langganan lama dicabut supaya badge tidak
+                // menyesatkan dan tombol Ambil Alat tidak menolak pemutusan
+                // berikutnya. Riwayatnya tetap ada di `device_retrieval_logs`.
+                $customer->customerDevice?->update([
+                    'device_retrieved_at' => null,
+                    'retrieval_waived_at' => null,
+                    'retrieval_waived_by' => null,
+                ]);
+            });
+        }
+    }
+
+    /**
+     * Cari pelanggan untuk `reactivate_cids`. Beda dari
+     * `findCustomerByCidWithSuffixFallback()` karena pelanggan hasil migrasi
+     * yang berstatus putus/gagal TIDAK punya CID sama sekali (CID hanya
+     * digenerate untuk status active/suspended) — satu-satunya jejak yang
+     * tersisa adalah REQ ID (`customer_code`, mis. RQ000480). Tanpa fallback
+     * ketiga ini, CID dari config tidak akan pernah ketemu walau namanya ada.
+     */
+    private function findCustomerForReactivation(Pop $pop, string $cid): ?Customer
+    {
+        $customer = Customer::query()->where('pop_id', $pop->id)->where('cid', $cid)->first();
+
+        if (! preg_match('/RQ\d+$/', $cid, $suffix)) {
+            return $customer;
+        }
+
+        if (! $customer) {
+            $bySuffix = Customer::query()->where('pop_id', $pop->id)->where('cid', 'like', '%'.$suffix[0])->get();
+            $customer = $bySuffix->count() === 1 ? $bySuffix->first() : null;
+        }
+
+        if (! $customer) {
+            $byCode = Customer::query()->where('pop_id', $pop->id)->where('customer_code', $suffix[0])->get();
+            $customer = $byCode->count() === 1 ? $byCode->first() : null;
+        }
+
+        return $customer;
+    }
+
+    /**
+     * Koreksi data migrasi: pelanggan tertahan di tahap non-aktif (mis.
+     * `waiting_installation` sejak 2026-04) padahal kenyataannya sudah
+     * berlangganan — legacy cuma tidak pernah menyelesaikan alurnya, dan
+     * rekap kolektor terbaru tetap menagihnya. State machine sengaja TIDAK
+     * dipaksa lewat rantai transisi palsu (waiting_installation →
+     * installation_in_progress → verification_admin → active) karena tiap
+     * hop membuat task/antrean baru yang tidak pernah benar-benar terjadi.
+     * Ditulis langsung + audit + status log — pola yang SAMA dengan koreksi
+     * manual pelanggan migrasi tertahan (audit `activate_migrated_stuck`,
+     * customer 1799, 2026-12-11).
+     */
+    private function activateMigratedStuck(Customer $customer, string $cid, ?string $oldCid, string $oldStatus, string $note, ?User $actor): void
+    {
+        $customer->status = WorkflowTransition::ACTIVE->value;
+        $customer->save();
+
+        AuditLog::create([
+            'user_id' => $actor?->id ?? 1,
+            'module' => 'Data Pelanggan',
+            'action' => 'reactivate_migrated_stuck',
+            'auditable_type' => Customer::class,
+            'auditable_id' => $customer->id,
+            'old_values' => ['cid' => $oldCid, 'status' => $oldStatus],
+            'new_values' => ['cid' => $cid, 'status' => WorkflowTransition::ACTIVE->value, 'note' => $note],
+            'created_at' => now(),
+        ]);
+
+        CustomerStatusLog::create([
+            'customer_id' => $customer->id,
+            'from_status' => $oldStatus,
+            'to_status' => WorkflowTransition::ACTIVE->value,
+            'changed_by' => $actor?->id,
+            'note' => $note,
+        ]);
     }
 
     /**
@@ -1514,11 +1723,18 @@ class CustomerPackageReconcileFromExcelCommand extends Command
             return [null, [], [], [], [], [], [], []];
         }
 
-        // Opt-in per cabang — lihat resolvePackageByFamilyAndPrice().
+        // Opt-in per region — lihat resolvePackageByFamilyAndPrice().
         $this->packageByExcelPrice = (bool) ($data['package_by_excel_price'] ?? false);
-        // Opt-in terpisah supaya cabang yang sudah jalan (Slahung) tidak
+        // Opt-in terpisah supaya region yang sudah jalan (Slahung) tidak
         // berubah perilaku — lihat resolveHomePackageByPrice().
         $this->packageByPriceFallback = (bool) ($data['package_by_price_fallback'] ?? false);
+
+        // CID hasil review admin yang harus dipaksa aktif walau legacy
+        // mencatatnya PUTUS/GAGAL. Lihat docblock kelas.
+        $this->reactivateCids = array_values(array_filter(array_map(
+            static fn ($cid) => trim((string) $cid),
+            (array) ($data['reactivate_cids'] ?? []),
+        ), static fn (string $cid) => $cid !== ''));
 
         return [
             $data['name_aliases'] ?? [],

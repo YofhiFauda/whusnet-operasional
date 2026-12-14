@@ -86,7 +86,7 @@ class CustomerIsolirQueueController extends Controller
 
         $kpi = $this->service->kpiSummary($request->user());
 
-        // Dropdown filter POP cuma buat pilih Cabang — Pusat & Mini POP bukan
+        // Dropdown filter Region cuma buat pilih Region — Pusat & POP bukan
         // satuan kerja NOC/isolir (pola sama InvoiceController).
         $pops = Pop::forUser()->where('type', 'cabang')->orderBy('name')->get(['id', 'name']);
 
@@ -285,7 +285,7 @@ class CustomerIsolirQueueController extends Controller
         abort_unless(
             in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke pelanggan di POP ini.'
+            'Anda tidak memiliki akses ke pelanggan di Region ini.'
         );
     }
 }

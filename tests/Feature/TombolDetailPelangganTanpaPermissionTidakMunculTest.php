@@ -51,7 +51,7 @@ class TombolDetailPelangganTanpaPermissionTidakMunculTest extends TestCase
             'pop_code' => 'DTB',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Tombol Detail',
+            'name' => 'Region Tombol Detail',
             'type' => 'cabang',
             'status' => 'active',
         ]);

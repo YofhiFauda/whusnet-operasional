@@ -75,7 +75,7 @@ class PopController extends Controller
     }
 
     /**
-     * Helper to flatten POPs into a tree hierarchy.
+     * Helper to flatten Region into a tree hierarchy.
      */
     private function flattenTree(Pop $item, Collection $allCollection, int $depth = 0): Collection
     {
@@ -109,10 +109,10 @@ class PopController extends Controller
     {
         $this->normalizeIdentifierInput($request);
 
-        // cid_prefix cuma wajib unik ANTAR cabang — mini_pop memang sengaja
-        // mewarisi cid_prefix cabang induknya (jadi CID tetap terbaca satu
-        // cabang). Uniqueness ini yang menjamin customer_code hasil
-        // migrasi/registrasi antar cabang boleh sama tanpa CID akhir tabrakan.
+        // cid_prefix cuma wajib unik ANTAR region — mini_pop memang sengaja
+        // mewarisi cid_prefix region induknya (jadi CID tetap terbaca satu
+        // region). Uniqueness ini yang menjamin customer_code hasil
+        // migrasi/registrasi antar region boleh sama tanpa CID akhir tabrakan.
         $cidPrefixRules = ['required', 'string', 'max:10', 'regex:/^[A-Z0-9]+$/'];
         if ($request->input('type') === 'cabang') {
             $cidPrefixRules[] = Rule::unique('pops', 'cid_prefix')->where('type', 'cabang');
@@ -140,7 +140,7 @@ class PopController extends Controller
 
         return redirect()
             ->route('master.pop.index')
-            ->with('success', 'POP/Cabang berhasil ditambahkan.');
+            ->with('success', 'Region berhasil ditambahkan.');
     }
 
     /**
@@ -151,16 +151,16 @@ class PopController extends Controller
         $this->authorizePopScope($pop);
 
         // Slot tidak lagi relasi Eloquent: Slot/PON kini baris `network_nodes`
-        // (anak chassis), jadi detail POP hanya perlu chassis + SN-nya.
+        // (anak chassis), jadi detail Region hanya perlu chassis + SN-nya.
         $pop->load(['parent', 'children' => function ($q) {
             $q->orderBy('name');
         }]);
 
-        // Sejak Task 1, chassis OLT boleh ditambatkan langsung ke POP
+        // Sejak Task 1, chassis OLT boleh ditambatkan langsung ke Region
         // `cabang` (bukan cuma `mini_pop`) — lihat NetworkNodeTypeSeeder
         // (`olt_chassis` => pops ['mini_pop', 'cabang']). Query ini WAJIB
         // ikut dua tipe itu, bukan cuma `mini_pop`, supaya chassis yang
-        // ditambatkan ke Cabang gak hilang dari Detail POP-nya.
+        // ditambatkan ke Region gak hilang dari Detail Region-nya.
         $chassisNodes = in_array($pop->type, ['mini_pop', 'cabang'], true)
             ? NetworkNode::query()->placedAtPops([$pop->id])
                 ->whereHas('nodeType', fn ($query) => $query->where('code', 'olt_chassis'))
@@ -225,7 +225,7 @@ class PopController extends Controller
         $excludeIds = array_merge([$pop->id], $this->getDescendantIds($pop));
         if ($request->filled('parent_id') && in_array((int) $request->parent_id, $excludeIds)) {
             return back()
-                ->withErrors(['parent_id' => 'Pilihan parent POP tidak valid karena akan menyebabkan hubungan melingkar.'])
+                ->withErrors(['parent_id' => 'Pilihan parent Region tidak valid karena akan menyebabkan hubungan melingkar.'])
                 ->withInput();
         }
 
@@ -233,7 +233,7 @@ class PopController extends Controller
 
         return redirect()
             ->route('master.pop.index')
-            ->with('success', 'POP/Cabang berhasil diperbarui.');
+            ->with('success', 'Region berhasil diperbarui.');
     }
 
     /**
@@ -248,7 +248,7 @@ class PopController extends Controller
 
         $statusText = $pop->status === 'active' ? 'diaktifkan' : 'dinonaktifkan';
 
-        return back()->with('success', "POP/Cabang {$pop->name} berhasil {$statusText}.");
+        return back()->with('success', "Region {$pop->name} berhasil {$statusText}.");
     }
 
     public function destroy(Pop $pop, MasterRecordRemovalService $removal): RedirectResponse
@@ -262,13 +262,13 @@ class PopController extends Controller
             ->with(
                 $deleted ? 'success' : 'warning',
                 $deleted
-                    ? "POP/Cabang {$pop->name} berhasil dihapus."
-                    : "POP/Cabang {$pop->name} masih dipakai data lain, jadi hanya dinonaktifkan."
+                    ? "Region {$pop->name} berhasil dihapus."
+                    : "Region {$pop->name} masih dipakai data lain, jadi hanya dinonaktifkan."
             );
     }
 
     /**
-     * Recursively fetch all descendant IDs for a given POP without lazy loading relations.
+     * Recursively fetch all descendant IDs for a given Region without lazy loading relations.
      */
     private function getDescendantIds(Pop $pop): array
     {
@@ -290,8 +290,8 @@ class PopController extends Controller
     /**
      * Guard per-record — index() sudah pakai Pop::forUser(), tapi
      * show/edit/update/toggleStatus diakses langsung lewat ID. Tanpa ini user
-     * ber-scope selected_pop/pop_tree bisa lihat/ubah/nonaktifkan POP manapun
-     * di luar cabangnya lewat URL langsung (lihat
+     * ber-scope selected_pop/pop_tree bisa lihat/ubah/nonaktifkan Region manapun
+     * di luar regionnya lewat URL langsung (lihat
      * docs/plan/analisa-celah-scope-pop.md temuan #11).
      */
     private function authorizePopScope(Pop $pop): void
@@ -306,7 +306,7 @@ class PopController extends Controller
         abort_unless(
             in_array((int) $pop->id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke POP/Cabang ini.'
+            'Anda tidak memiliki akses ke Region ini.'
         );
     }
 

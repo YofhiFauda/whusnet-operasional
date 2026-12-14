@@ -59,7 +59,7 @@ class FopTaskSortingTest extends TestCase
         ]);
 
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo',
+            'name' => 'Region Polorejo',
             'code' => 'POP-PLR',
             'type' => 'branch',
             'address' => 'Polorejo',
@@ -301,10 +301,10 @@ class FopTaskSortingTest extends TestCase
     public function test_switch_target_payload_tidak_membocorkan_task_pop_lain(): void
     {
         $allowedPop = Pop::create([
-            'name' => 'Cabang Terpilih',
+            'name' => 'Region Terpilih',
             'code' => 'POP-SEL',
             'type' => 'cabang',
-            'address' => 'Cabang Terpilih',
+            'address' => 'Region Terpilih',
             'status' => 'active',
             'city_id' => $this->pop->city_id,
         ]);
@@ -318,7 +318,7 @@ class FopTaskSortingTest extends TestCase
         app(EffectiveAccessService::class)->clearCache($this->fopUser);
 
         // Kandidat diambil per tanggal lewat endpoint switch-targets (dulu
-        // di-embed ke index sebagai allTasksData) — scope POP tetap berlaku.
+        // di-embed ke index sebagai allTasksData) — scope Region tetap berlaku.
         $date = $allowedTask->task_date->toDateString();
         $this->assertSame($date, $outsideTask->task_date->toDateString(), 'Prasyarat: dua task se-tanggal.');
 

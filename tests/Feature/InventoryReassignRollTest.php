@@ -57,7 +57,7 @@ class InventoryReassignRollTest extends TestCase
         $teknisiRole = Role::where('code', 'teknisi')->firstOrFail();
         $this->teknisi = User::factory()->create(['role_id' => $teknisiRole->id]);
 
-        $this->cabang = Pop::create(['code' => 'RSR-CABANG', 'pop_code' => 'RSRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Reassign Roll', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'RSR-CABANG', 'pop_code' => 'RSRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Reassign Roll', 'type' => 'cabang', 'status' => 'active']);
 
         $catKabel = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $kabel = Item::create(['code' => 'RSR-ROLL', 'name' => 'Kabel FO Reassign Roll', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'roll', 'meter_per_roll' => 300]);

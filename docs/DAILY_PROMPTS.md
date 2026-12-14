@@ -99,7 +99,7 @@ Jawab:
 7. Tabel database apa yang terlibat?
 8. Route apa yang akan dibuat/diubah?
 9. Permission apa yang dibutuhkan?
-10. Apakah POP scope diperlukan?
+10. Apakah Region scope diperlukan?
 11. Apakah audit log diperlukan?
 12. Business rules apa yang relevan?
 13. Status flow apa yang relevan?
@@ -145,7 +145,7 @@ Aturan:
 8. Jangan membuat fitur MikroTik, payment gateway, auto suspend, WhatsApp, ticketing, monitoring, inventory kompleks, atau mobile app.
 9. Gunakan validasi sesuai business rules.
 10. Terapkan permission jika membuat route/menu.
-11. Terapkan POP scope jika data berhubungan dengan cabang.
+11. Terapkan Region scope jika data berhubungan dengan region.
 12. Gunakan audit log jika task menyentuh data penting dan audit foundation sudah tersedia.
 
 Setelah implementasi, berikan output:
@@ -220,7 +220,7 @@ Cek:
 6. Apakah status flow dilanggar?
 7. Apakah RBAC sudah benar?
 8. Apakah route aman dari akses langsung?
-9. Apakah query data POP sudah dibatasi jika relevan?
+9. Apakah query data Region sudah dibatasi jika relevan?
 10. Apakah field sensitif aman?
 11. Apakah database sesuai rules?
 12. Apakah import sesuai spec jika task import?
@@ -446,7 +446,7 @@ Jawab:
 9. Tombol aksi apa saja?
 10. Field form apa saja?
 11. Validasi form apa saja?
-12. Apakah halaman membutuhkan POP scope?
+12. Apakah halaman membutuhkan Region scope?
 13. Apakah field sensitif perlu dibatasi?
 14. Acceptance criteria apa yang harus terpenuhi?
 
@@ -486,7 +486,7 @@ Jawab:
 9. Apakah perubahan ini memengaruhi status layanan?
 10. Apakah perubahan ini memengaruhi billing?
 11. Apakah audit log diperlukan?
-12. Apakah POP scope diperlukan?
+12. Apakah Region scope diperlukan?
 13. Acceptance criteria apa yang harus terpenuhi?
 
 Jangan implementasi sebelum saya menyetujui.
@@ -547,7 +547,7 @@ Baca dokumen berikut:
 - docs/STATUS_FLOW.md
 - docs/TASKS.md
 
-Saya ingin Anda mengerjakan aturan ID berdasarkan POP.
+Saya ingin Anda mengerjakan aturan ID berdasarkan Region.
 
 Jangan coding dulu.
 
@@ -616,7 +616,7 @@ Jawab pertanyaan ini secara terstruktur:
 2. Bagaimana struktur permission {feature_code}.{action_code} yang akan digunakan?
 3. Apakah user target memerlukan User Scope (all_pop, selected_pop, pop_tree, assigned_only, own_created)?
 4. Bagaimana Anda akan memisahkan hak akses aksi (Role) dengan hak akses wilayah data (Scope)?
-5. Apakah ada potensi "Role per Cabang" yang tidak sengaja terbuat? (Wajib Jawab: Tidak boleh ada role cabang).
+5. Apakah ada potensi "Role per Region" yang tidak sengaja terbuat? (Wajib Jawab: Tidak boleh ada role region).
 6. Apakah ada hardcode izin nama role di middleware/controller? (Wajib Jawab: Tidak boleh, harus murni permission string).
 7. Bagaimana audit log akan mencatat perubahan ini?
 ```
@@ -648,8 +648,8 @@ Implementasikan tabel dan model untuk `user_role_scopes` dan `user_role_scope_ta
 Aturan bisnis:
 1. Hubungkan `user_id` dan `role_id` dengan scope type (`all_pop`, `selected_pop`, `pop_tree`, `assigned_only`, `own_created`).
 2. Sediakan unique constraint kombinasi `(user_id, role_id)` di tabel `user_role_scopes` agar satu user tidak memiliki role yang sama dengan scope berbeda secara ganda.
-3. Target POP untuk scope `selected_pop` / `pop_tree` disimpan secara dinamis di tabel pivot `user_role_scope_targets`.
-4. Buat service `EffectiveAccessService` untuk menghitung perizinan efektif dan scope POP milik user saat login.
+3. Target Region untuk scope `selected_pop` / `pop_tree` disimpan secara dinamis di tabel pivot `user_role_scope_targets`.
+4. Buat service `EffectiveAccessService` untuk menghitung perizinan efektif dan scope Region milik user saat login.
 ```
 
 ## 14.5 Prompt Form User & Preview Effective Permission
@@ -659,16 +659,16 @@ Kriteria UI:
 1. Gunakan layout Sidebar (bukan top nav).
 2. Jika dropdown Role / Scope dirubah, gunakan event handler JavaScript untuk menampilkan "Panel Preview Effective Permission" di sisi kanan.
 3. Panel preview harus menampilkan daftar izin bersih (izin akhir) user secara instan.
-4. Tampilkan warning jika scope target POP kosong saat scope `selected_pop` atau `pop_tree` dipilih.
+4. Tampilkan warning jika scope target Region kosong saat scope `selected_pop` atau `pop_tree` dipilih.
 ```
 
-## 14.6 Prompt Middleware & POP Scope Enforcement
+## 14.6 Prompt Middleware & Region Scope Enforcement
 ```md
 Amankan route dan query database pelanggan/keuangan.
 Instruksi:
 1. Buat middleware `CheckFeaturePermission` yang memverifikasi `$user->userCan('{feature}.{action}')` menggunakan database check.
 2. Terapkan Global Scope Eloquent `PopScope` pada model `Customer`, `Invoice`, dan `Payment`.
-3. Di dalam `PopScope`, filter query POP secara otomatis berdasarkan tipe scope user login (mencegah kebocoran data antar-cabang).
+3. Di dalam `PopScope`, filter query Region secara otomatis berdasarkan tipe scope user login (mencegah kebocoran data antar-region).
 4. Sembunyikan field password PPPoE/WiFi di UI menggunakan masking default, dan reveal hanya jika memiliki permission `view_sensitive`.
 ```
 
@@ -677,7 +677,7 @@ Instruksi:
 Tulis unit test dan integration test untuk Advanced RBAC.
 Skenario Pengujian wajib:
 1. Test NOC Pusat dengan scope `all_pop` dapat melihat seluruh pelanggan.
-2. Test Admin POP Ponorogo dengan scope `selected_pop` ditolak ketika memodifikasi data pelanggan di POP Siman.
+2. Test Admin Region Ponorogo dengan scope `selected_pop` ditolak ketika memodifikasi data pelanggan di Region Siman.
 3. Test Teknisi ditolak mengakses menu pembayaran atau laporan keuangan.
 4. Test Direct Access URL: Memanggil endpoint POST `/payments` menggunakan user tanpa izin `payments.create` menghasilkan response 403.
 ```

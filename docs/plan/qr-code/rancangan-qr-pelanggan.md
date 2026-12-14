@@ -12,14 +12,14 @@ Dokumen ini **tidak** mengubah kode apa pun — murni desain untuk direview sebe
 
 ## 0. Kesimpulan kelayakan
 
-**Pertanyaan awal:** bisakah satu QR Code per pelanggan — dibentuk dari POP ID + REQ ID/CID + Nama Pelanggan yang di-hash — melayani pembayaran, login pelanggan, ticketing, dan absen teknisi?
+**Pertanyaan awal:** bisakah satu QR Code per pelanggan — dibentuk dari Region ID + REQ ID/CID + Nama Pelanggan yang di-hash — melayani pembayaran, login pelanggan, ticketing, dan absen teknisi?
 
 **Jawaban: bisa,** dengan tiga koreksi pada bahan hash-nya:
 
 | Ide awal | Hasil verifikasi ke kode | Keputusan |
 |---|---|---|
 | Pakai REQ ID/CID | REQ ID **memang permanen** (benar). Tapi `display_id` yang dirender berubah RQ↔CID | Hash `customer_code`, bukan `display_id` |
-| Pakai POP ID | **Wajib** — REQ ID tidak unik lintas cabang sejak migration `scope_customer_code_unique_to_pop` | Dipertahankan |
+| Pakai Region ID | **Wajib** — REQ ID tidak unik lintas region sejak migration `scope_customer_code_unique_to_pop` | Dipertahankan |
 | Pakai Nama Pelanggan | Mutable + PII + tidak menambah keunikan | Dikeluarkan dari hash, tetap dicetak di stiker |
 | "hashing" | Hash polos bisa dihitung siapa saja (semua bahannya publik) | HMAC-SHA256 dengan secret + opaque token, keduanya wajib lolos |
 
@@ -56,7 +56,7 @@ Bukan 4 QR berbeda — pelanggan cuma punya satu stiker.
 
 ## 2. Koreksi terhadap ide awal
 
-Ide awal: `POP ID + REQ ID/CID + Nama Pelanggan → hashing`. Tiga masalah:
+Ide awal: `Region ID + REQ ID/CID + Nama Pelanggan → hashing`. Tiga masalah:
 
 ### 2.1 REQ ID permanen — tapi `display_id` bukan REQ ID, dan REQ ID tidak unik global
 
@@ -74,7 +74,7 @@ Dua hal yang harus dipisahkan:
 
 Jadi koreksinya bukan "REQ ID tidak stabil" — melainkan **jangan hash `display_id`, hash `customer_code`.** REQ ID di baliknya sama; hanya bungkusnya yang berubah.
 
-**Tapi REQ ID sendirian tidak cukup — wajib berpasangan dengan POP.**
+**Tapi REQ ID sendirian tidak cukup — wajib berpasangan dengan Region.**
 
 Migration `2026_07_20_141841_scope_customer_code_unique_to_pop.php` **mencabut unique global** pada `customer_code` dan menggantinya dengan composite:
 
@@ -83,15 +83,15 @@ $table->dropUnique('customers_customer_code_unique');
 $table->unique(['pop_id', 'customer_code']);
 ```
 
-Alasannya (dari komentar migration): tiap cabang legacy punya counter RQ sendiri mulai dari 1. Kasus nyata di `docs/ID_NUMBERING_RULES.md:389` — `Winda Ari Sulfia` (POP Jetis, `RQ000042`) dan `Endah Puji Rahayu` (POP Sandya, `RQ000042`): dua pelanggan berbeda, REQ ID identik, keduanya sah.
+Alasannya (dari komentar migration): tiap region legacy punya counter RQ sendiri mulai dari 1. Kasus nyata di `docs/ID_NUMBERING_RULES.md:389` — `Winda Ari Sulfia` (Region Jetis, `RQ000042`) dan `Endah Puji Rahayu` (Region Sandya, `RQ000042`): dua pelanggan berbeda, REQ ID identik, keduanya sah.
 
 > **Konsekuensi:** hash dari REQ ID saja akan **menghasilkan QR yang sama untuk dua pelanggan berbeda.** Teknisi memindai stiker Winda, sistem membuka task Endah.
 
-Ini justru mengonfirmasi triple asli Anda: **POP ID memang wajib ada di dalam hash.** Kunci identitas = `(pop_id, customer_code)` — persis composite unique-nya.
+Ini justru mengonfirmasi triple asli Anda: **Region ID memang wajib ada di dalam hash.** Kunci identitas = `(pop_id, customer_code)` — persis composite unique-nya.
 
 > ⚠ **R3: seluruh analisis tabrakan ini hanya relevan KALAU HMAC dipakai.** Token acak 128-bit di DB sudah unik global — tanpa HMAC, masalah tabrakan REQ ID tidak pernah ada, dan kopling `pop_id` (beserta cetak ulang saat re-homing) hilang seluruhnya. Lihat §13 R3.
 
-**Catatan `pop_id` — sudah diputuskan (2026-08-07):** `pop_id` bisa berubah saat re-homing pelanggan antar cabang, yang akan mematikan QR lama. Dikonfirmasi ke pemilik produk: **re-homing sangat jarang terjadi.**
+**Catatan `pop_id` — sudah diputuskan (2026-08-07):** `pop_id` bisa berubah saat re-homing pelanggan antar region, yang akan mematikan QR lama. Dikonfirmasi ke pemilik produk: **re-homing sangat jarang terjadi.**
 
 Keputusan: **`pop_id` tetap masuk bahan HMAC.**
 
@@ -99,13 +99,13 @@ Perbandingannya tidak seimbang, jadi keputusannya mudah:
 
 | | Kalau `pop_id` masuk hash | Kalau tidak |
 |---|---|---|
-| Tabrakan REQ ID antar cabang | Tidak mungkin | **Terjadi** — data nyata sudah punya kasusnya (Winda/Endah, `RQ000042`) |
+| Tabrakan REQ ID antar region | Tidak mungkin | **Terjadi** — data nyata sudah punya kasusnya (Winda/Endah, `RQ000042`) |
 | Biaya | Cetak ulang 1 stiker saat re-homing | — |
 | Frekuensi biaya | Sangat jarang | — |
 
 Menghilangkan `pop_id` berarti menerima cacat identitas permanen pada data yang sudah ada, demi menghindari cetak ulang stiker yang hampir tidak pernah terjadi.
 
-Penanganan saat re-homing tetap wajib ada supaya kegagalannya tidak diam-diam: `CustomerObserver::updated()` mendeteksi perubahan `pop_id` → cabut token → notifikasi admin POP untuk cetak ulang. Scan QR lama ditolak eksplisit sebagai `pop_mismatch` (§5), bukan sebagai "QR rusak" yang membingungkan teknisi di lapangan.
+Penanganan saat re-homing tetap wajib ada supaya kegagalannya tidak diam-diam: `CustomerObserver::updated()` mendeteksi perubahan `pop_id` → cabut token → notifikasi admin Region untuk cetak ulang. Scan QR lama ditolak eksplisit sebagai `pop_mismatch` (§5), bukan sebagai "QR rusak" yang membingungkan teknisi di lapangan.
 
 **`full_name` dikeluarkan dari hash.** Alasannya:
 - Tidak menambah keunikan — `(pop_id, customer_code)` sudah unique by constraint
@@ -116,7 +116,7 @@ Nama tetap ditampilkan di **stiker cetak** (agar admin/teknisi bisa membaca stik
 
 ### 2.2 Hash field publik bisa dipalsukan
 
-POP ID, CID, dan nama pelanggan semuanya **bukan rahasia** — tercetak di invoice, terlihat di stiker rumah tetangga, muncul di WhatsApp broadcast. Kalau QR = `sha256(pop_id + cid + nama)`, penyerang yang tahu ketiganya bisa menghitung sendiri QR valid untuk pelanggan mana pun.
+Region ID, CID, dan nama pelanggan semuanya **bukan rahasia** — tercetak di invoice, terlihat di stiker rumah tetangga, muncul di WhatsApp broadcast. Kalau QR = `sha256(pop_id + cid + nama)`, penyerang yang tahu ketiganya bisa menghitung sendiri QR valid untuk pelanggan mana pun.
 
 Konsekuensi nyata di sistem ini: **teknisi bisa absen fiktif** — generate QR pelanggan dari rumah, `TaskService::start()` jalan tanpa pernah ke lokasi.
 
@@ -130,11 +130,11 @@ Dua mekanisme, dan sesuai permintaan **keduanya dipakai bersamaan** — bukan pi
 Keduanya harus lolos agar scan diterima. Ini defense in depth, bukan redundansi:
 
 - **Token tanpa HMAC** — kalau ada jalur write ke DB di luar aplikasi (SQL injection, akses DB langsung oleh orang dalam, restore backup yang dimodifikasi), penyerang bisa menyisipkan baris token buatan sendiri dan QR-nya langsung sah. Dengan HMAC, baris sisipan tidak akan pernah punya signature valid karena secret tidak ada di database.
-- **HMAC tanpa token** — signature valid selamanya dan tidak bisa dicabut. Pelanggan lapor stiker hilang, teknisi resign menyimpan foto QR → satu-satunya jalan adalah rotasi secret, yang berarti **cetak ulang seluruh stiker di semua cabang**.
+- **HMAC tanpa token** — signature valid selamanya dan tidak bisa dicabut. Pelanggan lapor stiker hilang, teknisi resign menyimpan foto QR → satu-satunya jalan adalah rotasi secret, yang berarti **cetak ulang seluruh stiker di semua region**.
 
 **Urutan verifikasi — catatan jujur soal biaya:** karena bahan HMAC memuat `pop_id` dan `customer_code`, keduanya harus dibaca dari DB dulu, jadi signature **tidak bisa** diverifikasi sebelum query. Yang bisa dilakukan tanpa DB hanyalah validasi format (panjang + charset ULID/base32), dan itu sudah cukup menyaring mayoritas request sampah ke endpoint publik. Sisanya = 1 query indexed pada kolom unique + 1 `hash_hmac` — murah, dan tetap di belakang rate limiter.
 
-Alternatif `hmac(token)` saja memang bisa diverifikasi sebelum DB, tapi membuang pengikatan ke POP — dan justru POP-lah yang mencegah tabrakan REQ ID antar cabang (§2.1). Pengikatan lebih bernilai daripada satu query yang dihemat.
+Alternatif `hmac(token)` saja memang bisa diverifikasi sebelum DB, tapi membuang pengikatan ke Region — dan justru Region-lah yang mencegah tabrakan REQ ID antar region (§2.1). Pengikatan lebih bernilai daripada satu query yang dihemat.
 
 > **Batas yang harus jelas:** HMAC **tidak** melindungi dari QR asli yang difoto orang. Stiker sah punya signature sah; siapa pun yang memotretnya memegang QR yang valid secara kriptografis. Untuk absen teknisi, pembuktian kehadiran datang dari geolocation + cek penugasan + cek jadwal (§6.2), bukan dari HMAC.
 
@@ -187,10 +187,10 @@ private const SIG_LENGTH = 10;   // 10 char base32 = 50 bit
 /**
  * Bahan tanda tangan: pop_id | customer_code | token
  *
- * - pop_id     WAJIB — customer_code cuma unik per POP (composite unique
+ * - pop_id     WAJIB — customer_code cuma unik per Region (composite unique
  *              `(pop_id, customer_code)`, lihat migration
  *              scope_customer_code_unique_to_pop). Tanpa pop_id, 2 pelanggan
- *              beda cabang dengan RQ sama menghasilkan signature identik.
+ *              beda region dengan RQ sama menghasilkan signature identik.
  * - token      mengikat signature ke SATU token. Tanpa ini, token yang sudah
  *              dicabut masih membawa signature yang sah untuk pelanggan itu,
  *              dan terbitkan-ulang menghasilkan QR yang identik dengan yang
@@ -252,11 +252,11 @@ C1X4ARQ000631  ·  Ponorogo
 K7M2QX9P4T
 ```
 
-Kalau QR tergores/pudar, teknisi mengetik `customer_code` + signature secara manual. Server memverifikasi dengan cara yang persis sama. Jalur manual ini **tidak melewati satu pun guard** — tetap butuh login, POP scope, cek penugasan, dan geolocation seperti jalur QR.
+Kalau QR tergores/pudar, teknisi mengetik `customer_code` + signature secara manual. Server memverifikasi dengan cara yang persis sama. Jalur manual ini **tidak melewati satu pun guard** — tetap butuh login, Region scope, cek penugasan, dan geolocation seperti jalur QR.
 
 > ⚠ **R5: fallback ini tidak akan pernah dipakai** — 36 karakter diketik di HP sambil berdiri di lokasi. Ganti dengan pilih-pelanggan-dari-daftar-task. Konsekuensinya signature tidak perlu dicetak di stiker. Lihat §13 R5.
 
-Nama dan POP dicetak agar stiker bisa disortir sebelum ditempel; keduanya tidak masuk perhitungan hash.
+Nama dan Region dicetak agar stiker bisa disortir sebelum ditempel; keduanya tidak masuk perhitungan hash.
 
 ### 3.4 Yang TIDAK boleh masuk payload
 
@@ -283,7 +283,7 @@ Schema::create('customer_qr_tokens', function (Blueprint $table) {
     // Bahan HMAC dibekukan saat penerbitan.
     //
     // WAJIB disimpan, tidak boleh dibaca ulang dari relasi `customers` saat
-    // verifikasi. Alasannya: kalau pelanggan dipindah POP, `customers.pop_id`
+    // verifikasi. Alasannya: kalau pelanggan dipindah Region, `customers.pop_id`
     // berubah, signature yang dihitung ulang jadi beda dari yang TERCETAK di
     // stiker, dan seluruh QP pelanggan itu mati diam-diam tanpa ada yang tahu.
     // Dengan disimpan, mismatch pop_id terdeteksi eksplisit sebagai kondisi
@@ -445,8 +445,8 @@ GET /q/{token}.{sig}
   ├─ [4] token dicabut               → 404, log result=token_revoked
   │
   ├─ [5] customer.pop_id ≠ signed_pop_id → 404, log result=pop_mismatch
-  │        Pelanggan dipindah cabang tanpa token diterbitkan ulang.
-  │        Bukan serangan — kegagalan proses. Notifikasi ke admin POP
+  │        Pelanggan dipindah region tanpa token diterbitkan ulang.
+  │        Bukan serangan — kegagalan proses. Notifikasi ke admin Region
   │        agar stiker dicetak ulang.
   │
   │  Semua kegagalan di atas mengembalikan 404 yang IDENTIK. Pesan
@@ -458,7 +458,7 @@ GET /q/{token}.{sig}
   │     └─ redirect → /q/{token}/tagihan          [fungsi A]
   │
   └─ SUDAH LOGIN
-        └─ cek POP scope pelanggan via EffectiveAccessService
+        └─ cek Region scope pelanggan via EffectiveAccessService
               │  gagal → 403 + log result=out_of_scope
               │
               ├─ punya task 'terjadwal' hari ini utk pelanggan ini
@@ -536,7 +536,7 @@ Ini satu-satunya halaman **tanpa auth**, jadi paling rawan. Stiker QR tertempel 
 Whusnet — Tagihan Pelanggan
 Pelanggan  : MASUDAH Y****** F*****
 ID         : C1X4ARQ000631
-POP        : Ponorogo
+Region        : Ponorogo
 
 Untuk melihat tagihan, masukkan 4 digit terakhir
 nomor HP terdaftar:  [ ____ ]
@@ -555,7 +555,7 @@ Guard yang tetap wajib:
 
 **Pembayaran QRIS** — tombol Bayar memanggil gateway untuk QRIS dinamis dengan nominal = sisa tagihan. Belum ada integrasi payment gateway di repo saat ini, jadi:
 
-> **Fase 1 (tanpa gateway):** tombol Bayar diganti tampilan nomor rekening + nominal + tombol "Salin", plus tombol WhatsApp ke admin POP. Pencatatan pembayaran tetap manual lewat `/payments` seperti sekarang, melalui `Payment` + `PaymentObserver`. Fungsi QR tetap bernilai (pelanggan tahu tagihannya tanpa telepon admin) tanpa menunggu integrasi gateway.
+> **Fase 1 (tanpa gateway):** tombol Bayar diganti tampilan nomor rekening + nominal + tombol "Salin", plus tombol WhatsApp ke admin Region. Pencatatan pembayaran tetap manual lewat `/payments` seperti sekarang, melalui `Payment` + `PaymentObserver`. Fungsi QR tetap bernilai (pelanggan tahu tagihannya tanpa telepon admin) tanpa menunggu integrasi gateway.
 
 ### 6.1b PIN — lihat §6.5
 
@@ -571,7 +571,7 @@ Fungsi paling sensitif. QR statis **bisa difoto** — teknisi bisa menyimpan fot
 // QrAttendanceController::store()
 
 1. Token valid & belum dicabut                    → else 404
-2. Pelanggan dalam POP scope user                 → else 403  (EffectiveAccessService)
+2. Pelanggan dalam Region scope user                 → else 403  (EffectiveAccessService)
 3. Cari Task: customer_id = X
               AND status = TERJADWAL
               AND scheduled_at <= hari ini
@@ -620,14 +620,14 @@ Helpdesk/FOP memindai QR → `GET /q/{token}/tiket` → form `tickets.create` de
 
 Setelahnya masuk `TicketService::create()` apa adanya. **Tidak ada perubahan pada alur sinkronisasi Ticket ↔ FopTask ↔ Task.** QR hanya cara mengisi field pelanggan — `create()` tetap tidak membuat FopTask, dan FopTask tetap hanya lahir di `escalateToFop()`. Area itu tidak disentuh sama sekali.
 
-Guard: POP scope + permission `tickets.create`.
+Guard: Region scope + permission `tickets.create`.
 
 ### 6.4 Fungsi D — Login pelanggan (disiapkan, belum diimplementasi)
 
 Belum ada portal pelanggan dan belum ada tabel autentikasi untuk pelanggan (`users` adalah tabel staf internal). Yang disiapkan sekarang hanya agar nanti tidak perlu cetak ulang stiker:
 
 - Field `purpose` di `qr_scan_logs` sudah menerima nilai `login`
-- Dispatcher `/q/{token}` sudah punya titik cabang untuk itu
+- Dispatcher `/q/{token}` sudah punya titik region untuk itu
 - Token sudah bersifat opaque & revocable — prasyarat untuk auth
 
 Saat nanti diimplementasi, **scan QR tidak boleh langsung mengautentikasi**. Stiker tertempel di luar rumah; siapa pun bisa memindainya. QR berperan sebagai identifier, dan faktor pembuktiannya adalah **PIN** — dirancang di §6.5.
@@ -665,7 +665,7 @@ Ini setara menempelkan password di samping username. Faktor "sesuatu yang Anda *
 
 Keduanya membawa QR yang sama. Yang berbeda hanya: kartu memuat PIN, stiker tidak.
 
-Halaman cetak (`customers.qr.print`) merender dua layout dari satu token — **stiker per POP untuk cetak massal**, dan **kartu per pelanggan** yang dicetak saat penerbitan PIN. PIN hanya bisa dicetak sekali (§6.5.3).
+Halaman cetak (`customers.qr.print`) merender dua layout dari satu token — **stiker per Region untuk cetak massal**, dan **kartu per pelanggan** yang dicetak saat penerbitan PIN. PIN hanya bisa dicetak sekali (§6.5.3).
 
 Jalur cadangan kalau kartu tidak praktis: kirim PIN via WhatsApp/SMS ke `primary_phone` terdaftar. Tetap terpisah dari stiker, dan mengikat PIN ke nomor pelanggan.
 
@@ -687,7 +687,7 @@ Jalur cadangan kalau kartu tidak praktis: kirim PIN via WhatsApp/SMS ke `primary
 | Pelanggan lupa PIN | Terbitkan PIN baru | Tidak |
 | PIN diduga bocor | Terbitkan PIN baru | Tidak |
 | Stiker hilang/rusak | Terbitkan token baru | Ya |
-| Pelanggan pindah POP | Terbitkan token baru | Ya |
+| Pelanggan pindah Region | Terbitkan token baru | Ya |
 
 ### 6.5.3 Alur penerbitan
 
@@ -738,7 +738,7 @@ POST /q/{code}/masuk   { pin }
   ├─ [3] Hash::check(pin, pin_hash)
   │        gagal → pin_failed_attempts++
   │                ├─ ≥ 5  → pin_locked_until = now()+15 menit
-  │                │          + notifikasi ke pelanggan & admin POP
+  │                │          + notifikasi ke pelanggan & admin Region
   │                └─ log result='pin_failed'
   │                → 422 "PIN salah" (TANPA menyebut sisa percobaan —
   │                  informasi itu membantu penyerang mengatur laju)
@@ -760,7 +760,7 @@ Notifikasi ke pelanggan saat lockout memberi tahu **pemiliknya** kalau ada yang 
 
 Tidak ada "lihat PIN" — `pin_hash` searah. Yang ada hanya penerbitan ulang. **Alur operasional lengkapnya di §7.3 Kasus 2**; ringkasnya:
 
-**Jalur A — via admin (utama).** Pelanggan menghubungi helpdesk/admin POP → **verifikasi identitas minimal 2 faktor** (NIK, alamat, pembayaran terakhir — nomor HP saja tidak cukup) → "Terbitkan Ulang PIN" → `pin_version++`, `pin_failed_attempts` di-reset, `pin_must_change=true`. **Token QR tidak berubah, stiker tetap sah, tidak perlu kunjungan teknisi.**
+**Jalur A — via admin (utama).** Pelanggan menghubungi helpdesk/admin Region → **verifikasi identitas minimal 2 faktor** (NIK, alamat, pembayaran terakhir — nomor HP saja tidak cukup) → "Terbitkan Ulang PIN" → `pin_version++`, `pin_failed_attempts` di-reset, `pin_must_change=true`. **Token QR tidak berubah, stiker tetap sah, tidak perlu kunjungan teknisi.**
 
 **Jalur B — mandiri via OTP (kalau nanti ada gateway SMS/WA).** Scan QR → "Lupa PIN" → OTP ke `primary_phone` → verifikasi → PIN baru tampil sekali. Tanpa perlu admin.
 
@@ -785,7 +785,7 @@ Login pertama dengan PIN cetak
       pin_version++
 ```
 
-**Pemantauan:** pelanggan dengan `pin_must_change = true` selama >30 hari berarti PIN cetaknya belum pernah dipakai dan masih diketahui pihak lain. Muncul di dashboard sebagai "PIN belum diaktivasi" untuk ditindaklanjuti admin POP — bukan sebagai kesalahan, tapi sebagai risiko yang menua diam-diam kalau tidak dilihat.
+**Pemantauan:** pelanggan dengan `pin_must_change = true` selama >30 hari berarti PIN cetaknya belum pernah dipakai dan masih diketahui pihak lain. Muncul di dashboard sebagai "PIN belum diaktivasi" untuk ditindaklanjuti admin Region — bukan sebagai kesalahan, tapi sebagai risiko yang menua diam-diam kalau tidak dilihat.
 
 ### 6.5.6 Dampak ke halaman tagihan (§6.1)
 
@@ -928,7 +928,7 @@ Lapor: pelanggan / teknisi saat kunjungan
 **Dampak: pelanggan kehilangan PIN.** QR masih terjangkau — tertempel di ONT. Jadi yang perlu diganti **hanya PIN**, tidak perlu kunjungan sama sekali.
 
 ```
-Pelanggan lapor ke Helpdesk / admin POP
+Pelanggan lapor ke Helpdesk / admin Region
    │
    ├─ [1] VERIFIKASI IDENTITAS  ← langkah paling penting
    │        Cocokkan minimal 2 dari:
@@ -950,7 +950,7 @@ Pelanggan lapor ke Helpdesk / admin POP
    └─ [3] PENYERAHAN — pilih satu:
             a. WhatsApp/SMS ke primary_phone terdaftar
                (nomor TIDAK boleh diketik bebas saat itu)
-            b. Diambil di kantor POP dengan identitas
+            b. Diambil di kantor Region dengan identitas
             c. Kartu baru dititipkan ke kunjungan berikutnya
 
             TIDAK PERNAH: didiktekan lewat telepon ke nomor
@@ -979,9 +979,9 @@ Admin/owner → "Cabut & Terbitkan Ulang" (reason wajib diisi)
       Scan QR lama → 404 + log result='token_revoked'
 ```
 
-#### Kasus 5 — Re-homing POP
+#### Kasus 5 — Re-homing Region
 
-Otomatis, bukan permintaan siapa pun: `CustomerObserver::updated()` mendeteksi `pop_id` berubah → token dicabut (`reason='pop_changed'`) → notifikasi admin POP. Signature terikat `pop_id` lama, jadi QR lama ditolak eksplisit sebagai `pop_mismatch` (§5) — bukan gagal diam-diam. Kedua media wajib dicetak ulang. Sangat jarang (§2.1).
+Otomatis, bukan permintaan siapa pun: `CustomerObserver::updated()` mendeteksi `pop_id` berubah → token dicabut (`reason='pop_changed'`) → notifikasi admin Region. Signature terikat `pop_id` lama, jadi QR lama ditolak eksplisit sebagai `pop_mismatch` (§5) — bukan gagal diam-diam. Kedua media wajib dicetak ulang. Sangat jarang (§2.1).
 
 #### Kasus 6 — Pelanggan terminated
 
@@ -996,12 +996,12 @@ Token dicabut otomatis via `CustomerObserver`. Tidak ada cetak apa pun.
 | Kartu hilang / lupa PIN | **Tetap** | Baru | Tidak | Ya | **Tidak** |
 | Keduanya hilang | **Tetap** | Baru | Ya | Ya | Titip kunjungan berikutnya |
 | Dugaan penyalahgunaan | **Dicabut** | Baru | Ya | Ya | Ya (task MTN) |
-| Pindah POP | **Dicabut** | Baru | Ya | Ya | Ya |
+| Pindah Region | **Dicabut** | Baru | Ya | Ya | Ya |
 | Terminated | Dicabut | — | — | — | — |
 
 ### 7.5 Rotasi `QR_HMAC_SECRET`
 
-Kalau secret bocor, seluruh QR yang tercetak harus dianggap dapat dipalsukan. Rotasi berarti cetak ulang semua stiker **dan** semua kartu, jadi harus didukung transisi bertahap: `config('qr.secret')` menandatangani token baru, `config('qr.previous_secrets')` (array) masih diterima saat verifikasi selama masa transisi. Tanpa ini, rotasi = seluruh pelanggan di semua cabang kehilangan QR pada detik yang sama. Kolom `signature` yang tersimpan memudahkan audit media mana yang masih memakai secret lama.
+Kalau secret bocor, seluruh QR yang tercetak harus dianggap dapat dipalsukan. Rotasi berarti cetak ulang semua stiker **dan** semua kartu, jadi harus didukung transisi bertahap: `config('qr.secret')` menandatangani token baru, `config('qr.previous_secrets')` (array) masih diterima saat verifikasi selama masa transisi. Tanpa ini, rotasi = seluruh pelanggan di semua region kehilangan QR pada detik yang sama. Kolom `signature` yang tersimpan memudahkan audit media mana yang masih memakai secret lama.
 
 ### 7.6 Halaman cetak
 
@@ -1009,7 +1009,7 @@ Kalau secret bocor, seluruh QR yang tercetak harus dianggap dapat dipalsukan. Ro
 
 | Layout | Isi | Pemakaian |
 |---|---|---|
-| **Stiker** | QR + nama + REQ ID + POP + signature, **tanpa PIN** | Grid siap potong (mis. 12/A4), cetak massal per POP, filter status + POP scope |
+| **Stiker** | QR + nama + REQ ID + Region + signature, **tanpa PIN** | Grid siap potong (mis. 12/A4), cetak massal per Region, filter status + Region scope |
 | **Kartu** | QR + PIN + petunjuk pakai | Per pelanggan, hanya saat PIN diterbitkan (sekali tampil, `no-store`) |
 
 **Label manusia di stiker pakai REQ ID, bukan CID.** Token terbit saat `WAITING_INSTALLATION` — pelanggan belum aktif, `cid` masih kosong, jadi `display_id` saat itu bernilai `C00RQ######`. Setelah aktif dan dapat distribusi, `display_id` berubah jadi CID penuh. Kalau stiker mencetak `display_id`, labelnya jadi basi begitu pelanggan aktif. REQ ID permanen (§2.1), jadi tidak pernah basi.
@@ -1025,7 +1025,7 @@ Kalau secret bocor, seluruh QR yang tercetak harus dianggap dapat dipalsukan. Ro
 | Tebak/enumerasi token | ~~ULID acak 26 char (~128 bit)~~ **⚠ R2: klaim ini SALAH — ULID = 48-bit timestamp + 80-bit random, dan sortable. Ganti ke `random_bytes(16)`** + HMAC 50 bit; 404 generik; rate limit |
 | **QR dipalsukan/dihitung sendiri** | **HMAC-SHA256 dengan `QR_HMAC_SECRET` — secret tidak ada di DB, jadi akses baca DB saja tidak cukup untuk menerbitkan QR baru** |
 | **Baris token disisipkan lewat SQL injection / akses DB langsung** | **Baris sisipan tidak punya signature valid; ditolak di langkah [3] dispatcher** |
-| **Tabrakan REQ ID antar cabang** | **`pop_id` masuk bahan HMAC + composite unique `(pop_id, customer_code)`** |
+| **Tabrakan REQ ID antar region** | **`pop_id` masuk bahan HMAC + composite unique `(pop_id, customer_code)`** |
 | QR difoto → absen fiktif | Geolocation + radius + cek penugasan tim + cek jadwal + log anomali. **HMAC tidak membantu di sini** — QR asli punya signature asli |
 | QR difoto → intip data pelanggan | Halaman publik hanya nama tersamar; data penuh butuh verifikasi 4 digit HP |
 | Brute-force 4 digit HP | 5 percobaan/15 menit per IP+token, lalu blokir 1 jam; semua percobaan dicatat |
@@ -1036,7 +1036,7 @@ Kalau secret bocor, seluruh QR yang tercetak harus dianggap dapat dipalsukan. Ro
 | **Orang dalam melihat PIN pelanggan** | **PIN hanya tampil sekali saat diterbitkan; tidak ada layar "lihat PIN" untuk role mana pun** |
 | **Rekayasa sosial "petugas minta PIN"** | **PIN tidak pernah diminta teknisi — absen tidak memakai PIN (§6.5.7)** |
 | Stiker lama beredar setelah ganti | Token revocable; scan token dicabut → log + notifikasi admin |
-| Kebocoran lintas cabang | Semua endpoint terautentikasi lewat `EffectiveAccessService::getAllowedPopIds()` |
+| Kebocoran lintas region | Semua endpoint terautentikasi lewat `EffectiveAccessService::getAllowedPopIds()` |
 | Scraping halaman tagihan | Rate limit publik + tidak ada endpoint listing (hanya akses per-token) |
 
 **Catatan konfigurasi wajib:**
@@ -1080,18 +1080,18 @@ Bukan satu sprint. Dipecah supaya tiap fase punya nilai sendiri dan bisa dihenti
 - Migration `customer_qr_tokens`, `qr_scan_logs`
 - `CustomerQrTokenService` — `issue()`, `revoke()`, `signature()`, `verify()`, `resolve()`
 - `CustomerQrTokenObserver` (invariant satu token aktif) + hook `CustomerObserver` untuk `pop_id` berubah & `terminated`
-- `QrScanController::dispatch()` + resolusi POP scope
+- `QrScanController::dispatch()` + resolusi Region scope
 - Halaman lihat/cetak QR + permission baru
 - Fungsi C (ticketing prefill)
 
 **Test wajib fase ini** (unit untuk kripto, feature untuk sisanya):
 - `signature()` deterministik untuk input sama; berubah kalau `pop_id`, `customer_code`, atau `token` berubah
-- **Dua pelanggan beda POP dengan `customer_code` identik → signature BERBEDA** (regresi langsung terhadap kasus Winda/Endah di `ID_NUMBERING_RULES.md:389`)
+- **Dua pelanggan beda Region dengan `customer_code` identik → signature BERBEDA** (regresi langsung terhadap kasus Winda/Endah di `ID_NUMBERING_RULES.md:389`)
 - Signature salah → 404 + `qr_scan_logs.result='bad_signature'`
 - Token dicabut → 404 + `result='token_revoked'`
 - `pop_id` pelanggan diubah → token lama ditolak `result='pop_mismatch'`, token otomatis tercabut
 - Semua kegagalan mengembalikan body 404 yang identik (tidak membocorkan penyebab)
-- Pelanggan luar POP scope → 403
+- Pelanggan luar Region scope → 403
 - Invariant satu token aktif ditegakkan dari jalur non-HTTP (langsung `Model::create()`, meniru artisan/tinker)
 
 ### Fase 2 — Absen teknisi (nilai tertinggi, risiko tertinggi)
@@ -1158,12 +1158,12 @@ Semua keputusan desain beserta alasannya. Ditulis supaya pertanyaan "kenapa dulu
 | Tanggal | Keputusan | Alasan |
 |---|---|---|
 | 2026-08-07 | Anchor identitas = `customers.customer_code` (REQ ID), **bukan** `display_id` | REQ ID permanen seumur hidup pelanggan apa pun statusnya (gagal/putus/suspend/reject). `display_id` hanya bungkus yang berubah RQ↔CID — lihat §2.1 |
-| 2026-08-07 | `pop_id` **wajib** ikut jadi bahan HMAC | `customer_code` cuma unik per POP (composite unique `(pop_id, customer_code)`). Tanpa `pop_id`, 2 pelanggan beda cabang dengan RQ sama menghasilkan QR identik — kasus nyata Winda/Endah `RQ000042` |
+| 2026-08-07 | `pop_id` **wajib** ikut jadi bahan HMAC | `customer_code` cuma unik per Region (composite unique `(pop_id, customer_code)`). Tanpa `pop_id`, 2 pelanggan beda region dengan RQ sama menghasilkan QR identik — kasus nyata Winda/Endah `RQ000042` |
 | 2026-08-07 | `full_name` **tidak** ikut jadi bahan HMAC | Mutable (koreksi typo mematikan QR), tidak menambah keunikan, dan PII. Tetap dicetak di stiker untuk dibaca manusia |
 | 2026-08-07 | Opaque token **dan** HMAC — keduanya wajib lolos | Token bisa dicabut per pelanggan; HMAC tidak bisa dipalsukan. Masing-masing menutup celah yang tidak ditutup yang lain — §2.2 |
 | 2026-08-07 | Signature 10 char base32 (50 bit), bukan 4 char | 20 bit hanya cukup sebagai checksum salah-ketik, bukan kontrol keamanan |
 | 2026-08-07 | `QR_HMAC_SECRET` terpisah dari `APP_KEY` | Rotasi `APP_KEY` saat insiden tidak boleh mematikan seluruh stiker yang sudah tercetak dan tertempel |
-| 2026-08-07 | Re-homing POP → cabut token + cetak ulang stiker | Dikonfirmasi pemilik produk: re-homing sangat jarang. Menerima biaya jarang ini lebih murah daripada cacat identitas permanen pada data yang sudah ada |
+| 2026-08-07 | Re-homing Region → cabut token + cetak ulang stiker | Dikonfirmasi pemilik produk: re-homing sangat jarang. Menerima biaya jarang ini lebih murah daripada cacat identitas permanen pada data yang sudah ada |
 | 2026-08-07 | QR ≠ QRIS; payment gateway di fase terpisah | QR = identifier pelanggan, bukan instrumen bayar. Keputusan gateway tidak memaksa cetak ulang stiker |
 | 2026-08-07 | Token **tidak** auto-generate saat pelanggan dibuat | Pelanggan `pending`/`draft` bisa batal sebelum instalasi. Token hanya berguna kalau stikernya benar-benar dicetak |
 | 2026-08-07 | Tombol "Mulai Task" manual **tidak** dihapus | Sinyal/kamera/koordinat bisa gagal. Guard yang di-bypass = guard yang mati. `started_via` membuat jalur manual terlihat di dashboard anomali |
@@ -1182,7 +1182,7 @@ Semua keputusan desain beserta alasannya. Ditulis supaya pertanyaan "kenapa dulu
 | 2026-08-07 | **Penerbitan idempoten — sudah ada token aktif = tidak menerbitkan apa pun** | Instalasi bisa diulang (`WorkflowTransition.php:37-40`). Tanpa guard, satu pelanggan mengumpulkan banyak PIN dan tidak ada yang tahu kartu mana yang dipegang |
 | 2026-08-07 | **`pin_must_change=true` — wajib ganti PIN saat login pertama** | Teknisi memegang kartu ber-PIN sebelum diserahkan. PIN cetak = PIN aktivasi sekali pakai, sehingga pengetahuan teknisi kedaluwarsa sendiri |
 | 2026-08-07 | **Stiker hilang → CETAK ULANG (token sama), bukan terbitkan ulang** | Mencabut token akan ikut mematikan kartu pelanggan — pelanggan kehilangan akses gara-gara stiker yang bukan miliknya hilang. Tidak menambah keamanan, hanya menambah kerusakan |
-| 2026-08-07 | **Reissue token hanya untuk dugaan penyalahgunaan, pindah POP, dan terminated** | Kehilangan biasa tidak menandakan token bocor; absen dilindungi geolocation, bukan kerahasiaan QR |
+| 2026-08-07 | **Reissue token hanya untuk dugaan penyalahgunaan, pindah Region, dan terminated** | Kehilangan biasa tidak menandakan token bocor; absen dilindungi geolocation, bukan kerahasiaan QR |
 | 2026-08-07 | **Stiker hilang tidak dibuatkan task khusus** | Satu-satunya fungsi terganggu (absen QR) punya fallback manual. Dititipkan ke kunjungan terjadwal berikutnya |
 | 2026-08-07 | **Reset PIN butuh verifikasi identitas ≥2 faktor, HP saja tidak cukup** | Nomor HP diketahui tetangga/kolektor; ini titik masuk favorit rekayasa sosial untuk membajak akun |
 | 2026-08-07 | **Label manusia di stiker pakai REQ ID, bukan `display_id`/CID** | Token terbit saat pelanggan belum aktif (`cid` kosong). `display_id` berubah jadi CID setelah aktif → label tercetak jadi basi. REQ ID permanen |
@@ -1192,11 +1192,11 @@ Semua keputusan desain beserta alasannya. Ditulis supaya pertanyaan "kenapa dulu
 | Alternatif | Alasan ditolak |
 |---|---|
 | Hash langsung dari `display_id` | `display_id` berubah RQ→CID seiring lifecycle; stiker yang sudah tertempel akan mati |
-| Hash dari REQ ID saja (tanpa POP) | REQ ID tidak unik global sejak migration `scope_customer_code_unique_to_pop` — QR bisa bentrok antar cabang |
-| SHA256 polos tanpa secret | Semua bahan (POP, CID, nama) publik → siapa pun bisa menghitung QR valid → absen fiktif |
-| Hanya HMAC, tanpa token DB | Tidak bisa dicabut per pelanggan; stiker hilang = rotasi secret = cetak ulang semua cabang |
+| Hash dari REQ ID saja (tanpa Region) | REQ ID tidak unik global sejak migration `scope_customer_code_unique_to_pop` — QR bisa bentrok antar region |
+| SHA256 polos tanpa secret | Semua bahan (Region, CID, nama) publik → siapa pun bisa menghitung QR valid → absen fiktif |
+| Hanya HMAC, tanpa token DB | Tidak bisa dicabut per pelanggan; stiker hilang = rotasi secret = cetak ulang semua region |
 | Hanya token DB, tanpa HMAC | Jalur write ke DB di luar aplikasi bisa menyisipkan token yang langsung sah |
-| `hmac(token)` saja agar bisa diverifikasi sebelum query DB | Membuang pengikatan ke POP; menghemat 1 query indexed tapi membuka tabrakan antar cabang |
+| `hmac(token)` saja agar bisa diverifikasi sebelum query DB | Membuang pengikatan ke Region; menghemat 1 query indexed tapi membuka tabrakan antar region |
 | Payload QR berisi data pelanggan (nama/CID/alamat) | Stiker di luar rumah bisa difoto siapa saja → kebocoran PII |
 | QR internal langsung sebagai instrumen pembayaran | QR non-QRIS tidak bisa dipindai m-banking; QRIS wajib lewat PJSP berizin |
 | 4 QR berbeda untuk 4 fungsi | Pelanggan hanya punya satu stiker; routing lebih baik ditentukan server |
@@ -1290,10 +1290,10 @@ Biayanya konkret:
 | Helper base32, manajemen secret, `previous_secrets`, strategi rotasi | Kode + beban operasional |
 | QR v3 → v4 | Stiker harus lebih besar |
 | Signature tercetak di stiker | Ruang cetak + kebingungan pengguna |
-| **Kopling ke `pop_id`** | **Re-homing POP → cetak ulang fisik dua media** |
-| State `pop_mismatch` | Cabang penanganan tambahan |
+| **Kopling ke `pop_id`** | **Re-homing Region → cetak ulang fisik dua media** |
+| State `pop_mismatch` | Region penanganan tambahan |
 
-Yang paling mahal poin keempat, dan ini konsekuensi yang tidak terlihat saat memutuskan: **kopling `pop_id` murni akibat HMAC.** Token acak 128-bit di DB sudah tidak bisa dipalsukan **dan sudah unik global** — tidak butuh `pop_id`, jadi tabrakan REQ ID antar cabang tidak pernah jadi masalah, dan tidak ada cetak ulang saat re-homing.
+Yang paling mahal poin keempat, dan ini konsekuensi yang tidak terlihat saat memutuskan: **kopling `pop_id` murni akibat HMAC.** Token acak 128-bit di DB sudah tidak bisa dipalsukan **dan sudah unik global** — tidak butuh `pop_id`, jadi tabrakan REQ ID antar region tidak pernah jadi masalah, dan tidak ada cetak ulang saat re-homing.
 
 > **Konsekuensi terhadap §2.1:** analisis tabrakan Winda/Endah — bagian yang paling meyakinkan di dokumen ini — **hanya relevan kalau HMAC dipakai.** Tanpa HMAC, masalah itu tidak pernah ada. Ini perlu diketahui siapa pun yang nanti mempertimbangkan memangkas ruang lingkup.
 
@@ -1381,7 +1381,7 @@ Urutannya sendiri masuk akal — fondasi memang harus dulu, dan mendahulukan yan
 
 ### R12 🟡 Logistik cetak fisik diperlakukan seperti halaman web
 
-§7.6 menyebut "cetak stiker" dan "cetak kartu" seolah itu tombol. Yang sebenarnya dibutuhkan: printer di tiap POP atau cetak terpusat lalu distribusi, stiker vinyl tahan panas ONT, amplop, manajemen stok, siapa yang mencetak, apa yang terjadi kalau teknisi kehilangan kartu sebelum sampai ke pelanggan.
+§7.6 menyebut "cetak stiker" dan "cetak kartu" seolah itu tombol. Yang sebenarnya dibutuhkan: printer di tiap Region atau cetak terpusat lalu distribusi, stiker vinyl tahan panas ONT, amplop, manajemen stok, siapa yang mencetak, apa yang terjadi kalau teknisi kehilangan kartu sebelum sampai ke pelanggan.
 
 **Ini program logistik, bukan fitur perangkat lunak.** Bagian itu belum dianalisis sama sekali, dan besar kemungkinan justru di sinilah rencana ini tersendat kalau dipaksakan jalan.
 

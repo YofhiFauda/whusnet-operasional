@@ -63,11 +63,11 @@ class CollectorDepositTest extends TestCase
     private function createPop(string $code): Pop
     {
         return Pop::create([
-            'code' => 'POP-'.$code,
+            'code' => 'Region-'.$code,
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -405,8 +405,8 @@ class CollectorDepositTest extends TestCase
     }
 
     /**
-     * Guard POP sama persis dengan yang menggerbang halaman Worksheet-nya —
-     * admin cabang lain tak boleh diam-diam menghabiskan saldo kolektor di
+     * Guard Region sama persis dengan yang menggerbang halaman Worksheet-nya —
+     * admin region lain tak boleh diam-diam menghabiskan saldo kolektor di
      * luar scope-nya.
      */
     public function test_deposit_on_behalf_rejected_when_collector_pop_is_out_of_scope(): void
@@ -834,7 +834,7 @@ class CollectorDepositTest extends TestCase
     }
 
     /**
-     * Regresi (review #7): `writeOff()` dulu tanpa guard POP sama sekali,
+     * Regresi (review #7): `writeOff()` dulu tanpa guard Region sama sekali,
      * sementara `verify()` punya. Aman hanya selama `collector_worksheet.approve`
      * cuma dipegang Owner — padahal permission-nya bisa diberikan ke role
      * ber-scope lewat Role Matrix kapan saja. Menutup kerugian adalah kewenangan
@@ -850,7 +850,7 @@ class CollectorDepositTest extends TestCase
             'note' => 'Kurang 30rb.',
         ]);
 
-        // Punya permission approve, tapi scope-nya POP lain.
+        // Punya permission approve, tapi scope-nya Region lain.
         $otherPop = $this->createPop('DEP9');
         $approverLuar = $this->createUser('pop_admin', $otherPop);
         $approverLuar->role->permissions()->syncWithoutDetaching(
@@ -859,7 +859,7 @@ class CollectorDepositTest extends TestCase
         app(EffectiveAccessService::class)->clearCache($approverLuar);
 
         $this->actingAs($approverLuar)->post(route('collector-deposits.write-off', $deposit->id), [
-            'write_off_reason' => 'Hapus buku dari cabang lain.',
+            'write_off_reason' => 'Hapus buku dari region lain.',
         ])->assertSessionHasErrors('deposit');
 
         $this->assertSame(DepositStatus::SELISIH, $deposit->fresh()->status);

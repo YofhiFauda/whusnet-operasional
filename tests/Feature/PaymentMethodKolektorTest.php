@@ -42,7 +42,7 @@ class PaymentMethodKolektorTest extends TestCase
     public function test_payment_with_kolektor_method_fills_collected_by_and_raises_collector_balance(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-KOL-1', 'KOL1', 'POP Kolektor Test');
+        $pop = $this->createPop('POP-KOL-1', 'KOL1', 'Region Kolektor Test');
 
         $kolektorRole = Role::where('code', 'kolektor')->firstOrFail();
         $kolektor = User::factory()->create(['role_id' => $kolektorRole->id, 'status' => 'active']);
@@ -69,7 +69,7 @@ class PaymentMethodKolektorTest extends TestCase
     public function test_collected_by_must_belong_to_a_kolektor_role_user(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-KOL-2', 'KOL2', 'POP Kolektor Test 2');
+        $pop = $this->createPop('POP-KOL-2', 'KOL2', 'Region Kolektor Test 2');
 
         $adminRole = Role::where('name', 'Admin')->firstOrFail();
         $bukanKolektor = User::factory()->create(['role_id' => $adminRole->id, 'status' => 'active']);
@@ -90,7 +90,7 @@ class PaymentMethodKolektorTest extends TestCase
     public function test_kolektor_method_requires_collected_by(): void
     {
         $admin = $this->loginAsAdmin();
-        $pop = $this->createPop('POP-KOL-3', 'KOL3', 'POP Kolektor Test 3');
+        $pop = $this->createPop('POP-KOL-3', 'KOL3', 'Region Kolektor Test 3');
         $invoice = $this->createInvoice($pop, 'INV-KOL-0003');
 
         $response = $this->actingAs($admin)->post(route('invoices.payments.store', $invoice->id), [

@@ -20,7 +20,7 @@
                 </span>
             </div>
             <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Ubah data identitas, alamat, POP, dokumen, layanan, referral, dan parameter teknis pelanggan.
+                Ubah data identitas, alamat, Region, dokumen, layanan, referral, dan parameter teknis pelanggan.
             </p>
         </div>
 
@@ -68,7 +68,7 @@
                     $stepLabels = [
                         1 => 'Identitas',
                         2 => 'Alamat',
-                        3 => 'POP',
+                        3 => 'Region',
                         4 => 'Dokumen',
                         5 => 'Layanan',
                         6 => 'Referral',
@@ -281,18 +281,18 @@
                         </div>
                     </div>
 
-                    <!-- STEP 3 PANEL: POP & Distribusi -->
+                    <!-- STEP 3 PANEL: Region & Distribusi -->
                     <div id="step-panel-3" class="step-panel space-y-6 hidden">
                         <div class="border-b border-slate-100 dark:border-slate-700/60 pb-3">
-                            <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">3. POP &amp; DISTRIBUSI</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ubah penugasan POP Cabang dan kode distribusi (ODP) pelanggan</p>
+                            <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">3. Region &amp; DISTRIBUSI</h4>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Ubah penugasan Region dan kode distribusi (ODP) pelanggan</p>
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                             <div>
-                                <label for="pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">POP Cabang <span class="text-rose-500">*</span></label>
+                                <label for="pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Region <span class="text-rose-500">*</span></label>
                                 <select name="pop_id" id="pop_id" data-original-pop-id="{{ $customer->pop_id }}" class="w-full text-xs font-sans px-3 py-2.5 border @error('pop_id') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
-                                    <option value="" disabled selected>Pilih POP Cabang</option>
+                                    <option value="" disabled selected>Pilih Region</option>
                                     @foreach($pops as $pop)
                                         <option value="{{ $pop->id }}" {{ old('pop_id', $customer->pop_id) == $pop->id ? 'selected' : '' }}>{{ $pop->name }}</option>
                                     @endforeach
@@ -300,20 +300,20 @@
                                 @error('pop_id')
                                     <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>
                                 @enderror
-                                <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 leading-relaxed">Ganti POP = Mini POP &amp; Distribusi dipilih ulang, kolektor dilepas. CID ikut berubah, REQ ID tetap. Syarat: piutang bulan-bulan sebelumnya &amp; tagihan yang sudah dicicil sebagian lunas dulu.</p>
+                                <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1 leading-relaxed">Ganti Region = POP &amp; Distribusi dipilih ulang, kolektor dilepas. CID ikut berubah, REQ ID tetap. Syarat: piutang bulan-bulan sebelumnya &amp; tagihan yang sudah dicicil sebagian lunas dulu.</p>
                                 @if($relocationBlocking['count'] > 0)
-                                    <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1 leading-relaxed">Belum bisa pindah Cabang: {{ $relocationBlocking['count'] }} tagihan wajib lunas dulu (sisa Rp {{ number_format($relocationBlocking['total'], 0, ',', '.') }}).</p>
+                                    <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1 leading-relaxed">Belum bisa pindah Region: {{ $relocationBlocking['count'] }} tagihan wajib lunas dulu (sisa Rp {{ number_format($relocationBlocking['total'], 0, ',', '.') }}).</p>
                                 @elseif($relocationMovable['count'] > 0)
-                                    <p class="text-[11px] text-amber-600 dark:text-amber-400 mt-1 leading-relaxed">Kalau pindah Cabang, {{ $relocationMovable['count'] }} tagihan bulan berjalan yang belum dibayar (Rp {{ number_format($relocationMovable['total'], 0, ',', '.') }}) ikut pindah dan dibayar ke Cabang baru.</p>
+                                    <p class="text-[11px] text-amber-600 dark:text-amber-400 mt-1 leading-relaxed">Kalau pindah Region, {{ $relocationMovable['count'] }} tagihan bulan berjalan yang belum dibayar (Rp {{ number_format($relocationMovable['total'], 0, ',', '.') }}) ikut pindah dan dibayar ke Region baru.</p>
                                 @endif
                             </div>
 
                             <div>
-                                <label for="mini_pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Mini POP (OLT)</label>
+                                <label for="mini_pop_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">POP (OLT)</label>
                                 <select name="mini_pop_id" id="mini_pop_id" @disabled($networkLockReason !== null) data-network-locked="{{ $networkLockReason !== null ? 1 : 0 }}" class="w-full text-xs font-sans px-3 py-2.5 border @error('mini_pop_id') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
-                                    <option value="">Pilih Mini POP</option>
+                                    <option value="">Pilih POP</option>
                                     {{-- Nilai saat ini tetap tampil walau di luar daftar (data legacy),
-                                         karena tanpa pindah Cabang dropdown ini cuma informasi. --}}
+                                         karena tanpa pindah Region dropdown ini cuma informasi. --}}
                                     @if($customer->miniPop && ! $miniPops->contains('id', $customer->mini_pop_id))
                                         <option value="{{ $customer->mini_pop_id }}" data-pop-id="{{ $customer->miniPop->parent_id }}" selected>{{ $customer->miniPop->name }}</option>
                                     @endif
@@ -345,7 +345,7 @@
                             @if($networkLockMessage)
                                 <p class="md:col-span-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">{{ $networkLockMessage }}</p>
                             @else
-                                <p id="network-same-pop-hint" class="md:col-span-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Mini POP &amp; Distribusi cuma bisa diubah di sini kalau POP Cabang ikut dipindah. Tanpa pindah Cabang, atur lewat tombol "Atur Mini POP &amp; Distribusi" di Detail Pelanggan.</p>
+                                <p id="network-same-pop-hint" class="md:col-span-2 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">POP &amp; Distribusi cuma bisa diubah di sini kalau Region ikut dipindah. Tanpa pindah Region, atur lewat tombol "Atur POP &amp; Distribusi" di Detail Pelanggan.</p>
                             @endif
                         </div>
                     </div>
@@ -617,19 +617,22 @@
                             </div>
 
                             <div>
-                                <label class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">ID Agent</label>
-                                @if($agents->isNotEmpty())
-                                    <select name="agent_id" class="w-full text-xs font-mono px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
+                                <label class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-600 dark:text-slate-400">Agent</label>
+                                {{-- Referral agent = akun agent penagih (rancangan-satu-master-agent.md).
+                                     Opsi referral tersimpan tetap ada walau agent-nya nonaktif,
+                                     supaya simpan Edit tidak mengosongkannya diam-diam. --}}
+                                @if($referralAgents->isNotEmpty())
+                                    <select name="referral_agent_user_id" class="w-full text-xs font-mono px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
                                         <option value="">— Tidak ada —</option>
-                                        @foreach($agents as $agent)
-                                            <option value="{{ $agent->id }}" {{ old('agent_id', $customer->agent_id) == $agent->id ? 'selected' : '' }}>{{ $agent->code }} — {{ $agent->name }}</option>
+                                        @foreach($referralAgents as $referralAgent)
+                                            <option value="{{ $referralAgent->id }}" {{ old('referral_agent_user_id', $customer->referral_agent_user_id) == $referralAgent->id ? 'selected' : '' }}>{{ $referralAgent->name }} — Kolektor: {{ $referralAgent->parentCollector?->name ?? '-' }}</option>
                                         @endforeach
                                     </select>
                                 @else
-                                    <input type="text" value="{{ $customer->agent?->name ?? '—' }}" disabled
+                                    <input type="text" value="{{ $customer->referralAgent?->name ?? '—' }}" disabled
                                            class="w-full text-xs font-mono px-3 py-2.5 border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
                                 @endif
-                                @error('agent_id')<p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
+                                @error('referral_agent_user_id')<p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>@enderror
                                 @if($customer->agent_code)
                                     <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Data lama (kode bebas): <span class="font-mono">{{ $customer->agent_code }}</span></p>
                                 @endif
@@ -780,7 +783,7 @@
                             <h5 class="text-xs font-bold text-sky-700 dark:text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
                                 <x-ui.icon name="workflow" class="w-4 h-4" /> Distribusi Jaringan Detail (ODP / OLT)
                             </h5>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Nomor OLT di sini cuma catatan teknis — TIDAK lagi dipakai membentuk CID. Segmen OLT di CID diambil dari Mini POP yang di-assign (ADHOC-107).</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Nomor OLT di sini cuma catatan teknis — TIDAK lagi dipakai membentuk CID. Segmen OLT di CID diambil dari POP yang di-assign (ADHOC-107).</p>
 
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                                 <div class="grid grid-cols-2 gap-2">
@@ -966,10 +969,10 @@
         7: 'operasional'
     };
 
-    /* ── Dropdown POP → Mini POP & POP → Distribusi (dua cabang paralel,
-       bukan berantai lewat Mini POP — Distribusi anak Cabang, ADHOC-312) ──
+    /* ── Dropdown Region → POP & Region → Distribusi (dua region paralel,
+       bukan berantai lewat POP — Distribusi anak Region, ADHOC-312) ──
        Cuma menyembunyikan opsi yang bukan milik induknya & mengosongkan
-       pilihan yang jadi tidak cocok (mis. setelah ganti POP). Validasi
+       pilihan yang jadi tidak cocok (mis. setelah ganti Region). Validasi
        aslinya tetap di CustomerController::update(). */
     function filterChildOptions(select, dataKey, parentValue) {
         Array.from(select.options).forEach(option => {
@@ -1000,9 +1003,9 @@
             return;
         }
 
-        // Mini POP & Distribusi cuma boleh diubah kalau POP Cabang dipindah
+        // POP & Distribusi cuma boleh diubah kalau Region dipindah
         // (CustomerController::update() mengabaikannya selain itu). Selama
-        // Cabang sama: dropdown dikunci & TIDAK difilter, supaya nilai lama
+        // Region sama: dropdown dikunci & TIDAK difilter, supaya nilai lama
         // (termasuk data legacy di luar hierarki) tetap tampil apa adanya.
         const popChanged = popSelect.value !== popSelect.dataset.originalPopId;
         miniPopSelect.disabled = !popChanged;
@@ -1375,8 +1378,8 @@
             village_id: 'Desa',
             latitude: 'Latitude',
             longitude: 'Longitude',
-            pop_id: 'POP Cabang',
-            mini_pop_id: 'Mini POP',
+            pop_id: 'Region',
+            mini_pop_id: 'POP',
             distribution_id: 'Kode Distribusi',
             foto_rumah: 'Foto Rumah',
             foto_kontrak: 'Foto Kontrak',

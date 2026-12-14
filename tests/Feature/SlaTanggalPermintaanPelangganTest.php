@@ -71,7 +71,7 @@ class SlaTanggalPermintaanPelangganTest extends TestCase
         $district = District::create(['city_id' => $city->id, 'name' => 'Babadan']);
         $this->village = Village::create(['district_id' => $district->id, 'name' => 'Polorejo', 'postal_code' => '63491']);
         $this->pop = Pop::create([
-            'name' => 'POP Polorejo', 'code' => 'POP-PLR', 'type' => 'branch',
+            'name' => 'Region Polorejo', 'code' => 'POP-PLR', 'type' => 'branch',
             'address' => 'Polorejo', 'status' => 'active', 'city_id' => $city->id,
         ]);
         $this->customer = Customer::factory()->create([

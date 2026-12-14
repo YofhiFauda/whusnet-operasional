@@ -34,7 +34,7 @@ use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /**
- * Dashboard Analitik FOP — permission gate, isolasi POP scope, dan
+ * Dashboard Analitik FOP — permission gate, isolasi Region scope, dan
  * kebenaran agregasi tiap section (docs/plan/analisa-dashboard-analitik-fop.md).
  */
 class FopAnalyticsDashboardTest extends TestCase
@@ -67,11 +67,11 @@ class FopAnalyticsDashboardTest extends TestCase
 
         $this->popA = Pop::create([
             'code' => 'FAA', 'pop_code' => 'FAA', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Analitik A', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Analitik A', 'type' => 'cabang', 'status' => 'active',
         ]);
         $this->popB = Pop::create([
             'code' => 'FAB', 'pop_code' => 'FAB', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Analitik B', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Analitik B', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $city = City::create(['name' => 'Ponorogo']);
@@ -346,9 +346,9 @@ class FopAnalyticsDashboardTest extends TestCase
     }
 
     /**
-     * Regresi — sebelum fix, filter dropdown POP cuma narrow ranking wilayah/
+     * Regresi — sebelum fix, filter dropdown Region cuma narrow ranking wilayah/
      * beban tugas, tapi backlog/solving leaderboard/durasi terlama diam-diam
-     * tetap gabungan semua POP dalam scope user (ignore pilihan dropdown).
+     * tetap gabungan semua Region dalam scope user (ignore pilihan dropdown).
      */
     public function test_filter_pop_id_mempersempit_backlog_solving_dan_durasi(): void
     {

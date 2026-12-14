@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * Header MUTABLE buat Transfer Pusat→Cabang. SENGAJA BUKAN bagian dari
+ * Header MUTABLE buat Transfer Pusat→Region. SENGAJA BUKAN bagian dari
  * `inventory_transactions` (ledger append-only) — py fase "dikirim, belum
  * dikonfirmasi" (`in_transit`) yang bisa berlangsung berhari-hari, keadaan
  * mutable yang gak bisa ditaruh di ledger immutable.

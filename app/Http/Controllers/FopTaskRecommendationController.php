@@ -203,7 +203,7 @@ class FopTaskRecommendationController extends Controller
         abort_unless(
             in_array((int) $fopTask->pop_id, $access->getAllowedPopIds($user), true),
             403,
-            'Anda tidak memiliki akses ke Task FOP di POP ini.'
+            'Anda tidak memiliki akses ke Task FOP di Region ini.'
         );
     }
 

@@ -8,7 +8,7 @@ use Illuminate\Console\Command;
 /**
  * Auto-expire barang di tangan teknisi (gap #1 laporan user 2026-11-05) —
  * custody qty, SN, dan Roll kabel yang sudah ganti hari sejak diambil
- * AUTO-DIKREDIT ke stok Gudang Cabang asal (keputusan user 2026-11-06, lihat
+ * AUTO-DIKREDIT ke stok Gudang Region asal (keputusan user 2026-11-06, lihat
  * docblock `TechnicianCustodyExpiryService`). Dijalankan tengah malam, pola
  * sama `tasks:auto-pending-overdue`.
  */

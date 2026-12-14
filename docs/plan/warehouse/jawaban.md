@@ -1,8 +1,8 @@
 1. Poin 1 — Penomoran TRF-/ISS- : Global
 
 Keputusan: Global sequence, format TRF-2026-0001.
-Alasan utama: Transfer itu transaksi antar dua cabang — Pusat kirim, Cabang terima. Kalau per-cabang, nomor yang sama muncul dua kali di dua sisi (satu dari perspektif pengirim, satu penerima), atau harus diputuskan "nomor milik siapa" — ini ambiguous dan rawan bug display.
-ISS- dan REQ- juga global karena perlu dilacak lintas cabang oleh admin/owner tanpa harus tahu prefix cabangnya dulu.
+Alasan utama: Transfer itu transaksi antar dua region — Pusat kirim, Region terima. Kalau per-region, nomor yang sama muncul dua kali di dua sisi (satu dari perspektif pengirim, satu penerima), atau harus diputuskan "nomor milik siapa" — ini ambiguous dan rawan bug display.
+ISS- dan REQ- juga global karena perlu dilacak lintas region oleh admin/owner tanpa harus tahu prefix regionnya dulu.
 
 SELECT FOR UPDATE cukup — tidak perlu Redis/queue. Throughput ISP lokal jauh di bawah ambang batas yang bikin ini jadi bottleneck. Daftarkan format ke docs/ID_NUMBERING_RULES.md:
 
@@ -44,13 +44,13 @@ ISS-2026-0042
   └── item: Kabel Dropcore G657A2
         lot_no: LOT-2026-002 (drum kedua)    qty: 50m
 
-Di UI form Issue: setelah pilih item "Kabel Dropcore", muncul daftar drum yang tersedia di gudang cabang (lot_no + sisa meter). Admin gudang pilih drum mana yang diambil dan berapa meter dari tiap drum. Bukan teknisi yang milih — admin gudang yang tahu fisik drum mana yang sudah dibuka.
+Di UI form Issue: setelah pilih item "Kabel Dropcore", muncul daftar drum yang tersedia di gudang region (lot_no + sisa meter). Admin gudang pilih drum mana yang diambil dan berapa meter dari tiap drum. Bukan teknisi yang milih — admin gudang yang tahu fisik drum mana yang sudah dibuka.
 
 Di inventory_balances: satu baris per (warehouse_id, item_id, lot_no) — bukan satu baris per item saja.
 
 warehouse_id  item_id  lot_no        qty_available
-cabang-PON    kabel-1  LOT-2026-001  45m    ← sisa setelah diambil 80m dari 125m
-cabang-PON    kabel-1  LOT-2026-002  170m   ← utuh minus 50m yang diambil
+region-PON    kabel-1  LOT-2026-001  45m    ← sisa setelah diambil 80m dari 125m
+region-PON    kabel-1  LOT-2026-002  170m   ← utuh minus 50m yang diambil
 3b. Teknisi submit laporan — lot_no mana yang tercatat
 
 Tidak manual pilih — otomatis FIFO dari drum yang di custody teknisi.

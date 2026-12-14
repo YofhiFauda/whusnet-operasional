@@ -5,7 +5,7 @@
 
 @php
     $tabs = [
-        'sn' => ['label' => 'Barang Ber-SN', 'hint' => 'Lokasi persis — rantai Cabang → OLT/Switch → Slot → PON/Port.'],
+        'sn' => ['label' => 'Barang Ber-SN', 'hint' => 'Lokasi persis — rantai Region → OLT/Switch → Slot → PON/Port.'],
         'qty' => ['label' => 'Barang Qty', 'hint' => 'Saldo qty non-kabel per titik infrastruktur (proyeksi dari ledger).'],
         'roll' => ['label' => 'Barang Kabel/Roll', 'hint' => 'Meter kabel yang masih terpasang per titik infrastruktur, satu baris per roll — saldo persisten sama seperti Qty (pasang, koreksi, dan cabut ikut memperbaruinya). Klik nama barang untuk riwayat roll itu.'],
     ];
@@ -21,7 +21,7 @@
 
 <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xs overflow-hidden">
 
-    {{-- Filter (B2 analisa skala 10k): semua di SQL; Cabang = irisan scope
+    {{-- Filter (B2 analisa skala 10k): semua di SQL; Region = irisan scope
          user. Lokasi lewat "Cari Titik" = titik itu beserta turunannya. --}}
     @php($activeFilters = array_filter(['q' => $filters['q'], 'cabang_id' => $filters['cabang_id'], 'node_id' => $filters['node_id'], 'node_id_label' => $filters['node_label']], fn ($value) => $value !== null && $value !== ''))
     <form method="GET" action="{{ route('warehouse.infra_stock.index') }}" class="grid gap-2 border-b border-slate-200 dark:border-slate-700 px-4 py-3 sm:grid-cols-[1fr_12rem_1fr_auto]">
@@ -29,7 +29,7 @@
         <input type="search" name="q" value="{{ $filters['q'] }}" placeholder="{{ $tab === 'sn' ? 'Cari barang atau SN' : ($tab === 'qty' ? 'Cari barang atau lot' : 'Cari barang atau kode roll') }}"
                class="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-700 dark:text-slate-200">
         <select name="cabang_id" class="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-700 dark:text-slate-200">
-            <option value="">Semua Cabang</option>
+            <option value="">Semua Region</option>
             @foreach($cabangOptions as $cabang)
                 <option value="{{ $cabang->id }}" @selected($filters['cabang_id'] === $cabang->id)>{{ $cabang->name }}</option>
             @endforeach
@@ -105,7 +105,7 @@
                             {{-- Roll: lokasi pemasangan dikasih bobot/kontras lebih kuat
                                  (bukan abu-abu tipis biasa) biar gak kelewat liat — permintaan
                                  user 2026-11-05, kabel sekarang breadcrumb-nya sampai node persis
-                                 (bukan cuma Cabang), jadi harus jelas kebaca. --}}
+                                 (bukan cuma Region), jadi harus jelas kebaca. --}}
                             @if($tab === 'roll')
                                 <span class="font-semibold text-slate-800 dark:text-slate-100">{{ $row['breadcrumb'] }}</span>
                                 @if($row['cable_label'] ?? null)

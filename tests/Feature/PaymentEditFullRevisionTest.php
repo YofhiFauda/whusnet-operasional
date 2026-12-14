@@ -395,7 +395,7 @@ class PaymentEditFullRevisionTest extends TestCase
         $this->assertEquals(150000, (float) $payment->fresh()->amount);
     }
 
-    // ── Scope POP & permission ───────────────────────────────────
+    // ── Scope Region & permission ───────────────────────────────────
 
     public function test_pop_admin_di_luar_scope_tidak_bisa_membuka_atau_mengedit(): void
     {
@@ -493,11 +493,11 @@ class PaymentEditFullRevisionTest extends TestCase
     private function createPop(string $code): Pop
     {
         return Pop::create([
-            'code' => 'POP-'.$code,
+            'code' => 'Region-'.$code,
             'pop_code' => $code,
             'registration_prefix' => 'C'.substr($code, -1),
             'cid_prefix' => 'D'.substr($code, -1),
-            'name' => 'POP '.$code,
+            'name' => 'Region '.$code,
             'type' => 'cabang',
             'status' => 'active',
         ]);

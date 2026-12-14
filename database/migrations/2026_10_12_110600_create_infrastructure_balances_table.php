@@ -9,9 +9,9 @@ return new class extends Migration
     /**
      * Stok QUANTITY/ROLL yang dideploy ke titik infrastruktur jaringan
      * (ODC/ODP/splitter) — TERPISAH dari `inventory_balances` karena
-     * `inventory_balances.pop_id` sengaja dibatasi ke POP bertipe
+     * `inventory_balances.pop_id` sengaja dibatasi ke Region bertipe
      * `pusat`/`cabang` (`Pop::WAREHOUSE_TYPES`), sedangkan `network_node_id`
-     * di sini tidak punya batasan tipe POP sama sekali (§3.6 design spec).
+     * di sini tidak punya batasan tipe Region sama sekali (§3.6 design spec).
      *
      * TANPA unique index (item_id, network_node_id, lot_no) — keunikan
      * ditegakkan Service (`lockForUpdate()` + `firstOrCreate()`, Task 10),

@@ -27,7 +27,7 @@
                 <dd class="text-text">{{ $label($customer->status) }}</dd>
             </div>
             <div>
-                <dt class="text-text-muted text-xs">Cabang POP</dt>
+                <dt class="text-text-muted text-xs">Region</dt>
                 <dd class="text-text">{{ $customer->pop?->name ?? '-' }}</dd>
             </div>
         </dl>

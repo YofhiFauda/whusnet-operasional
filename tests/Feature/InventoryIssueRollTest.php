@@ -23,7 +23,7 @@ use Tests\TestCase;
 
 /**
  * Issue roll kabel (App\Enums\TrackingType::ROLL) — pick roll UTUH yang
- * AVAILABLE di cabang, transisi ke ISSUED + custody teknisi. Sejalan
+ * AVAILABLE di region, transisi ke ISSUED + custody teknisi. Sejalan
  * `WarehouseTransferAndIssueTest::issue_full_flow_dari_cabang_ke_teknisi`
  * tapi buat roll. Lihat docs/TASKS.md ADHOC kabel-per-roll.
  */
@@ -54,13 +54,13 @@ class InventoryIssueRollTest extends TestCase
         $ownerRole = Role::where('code', 'owner')->firstOrFail();
         $this->owner = User::factory()->create(['role_id' => $ownerRole->id]);
 
-        $this->cabang = Pop::create(['code' => 'ISR-CABANG', 'pop_code' => 'ISRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Cabang Issue Roll', 'type' => 'cabang', 'status' => 'active']);
+        $this->cabang = Pop::create(['code' => 'ISR-CABANG', 'pop_code' => 'ISRC', 'registration_prefix' => 'C', 'cid_prefix' => 'D', 'name' => 'Region Issue Roll', 'type' => 'cabang', 'status' => 'active']);
 
         $catKabel = ItemCategory::where('code', 'kabel_dropcore')->firstOrFail();
         $this->kabel = Item::create(['code' => 'ISR-ROLL', 'name' => 'Kabel FO Issue Roll', 'item_category_id' => $catKabel->id, 'unit' => 'meter', 'tracking_type' => 'roll', 'meter_per_roll' => 600]);
 
-        // Transfer roll (Pusat→Cabang) belum dibangun (fase 7) — roll
-        // dibuat langsung AVAILABLE di cabang buat isolasi test Issue.
+        // Transfer roll (Pusat→Region) belum dibangun (fase 7) — roll
+        // dibuat langsung AVAILABLE di region buat isolasi test Issue.
         $this->roll = InventoryRoll::create([
             'item_id' => $this->kabel->id,
             'roll_code' => 'ISR-ROLL-'.date('Ymd').'-000001',

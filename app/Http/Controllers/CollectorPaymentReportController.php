@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Laporan Bayar Kolektor (ADHOC-90). Tipis: validasi filter, delegasi ke
- * CollectorPaymentReportService. Data dibatasi POP scope di service.
+ * CollectorPaymentReportService. Data dibatasi Region scope di service.
  *
  * Filter `source` (ADHOC-122): kolektor atau teknisi — pembayaran lapangan
  * kedua jalur ada di laporan ini, dibedakan lewat `payments.collected_by_role`.

@@ -14,10 +14,10 @@
 │ warehouse_history         │ Riwayat Mutasi                        │ `warehouse.history.index`     │ Buku besar audit append-only seluruh mutasi barang & bukti dokumen/BAP │
 │                           │                                       │ `/warehouse/history`          │                                                                        │
 ├───────────────────────────┼───────────────────────────────────────┼───────────────────────────────┼────────────────────────────────────────────────────────────────────────┤
-│ warehouse_transfer        │ Transfer Cabang                       │ `warehouse.transfers.create`  │ Pusat kirim barang ke Cabang (dispatch) + Cabang konfirmasi terima —   │
+│ warehouse_transfer        │ Transfer Region                       │ `warehouse.transfers.create`  │ Pusat kirim barang ke Region (dispatch) + Region konfirmasi terima —   │
 │                           │                                       │ `/warehouse/transfers`        │ scan validasi / konfirmasi fisik                                       │
 ├───────────────────────────┼───────────────────────────────────────┼───────────────────────────────┼────────────────────────────────────────────────────────────────────────┤
-│ warehouse_issue           │ Serah ke Teknisi                      │ `warehouse.issues.create`     │ Cabang serahkan barang ke teknisi (Issue) — scan validasi kamera HP    │
+│ warehouse_issue           │ Serah ke Teknisi                      │ `warehouse.issues.create`     │ Region serahkan barang ke teknisi (Issue) — scan validasi kamera HP    │
 │                           │                                       │ `/warehouse/issues`           │                                                                        │
 ├───────────────────────────┼───────────────────────────────────────┼───────────────────────────────┼────────────────────────────────────────────────────────────────────────┤
 │ warehouse_custody         │ Barang di Tangan Teknisi              │ `warehouse.custody.index`     │ Monitoring material & perangkat yang sedang dibawa SEMUA teknisi       │
@@ -35,13 +35,13 @@
 │ warehouse_report          │ Laporan                               │ `warehouse.reports.index`     │ Agregat periodik — Pergerakan Barang & Rekapitulasi Kerugian per bulan │
 │                           │                                       │ `/warehouse/reports`          │                                                                        │
 ├───────────────────────────┼───────────────────────────────────────┼───────────────────────────────┼────────────────────────────────────────────────────────────────────────┤
-│ warehouse_stock_request   │ Permintaan Stok                       │ `warehouse.stock-requests.*`  │ Cabang ajukan tiket permintaan stok ke Pusat (PST-YYYYMMDD-XXXXXX)     │
+│ warehouse_stock_request   │ Permintaan Stok                       │ `warehouse.stock-requests.*`  │ Region ajukan tiket permintaan stok ke Pusat (PST-YYYYMMDD-XXXXXX)     │
 │                           │                                       │ `/warehouse/stock-requests`   │                                                                        │
 ├───────────────────────────┼───────────────────────────────────────┼───────────────────────────────┼────────────────────────────────────────────────────────────────────────┤
 │ warehouse_receive         │ Barang Masuk                          │ `warehouse.receive.create`    │ Penerimaan barang baru dari distributor/vendor ke Pusat (Receive)      │
 │                           │                                       │ `/warehouse/receive`          │                                                                        │
 ├───────────────────────────┼───────────────────────────────────────┼───────────────────────────────┼────────────────────────────────────────────────────────────────────────┤
-│ warehouse_threshold       │ Ambang Batas Stok Rendah              │ `warehouse.stock.threshold.*` │ Pengaturan batas minimum & maksimum stok per item & per gudang POP     │
+│ warehouse_threshold       │ Ambang Batas Stok Rendah              │ `warehouse.stock.threshold.*` │ Pengaturan batas minimum & maksimum stok per item & per gudang Region     │
 │                           │                                       │ `/warehouse/stock/threshold`  │                                                                        │
 └───────────────────────────┴───────────────────────────────────────┴───────────────────────────────┴────────────────────────────────────────────────────────────────────────┘
 
@@ -56,9 +56,9 @@
 
 > **Catatan penamaan permission**: `warehouse_receive` dan `warehouse_threshold` adalah *feature* mandiri (bukan aksi numpang di `warehouse_transfer`/`warehouse_adjustment`), format tetap `{feature}.{action}` — jadi `warehouse_receive.create`, `warehouse_threshold.manage`, dst. Digenerate lewat `PermissionGeneratorService`, bukan hardcode.
 
-> **Catatan scope gudang**: hanya 2 level — **Gudang Pusat** dan **Gudang Cabang (POP)**. Tidak ada Mini POP/`pop_tree` di modul ini — scope cukup `all_pop` (Pusat/Owner/Admin) atau `selected_pop` (Admin Cabang terkunci ke POP-nya).
+> **Catatan scope gudang**: hanya 2 level — **Gudang Pusat** dan **Gudang Region**. Tidak ada POP/`pop_tree` di modul ini — scope cukup `all_pop` (Pusat/Owner/Admin) atau `selected_pop` (Admin Region terkunci ke Region-nya).
 
-> **Catatan konfirmasi terima transfer**: tidak ada permission action terpisah (`warehouse_transfer.confirm`). Tombol "Konfirmasi Terima" digerbang oleh kombinasi: permission `warehouse_transfer` (view/manage) + scope POP tujuan (`EffectiveAccessService::getAllowedPopIds()`) + status transfer `in_transit` — pola sama seperti `assertActorOwnsTicket()` di Ticketing (ownership by state, bukan permission granular per transisi).
+> **Catatan konfirmasi terima transfer**: tidak ada permission action terpisah (`warehouse_transfer.confirm`). Tombol "Konfirmasi Terima" digerbang oleh kombinasi: permission `warehouse_transfer` (view/manage) + scope Region tujuan (`EffectiveAccessService::getAllowedPopIds()`) + status transfer `in_transit` — pola sama seperti `assertActorOwnsTicket()` di Ticketing (ownership by state, bukan permission granular per transisi).
 
 ---
 
@@ -67,10 +67,10 @@
 ### 2.1 Komponen & Metrik Dashboard
 1. **Stat Card Total Barang**: Total SKU aktif dan estimasi kuantitas fisik yang tercatat di sistem.
 2. **Stat Card ONT / Router Siap Pasang**: Unit perangkat serial dengan status `AVAILABLE` di gudang yang siap diinstalasi pelanggan baru.
-3. **Stat Card Stok Transit (Total Barang di Jalan)**: Total unit/material yang sedang dalam perjalanan transfer antar gudang (status dikirim dari Pusat namun belum di-konfirmasi terima oleh Cabang).
+3. **Stat Card Stok Transit (Total Barang di Jalan)**: Total unit/material yang sedang dalam perjalanan transfer antar gudang (status dikirim dari Pusat namun belum di-konfirmasi terima oleh Region).
 4. **Stat Card Barang di Tangan Teknisi (Custody)**: Total modem dan sisa meter kabel yang sedang dibawa teknisi lapangan.
 5. **Stat Card Kepatuhan Stock Opname**: Status kepatuhan audit fisik (Persentase/Jumlah item Sudah Opname vs Belum Opname pada periode berjalan).
-6. **Arus Barang Hari Ini per POP**: Throughput harian (Jumlah barang masuk/inbound vs barang keluar/issue ke teknisi hari ini).
+6. **Arus Barang Hari Ini per Region**: Throughput harian (Jumlah barang masuk/inbound vs barang keluar/issue ke teknisi hari ini).
 7. **Peringatan Stok Rendah**: Daftar item dengan stok kritis ($Qty \le MinimumStock$) dilengkapi progress bar visual dan tombol aksi pengadaan/transfer.
 8. **List Stok Opname Jatuh Tempo**: Daftar item yang paling lama tidak diaudit fisik (>30/60 hari) untuk prioritas jadwal audit.
 9. **Ringkasan Karantina / Rusak**: Unit berstatus `DAMAGED` atau `QUARANTINE` (misal tarikan bekas pelanggan) yang menunggu proses BAP/Scrap/Retur.
@@ -82,7 +82,7 @@
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ [Header] Sapaan & Status POP Aktif   │ [Filter Scope POP ▼] (HQ) │ [+ Quick Actions Bar]         │
+│ [Header] Sapaan & Status Region Aktif   │ [Filter Scope Region ▼] (HQ) │ [+ Quick Actions Bar]         │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ ZONA 1: METRIC KPI CARDS (Grid 5 Kolom)                                                          │
 │ ┌───────────────┐ ┌───────────────┐ ┌───────────────┐ ┌───────────────┐ ┌──────────────────────┐ │
@@ -93,8 +93,8 @@
 │ ZONA 2: OPERASIONAL HARIAN & PERINGATAN KRITIS (Grid 2 Kolom: 7 / 5)                             │
 │ ┌──────────────────────────────────────────────┐ ┌─────────────────────────────────────────────┐ │
 │ │ 📥 Arus Barang Hari Ini (Inbound vs Outbound)│ │ ⚠️ Peringatan Stok Rendah (Kritis)          │ │
-│ │ • Masuk: +50 ONT, +2 Drum Kabel              │ │ • Dropcore 1 Core (Cabang Siman: Sisa 150m) │ │
-│ │ • Keluar: -12 ONT ke Teknisi                 │ │ • ONT Huawei (Cabang Babadan: Sisa 2 unit)  │ │
+│ │ • Masuk: +50 ONT, +2 Drum Kabel              │ │ • Dropcore 1 Core (Region Siman: Sisa 150m) │ │
+│ │ • Keluar: -12 ONT ke Teknisi                 │ │ • ONT Huawei (Region Babadan: Sisa 2 unit)  │ │
 │ │ • Transfer Aktif: TRF-20260905-000012 (In-Transit)│ │ [Progress Bar Sisa vs Min] [Aksi Restock]   │ │
 │ └──────────────────────────────────────────────┘ └─────────────────────────────────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
@@ -120,8 +120,8 @@
 
 #### A. Header & Filter Bar
 * **Scope Selector**:
-  * Role `owner` & `admin` (HQ): Bebas memilih filter *"Semua POP (Nasional)"* atau memilih salah satu cabang.
-  * Role `pop_admin` (Admin Cabang): Otomatis terkunci pada data cabangnya sendiri via `EffectiveAccessService`.
+  * Role `owner` & `admin` (HQ): Bebas memilih filter *"Semua Region (Nasional)"* atau memilih salah satu region.
+  * Role `pop_admin` (Admin Region): Otomatis terkunci pada data regionnya sendiri via `EffectiveAccessService`.
 * **Quick Actions Bar**:
   * Tombol pintasan: `[+ Terima Barang]`, `[+ Buat Transfer]`, `[+ Serah ke Teknisi]`, `[+ Stock Opname]`.
 
@@ -134,7 +134,7 @@
 * **Throughput Hari Ini**: Menghitung delta barang masuk (`RECEIVE`), transfer keluar/masuk (`TRANSFER`), dan serah terima teknisi (`ISSUE`) sejak pukul 00:00 hari berjalan.
 * **Tabel Stok Rendah**: 
   * Menampilkan bar persentase sisa stok terhadap nilai threshold minimum.
-  * Tombol aksi cepat: Cabang ➔ `[Ajukan Permintaan Stok]`, Pusat ➔ `[Kirim Transfer ke Cabang]`.
+  * Tombol aksi cepat: Region ➔ `[Ajukan Permintaan Stok]`, Pusat ➔ `[Kirim Transfer ke Region]`.
 
 #### D. Zona 3: Audit & Kontrol Internal
 * **Opname Jatuh Tempo**: Query item berdasarkan `max(created_at)` dari transaksi berjenis `STOCK_OPNAME`. Item dengan selisih hari terbesar muncul di urutan teratas.
@@ -150,18 +150,18 @@
 
 Halaman **Management Stock (Kelola Stok)** berfungsi sebagai **Hub Operasional Utama**. Pengguna dapat melihat saldo fisik stok di setiap gudang serta langsung mengeksekusi aksi mutasi tanpa perlu berpindah-pindah menu.
 
-### 3.1 Perbedaan Kapabilitas: Gudang Pusat vs Gudang Cabang
+### 3.1 Perbedaan Kapabilitas: Gudang Pusat vs Gudang Region
 
-| Alur & Kapabilitas | 🏢 Gudang Pusat (HQ) | 🏬 Gudang Cabang (POP) |
+| Alur & Kapabilitas | 🏢 Gudang Pusat (HQ) | 🏬 Gudang Region |
 |---|:---:|:---:|
 | **Penerimaan Barang Baru (Inbound)** | ✅ Penerimaan utama dari supplier/distributor | ⚠️ Terbatas (Hanya pengadaan darurat lokal) |
-| **Transfer Stok Keluar (Dispatch)** | ✅ Distribusi stok Pusat ➔ Gudang Cabang | ❌ Tidak diizinkan antar-cabang sembarangan |
+| **Transfer Stok Keluar (Dispatch)** | ✅ Distribusi stok Pusat ➔ Gudang Region | ❌ Tidak diizinkan antar-region sembarangan |
 | **Konfirmasi Terima Transfer** | — | ✅ Wajib cek fisik & verifikasi SN in-transit |
-| **Permintaan Stok (Stock Request)** | ✅ Evaluasi & Fulfill permintaan Cabang | ✅ Mengajukan tiket permintaan ke Pusat |
-| **Serah Terima ke Teknisi (Issue)** | ✅ Khusus teknisi Pusat / Backbone | ✅ Pengeluaran ke teknisi pasang baru/MT cabang |
-| **Monitoring Custody & Tarik Barang** | ✅ Seluruh teknisi nasional | ✅ Khusus teknisi yang bertugas di cabang tersebut |
-| **Audit Fisik & Ambang Stok Rendah** | ✅ Stock Opname & Threshold Pusat + Cabang | ✅ Stock Opname & Threshold khusus cabangnya |
-| **Scope Tampilan Data** | Multi-POP (Pusat & Seluruh Cabang) | Terkunci otomatis pada Gudang Cabang terkait |
+| **Permintaan Stok (Stock Request)** | ✅ Evaluasi & Fulfill permintaan Region | ✅ Mengajukan tiket permintaan ke Pusat |
+| **Serah Terima ke Teknisi (Issue)** | ✅ Khusus teknisi Pusat / Backbone | ✅ Pengeluaran ke teknisi pasang baru/MT region |
+| **Monitoring Custody & Tarik Barang** | ✅ Seluruh teknisi nasional | ✅ Khusus teknisi yang bertugas di region tersebut |
+| **Audit Fisik & Ambang Stok Rendah** | ✅ Stock Opname & Threshold Pusat + Region | ✅ Stock Opname & Threshold khusus regionnya |
+| **Scope Tampilan Data** | Multi-Region (Pusat & Seluruh Region) | Terkunci otomatis pada Gudang Region terkait |
 
 ---
 
@@ -169,7 +169,7 @@ Halaman **Management Stock (Kelola Stok)** berfungsi sebagai **Hub Operasional U
 
 1. **Pencarian & Visibilitas Cerdas (Discovery)**:
    * Pencarian fleksibel: Nama item, SKU / kode barang, nomor lot drum kabel, dan pencarian serial number (SN).
-   * Filter terpadu: Gudang POP, Kategori Barang, Jenis Tracking (*Serialized*, *Batch/Lot*, *Quantity*).
+   * Filter terpadu: Gudang Region, Kategori Barang, Jenis Tracking (*Serialized*, *Batch/Lot*, *Quantity*).
    * Quick filter status kesehatan stok: *Semua Stok*, *Stok Aman*, *Menipis/Kritis ($Qty \le Min$)*.
 2. **Operasional Keluar & Masuk (Movement Hub)**:
    * Pintasan aksi penerimaan barang (`Receive`), transfer antar gudang (`Transfer`), serah terima teknisi (`Issue`), dan pengajuan stok (`Request`).
@@ -186,34 +186,34 @@ Halaman **Management Stock (Kelola Stok)** berfungsi sebagai **Hub Operasional U
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ [Header] Kelola Stok Gudang  │  [Indikator Mode: Gudang Pusat / Cabang Siman]                    │
+│ [Header] Kelola Stok Gudang  │  [Indikator Mode: Gudang Pusat / Region Siman]                    │
 │                                                                                                  │
 │ [Tombol Aksi Cepat Kontekstual Berdasarkan Role & Scope]:                                        │
-│   • Jika PUSAT  : [+ Terima Barang Baru]  [+ Kirim Transfer ke Cabang]  [+ Serahkan ke Teknisi]  │
-│   • Jika CABANG : [+ Ajukan Permintaan Stok]  [+ Konfirmasi Terima Transfer]  [+ Serah Teknisi]   │
+│   • Jika PUSAT  : [+ Terima Barang Baru]  [+ Kirim Transfer ke Region]  [+ Serahkan ke Teknisi]  │
+│   • Jika REGION : [+ Ajukan Permintaan Stok]  [+ Konfirmasi Terima Transfer]  [+ Serah Teknisi]   │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 🔍 TOOLBAR FILTER & PENCARIAN (Multi-Dimension Filter)                                           │
 │ ┌───────────────────────────┬──────────────────────┬──────────────────────┬────────────────────┐ │
-│ │ Cari Nama / SKU / Lot / SN│ Pilih Gudang POP ▼   │ Filter Jenis Tracking│ Filter Status Stok │ │
-│ │ [Ketik untuk mencari...]  │ [Semua / Cabang X]   │ [Semua / Serial/Lot] │ [Semua / Kritis ⚠️]│ │
+│ │ Cari Nama / SKU / Lot / SN│ Pilih Gudang Region ▼   │ Filter Jenis Tracking│ Filter Status Stok │ │
+│ │ [Ketik untuk mencari...]  │ [Semua / Region X]   │ [Semua / Serial/Lot] │ [Semua / Kritis ⚠️]│ │
 │ └───────────────────────────┴──────────────────────┴──────────────────────┴────────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 📦 TABEL DATA STOK BARANG (Interactive Inventory Grid)                                           │
 │ ┌──────────────┬──────────────────┬──────────────┬──────────────┬──────────────┬───────────────┐ │
-│ │ Gudang POP   │ Detail Barang    │ Jenis & Lot  │ Status Stok  │ Qty Tersedia │ Aksi Cepat    │ │
+│ │ Gudang Region   │ Detail Barang    │ Jenis & Lot  │ Status Stok  │ Qty Tersedia │ Aksi Cepat    │ │
 │ ├──────────────┼──────────────────┼──────────────┼──────────────┼──────────────┼───────────────┤ │
 │ │ Pusat        │ ONT Huawei HG8245│ SERIALIZED   │ 🟢 Aman      │ 85 Unit      │ [⋮ Aksi ▼]    │ │
 │ │ (Pusat)      │ SKU: ONT-HW-01   │ 85 SN Siap   │ Min: 20 Unit │ (Tersedia)   │ • Kirim Trf   │ │
 │ │              │ Kategori: ONT    │              │ Opname: 3 hr │              │ • Serah Tek   │ │
 │ │              │                  │              │              │              │ • Opname/Adj  │ │
 │ ├──────────────┼──────────────────┼──────────────┼──────────────┼──────────────┼───────────────┤ │
-│ │ Cabang Siman │ Dropcore 1C 1000M│ BATCH / LOT  │ 🔴 Kritis    │ 120 Meter    │ [⋮ Aksi ▼]    │ │
-│ │ (Cabang)     │ SKU: DC-1C-01    │ Lot: LOT-002 │ Min: 500 Mtr │ (Sisa drum)  │ • Minta Stok  │ │
+│ │ Region Siman │ Dropcore 1C 1000M│ BATCH / LOT  │ 🔴 Kritis    │ 120 Meter    │ [⋮ Aksi ▼]    │ │
+│ │ (Region)     │ SKU: DC-1C-01    │ Lot: LOT-002 │ Min: 500 Mtr │ (Sisa drum)  │ • Minta Stok  │ │
 │ │              │ Kategori: Kabel  │ (1 Drum)     │ Opname: -    │              │ • Serah Tek   │ │
 │ │              │                  │              │              │              │ • Atur Ambang │ │
 │ ├──────────────┼──────────────────┼──────────────┼──────────────┼──────────────┼───────────────┤ │
-│ │ Cabang Bbdn  │ RJ45 Cat5e Pack  │ QUANTITY     │ 🟢 Aman      │ 12 Pack      │ [⋮ Aksi ▼]    │ │
-│ │ (Cabang)     │ SKU: RJ45-5E-01  │ Non-Serial   │ Min: 5 Pack  │              │ • Serah Tek   │ │
+│ │ Region Bbdn  │ RJ45 Cat5e Pack  │ QUANTITY     │ 🟢 Aman      │ 12 Pack      │ [⋮ Aksi ▼]    │ │
+│ │ (Region)     │ SKU: RJ45-5E-01  │ Non-Serial   │ Min: 5 Pack  │              │ • Serah Tek   │ │
 │ │              │ Kategori: Aksesori│             │ Opname: 12 hr│              │ • Opname/Adj  │ │
 │ └──────────────┴──────────────────┴──────────────┴──────────────┴──────────────┴───────────────┘ │
 │                                                                                                  │
@@ -230,8 +230,8 @@ Halaman **Management Stock (Kelola Stok)** berfungsi sebagai **Hub Operasional U
    * Badge `BATCH / LOT` menampilkan info nomor drum dan sisa meter kabel secara riil.
 2. **Dropdown Menu Aksi Cepat (`[⋮ Aksi]`)**:
    * **`Kirim Transfer`**: Langsung mengisi form transfer dengan item dan gudang asal terpilih (khusus Pusat).
-   * **`Minta Stok`**: Langsung membuka form stock request dengan item terpilih (khusus Cabang).
-   * **`Serahkan ke Teknisi`**: Membuka form issue barang ke teknisi cabang.
+   * **`Minta Stok`**: Langsung membuka form stock request dengan item terpilih (khusus Region).
+   * **`Serahkan ke Teknisi`**: Membuka form issue barang ke teknisi region.
    * **`Opname / Sesuaikan`**: Membuka form penyesuaian saldo fisik vs sistem.
    * **`Atur Ambang (Threshold)`**: Mengatur minimum stok untuk memicu peringatan restock otomatis.
 
@@ -255,13 +255,13 @@ Setiap baris transaksi mutasi mencantumkan:
 * **Identitas Barang**: Nama item, kode SKU, dan nomor drum/lot untuk kabel fiber.
 * **Nomor Seri (Serial Number)**: Jika barang bertipe *Serialized* (ONT/Router/Switch), nomor seri ditampilkan sebagai tautan ke *Traceability*.
 * **Aliran Fisik (Dari ➔ Ke)**:
-  * Asal: Gudang POP Asal / Teknisi Pengembali / Supplier Eksternal.
-  * Tujuan: Gudang POP Tujuan / Teknisi Penerima / Pelanggan / Karantina Rusak.
+  * Asal: Gudang Region Asal / Teknisi Pengembali / Supplier Eksternal.
+  * Tujuan: Gudang Region Tujuan / Teknisi Penerima / Pelanggan / Karantina Rusak.
 * **Jumlah & Satuan**: Kuantitas mutasi beserta unit satuannya (Pcs, Meter, Roll, Pack).
 * **Aktor Pencatat**: Nama lengkap pengguna/petugas yang menginput transaksi ke sistem (`createdBy`).
 * **Nomor Referensi Dokumen**: Nomor dokumen acuan yang dapat diklik membuka halaman detail dokumen digital.
 * **Keterangan / Catatan**: Catatan peruntukan (misal: "Pasang Baru WO-102", "Restock Bulanan").
-* **Lampiran Bukti Fisik (*Evidence*)**: File foto barang/surat BAP untuk transaksi kerugian/penyesuaian stok. Disimpan di disk **`local` (privat)**, bukan `public` — akses cuma lewat controller yang cek permission `warehouse_adjustment` + POP scope, sama pola kayak lampiran tiket (`TicketController::download()`). Jangan pindah ke disk public / bikin URL tebakan.
+* **Lampiran Bukti Fisik (*Evidence*)**: File foto barang/surat BAP untuk transaksi kerugian/penyesuaian stok. Disimpan di disk **`local` (privat)**, bukan `public` — akses cuma lewat controller yang cek permission `warehouse_adjustment` + Region scope, sama pola kayak lampiran tiket (`TicketController::download()`). Jangan pindah ke disk public / bikin URL tebakan.
 
 ---
 
@@ -274,7 +274,7 @@ Setiap baris transaksi mutasi mencantumkan:
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 🔍 TOOLBAR FILTER KOMPREHENSIF                                                                   │
 │ ┌───────────────────────────┬──────────────────────┬──────────────────────┬────────────────────┐ │
-│ │ Cari Barang / SN / No Ref │ Tipe Transaksi ▼     │ Gudang POP Asal/Tuj  │ Rentang Tanggal    │ │
+│ │ Cari Barang / SN / No Ref │ Tipe Transaksi ▼     │ Gudang Region Asal/Tuj  │ Rentang Tanggal    │ │
 │ │ [Ketik SN / SKU / Ref...] │ [Semua Tipe Mutasi]  │ [Semua Gudang]       │ [01/09/2026-05/09] │ │
 │ └───────────────────────────┴──────────────────────┴──────────────────────┴────────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
@@ -283,14 +283,14 @@ Setiap baris transaksi mutasi mencantumkan:
 │ │ Waktu        │ Tipe Aksi    │ Barang / SN      │ Aliran (Dari ➔ Ke│ Jumlah   │ Aktor & Bukti │ │
 │ ├──────────────┼──────────────┼──────────────────┼──────────────────┼──────────┼───────────────┤ │
 │ │ 05 Sep 2026  │ [TRANSFER]   │ ONT Huawei HG8245│ Gudang Pusat ➔   │ 10 Unit  │ Budi (Admin)  │ │
-│ │ 10:45 WIB    │ Dikirim      │ SN: 10 Unit Terp.│ Cabang Siman     │          │ Ref: TRF-0012 │ │
+│ │ 10:45 WIB    │ Dikirim      │ SN: 10 Unit Terp.│ Region Siman     │          │ Ref: TRF-0012 │ │
 │ │              │ (Biru)       │ (Klik lihat SN)  │                  │          │ Ket: Pasang br│ │
 │ ├──────────────┼──────────────┼──────────────────┼──────────────────┼──────────┼───────────────┤ │
-│ │ 05 Sep 2026  │ [ISSUE]      │ Dropcore 1 Core  │ Cabang Siman ➔   │ 150 Mtr  │ Agus (Gudang) │ │
+│ │ 05 Sep 2026  │ [ISSUE]      │ Dropcore 1 Core  │ Region Siman ➔   │ 150 Mtr  │ Agus (Gudang) │ │
 │ │ 09:15 WIB    │ Serah Tek    │ Lot: LOT-2026-001│ Teknisi Rian     │          │ Ref: ISS-0045 │ │
 │ │              │ (Indigo)     │ (Kabel Fiber)    │                  │          │ Ket: WO-Siman │ │
 │ ├──────────────┼──────────────┼──────────────────┼──────────────────┼──────────┼───────────────┤ │
-│ │ 04 Sep 2026  │ [ADJUSTMENT] │ ONT ZTE F609     │ Cabang Babadan ➔ │ -1 Unit  │ Doni (Admin)  │ │
+│ │ 04 Sep 2026  │ [ADJUSTMENT] │ ONT ZTE F609     │ Region Babadan ➔ │ -1 Unit  │ Doni (Admin)  │ │
 │ │ 16:20 WIB    │ DAMAGED      │ SN: ZTEG12345678 │ Karantina Rusak  │          │ Ref: BAP-003  │ │
 │ │              │ (Amber)      │ (Petir Lapangan) │                  │          │ 📷 [Lihat BAP]│ │
 │ ├──────────────┼──────────────┼──────────────────┼──────────────────┼──────────┼───────────────┤ │
@@ -324,7 +324,7 @@ Setiap baris transaksi mutasi mencantumkan:
 
 ## 5. Rancangan & Spesifikasi Permintaan Stok (Stock Request)
 
-Halaman **Permintaan Stok (`/warehouse/stock-requests`)** adalah saluran komunikasi formal berbasis tiket bagi Gudang Cabang untuk mengajukan penambahan stok material/perangkat ke Gudang Pusat ketika persediaan menipis atau untuk persiapan pekerjaan skala besar.
+Halaman **Permintaan Stok (`/warehouse/stock-requests`)** adalah saluran komunikasi formal berbasis tiket bagi Gudang Region untuk mengajukan penambahan stok material/perangkat ke Gudang Pusat ketika persediaan menipis atau untuk persiapan pekerjaan skala besar.
 
 ### 5.1 Alur Kerja & Siklus Status Permintaan Stok
 Permintaan stok **bukan mutasi saldo langsung**, melainkan permohonan yang harus disetujui dan dieksekusi melalui **Transfer Barang (`TRF-YYYYMMDD-XXXXXX`)** oleh Gudang Pusat.
@@ -340,7 +340,7 @@ Permintaan stok **bukan mutasi saldo langsung**, melainkan permohonan yang harus
       │
       ├──(Pusat Tolak + Alasan Wajib)──────────────────────────────────────────────────────────────────> [REJECTED]  (Ditolak)
       │
-      └──(Pengaju Cabang Batal Sendiri, hanya saat masih PENDING)─────────────────────────────────────> [CANCELLED] (Dibatalkan)
+      └──(Pengaju Region Batal Sendiri, hanya saat masih PENDING)─────────────────────────────────────> [CANCELLED] (Dibatalkan)
   ```
   Tiap transfer pemenuhan (`TRF-YYYYMMDD-XXXXXX`) tercatat sebagai baris tersendiri di riwayat `PST-XXXX` — qty terkirim per baris item request diakumulasi sampai terpenuhi atau ditandai cukup oleh Pusat.
 
@@ -350,8 +350,8 @@ Permintaan stok **bukan mutasi saldo langsung**, melainkan permohonan yang harus
 
 | Peran Aktor | Hak Akses & Kewenangan |
 |---|---|
-| **Gudang Cabang (`pop_admin`)** | • Membuat pengajuan baru (`warehouse_stock_request.create`)<br>• Membatalkan pengajuan miliknya sendiri yang masih pending (`warehouse_stock_request.cancel`) |
-| **Gudang Pusat / Admin / Owner** | • Melihat antrean permintaan dari semua cabang (`warehouse_stock_request.view`)<br>• Menandai/Memenuhi permintaan (`warehouse_stock_request.approve`)<br>• Menolak permintaan dengan menyertakan alasan (`warehouse_stock_request.reject`) |
+| **Gudang Region (`pop_admin`)** | • Membuat pengajuan baru (`warehouse_stock_request.create`)<br>• Membatalkan pengajuan miliknya sendiri yang masih pending (`warehouse_stock_request.cancel`) |
+| **Gudang Pusat / Admin / Owner** | • Melihat antrean permintaan dari semua region (`warehouse_stock_request.view`)<br>• Menandai/Memenuhi permintaan (`warehouse_stock_request.approve`)<br>• Menolak permintaan dengan menyertakan alasan (`warehouse_stock_request.reject`) |
 
 ---
 
@@ -360,25 +360,25 @@ Permintaan stok **bukan mutasi saldo langsung**, melainkan permohonan yang harus
 #### A. Layar 1: Daftar Antrean Permintaan (`/warehouse/stock-requests`)
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
-│ [Header] Permintaan Stok Cabang  │  [Tombol: [+ Ajukan Permintaan Stok]]                         │
-│ Subtitle: Antrean permintaan barang dari Gudang Cabang untuk diproses Gudang Pusat               │
+│ [Header] Permintaan Stok Region  │  [Tombol: [+ Ajukan Permintaan Stok]]                         │
+│ Subtitle: Antrean permintaan barang dari Gudang Region untuk diproses Gudang Pusat               │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 🔍 FILTER STATUS & PENCARIAN                                                                     │
 │ ┌──────────────────────────────────────┬───────────────────────────────┬───────────────────────┐ │
-│ │ Status: Semua / Pending / Partial ▼ │ Cabang: Semua Gudang Cabang ▼ │ [Cari No Ref / Item..]│ │
+│ │ Status: Semua / Pending / Partial ▼ │ Region: Semua Gudang Region ▼ │ [Cari No Ref / Item..]│ │
 │ └──────────────────────────────────────┴───────────────────────────────┴───────────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 📋 TABEL ANTREAN PERMINTAAN STOK                                                                 │
 │ ┌──────────────┬──────────────┬──────────────┬────────────────────────┬──────────────┬─────────┐ │
-│ │ No. Request  │ Cabang       │ Pengaju      │ Rincian Barang Diminta │ Status       │ Waktu   │ │
+│ │ No. Request  │ Region       │ Pengaju      │ Rincian Barang Diminta │ Status       │ Waktu   │ │
 │ ├──────────────┼──────────────┼──────────────┼────────────────────────┼──────────────┼─────────┤ │
-│ │ PST-20260905-000012│ Cabang Siman │ Agus (Admin) │ • 10 Unit ONT Huawei   │ 🟡 PENDING   │ 05 Sep  │ │
+│ │ PST-20260905-000012│ Region Siman │ Agus (Admin) │ • 10 Unit ONT Huawei   │ 🟡 PENDING   │ 05 Sep  │ │
 │ │              │              │              │ • 2 Drum Dropcore 1C   │ (Menunggu)   │ 09:30   │ │
 │ ├──────────────┼──────────────┼──────────────┼────────────────────────┼──────────────┼─────────┤ │
-│ │ PST-20260904-000011│ Cabang Bbdn  │ Rian (Gudang)│ • 50 Pcs Patchcord SC  │ 🔵 PARTIAL   │ 04 Sep  │ │
+│ │ PST-20260904-000011│ Region Bbdn  │ Rian (Gudang)│ • 50 Pcs Patchcord SC  │ 🔵 PARTIAL   │ 04 Sep  │ │
 │ │              │              │              │ (30/50 pcs dikirim, sisa menyusul)      │ (Sebagian)   │ 14:15   │ │
 │ ├──────────────┼──────────────┼──────────────┼────────────────────────┼──────────────┼─────────┤ │
-│ │ PST-20260903-000010│ Cabang Kauman│ Doni (Admin) │ • 5 Unit Switch 8P     │ 🔴 REJECTED  │ 03 Sep  │ │
+│ │ PST-20260903-000010│ Region Kauman│ Doni (Admin) │ • 5 Unit Switch 8P     │ 🔴 REJECTED  │ 03 Sep  │ │
 │ │              │              │              │                        │ (Stok Pusat 0│ 11:00   │ │
 │ └──────────────┴──────────────┴──────────────┴────────────────────────┴──────────────┴─────────┘ │
 │                                                                                                  │
@@ -391,8 +391,8 @@ Permintaan stok **bukan mutasi saldo langsung**, melainkan permohonan yang harus
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ [← Kembali ke Antrean]  Form Pengajuan Permintaan Stok ke Pusat                                  │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ 1. INFORMASI CABANG PEMOHON                                                                      │
-│    Gudang Cabang : [ Cabang Siman (Terkunci otomatis sesuai login) ▼ ]                           │
+│ 1. INFORMASI REGION PEMOHON                                                                      │
+│    Gudang Region : [ Region Siman (Terkunci otomatis sesuai login) ▼ ]                           │
 │    Catatan/Alasan: [ Contoh: Restock kabel & ONT menipis untuk jadwal pasang baru WO Desa Siman ]│
 │                                                                                                  │
 │ 2. DAFTAR BARANG YANG DIMINTA (Multi-Item Dynamic Rows)                                          │
@@ -414,8 +414,8 @@ Permintaan stok **bukan mutasi saldo langsung**, melainkan permohonan yang harus
 │ [← Kembali ke Antrean]  Detail Permintaan #PST-20260905-000012                                   │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ Status  : 🟡 MENUNGGU DIPROSES (PENDING)                                                         │
-│ Pengaju : Agus (Admin Cabang Siman) — Diajukan: 05 Sep 2026, 09:30 WIB                           │
-│ Catatan : Restock kabel & ONT menipis di cabang siman untuk pasang baru minggu ini.              │
+│ Pengaju : Agus (Admin Region Siman) — Diajukan: 05 Sep 2026, 09:30 WIB                           │
+│ Catatan : Restock kabel & ONT menipis di region siman untuk pasang baru minggu ini.              │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 📦 RINCIAN BARANG YANG DIMINTA (vs Sudah Dikirim):                                               │
 │  1. ONT Huawei HG8245H5 : 10 Unit diminta   — 0 Unit terkirim                                    │
@@ -424,13 +424,13 @@ Permintaan stok **bukan mutasi saldo langsung**, melainkan permohonan yang harus
 │ ⚡ AKSI TINDAKAN (Sesuai Role Aktor):                                                             │
 │                                                                                                  │
 │ [UNTUK ADMIN PUSAT / OWNER]:                                                                     │
-│   1. [ Tombol: 🚚 Buat Transfer Pengiriman ] ➔ Otomatis mengisi form Transfer Pusat ➔ Cabang     │
+│   1. [ Tombol: 🚚 Buat Transfer Pengiriman ] ➔ Otomatis mengisi form Transfer Pusat ➔ Region     │
 │                                                (qty terkirim < diminta ➔ status otomatis PARTIAL) │
 │   2. [ Tombol: ✅ Tandai Cukup / Selesai ]   ➔ Tutup tiket jadi FULFILLED walau qty belum penuh   │
 │   3. [ Tombol: ❌ Tolak Permintaan ]         ➔ Menampilkan input wajib alasan penolakan (hanya    │
 │                                                bisa saat status masih PENDING, belum ada kiriman) │
 │                                                                                                  │
-│ [UNTUK PENGAJU CABANG]:                                                                          │
+│ [UNTUK PENGAJU REGION]:                                                                          │
 │   • [ Tombol: ⛔ Batalkan Permintaan ]       ➔ Hanya jika status masih PENDING                   │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -440,7 +440,7 @@ Permintaan stok **bukan mutasi saldo langsung**, melainkan permohonan yang harus
 ### 5.4 Integrasi dengan Transfer Antar Gudang
 Ketika Admin Pusat meninjau permintaan stok yang valid:
 1. Admin Pusat menekan tombol **`[Buat Transfer Pengiriman]`**.
-2. Sistem otomatis membuka form `/warehouse/transfers/create` dengan data item, jumlah, dan gudang tujuan (Cabang) yang sudah terisi otomatis dari tiket `PST-XXXX` — jumlah bisa diedit turun kalau Pusat cuma sanggup kirim sebagian.
+2. Sistem otomatis membuka form `/warehouse/transfers/create` dengan data item, jumlah, dan gudang tujuan (Region) yang sudah terisi otomatis dari tiket `PST-XXXX` — jumlah bisa diedit turun kalau Pusat cuma sanggup kirim sebagian.
 3. Setelah transfer dibuat: qty terkirim diakumulasi ke tiket `PST-XXXX`. Terkirim < diminta ➔ status `PARTIAL`; terkirim = diminta (bisa dari beberapa transfer bertahap) ➔ status otomatis `FULFILLED`. Pusat juga bisa menutup manual lewat `[Tandai Cukup / Selesai]` kalau sisa qty diputuskan gak akan dipenuhi.
 
 ---
@@ -453,16 +453,16 @@ Halaman **Laporan Gudang (`/warehouse/reports`)** menyajikan **Agregasi Periodik
 Laporan disusun dalam 1 halaman dengan 2 tab agregasi terpadu:
 
 1. **Tab 1: Laporan Pergerakan Barang (*Movement Summary*)**:
-   * Menampilkan volume perputaran barang di setiap cabang per bulan.
+   * Menampilkan volume perputaran barang di setiap region per bulan.
    * Rincian kolom:
      * **Barang Masuk (Receive)**: Total barang baru yang diterima dari supplier ke Pusat.
-     * **Transfer Masuk**: Total barang yang diterima cabang dari Pusat.
-     * **Transfer Keluar**: Total barang yang dikirim Pusat ke cabang.
+     * **Transfer Masuk**: Total barang yang diterima region dari Pusat.
+     * **Transfer Keluar**: Total barang yang dikirim Pusat ke region.
      * **Keluar ke Teknisi (Issue)**: Total material & perangkat yang diserahkan ke teknisi lapangan.
 2. **Tab 2: Rekapitulasi Kerugian & Penyesuaian (*Loss & Adjustment Summary*)**:
-   * Kontrol audit untuk memantau kerugian material per cabang / teknisi.
+   * Kontrol audit untuk memantau kerugian material per region / teknisi.
    * Kategori kerugian: `DAMAGED` (rusak/petir), `LOST` (hilang), `SCRAPPED` (usang), dan `STOCK_OPNAME_DIFF` (selisih audit fisik).
-   * Atribusi sumber: Memisahkan kerugian yang terjadi di **Gudang POP** vs saat berada di **Custody Teknisi**.
+   * Atribusi sumber: Memisahkan kerugian yang terjadi di **Gudang Region** vs saat berada di **Custody Teknisi**.
 
 ---
 
@@ -470,8 +470,8 @@ Laporan disusun dalam 1 halaman dengan 2 tab agregasi terpadu:
 
 | Peran Aktor | Hak Akses & Scope Laporan |
 |---|---|
-| **Owner / Admin (HQ)** | Akses penuh melihat laporan seluruh cabang (Nasional) atau filter per cabang (`warehouse_report.view`) |
-| **Admin Cabang (`pop_admin`)** | Akses terbatas hanya melihat data laporan di cabangnya sendiri (`warehouse_report.view` scoped) |
+| **Owner / Admin (HQ)** | Akses penuh melihat laporan seluruh region (Nasional) atau filter per region (`warehouse_report.view`) |
+| **Admin Region (`pop_admin`)** | Akses terbatas hanya melihat data laporan di regionnya sendiri (`warehouse_report.view` scoped) |
 
 ---
 
@@ -484,7 +484,7 @@ Laporan disusun dalam 1 halaman dengan 2 tab agregasi terpadu:
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 🔍 FILTER PERIODE & GUDANG                                                                       │
 │ ┌──────────────────────────────┬───────────────────────────────┬───────────────────────────────┐ │
-│ │ Periode Bulan: [ 2026-09  ▼] │ Gudang: [ Semua POP (Nasional) ▼ ] │ [Tombol: 🔍 Terapkan]    │ │
+│ │ Periode Bulan: [ 2026-09  ▼] │ Gudang: [ Semua Region (Nasional) ▼ ] │ [Tombol: 🔍 Terapkan]    │ │
 │ └──────────────────────────────┴───────────────────────────────┴───────────────────────────────┘ │
 │                                                                                                  │
 │ [Segmented Tab Switcher]:                                                                        │
@@ -492,30 +492,30 @@ Laporan disusun dalam 1 halaman dengan 2 tab agregasi terpadu:
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ KARTU KPI RINGKASAN PERIODE (SEPTEMBER 2026):                                                    │
 │ ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────┐ ┌───────────────────┐ │
-│ │ Total Inbound Masuk   │ │ Total Kirim ke Cabang │ │ Total ke Teknisi  │ │ Total Kerugian (BAP)│ │
+│ │ Total Inbound Masuk   │ │ Total Kirim ke Region │ │ Total ke Teknisi  │ │ Total Kerugian (BAP)│ │
 │ │ +350 Unit / 4 Drum    │ │ 210 Unit (Transfer)   │ │ 180 Unit Terpasang│ │ 3 Unit (Rusak/Petir)│ │
 │ └───────────────────────┘ └───────────────────────┘ └───────────────────┘ └───────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 📊 TABEL TAB 1: PERGERAKAN BARANG PER GUDANG (Jika Tab 1 Aktif)                                  │
 │ ┌──────────────┬──────────────┬──────────────┬──────────────┬──────────────┬───────────────────┐ │
-│ │ Gudang POP   │ Tipe Gudang  │ Inbound Baru │ Trf Masuk    │ Trf Keluar   │ Keluar ke Teknisi │ │
+│ │ Gudang Region   │ Tipe Gudang  │ Inbound Baru │ Trf Masuk    │ Trf Keluar   │ Keluar ke Teknisi │ │
 │ ├──────────────┼──────────────┼──────────────┼──────────────┼──────────────┼───────────────────┤ │
 │ │ Gudang Pusat │ PUSAT (HQ)   │ 350 Unit     │ -            │ 210 Unit     │ 25 Unit (Internal)│ │
 │ ├──────────────┼──────────────┼──────────────┼──────────────┼──────────────┼───────────────────┤ │
-│ │ Cabang Siman │ CABANG       │ -            │ 120 Unit     │ -            │ 95 Unit (Pasang)  │ │
+│ │ Region Siman │ REGION       │ -            │ 120 Unit     │ -            │ 95 Unit (Pasang)  │ │
 │ ├──────────────┼──────────────┼──────────────┼──────────────┼──────────────┼───────────────────┤ │
-│ │ Cabang Bbdn  │ CABANG       │ -            │ 90 Unit      │ -            │ 60 Unit (Pasang)  │ │
+│ │ Region Bbdn  │ REGION       │ -            │ 90 Unit      │ -            │ 60 Unit (Pasang)  │ │
 │ └──────────────┴──────────────┴──────────────┴──────────────┴──────────────┴───────────────────┘ │
 │                                                                                                  │
 │ ⚠️ TABEL TAB 2: REKAPITULASI KERUGIAN & PENYESUAIAN (Jika Tab 2 Aktif)                            │
 │ ┌──────────────────────────┬───────────────────────────────┬──────────────┬────────────────────┐ │
 │ │ Kategori Kerugian / BAP  │ Lokasi / Sumber               │ Jml Kejadian │ Total Unit / Qty   │ │
 │ ├──────────────────────────┼───────────────────────────────┼──────────────┼────────────────────┤ │
-│ │ Rusak (DAMAGED - Petir)  │ Cabang Siman (Gudang)         │ 2 Transaksi  │ 2 Unit ONT         │ │
+│ │ Rusak (DAMAGED - Petir)  │ Region Siman (Gudang)         │ 2 Transaksi  │ 2 Unit ONT         │ │
 │ ├──────────────────────────┼───────────────────────────────┼──────────────┼────────────────────┤ │
 │ │ Hilang (LOST di Lapangan)│ — (Custody Teknisi)           │ 1 Transaksi  │ 1 Unit ONT         │ │
 │ ├──────────────────────────┼───────────────────────────────┼──────────────┼────────────────────┤ │
-│ │ Selisih Stock Opname     │ Cabang Babadan                │ 1 Transaksi  │ -15 Meter Dropcore │ │
+│ │ Selisih Stock Opname     │ Region Babadan                │ 1 Transaksi  │ -15 Meter Dropcore │ │
 │ └──────────────────────────┴───────────────────────────────┴──────────────┴────────────────────┘ │
 │ *Catatan: Kerugian di tangan teknisi ditandai "— (Custody Teknisi)" karena terjadi di luar gudang.│
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -540,8 +540,8 @@ Halaman **Serah Terima ke Teknisi (`/warehouse/issues/create`)** dirancang denga
    * HP bergetar pendek dan mengeluarkan suara "beep" konfirmasi setiap kali barcode nomor seri berhasil dibaca.
 3. **Bingkai Pemandu Presisi (*Narrow Window Cropping*)**:
    * Jendela bidik kamera berbentuk pita horizontal sempit untuk membatasi area pembacaan barcode pada label modem (ZTE/Huawei/Fiberhome) yang padat, mencegah pembacaan barcode MAC atau Model secara tidak sengaja.
-4. **Validasi Stok Real-Time Cabang**:
-   * Jika nomor seri yang dipindai tidak tersedia di gudang cabang tersebut (atau statusnya bukan `AVAILABLE`), sistem langsung memberikan getaran panjang dan peringatan merah: *"SN tidak ada di stok cabang ini!"*.
+4. **Validasi Stok Real-Time Region**:
+   * Jika nomor seri yang dipindai tidak tersedia di gudang region tersebut (atau statusnya bukan `AVAILABLE`), sistem langsung memberikan getaran panjang dan peringatan merah: *"SN tidak ada di stok region ini!"*.
 5. **Pintasan Cepat Kuantitas Kabel & Material Pasif**:
    * Pemilihan lot drum aktif kabel dropcore dengan tombol pintas cepat: `[+50m]`, `[+100m]`, `[+150m]`, atau stepper `[ - ] [ Qty ] [ + ]` untuk aksesoris pasif (RJ45, Patchcord).
 6. **Sticky Bottom Action Bar**:
@@ -570,7 +570,7 @@ Halaman **Serah Terima ke Teknisi (`/warehouse/issues/create`)** dirancang denga
 │ [← Kembali]   Serah Terima ke Teknisi                  │
 ├────────────────────────────────────────────────────────┤
 │ 👤 1. TUJUAN PENYERAHAN                                │
-│ Gudang Asal : [ Cabang Siman (Terkunci Otomatis) ]     │
+│ Gudang Asal : [ Region Siman (Terkunci Otomatis) ]     │
 │ Teknisi     : [ 👷 Pilih Teknisi Lapangan ▼ ]          │
 │               (Contoh: Rian Pratama - Tim Pasang Baru) │
 ├────────────────────────────────────────────────────────┤
@@ -619,7 +619,7 @@ Halaman **Serah Terima ke Teknisi (`/warehouse/issues/create`)** dirancang denga
 ### 7.4 Bukti Serah Terima & Digital Acknowledgment
 Setelah tombol simpan ditekan:
 1. Terbit nomor bukti resmi **`ISS-YYYYMMDD-XXXXXX`** (misal `ISS-20260905-000042`).
-2. Saldo stok di Gudang Cabang otomatis terpotong pada ledger `inventory_transactions`.
+2. Saldo stok di Gudang Region otomatis terpotong pada ledger `inventory_transactions`.
 3. Status Serial Number berubah menjadi `ISSUED` dengan teknisi terkait sebagai *custodian*.
 4. Sistem menampilkan halaman bukti serah terima digital yang siap dicetak / dibagikan.
 
@@ -632,7 +632,7 @@ Halaman **Barang di Tangan Teknisi (`/warehouse/custody`)** adalah **Pusat Penga
 ### 8.1 Komponen & Struktur Layar
 1. **Toolbar Filter & Pencarian**:
    * **Filter Teknisi Lapangan**: Dropdown nama teknisi yang memiliki barang aktif.
-   * **Filter Gudang Asal (POP)**: Menyaring cabang asal penyerahan material (khusus Admin Pusat).
+   * **Filter Gudang Asal (Region)**: Menyaring region asal penyerahan material (khusus Admin Pusat).
    * **Pencarian Cepat**: Input kata kunci nama barang, SKU, atau Serial Number.
 2. **Kartu KPI Ringkasan Lapangan (4 Metric Cards)**:
    * **Perangkat Aktif (SN)**: Total unit ONT/Router/AP Wireless berstatus `ISSUED`.
@@ -643,7 +643,7 @@ Halaman **Barang di Tangan Teknisi (`/warehouse/custody`)** adalah **Pusat Penga
    * **Tab 1: 📟 Perangkat Serial Number (ONT / Router / Radio)**: Unit aktif yang wajib ditrack per-SN.
    * **Tab 2: 🧶 Material Kuantitas & Batch Kabel (Dropcore / Patchcord / Aksesoris)**: Material meteran dan kuantitas non-serial.
 4. **Tombol Aksi Cepat per Baris Barang**:
-   * **`[ 🔄 Alihkan / Reassign ]`**: Mengalihkan barang ke teknisi lain atau menariknya kembali ke stok gudang cabang.
+   * **`[ 🔄 Alihkan / Reassign ]`**: Mengalihkan barang ke teknisi lain atau menariknya kembali ke stok gudang region.
    * **`[ ⚠️ Lapor Rusak / Hilang (BAP) ]`**: Mengubah status barang rusak terkena petir/hilang di lapangan disertai kewajiban upload bukti foto BAP.
    * **`[ 🔍 Lacak SN ]`**: Membuka audit trail lifecycle unit di rute `/warehouse/traceability`.
 
@@ -659,7 +659,7 @@ Halaman **Barang di Tangan Teknisi (`/warehouse/custody`)** adalah **Pusat Penga
 │ 🔍 TOOLBAR FILTER & PENCARIAN                                                                     │
 │ ┌──────────────────────────────┬───────────────────────────────┬───────────────────────────────┐ │
 │ │ Filter Teknisi Lapangan      │ Gudang Asal Penyerahan        │ [Cari Nama Barang / SN / Lot] │ │
-│ │ [ 👷 Semua Teknisi Aktif  ▼] │ [ 🏢 Semua Gudang Cabang   ▼] │ [ Ketik pencarian...        ] │ │
+│ │ [ 👷 Semua Teknisi Aktif  ▼] │ [ 🏢 Semua Gudang Region   ▼] │ [ Ketik pencarian...        ] │ │
 │ └──────────────────────────────┴───────────────────────────────┴───────────────────────────────┘ │
 ├──────────────────────────────────────────────────────────────────────────────────────────────────┤
 │ 📊 KARTU REKAPITULASI CUSTODY LAPANGAN                                                           │
@@ -675,11 +675,11 @@ Halaman **Barang di Tangan Teknisi (`/warehouse/custody`)** adalah **Pusat Penga
 │ ┌──────────────────┬──────────────────────┬────────────────┬───────────────┬───────────────────┐ │
 │ │ Teknisi Pemegang │ Nama Perangkat / Ktg │ Serial Number  │ Gudang Asal   │ Aksi Cepat        │ │
 │ ├──────────────────┼──────────────────────┼────────────────┼───────────────┼───────────────────┤ │
-│ │ 👷 Rian Pratama  │ ONT Huawei HG8245H5  │ HWTC12345678   │ Cabang Siman  │ [⋮ Aksi Cepat ▼]  │ │
+│ │ 👷 Rian Pratama  │ ONT Huawei HG8245H5  │ HWTC12345678   │ Region Siman  │ [⋮ Aksi Cepat ▼]  │ │
 │ │ (Tim Pasang Baru)│ Kategori: ONT        │ (Tautan Lacak) │ 05 Sep, 09:15 │ • 🔄 Alihkan Cust │ │
 │ │                  │                      │                │ Ref: ISS-0042 │ • ⚠️ Lapor BAP/Rsk│ │
 │ ├──────────────────┼──────────────────────┼────────────────┼───────────────┼───────────────────┤ │
-│ │ 👷 Budi Santoso  │ ONT ZTE F609 V3      │ ZTEG88991122   │ Cabang Bbdn   │ [⋮ Aksi Cepat ▼]  │ │
+│ │ 👷 Budi Santoso  │ ONT ZTE F609 V3      │ ZTEG88991122   │ Region Bbdn   │ [⋮ Aksi Cepat ▼]  │ │
 │ │ (Tim Maintenance)│ Kategori: ONT        │ (Tautan Lacak) │ 04 Sep, 14:00 │ • 🔄 Alihkan Cust │ │
 │ │                  │                      │                │ Ref: ISS-0038 │ • ⚠️ Lapor BAP/Rsk│ │
 │ └──────────────────┴──────────────────────┴────────────────┴───────────────┴───────────────────┘ │
@@ -689,11 +689,11 @@ Halaman **Barang di Tangan Teknisi (`/warehouse/custody`)** adalah **Pusat Penga
 │ │ Teknisi Pemegang │ Nama Material        │ No. Lot / Drum │ Sisa di Bawa  │ Aksi Cepat        │ │
 │ ├──────────────────┼──────────────────────┼────────────────┼───────────────┼───────────────────┤ │
 │ │ 👷 Rian Pratama  │ Dropcore 1 Core 1000M│ LOT-2026-001   │ 350 Meter     │ [⋮ Aksi Cepat ▼]  │ │
-│ │ (Cabang Siman)   │ Kategori: Kabel      │ Drum A-12      │ Sisa rol aktif│ • 🔄 Kembalikan Gdg│ │
+│ │ (Region Siman)   │ Kategori: Kabel      │ Drum A-12      │ Sisa rol aktif│ • 🔄 Kembalikan Gdg│ │
 │ │                  │                      │                │               │ • ⚠️ Koreksi BAP  │ │
 │ ├──────────────────┼──────────────────────┼────────────────┼───────────────┼───────────────────┤ │
 │ │ 👷 Doni Setiawan │ Patchcord SC-UPC 3M  │ Non-Lot        │ 8 Pcs         │ [⋮ Aksi Cepat ▼]  │ │
-│ │ (Cabang Babadan) │ Kategori: Aksesoris  │ Kemasan pack   │ Pack utuh     │ • 🔄 Alihkan Tek  │ │
+│ │ (Region Babadan) │ Kategori: Aksesoris  │ Kemasan pack   │ Pack utuh     │ • 🔄 Alihkan Tek  │ │
 │ └──────────────────┴──────────────────────┴────────────────┴───────────────┴───────────────────┘ │
 │                                                                                                  │
 │ [Pagination] Menampilkan data custody aktif                               Halaman 1 dari 2 < 1 2 >│
@@ -703,10 +703,10 @@ Halaman **Barang di Tangan Teknisi (`/warehouse/custody`)** adalah **Pusat Penga
 ---
 
 ### 8.3 Alur Pengalihan Custody (Reassign Flow)
-Ketika seorang teknisi **cuti, rotasi cabang, atau resign**:
+Ketika seorang teknisi **cuti, rotasi region, atau resign**:
 1. Admin Gudang membuka menu **`[ 🔄 Alihkan Custody ]`** pada baris barang terkait.
 2. Muncul form pilihan:
-   * **Opsi A: Kembalikan ke Gudang Cabang (*Return to Warehouse*)** ➔ Barang masuk kembali ke saldo fisik gudang cabang (`RETURN`).
+   * **Opsi A: Kembalikan ke Gudang Region (*Return to Warehouse*)** ➔ Barang masuk kembali ke saldo fisik gudang region (`RETURN`).
    * **Opsi B: Alihkan ke Teknisi Pengganti (*Transfer Custody to Another Technician*)** ➔ Tanggung jawab berpindah langsung ke teknisi baru (`TRANSFER_CUSTODY`).
 3. Sistem secara otomatis mencatat nama admin yang mengeksekusi ke dalam buku besar `inventory_transactions` sehingga jejak audit tetap transparan dan akuntabel.
 

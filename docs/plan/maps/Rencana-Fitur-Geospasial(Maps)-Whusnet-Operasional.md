@@ -27,8 +27,8 @@ Tabel ini menjawab pertanyaan "apakah benar berfungsi dan efektif" per fitur. Pe
 
 | Fitur | Impact nyata | Risiko | Efektif? |
 |---|---|---|---|
-| **Map picker koordinat** (registrasi, survey, POP, ODP) | Memperbaiki data di sumbernya. Tanpa ini semua fitur peta lain menampilkan peta bolong. Teknisi di lokasi tekan "Ambil lokasi saya" → akurasi ±10m, jauh lebih baik dari ketik manual | Rendah. `navigator.geolocation` butuh HTTPS (sudah, via Cloudflare Tunnel). Akurasi GPS HP di dalam rumah bisa ±50m — perlu tampilkan nilai akurasi & minta konfirmasi | **Ya, tertinggi.** Satu-satunya fitur yang efektif sejak hari pertama karena tidak bergantung data lama |
-| **Peta aset jaringan** (POP → Mini POP → ODP → pelanggan) | Menjawab "ODP mana yang penuh", "pelanggan mana di ODP ini", "ODP terdekat dari calon pelanggan" — sekarang mustahil. Mengubah `nearest_odp` dari tebakan teknisi jadi hasil hitung | **Tinggi.** Manfaatnya nol sampai koordinat ODP terisi, dan itu **kerja lapangan manual**: ratusan ODP harus dikunjungi & dipin. Kode selesai dalam 2 sprint; pengisian data bisa berbulan-bulan | **Ya, tapi tertunda.** Efektif setelah pengisian ODP per-cabang selesai. Jangan janjikan hasil di sprint yang sama |
+| **Map picker koordinat** (registrasi, survey, Region, ODP) | Memperbaiki data di sumbernya. Tanpa ini semua fitur peta lain menampilkan peta bolong. Teknisi di lokasi tekan "Ambil lokasi saya" → akurasi ±10m, jauh lebih baik dari ketik manual | Rendah. `navigator.geolocation` butuh HTTPS (sudah, via Cloudflare Tunnel). Akurasi GPS HP di dalam rumah bisa ±50m — perlu tampilkan nilai akurasi & minta konfirmasi | **Ya, tertinggi.** Satu-satunya fitur yang efektif sejak hari pertama karena tidak bergantung data lama |
+| **Peta aset jaringan** (Region → POP → ODP → pelanggan) | Menjawab "ODP mana yang penuh", "pelanggan mana di ODP ini", "ODP terdekat dari calon pelanggan" — sekarang mustahil. Mengubah `nearest_odp` dari tebakan teknisi jadi hasil hitung | **Tinggi.** Manfaatnya nol sampai koordinat ODP terisi, dan itu **kerja lapangan manual**: ratusan ODP harus dikunjungi & dipin. Kode selesai dalam 2 sprint; pengisian data bisa berbulan-bulan | **Ya, tapi tertunda.** Efektif setelah pengisian ODP per-region selesai. Jangan janjikan hasil di sprint yang sama |
 | **Peta task harian FOP** | Dispatcher lihat 20 task hari ini di peta per tim → sadar 2 task bersebelahan dipegang tim berbeda. Menghemat perjalanan nyata di area padat (Jetis) | Sedang. Bisa jadi "peta cantik yang tak dipakai" kalau tak menempel pada keputusan yang sudah ada. **Wajib** dipasang di alur `assignToTeam`/`switchTeam` yang sudah ada, bukan halaman peta terpisah | **Ya, bersyarat** — hanya kalau tampil di dalam papan `/fop-tasks`, bukan menu baru |
 | **GPS check-in/out** | Bukti kehadiran di lokasi. Bonus besar: mengoreksi koordinat pelanggan otomatis — kalau teknisi check-in 300m dari koordinat tercatat, tandai koordinat perlu ditinjau | Sedang. Sensitif ketenagakerjaan → harus **1 titik saja per aksi**, bukan pelacakan berkala, dan transparan ke teknisi. HP tanpa izin lokasi tak boleh memblokir "Mulai Task" | **Ya**, dengan syarat tidak memblokir alur kerja saat GPS gagal |
 | **Peta insiden NOC** (tidak dipilih user) | Deteksi gangguan massal dari kerapatan titik | Rendah | Ditunda. Efektif setelah koordinat lengkap; lihat "Di luar scope" |
@@ -37,7 +37,7 @@ Tabel ini menjawab pertanyaan "apakah benar berfungsi dan efektif" per fitur. Pe
 
 1. **Koordinat redundan di 2 tabel** — `customers.latitude/longitude` DAN `customer_addresses.latitude/longitude`, ditulis dua kali oleh importer (`CustomerController.php:2252-2253` dan `:2270-2271`). View berbeda baca sumber berbeda: `customers/show.blade.php:289` pakai fallback berantai, `surveys/report.blade.php:183` pakai `customers` saja, `tasks/own.blade.php:143` pakai `customer_addresses` saja. **Peta yang membaca sumber berbeda dari form yang menulis = pin pindah sendiri.** Harus disatukan sebelum apa pun digambar.
 2. **Data legacy rusak format** — `normalizeCoordinate()` (`CustomerController.php:3004-3032`) menyisipkan titik desimal dengan heuristik ("negatif → `-7.x`, diawali 1 → `11x.x`"). Heuristik itu duplikat di `MigrateLegacyDataCommand.php:1700-1710`. Artinya sebagian koordinat lama adalah hasil *tebakan*, bukan pengukuran. Peta akan memperlihatkan titik di tengah sawah — dan itu justru **berguna** sebagai alat pembersih data, asalkan diberi label.
-3. **Kebocoran lintas POP** — endpoint yang men-serve titik peta mengembalikan banyak baris sekaligus, jalur paling gampang bocor. Wajib `applyUserScope()` / `EffectiveAccessService::getAllowedPopIds()`, dan `hasAllPopAccess()` untuk membedakan "akses penuh" dari "scope belum di-setup" (array kosong ambigu — lihat CLAUDE.md).
+3. **Kebocoran lintas Region** — endpoint yang men-serve titik peta mengembalikan banyak baris sekaligus, jalur paling gampang bocor. Wajib `applyUserScope()` / `EffectiveAccessService::getAllowedPopIds()`, dan `hasAllPopAccess()` untuk membedakan "akses penuh" dari "scope belum di-setup" (array kosong ambigu — lihat CLAUDE.md).
 4. **Tanpa rate limit sama sekali** di aplikasi ini (grep `throttle` → hanya `config/auth.php` password reset). Endpoint GeoJSON yang mengembalikan ribuan titik tanpa throttle = alat scraping basis pelanggan. Harus `throttle` + batas bbox/limit.
 5. **Tile OSM punya usage policy** — dilarang untuk aplikasi produksi volume tinggi tanpa caching. Untuk ~10 user internal masih dalam batas wajar, tapi rencanakan tile proxy/cache kalau user bertambah.
 6. **Alpine dari CDN** (`layouts/app.blade.php:22`) — tak bisa `Alpine.plugin()` dari bundle Vite. Komponen peta harus pola vanilla JS + `@push('scripts')`, seperti `customers/index.blade.php` yang sudah ada.
@@ -53,7 +53,7 @@ Ini bukan satu sprint. Usulan: **Sprint 9 — Geospasial**, dengan Fase 0 sebaga
 Tanpa ini, semua fase berikutnya membangun di atas data yang tak diketahui kualitasnya.
 
 **0.1 Ukur dulu.** Artisan command `geo:audit` baru (`app/Console/Commands/GeoAuditCommand.php`) yang melaporkan:
-- Jumlah pelanggan dengan/tanpa koordinat, dipecah per POP.
+- Jumlah pelanggan dengan/tanpa koordinat, dipecah per Region.
 - Ketidaksesuaian antara `customers.latitude/longitude` dan `customer_addresses.latitude/longitude`.
 - Koordinat di luar bounding box wajar Indonesia/Jawa Timur (indikasi hasil heuristik yang salah).
 - Jumlah `odp_code` unik dari `customers.odp_code` ∪ `customer_technical_details.odp_number` ∪ `customer_surveys.nearest_odp` — ini yang menentukan berapa ODP harus dipin di lapangan.
@@ -83,7 +83,7 @@ Mengubah ODP dari string jadi entitas. Ini bagian paling berdampak jangka panjan
 - Permission dari `features` × `actions` via `PermissionGeneratorService` — **jangan hardcode**. Feature baru `network_assets`.
 - Kapasitas port: hitung terpakai dari `COUNT(customers.network_asset_id)`, jangan simpan counter (menghindari dua sumber kebenaran).
 
-*Test:* `NetworkAssetCrudTest`, `NetworkAssetScopeTest` (kebocoran lintas POP), `SeedOdpFromLegacyTest`.
+*Test:* `NetworkAssetCrudTest`, `NetworkAssetScopeTest` (kebocoran lintas Region), `SeedOdpFromLegacyTest`.
 
 ### Fase 2 — Komponen peta reusable + map picker
 
@@ -105,7 +105,7 @@ Pola picker: peta + marker draggable + tombol "Ambil lokasi saya" (`navigator.ge
 ### Fase 3 — Peta aset jaringan
 
 - Endpoint GeoJSON `GET /api/geo/network` — `NetworkAsset` + `Pop` + pelanggan, di-scope `EffectiveAccessService`, wajib parameter bbox + `throttle`.
-- Halaman `/master/network-asset/map`: layer POP (marker besar) → Mini POP → ODP (warna per okupansi port) → pelanggan (cluster). Garis penghubung parent-child sebagai polyline sederhana — **bukan** rute kabel sebenarnya, dan harus diberi label demikian supaya tak disalahartikan sebagai as-built.
+- Halaman `/master/network-asset/map`: layer Region (marker besar) → POP → ODP (warna per okupansi port) → pelanggan (cluster). Garis penghubung parent-child sebagai polyline sederhana — **bukan** rute kabel sebenarnya, dan harus diberi label demikian supaya tak disalahartikan sebagai as-built.
 - Fitur "ODP terdekat" di form survey: hitung jarak haversine di PHP dari kandidat hasil bbox query (jangan pakai ekstensi spasial — DB default sqlite di dev, MySQL di prod; haversine di PHP portabel dan cukup untuk ≤ ratusan kandidat).
 - Permission halaman sendiri: `network_assets.map.view` (aturan CLAUDE.md: jangan numpang permission generik).
 
@@ -153,9 +153,9 @@ Yang **dipakai ulang**, bukan dibuat baru: `EffectiveAccessService::getAllowedPo
 
 ## Verifikasi
 
-1. **Fase 0 gerbang:** `php artisan geo:audit` — baca angka kelengkapan per POP. Kalau < 50% pelanggan berkoordinat di cabang mana pun, **hentikan Fase 3/4** untuk cabang itu dan dahulukan pengisian lewat map picker (Fase 2).
+1. **Fase 0 gerbang:** `php artisan geo:audit` — baca angka kelengkapan per Region. Kalau < 50% pelanggan berkoordinat di region mana pun, **hentikan Fase 3/4** untuk region itu dan dahulukan pengisian lewat map picker (Fase 2).
 2. `php artisan test --compact --filter=Geo` lalu `--filter=NetworkAsset`, `--filter=TaskGps`.
-3. Scope: login sebagai user `pop_admin` satu cabang, panggil `/api/geo/network` → pastikan **nol** titik dari POP lain. Test otomatis wajib, bukan hanya manual.
+3. Scope: login sebagai user `pop_admin` satu region, panggil `/api/geo/network` → pastikan **nol** titik dari Region lain. Test otomatis wajib, bukan hanya manual.
 4. Manual di browser (`composer dev`): buka form registrasi pelanggan → pin di peta → simpan → buka Detail Pelanggan, pastikan koordinat sama; lalu buka halaman Task teknisi untuk pelanggan itu, pastikan koordinat yang tampil **identik** (ini yang membuktikan Fase 0.2 berhasil).
 5. Dark mode: toggle tema di setiap halaman berpeta, pastikan tile & marker terbaca.
 6. Mobile: buka `/tasks/own` di HP lewat tunnel HTTPS, tekan Mulai Task tanpa memberi izin lokasi → task **harus tetap bisa dimulai**.
@@ -190,10 +190,10 @@ Definisi "ringan" dipakukan jadi angka, supaya tidak subjektif:
 |---|---|---|---|
 | Fetch berbasis viewport (bbox), bukan "semua titik" | Terbesar — payload turun dari puluhan ribu ke ratusan baris | Query bbox lewat `moveend`, harus di-debounce (lihat bawah) | Ya, wajib — sudah tercantum di Fase 3 sebagai bbox param, sekarang dikunci sebagai keharusan bukan opsi |
 | Debounce `moveend`/`zoomend` 300-500ms sebelum fetch | Mencegah request beruntun saat user drag/scroll peta | Terlalu lama (>800ms) terasa lag saat cari lokasi | Ya |
-| Cap keras 500 titik/respons; di atas itu server kembalikan **agregat grid**, bukan potong data diam-diam | Payload & waktu render marker terkendali di zoom rendah (lihat POP/kota) | Butuh 1 query tambahan `GROUP BY ROUND(lat,2), ROUND(lng,2)` — murah, tanpa index spasial | Ya |
-| Cache Redis per (bbox dibulatkan + zoom + scope POP), TTL 30-60 detik | Banyak user melihat area sama (mis. semua Helpdesk lihat Jetis) berbagi 1 query DB | Kalau data berubah (pin baru), user lain lihat data 30-60 detik basi — dapat diterima untuk peta operasional, **tidak** untuk map picker (harus selalu real-time) | Ya, khusus peta agregat (Fase 3/4). Redis sudah aktif (`CACHE_STORE=redis`), tinggal pakai |
+| Cap keras 500 titik/respons; di atas itu server kembalikan **agregat grid**, bukan potong data diam-diam | Payload & waktu render marker terkendali di zoom rendah (lihat Region/kota) | Butuh 1 query tambahan `GROUP BY ROUND(lat,2), ROUND(lng,2)` — murah, tanpa index spasial | Ya |
+| Cache Redis per (bbox dibulatkan + zoom + scope Region), TTL 30-60 detik | Banyak user melihat area sama (mis. semua Helpdesk lihat Jetis) berbagi 1 query DB | Kalau data berubah (pin baru), user lain lihat data 30-60 detik basi — dapat diterima untuk peta operasional, **tidak** untuk map picker (harus selalu real-time) | Ya, khusus peta agregat (Fase 3/4). Redis sudah aktif (`CACHE_STORE=redis`), tinggal pakai |
 | Index komposit `(latitude, longitude)`, **bukan** tipe `POINT`/`SPATIAL INDEX` MySQL asli | Cukup untuk query `BETWEEN` bbox di skala ≤20.000 baris | Tipe geometry asli mempercepat query radius sungguhan, tapi **sqlite test suite tidak mendukungnya** — pecah paritas test (`RefreshDatabase` + sqlite `:memory:` di CLAUDE.md) | Ya untuk skala sekarang. Kalau nanti >100rb baris atau query radius jadi sering, baru pertimbangkan spatial index (perlu keputusan test-strategy terpisah) |
-| `Cache-Control`/`ETag` di endpoint GeoJSON | Pan balik ke area yang sama (umum — user geser lalu geser balik) tak perlu transfer ulang | Minor — perlu invalidasi saat data POP/customer berubah | Ya, murah dipasang |
+| `Cache-Control`/`ETag` di endpoint GeoJSON | Pan balik ke area yang sama (umum — user geser lalu geser balik) tak perlu transfer ulang | Minor — perlu invalidasi saat data Region/customer berubah | Ya, murah dipasang |
 
 **Render**
 
@@ -222,7 +222,7 @@ Definisi "ringan" dipakukan jadi angka, supaya tidak subjektif:
 ### Yang ditambahkan ke tiap fase (bukan fase baru)
 
 - **Fase 2.1** (komponen `<x-map>`): tambah prop `clustered`, `preferCanvas`, `maxBounds`/`minZoom`, gunakan `divIcon`. Lazy-init lewat `x-init`+flag saat dipakai di panel collapsible.
-- **Fase 3** (endpoint GeoJSON): bbox **wajib** (bukan opsional), cap 500 + fallback agregat grid, cache Redis TTL 30-60s dengan key termasuk hash scope POP, header cache HTTP.
+- **Fase 3** (endpoint GeoJSON): bbox **wajib** (bukan opsional), cap 500 + fallback agregat grid, cache Redis TTL 30-60s dengan key termasuk hash scope Region, header cache HTTP.
 - **Fase 4** (peta task FOP): panel map **di luar** container yang di-refresh `refreshDashboardContainers()`; listener Echo untuk peta mem-patch marker per event, bukan re-render.
 
 ### Skalabilitas jangka panjang — OLT, ODC, ODP, Homepass
@@ -248,12 +248,12 @@ Cap 500 titik/respons dari rencana di atas masih benar untuk OLT/ODC/ODP. Homepa
 | **Filter status aktif by default** — homepass `terminated`/`rejected` tak ikut ditarik kecuali eksplisit dicentang | Memotong pertumbuhan tak terbatas dari churn historis; data lama tak ikut membebani peta yang dipakai harian | Perlu toggle "tampilkan riwayat" untuk kasus audit | Ya, kemenangan mudah, prioritas tinggi |
 | **Cache cluster precomputed** — tabel `map_cluster_cache(asset_type, zoom_bucket, grid_cell, count, centroid)`, diisi job queue (Horizon sudah ada) tiap ada perubahan data, **bukan** dihitung ulang tiap request | Request peta jadi baca tabel kecil siap pakai, bukan `GROUP BY` di jutaan baris tiap klik | Job perlu jalan konsisten — cluster basi kalau job gagal diam-diam; perlu command `geo:rebuild-clusters` untuk perbaikan manual | Ya — pengganti "cache Redis TTL 30-60s" begitu volume homepass masuk skala puluhan ribu; cache TTL mulai kalah rapi dibanding cache yang di-invalidate on-write |
 | **Toggle layer per jenis** (checkbox OLT/ODC/ODP/Homepass) | User yang cuma mau lihat ODP tak ikut menanggung biaya fetch homepass | UI tambahan, ringan | Ya |
-| **Batasi broadcast realtime ke agregat, bukan per-marker**, begitu homepass ikut disiarkan | Pola "patch marker per event Echo" (Fase 4) aman untuk task FOP (puluhan/hari) — **tidak aman** kalau nanti homepass baru ikut broadcast tiap instalasi selesai (bisa ratusan/hari di banyak POP sekaligus). Push per-marker ke semua client jadi badai event | Perlu keputusan eksplisit: homepass **tidak** realtime, cukup refresh manual/interval | Ya — dicatat sebagai batasan, bukan fitur yang perlu dibangun |
+| **Batasi broadcast realtime ke agregat, bukan per-marker**, begitu homepass ikut disiarkan | Pola "patch marker per event Echo" (Fase 4) aman untuk task FOP (puluhan/hari) — **tidak aman** kalau nanti homepass baru ikut broadcast tiap instalasi selesai (bisa ratusan/hari di banyak Region sekaligus). Push per-marker ke semua client jadi badai event | Perlu keputusan eksplisit: homepass **tidak** realtime, cukup refresh manual/interval | Ya — dicatat sebagai batasan, bukan fitur yang perlu dibangun |
 | **Vector tile / pre-rendered cluster tile** (mis. `Martin`/`tegola`, atau MBTiles statis) | Solusi jangka panjang sungguhan — peta minta "gambar tile siap pakai" per zoom/grid, bukan data mentah | Infrastruktur baru (tile server, storage, build pipeline), kompleksitas naik signifikan | **Jangan bangun sekarang** — lihat ambang keputusan di bawah |
 
 **Ambang keputusan** — supaya tidak dibangun kepagian (CLAUDE.md: hindari otomatisasi sebelum flow manual stabil). Ukur pakai perluasan `geo:audit` (mis. `geo:audit --track-growth` atau command baru `geo:map-metrics`):
 
-- Total homepass aktif per POP **> 30.000-50.000** → cluster-cache table (`map_cluster_cache`) wajib, bukan opsional lagi.
+- Total homepass aktif per Region **> 30.000-50.000** → cluster-cache table (`map_cluster_cache`) wajib, bukan opsional lagi.
 - Waktu respons endpoint bbox **p95 > 500ms** di zoom padat → sinyal pertama migrasi ke pre-computed cluster.
 - Kalau dua-duanya terlampaui bersamaan → titik mempertimbangkan vector tile.
 

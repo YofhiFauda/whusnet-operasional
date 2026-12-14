@@ -33,7 +33,7 @@ database — dan itulah yang membuat permintaan satu-trigger bisa dipenuhi apa a
 | Data diminta | Sumber saat Aktivasi ditekan | Status |
 |---|---|---|
 | Nama | `customers.full_name` | Sudah ada sejak pendaftaran |
-| Cabang POP | `customers.pop_id` → `pops` | Sudah ada sejak pendaftaran |
+| Region | `customers.pop_id` → `pops` | Sudah ada sejak pendaftaran |
 | Desa | `customers.village_id` → `villages` | Sudah ada sejak pendaftaran |
 | Paket | `customers.internet_package_id` | Sudah ada sejak pendaftaran |
 | **SN** | `serial_number` → ditulis `:699` & `:740` | **Baru saja disimpan** |
@@ -271,7 +271,7 @@ atas dan membaca data pelanggan hari ini.
 
 Karena grup ini eksternal, isinya dibatasi:
 
-**Keluar:** CID, nama POP, desa, nama paket, SN, ODP, nomor task, nomor aktivasi,
+**Keluar:** CID, nama Region, desa, nama paket, SN, ODP, nomor task, nomor aktivasi,
 waktu.
 
 **Tidak keluar:** nomor HP, alamat lengkap, NIK, koordinat, dan kredensial perangkat
@@ -364,7 +364,7 @@ pendaftaran lewat form. `SendWebhookOutboxJob` menolak kirim ke `website_b` kala
 siklus retry.
 
 **Tidak ada `pop_id` per tujuan.** Konsumen tunggal (Website B) menerima data seluruh
-cabang. Ini penyimpangan sadar dari aturan keras CLAUDE.md soal pembatasan POP di
+region. Ini penyimpangan sadar dari aturan keras CLAUDE.md soal pembatasan Region di
 setiap query pelanggan — diterima untuk sekarang karena cuma ada satu konsumen.
 
 ## Callback Hasil Provisioning (inbound) — fase terpisah, belum masuk implementasi

@@ -2,17 +2,19 @@
 
 namespace Tests\Feature;
 
-use App\Models\Agent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Concerns\BuildsAgentScenario;
 use Tests\TestCase;
 
 /**
- * Master Agent (referral Busdev) dan akun agent penagih adalah orang yang
- * sama, ditautkan lewat `agents.user_id` di form Users. Halaman Master Agent
- * tak menampilkan tautan itu, sehingga Busdev tak tahu agent mana yang sudah
- * menagih dan siapa kolektor induknya tanpa membuka menu Users.
+ * Asal-usul: halaman Master Agent dulu tak menampilkan akun penagih yang
+ * ditautkan lewat `agents.user_id`, sehingga Busdev tak tahu agent mana yang
+ * sudah menagih dan siapa kolektor induknya tanpa membuka menu Users.
+ *
+ * Sejak Satu Master Agent (rancangan-satu-master-agent.md) halaman itu jadi
+ * "Daftar Agent" berisi akun penagih langsung — gejala yang sama tetap dijaga:
+ * kolektor induk tiap agent harus kelihatan di sana.
  */
 class MasterAgentMenampilkanAkunPenagihTest extends TestCase
 {
@@ -28,15 +30,11 @@ class MasterAgentMenampilkanAkunPenagihTest extends TestCase
         $akunPenagih = $this->makeAgent($kolektor, $pop);
         $akunPenagih->forceFill(['name' => 'Akun Penagih Busdev'])->save();
 
-        Agent::create(['code' => 'AGT-TAUT', 'name' => 'Mitra Tertaut', 'is_active' => true, 'user_id' => $akunPenagih->id]);
-        Agent::create(['code' => 'AGT-LEPAS', 'name' => 'Mitra Referral Saja', 'is_active' => true]);
-
         $this->actingAs($this->makeUser('owner', null))
             ->get(route('business-development.agents.index'))
             ->assertOk()
-            ->assertSee('Akun Penagih')
+            ->assertSee('Kolektor Induk')
             ->assertSee('Akun Penagih Busdev')
-            ->assertSee('Kolektor Induk Busdev')
-            ->assertSee('Belum punya akun penagih');
+            ->assertSee('Kolektor Induk Busdev');
     }
 }

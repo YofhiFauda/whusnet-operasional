@@ -92,7 +92,7 @@ trait RecordsCollectorBatch
      *
      * Urutan dalam SATU transaksi, supaya token tidak bisa dipakai dua kali:
      *   1. kunci baris token (`lockForUpdate`) + pastikan belum terkonsumsi;
-     *   2. izin `kolektor.qr.pay` & POP scope dicek ulang (bisa dicabut setelah scan);
+     *   2. izin `kolektor.qr.pay` & Region scope dicek ulang (bisa dicabut setelah scan);
      *   3. setiap invoice harus milik pelanggan yang terikat ke token — tanpa ini
      *      token pelanggan A bisa dipakai membayar tagihan pelanggan B;
      *   4. hanya periode berjalan (tagihan mendatang belum boleh ditagih);
@@ -183,7 +183,7 @@ trait RecordsCollectorBatch
     }
 
     /**
-     * Izin `kolektor.pay` DAN `kolektor.qr.pay` + POP scope pelanggan. Dicek ulang
+     * Izin `kolektor.pay` DAN `kolektor.qr.pay` + Region scope pelanggan. Dicek ulang
      * di setiap request Portal, karena token berumur 15 menit dan izin bisa dicabut
      * di antaranya.
      *
@@ -204,7 +204,7 @@ trait RecordsCollectorBatch
         $inScope = $access->hasAllPopAccess($user)
             || in_array((int) $customer->pop_id, $access->getAllowedPopIds($user), true);
 
-        abort_unless($inScope, 403, 'Pelanggan ini di luar POP scope Anda.');
+        abort_unless($inScope, 403, 'Pelanggan ini di luar Region scope Anda.');
     }
 
     /**

@@ -46,7 +46,7 @@
                 <tr>
                     <th class="px-4 py-3 text-left">Diterima</th>
                     <th class="px-4 py-3 text-left">Pelanggan</th>
-                    <th class="px-4 py-3 text-left">POP</th>
+                    <th class="px-4 py-3 text-left">Region</th>
                     <th class="px-4 py-3 text-right">Nominal</th>
                     <th class="px-4 py-3 text-left">Metode</th>
                     <th class="px-4 py-3 text-left">NOC</th>

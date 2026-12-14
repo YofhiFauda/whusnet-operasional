@@ -59,8 +59,8 @@
         </label>
         <select id="scope_type" name="scope_type"
                 class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-            <option value="all_pop"      @selected($currentScopeType === 'all_pop')>Seluruh POP</option>
-            <option value="selected_pop" @selected($currentScopeType === 'selected_pop' || $currentScopeType === 'pop_tree')>Cabang POP</option>
+            <option value="all_pop"      @selected($currentScopeType === 'all_pop')>Seluruh Region</option>
+            <option value="selected_pop" @selected($currentScopeType === 'selected_pop' || $currentScopeType === 'pop_tree')>Region</option>
         </select>
         <p id="scope_description" class="mt-1 text-xs text-slate-400 dark:text-slate-500"></p>
         @error('scope_type')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
@@ -68,7 +68,7 @@
 
     {{--
         Approver Pengajuan Barang (gap #2, keputusan user 2026-11-07) —
-        SEMUA FOP ALL_POP, scope POP gak bisa membedakan "siapa di antara
+        SEMUA FOP ALL_POP, scope Region gak bisa membedakan "siapa di antara
         role yang sama" yang berwenang approve. Flag ini satu-satunya gate
         tambahan (dicek jg di PengajuanBarangService, bukan cuma UI).
         Checkbox-nya cuma relevan buat role 'fop' — disembunyikan via JS
@@ -87,8 +87,8 @@
 
     {{--
         Khusus role Agent (rancangan-agent-penagih.md §5.1): kolektor induk =
-        tujuan setor agent; master referral = orang yang sama di daftar Agent
-        BD. Ditampilkan/disembunyikan JS di bawah (sama pola approver FOP);
+        tujuan setor agent. Akun ini sekaligus identitas referral Busdev
+        (rancangan-satu-master-agent.md). Ditampilkan/disembunyikan JS di bawah (sama pola approver FOP);
         server tetap mengosongkan induk untuk role selain agent.
     --}}
     <div id="agent_fields_container" class="col-span-1 md:col-span-2 grid gap-4 md:grid-cols-2" style="display:none">
@@ -104,18 +104,7 @@
             <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Agent menyetor hasil tagihan ke kolektor ini.</p>
             @error('parent_collector_id')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
         </div>
-        <div>
-            <label for="referral_agent_id" class="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Data Agent Referral (opsional)</label>
-            <select id="referral_agent_id" name="referral_agent_id"
-                    class="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500">
-                <option value="">Tidak ditautkan</option>
-                @foreach($referralAgents as $referral)
-                    <option value="{{ $referral->id }}" @selected((string) old('referral_agent_id', $isEdit && (int) $referral->user_id === $user->id ? $referral->id : '') === (string) $referral->id)>{{ $referral->code }} — {{ $referral->name }}</option>
-                @endforeach
-            </select>
-            <p class="mt-1 text-xs text-slate-400 dark:text-slate-500">Orang yang sama di daftar Agent referral Business Development.</p>
-            @error('referral_agent_id')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
-        </div>
+
     </div>
 
     <div class="col-span-1 md:col-span-2 grid gap-4 md:grid-cols-2 pt-2 border-t border-slate-100 dark:border-slate-700/60"
@@ -274,16 +263,16 @@
 </div>
 
 {{-- ============================================================ --}}
-{{-- POP TREE PICKER — Tampil hanya jika scope butuh pilih POP    --}}
+{{-- Region TREE PICKER — Tampil hanya jika scope butuh pilih Region    --}}
 {{-- ============================================================ --}}
 <div id="pop_selection_container" class="border-t border-slate-200 dark:border-slate-700 pt-4">
     <div class="mb-2 flex items-start justify-between gap-3">
         <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Pilih Cabang / POP Target
+                Pilih Region Target
             </label>
             <p class="mt-1 text-xs text-slate-400 dark:text-slate-500" id="pop_selection_hint">
-                Pilih cabang yang dapat diakses user ini.
+                Pilih region yang dapat diakses user ini.
             </p>
         </div>
         @error('pop_ids')
@@ -328,15 +317,15 @@
                             <span class="block text-sm font-medium text-slate-900 dark:text-slate-100" id="previewScopeLabel">—</span>
                         </div>
                         <div class="col-span-2" id="previewPopContainer" style="display:none;">
-                            <span class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Wilayah Cabang (POP)</span>
+                            <span class="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">Wilayah Region</span>
                             <span class="block text-sm font-medium text-slate-900 dark:text-slate-100" id="previewPopNames">—</span>
                         </div>
                     </div>
                 </div>
 
                 <div id="previewWarningAllPop" class="mt-3 rounded-md bg-rose-50 p-3 border border-rose-200" style="display:none;">
-                    <p class="text-sm font-medium text-rose-800">Peringatan: Akses Seluruh POP</p>
-                    <p class="mt-0.5 text-xs text-rose-700">User ini akan memiliki akses ke seluruh data POP/Cabang tanpa batasan wilayah.</p>
+                    <p class="text-sm font-medium text-rose-800">Peringatan: Akses Seluruh Region</p>
+                    <p class="mt-0.5 text-xs text-rose-700">User ini akan memiliki akses ke seluruh data Region tanpa batasan wilayah.</p>
                 </div>
 
                 <div class="mt-4">
@@ -375,13 +364,13 @@ window.onPageReady(function () {
 
     // Deskripsi tiap scope
     const scopeDescriptions = {
-        'all_pop':      'Akses ke seluruh POP tanpa batasan wilayah.',
-        'selected_pop': 'Akses ke Cabang POP yang dipilih beserta Mini POP dan semua distribusi di bawahnya secara otomatis.',
+        'all_pop':      'Akses ke seluruh Region tanpa batasan wilayah.',
+        'selected_pop': 'Akses ke Region yang dipilih beserta POP dan semua distribusi di bawahnya secara otomatis.',
     };
 
-    // Hint teks pada pilihan POP per scope
+    // Hint teks pada pilihan Region per scope
     const popHints = {
-        'selected_pop': 'Pilih Cabang POP. Mini POP dan semua distribusi di bawah cabang yang dipilih akan otomatis tercakup.',
+        'selected_pop': 'Pilih Region. POP dan semua distribusi di bawah region yang dipilih akan otomatis tercakup.',
     };
 
     // Scope yang diizinkan per role code
@@ -394,9 +383,9 @@ window.onPageReady(function () {
         'fop':       ['selected_pop'],
         'teknisi':   ['selected_pop'],
         // pic_gudang BEBAS all_pop/selected_pop (beda dari teknisi/pop_admin)
-        // — cabang yang dia PIC-i ditentukan tabel warehouse_pop_pics, BUKAN
+        // — region yang dia PIC-i ditentukan tabel warehouse_pop_pics, BUKAN
         // scope, jadi scope-nya boleh luas (mis. teknisi keliling lintas
-        // cabang yang PIC cuma di 1 cabang tertentu). Lihat docs/plan/
+        // region yang PIC cuma di 1 region tertentu). Lihat docs/plan/
         // warehouse/rancangan-teknisi-pic-gudang-cabang.md §5.3.5.
         'pic_gudang': ['all_pop', 'selected_pop'],
         'sales':     ['selected_pop'],
@@ -440,7 +429,7 @@ window.onPageReady(function () {
         const scope    = scopeSelect.value;
         const needsPop = scope === 'selected_pop';
 
-        // Tampilkan/sembunyikan POP picker
+        // Tampilkan/sembunyikan Region picker
         popContainer.style.display = needsPop ? 'block' : 'none';
 
         // Update deskripsi scope
@@ -448,7 +437,7 @@ window.onPageReady(function () {
             scopeDesc.textContent = scopeDescriptions[scope] ?? '';
         }
 
-        // Update hint pada POP picker
+        // Update hint pada Region picker
         if (popHint && needsPop) {
             popHint.textContent = popHints[scope] ?? '';
         }

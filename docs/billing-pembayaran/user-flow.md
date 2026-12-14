@@ -4,8 +4,8 @@ Aktor: **Admin/Kolektor** (permission `invoices.*`, `payments.*`), **FOP** (trig
 
 ## 1. Lihat daftar tagihan (`/invoices`)
 
-1. Buka `/invoices` → tabel semua tagihan (POP-scoped), urut `issue_date` terbaru.
-2. Filter: search (nomor invoice/nama pelanggan/CID/HP), POP, periode billing, status (`belum_dibayar`/`sebagian`/`lunas`/`batal`), status_group (`lunas` / `belum_lunas`), tipe invoice (`awal`/`bulanan`/`reaktivasi`).
+1. Buka `/invoices` → tabel semua tagihan (Region-scoped), urut `issue_date` terbaru.
+2. Filter: search (nomor invoice/nama pelanggan/CID/HP), Region, periode billing, status (`belum_dibayar`/`sebagian`/`lunas`/`batal`), status_group (`lunas` / `belum_lunas`), tipe invoice (`awal`/`bulanan`/`reaktivasi`).
 3. Shortcut: `/invoices/lunas`, `/invoices/belum-lunas` (pre-filter status_group).
 4. Ringkasan tunggakan di atas tabel: total `remaining_amount` untuk tipe AWAL+Reaktivasi vs BULANAN (independen dari filter aktif).
 
@@ -24,7 +24,7 @@ Isian sama di kedua form: tanggal bayar, metode (cash/transfer/kolektor/lainnya 
 
 ### 2a. Lihat riwayat lebih bayar — Tab Khusus (`/payments/overpay`)
 
-1. Buka `/payments`, klik tombol "Lebih Bayar" (badge amber di header) → daftar READ-ONLY semua payment yang punya `overpay_amount > 0`, filter search pelanggan & POP.
+1. Buka `/payments`, klik tombol "Lebih Bayar" (badge amber di header) → daftar READ-ONLY semua payment yang punya `overpay_amount > 0`, filter search pelanggan & Region.
 2. Info juga muncul di: Detail Pembayaran (badge "Lebih Bayar Rp X" + sub-baris nominal), kwitansi cetak, header Detail Tagihan (kalau tagihan lunas dengan sisa lebih), Riwayat Pembayaran Pelanggan (Detail Pelanggan), dan daftar `/payments` global.
 3. Halaman ini read-only. Kelebihan yang tercatat di sini sudah masuk ledger Saldo Pelanggan (ADHOC-38); bisa dipakai manual lewat isian `use_balance_amount` di form bayar, atau otomatis begitu tagihan bulanan terbit (ADHOC-92, FIFO periode terlama dulu).
 
@@ -75,7 +75,7 @@ Dua jalur terpisah, jangan tertukar:
 
 ## 8. Lihat detail pembayaran & riwayat (`/payments`)
 
-1. Buka `/payments` → tabel semua pembayaran (POP-scoped), filter: search, POP, rentang tanggal, metode, status (`valid`/`ditolak` — `pending` sudah tidak ada), tipe invoice terkait.
+1. Buka `/payments` → tabel semua pembayaran (Region-scoped), filter: search, Region, rentang tanggal, metode, status (`valid`/`ditolak` — `pending` sudah tidak ada), tipe invoice terkait.
 2. Klik pembayaran → detail (`/payments/{id}`): info invoice terkait, customer service, internet package, penerima (`receiver`), kolektor lapangan (`collector`, kalau ada), badge cicilan/lebih bayar (lihat 2a/2b), dan (kalau permission `audit_logs.view`) riwayat audit log.
 3. Cetak kwitansi thermal (`/payments/{id}/kwitansi`) — sama-sama menampilkan keterangan cicilan/lebih bayar.
 
@@ -88,14 +88,14 @@ Dua jalur terpisah, jangan tertukar:
 
 ## 10. Laporan (`/reports/invoices`, `/reports/payments`)
 
-1. Admin buka laporan tagihan/pembayaran → filter periode & POP → lihat rekap.
+1. Admin buka laporan tagihan/pembayaran → filter periode & Region → lihat rekap.
 2. Tombol export → CSV (`@export`) atau XLSX (`@exportXlsx`, `reports.invoices.export-xlsx` & `reports.payments.export-xlsx`) — dua-duanya sekarang, konsisten (2026-09-22, sebelumnya Laporan Tagihan cuma CSV).
 
 ## 11. Laporan Bulanan Admin Collector & tutup periode (`/reports/collector-monthly`)
 
-1. Admin buka laporan → pilih bulan (& POP) → lihat 4 blok (Tagihan, Piutang Bulan Lalu, Pelanggan, Uang Diterima). Tombol Export Excel.
-2. Setelah bulan berganti: tombol **Tutup Periode** membekukan angka (semua POP dalam scope, atau satu POP). Bulan berjalan belum bisa ditutup. Periode berikutnya otomatis terbuka.
-3. Salah hitung → owner **Buka Ulang** (alasan wajib) per POP.
+1. Admin buka laporan → pilih bulan (& Region) → lihat 4 blok (Tagihan, Piutang Bulan Lalu, Pelanggan, Uang Diterima). Tombol Export Excel.
+2. Setelah bulan berganti: tombol **Tutup Periode** membekukan angka (semua Region dalam scope, atau satu Region). Bulan berjalan belum bisa ditutup. Periode berikutnya otomatis terbuka.
+3. Salah hitung → owner **Buka Ulang** (alasan wajib) per Region.
 4. Piutang yang sudah mustahil ditagih: di detail tagihan (piutang) → **Hapus Buku** + alasan → status Tak Tertagih; bisa **Batalkan Hapus Buku** selama periodenya belum ditutup.
 
 ## 12. Laporan Bayar Kolektor (`/reports/collector-payments`)
@@ -122,4 +122,4 @@ Dua jalur terpisah, jangan tertukar:
 | Lihat audit log payment | `audit_logs.view` |
 | Lihat laporan invoice/payment | permission report terkait (`Route::middleware` grup `/reports/*`) |
 
-Semua query invoice/payment discope POP lewat `applyUserScope()` — admin non-owner cuma bisa akses data POP yang di-assign ke dia; akses di luar scope → 403.
+Semua query invoice/payment discope Region lewat `applyUserScope()` — admin non-owner cuma bisa akses data Region yang di-assign ke dia; akses di luar scope → 403.

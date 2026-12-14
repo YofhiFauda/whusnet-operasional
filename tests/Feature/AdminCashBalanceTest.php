@@ -62,7 +62,7 @@ class AdminCashBalanceTest extends TestCase
     /**
      * Inilah keluhan yang melahirkan modul ini: sebelum ada saldo kas, uang
      * berhenti di verifikasi setoran dan tak pernah jadi tanggung jawab siapa
-     * pun. Saldo harus melekat ke ORANG yang menghitung uangnya, bukan ke POP.
+     * pun. Saldo harus melekat ke ORANG yang menghitung uangnya, bukan ke Region.
      */
     public function test_saldo_tunai_manual_tidak_menghidrasi_seluruh_pembayaran(): void
     {

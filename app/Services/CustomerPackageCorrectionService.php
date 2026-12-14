@@ -15,8 +15,8 @@ use Illuminate\Support\Collection;
 /**
  * Koreksi paket dari Edit Pelanggan — keputusan user 2026-12-04.
  *
- * KENAPA ADA: rekonsiliasi cabang migrasi (Caruban/Siman/Slahung) tidak
- * kunjung tuntas karena tiap cabang beda, sementara satu-satunya jalur ubah
+ * KENAPA ADA: rekonsiliasi region migrasi (Caruban/Siman/Slahung) tidak
+ * kunjung tuntas karena tiap region beda, sementara satu-satunya jalur ubah
  * harga setelah tagihan terbit adalah Ganti Paket (`CustomerPackageService::
  * change()`) yang memperlakukan perubahan sebagai PINDAH PAKET SUNGGUHAN →
  * prorata + Tagihan Upgrade Paket + deposit. Untuk paket yang salah sejak

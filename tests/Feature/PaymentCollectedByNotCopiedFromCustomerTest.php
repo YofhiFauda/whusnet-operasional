@@ -50,7 +50,7 @@ class PaymentCollectedByNotCopiedFromCustomerTest extends TestCase
             'pop_code' => 'CB1',
             'registration_prefix' => 'CC',
             'cid_prefix' => 'DC',
-            'name' => 'POP Collected By Test',
+            'name' => 'Region Collected By Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -113,7 +113,7 @@ class PaymentCollectedByNotCopiedFromCustomerTest extends TestCase
             'invoice_status' => 'belum_dibayar',
         ]);
 
-        $adminRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $adminRole = Role::where('name', 'Region Admin')->firstOrFail();
         $admin = User::factory()->create(['role_id' => $adminRole->id, 'status' => 'active']);
         $admin->pops()->attach($pop->id);
         $scope = UserRoleScope::create([

@@ -33,7 +33,7 @@ class CollectorWorklistTeknisiTest extends TestCase
 
         $this->pop = Pop::create([
             'code' => 'POP-WLT', 'pop_code' => 'WLT', 'registration_prefix' => 'C', 'cid_prefix' => 'W',
-            'name' => 'POP Worklist Teknisi', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Worklist Teknisi', 'type' => 'cabang', 'status' => 'active',
         ]);
     }
 

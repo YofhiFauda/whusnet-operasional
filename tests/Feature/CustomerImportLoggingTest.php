@@ -39,7 +39,7 @@ class CustomerImportLoggingTest extends TestCase
             'pop_code' => 'SUK',
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Sukorejo',
+            'name' => 'Region Sukorejo',
             'type' => 'cabang',
             'status' => 'active',
         ]);

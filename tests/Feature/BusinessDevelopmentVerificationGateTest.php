@@ -64,7 +64,7 @@ class BusinessDevelopmentVerificationGateTest extends TestCase
             'pop_code' => 'TST'.random_int(1000, 9999),
             'registration_prefix' => 'C',
             'cid_prefix' => 'D',
-            'name' => 'POP Test',
+            'name' => 'Region Test',
             'type' => 'cabang',
             'status' => 'active',
         ]);
@@ -391,7 +391,7 @@ class BusinessDevelopmentVerificationGateTest extends TestCase
      * Kebalikan: kalau pelanggan WAITING_BUSINESS_DEVELOPMENT_VERIFICATION
      * dibuka lewat route CS (`/verifications/{id}/admin`, mis. CS yang
      * hasFullAccess/owner iseng klik URL lama), view yang SAMA otomatis
-     * nampilin cabang BD juga (murni berdasar status pelanggan, bukan route
+     * nampilin region BD juga (murni berdasar status pelanggan, bukan route
      * mana yang dipakai) — bukti satu sumber kebenaran, bukan dua page yang
      * bisa saling menyimpang.
      */

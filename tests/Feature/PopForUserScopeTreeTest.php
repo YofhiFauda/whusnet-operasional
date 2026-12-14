@@ -17,11 +17,11 @@ use Tests\TestCase;
  * Fase 5.5 — Pop::forUser() harus lewat EffectiveAccessService (paham pop_tree),
  * bukan pivot user_pods yang buta hierarki.
  *
- * Bug lama: user ber-scope SELECTED_POP/POP_TREE ke sebuah cabang HANYA melihat
- * cabang itu di dropdown (pivot user_pops), Mini POP di bawahnya hilang —
+ * Bug lama: user ber-scope SELECTED_POP/POP_TREE ke sebuah region HANYA melihat
+ * region itu di dropdown (pivot user_pops), POP di bawahnya hilang —
  * sementara data pelanggannya (via applyUserScope/getAllowedPopIds) mencakup
- * sub-POP. Dropdown & data jadi tidak sinkron. Test ini mengunci: forUser()
- * mengembalikan cabang + seluruh sub-POP-nya.
+ * sub-Region. Dropdown & data jadi tidak sinkron. Test ini mengunci: forUser()
+ * mengembalikan region + seluruh sub-Region-nya.
  */
 class PopForUserScopeTreeTest extends TestCase
 {
@@ -40,7 +40,7 @@ class PopForUserScopeTreeTest extends TestCase
             'pop_code' => $code,
             'registration_prefix' => 'RQ',
             'cid_prefix' => $code,
-            'name' => "POP {$code}",
+            'name' => "Region {$code}",
             'type' => $parentId ? 'mini' : 'cabang',
             'status' => 'active',
             'parent_id' => $parentId,
@@ -75,9 +75,9 @@ class PopForUserScopeTreeTest extends TestCase
 
         $visible = Pop::forUser($user)->pluck('id')->all();
 
-        $this->assertContains($cabang->id, $visible, 'Cabang yang di-scope harus terlihat.');
-        $this->assertContains($mini->id, $visible, 'Mini POP di bawah cabang harus ikut (pop_tree).');
-        $this->assertNotContains($luar->id, $visible, 'POP di luar scope tidak boleh terlihat.');
+        $this->assertContains($cabang->id, $visible, 'Region yang di-scope harus terlihat.');
+        $this->assertContains($mini->id, $visible, 'POP di bawah region harus ikut (pop_tree).');
+        $this->assertNotContains($luar->id, $visible, 'Region di luar scope tidak boleh terlihat.');
     }
 
     public function test_foruser_deny_by_default_untuk_user_tanpa_scope(): void
@@ -87,8 +87,8 @@ class PopForUserScopeTreeTest extends TestCase
         $user = User::factory()->create(['status' => 'active', 'role_id' => $role->id]);
         app(EffectiveAccessService::class)->clearCache($user);
 
-        // Tanpa roleScopes → tidak boleh melihat POP apa pun (deny-by-default),
-        // bukan malah semua POP seperti bug cek role-name lama.
+        // Tanpa roleScopes → tidak boleh melihat Region apa pun (deny-by-default),
+        // bukan malah semua Region seperti bug cek role-name lama.
         $this->assertSame([], Pop::forUser($user)->pluck('id')->all());
     }
 

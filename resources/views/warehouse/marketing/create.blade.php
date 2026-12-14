@@ -9,7 +9,7 @@
 @endphp
 
 @section('content')
-<x-warehouse.header active="stock-requests" title="Pindahkan ke Cabang" subtitle="Stok Pusat berkurang, stok Cabang bertambah saat disimpan." backUrl="{{ route('warehouse.marketing.index') }}" />
+<x-warehouse.header active="stock-requests" title="Pindahkan ke Region" subtitle="Stok Pusat berkurang, stok Region bertambah saat disimpan." backUrl="{{ route('warehouse.marketing.index') }}" />
 
 <div class="mx-auto max-w-3xl space-y-4" x-data="{ qty: @js(old('qty', '')) }">
     @if(session('error'))
@@ -28,8 +28,8 @@
             </div>
             <svg class="mx-auto hidden h-5 w-5 text-slate-400 sm:mb-3 sm:block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
             <div>
-                <label for="cabang_pop_id" class="{{ $label }}">Ke Cabang <span class="text-rose-600">*</span></label>
-                <select id="cabang_pop_id" name="cabang_pop_id" required class="{{ $field }}"><option value="">Pilih Cabang</option>@foreach($cabangPops as $pop)<option value="{{ $pop->id }}" @selected(old('cabang_pop_id', request('pop_id')) == $pop->id)>{{ $pop->name }}</option>@endforeach</select>
+                <label for="cabang_pop_id" class="{{ $label }}">Ke Region <span class="text-rose-600">*</span></label>
+                <select id="cabang_pop_id" name="cabang_pop_id" required class="{{ $field }}"><option value="">Pilih Region</option>@foreach($cabangPops as $pop)<option value="{{ $pop->id }}" @selected(old('cabang_pop_id', request('pop_id')) == $pop->id)>{{ $pop->name }}</option>@endforeach</select>
                 @error('cabang_pop_id')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
             </div>
         </div>
@@ -49,7 +49,7 @@
 
         <div>
             <label for="notes" class="{{ $label }}">Catatan <span class="font-normal text-slate-500">(opsional)</span></label>
-            <textarea id="notes" name="notes" rows="2" placeholder="Contoh: kebutuhan acara Cabang A" class="{{ $field }}">{{ old('notes') }}</textarea>
+            <textarea id="notes" name="notes" rows="2" placeholder="Contoh: kebutuhan acara Region A" class="{{ $field }}">{{ old('notes') }}</textarea>
             @error('notes')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
         </div>
 
@@ -58,7 +58,7 @@
         <div role="note" class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2.5 text-sm dark:bg-slate-900/60">
             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Setelah disimpan:</span>
             <span class="text-slate-700 dark:text-slate-200">Stok Pusat <strong class="font-mono tabular-nums text-rose-700 dark:text-rose-400" x-text="'−' + (qty || '0')">−0</strong></span>
-            <span class="text-slate-700 dark:text-slate-200">Stok Cabang <strong class="font-mono tabular-nums text-emerald-700 dark:text-emerald-400" x-text="'+' + (qty || '0')">+0</strong></span>
+            <span class="text-slate-700 dark:text-slate-200">Stok Region <strong class="font-mono tabular-nums text-emerald-700 dark:text-emerald-400" x-text="'+' + (qty || '0')">+0</strong></span>
         </div>
 
         <div class="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">

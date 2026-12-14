@@ -35,7 +35,7 @@ use Tests\TestCase;
  *
  * Perbaikan: `?node=<ODP>` memuat TEPAT SATU ODP itu ke blok inspector ODP
  * yang sama. Tes ini menjaga: inspector & penanda modal tampil, ODP/posisi
- * lain tetap tidak dimuat, query tambahan konstan, scope POP, URL pemilihan
+ * lain tetap tidak dimuat, query tambahan konstan, scope Region, URL pemilihan
  * dirender server (pohon & panel PON), relokasi ke PON (bukan non-PON), dan
  * PRG kembali ke ODP yang sama setelah aksi di inspector.
  */
@@ -61,8 +61,8 @@ class OdpDiBawahPonTampilInspectorPortTest extends TestCase
         $this->seed([FeatureSeeder::class, ActionSeeder::class, RoleSeeder::class,
             PermissionSeeder::class, NetworkNodeTypeSeeder::class, RolePermissionSeeder::class]);
         $this->owner = User::factory()->create(['role_id' => Role::where('code', 'owner')->firstOrFail()->id]);
-        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Satu']);
-        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Cabang Dua']);
+        $this->cabangA = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Satu']);
+        $this->cabangB = Pop::factory()->create(['type' => 'cabang', 'name' => 'Region Dua']);
         $this->positions = app(InfrastructurePositionService::class);
     }
 
@@ -153,10 +153,10 @@ class OdpDiBawahPonTampilInspectorPortTest extends TestCase
         $this->assertStringContainsString('Okupansi Port', $html);
         $this->assertMatchesRegularExpression('/>1<\/strong> \/ <strong[^>]*>4<\/strong> port/', $html);
         $this->assertStringContainsString('3 port tersedia', $html);
-        // Breadcrumb jalur OLT / Slot / PON, dan POP hasil resolusi induk.
+        // Breadcrumb jalur OLT / Slot / PON, dan Region hasil resolusi induk.
         $this->assertStringContainsString('Slot 1', $html);
         $this->assertStringContainsString('PON 2', $html);
-        $this->assertStringContainsString('<strong class="text-text-main font-semibold">Cabang Satu</strong>', $html);
+        $this->assertStringContainsString('<strong class="text-text-main font-semibold">Region Satu</strong>', $html);
         // Tiap port punya kartu + target modal yang dirender server.
         foreach ($ports as $port) {
             $this->assertStringContainsString('data-odp-port="'.$port->id.'"', $html);

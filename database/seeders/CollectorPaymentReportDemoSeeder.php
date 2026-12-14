@@ -146,12 +146,12 @@ class CollectorPaymentReportDemoSeeder extends Seeder
                 }
             }
 
-            $this->command?->info("CollectorPaymentReportDemoSeeder: {$n} pembayaran demo di POP {$pop->name}, kolektor {$kolektor->email}.");
+            $this->command?->info("CollectorPaymentReportDemoSeeder: {$n} pembayaran demo di Region {$pop->name}, kolektor {$kolektor->email}.");
             $this->command?->info('Buka /reports/collector-payments?start_date=2026-09-01&end_date=2026-09-30 — Kas Terkumpul harus Rp 7.685.000; Total Sub kelompok 03-09 = Rp 2.035.000, kelompok 09-09 = Rp 1.651.000.');
         });
     }
 
-    /** POP Jetis kalau ada (sesuai template), kalau tidak POP cabang pertama, kalau tidak buat satu. */
+    /** Region Jetis kalau ada (sesuai template), kalau tidak Region cabang pertama, kalau tidak buat satu. */
     private function demoPop(): Pop
     {
         return Pop::query()->where('type', 'cabang')->where('name', 'like', '%Jetis%')->first()

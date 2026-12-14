@@ -163,11 +163,11 @@ class PaymentNumberSequenceWidthExpansionTest extends TestCase
         $package = InternetPackage::query()->firstOrFail();
 
         $pop = Pop::create([
-            'code' => 'POP-'.$customerCode,
+            'code' => 'Region-'.$customerCode,
             'pop_code' => substr($customerCode, -4),
             'registration_prefix' => 'CS',
             'cid_prefix' => 'DS',
-            'name' => 'POP '.$customerCode,
+            'name' => 'Region '.$customerCode,
             'type' => 'cabang',
             'status' => 'active',
         ]);

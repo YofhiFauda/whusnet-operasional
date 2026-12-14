@@ -38,7 +38,7 @@ return new class extends Migration
             // filenya tetap tersimpan sebagai arsip yatim daripada ikut lenyap.
             $table->foreignId('payment_id')->nullable()->constrained('payments')->nullOnDelete();
 
-            // Disalin dari payment saat cocok — dipakai POP scope. Sebelum
+            // Disalin dari payment saat cocok — dipakai Region scope. Sebelum
             // cocok masih null, dan pada saat itu yang menjaga akses adalah
             // `uploaded_by` + permission halaman.
             $table->foreignId('pop_id')->nullable()->constrained('pops')->nullOnDelete();

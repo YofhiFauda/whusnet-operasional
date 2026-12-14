@@ -5,7 +5,7 @@
 
 @section('content')
 
-<x-warehouse.header active="pusat" title="Terima Retur di Gudang Pusat" subtitle="Modem retur dalam pengiriman dari Cabang (Tahap 2). Periksa fisik di sini — kondisi final ditentukan sekarang, stok Pusat baru bertambah setelah dikonfirmasi." />
+<x-warehouse.header active="pusat" title="Terima Retur di Gudang Pusat" subtitle="Modem retur dalam pengiriman dari Region (Tahap 2). Periksa fisik di sini — kondisi final ditentukan sekarang, stok Pusat baru bertambah setelah dikonfirmasi." />
 
 <x-warehouse.returns-nav active="pusat" />
 
@@ -21,7 +21,7 @@
                 <tr>
                     <th class="text-left px-4 py-3.5">SN & Model</th>
                     <th class="text-left px-4 py-3.5">Asal</th>
-                    <th class="text-left px-4 py-3.5">Observasi Cabang</th>
+                    <th class="text-left px-4 py-3.5">Observasi Region</th>
                     <th class="text-right px-4 py-3.5">Aksi</th>
                 </tr>
             </thead>

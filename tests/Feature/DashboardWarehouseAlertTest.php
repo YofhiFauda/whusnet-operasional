@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * Dashboard Owner Fase 3 (docs/plan/analisa-dashboard-owner-statistik.md
- * §6 Fase 3): Alert Stok Kritis POP (Pilar 6).
+ * §6 Fase 3): Alert Stok Kritis Region (Pilar 6).
  */
 class DashboardWarehouseAlertTest extends TestCase
 {
@@ -45,7 +45,7 @@ class DashboardWarehouseAlertTest extends TestCase
         ]);
         $this->cabang = Pop::create([
             'code' => 'WH3-CABANG', 'pop_code' => 'WH3C', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'Gudang Cabang Fase3', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Gudang Region Fase3', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $category = ItemCategory::firstOrCreate(['code' => 'WH3'], ['name' => 'Kategori Fase3']);
@@ -81,7 +81,7 @@ class DashboardWarehouseAlertTest extends TestCase
 
         $this->assertSame(1, $response->viewData('stats')['low_stock_count']);
         $this->assertCount(1, $response->viewData('lowStockItems'));
-        $response->assertSee('Alert Stok Kritis POP', false);
+        $response->assertSee('Alert Stok Kritis Region', false);
         $response->assertSee('ONT Fase3');
         $response->assertSee('Gudang Pusat Fase3');
     }
@@ -106,7 +106,7 @@ class DashboardWarehouseAlertTest extends TestCase
     }
 
     /**
-     * `pop_admin` yang scope-nya cuma cabang TIDAK BOLEH melihat stok kritis
+     * `pop_admin` yang scope-nya cuma region TIDAK BOLEH melihat stok kritis
      * gudang pusat — pola scoping sama persis `WarehouseController::index()`
      * (`EffectiveAccessService`, bukan query mentah).
      */
@@ -119,7 +119,7 @@ class DashboardWarehouseAlertTest extends TestCase
             'minimum_stock' => 10,
         ]);
 
-        $popAdminRole = Role::where('name', 'POP Admin')->firstOrFail();
+        $popAdminRole = Role::where('name', 'Region Admin')->firstOrFail();
         $popAdmin = User::factory()->create(['role_id' => $popAdminRole->id, 'status' => 'active']);
 
         $scope = UserRoleScope::create([
@@ -154,6 +154,6 @@ class DashboardWarehouseAlertTest extends TestCase
 
         $response->assertOk();
         $this->assertArrayNotHasKey('low_stock_count', $response->viewData('stats'));
-        $response->assertDontSee('Alert Stok Kritis POP', false);
+        $response->assertDontSee('Alert Stok Kritis Region', false);
     }
 }

@@ -17,14 +17,14 @@ Spec §B menyebut endpoint dashboard akan "JSON agregat SQL, gantikan 4× `->get
 ## Global Constraints
 
 - htmx WAJIB dibundel lewat Vite (`resources/js/app.js`), **bukan** CDN — konsisten alasan Alpine di CLAUDE.md §Tech Stack (ketergantungan jaringan luar = gagal diam-diam di app operasional internal).
-- Endpoint partial baru WAJIB lewat POP scope (`EffectiveAccessService`)/policy yang sama dengan halaman penuhnya — tidak ada bypass otorisasi untuk endpoint "kecil".
+- Endpoint partial baru WAJIB lewat Region scope (`EffectiveAccessService`)/policy yang sama dengan halaman penuhnya — tidak ada bypass otorisasi untuk endpoint "kecil".
 - Dilarang fallback ke `window.location.reload()` di handler baru — kalau fetch partial gagal, biarkan DOM stale, log console saja.
 - Form POST/PUT/DELETE tetap ikut pola PRG (CLAUDE.md) — `hx-boost` tidak mengubah response controller manapun di plan ini.
 - `window.Alpine.initTree()` dipanggil ulang pada elemen yang baru di-swap htmx (pola sudah ada di `collector-realtime.blade.php`), supaya directive Alpine di partial baru ikut ter-bind.
 
 ## Review Focus
 
-- **User di luar POP scope hit endpoint partial langsung (bukan lewat UI)** — endpoint baru harus 403/data kosong, bukan leak data POP lain. Test per task 2-6.
+- **User di luar Region scope hit endpoint partial langsung (bukan lewat UI)** — endpoint baru harus 403/data kosong, bukan leak data Region lain. Test per task 2-6.
 - **htmx boost pada form yang submit gagal validasi** — harus tetap render `withErrors()->withInput()` di halaman yang sama, bukan redirect kosong/blank (regresi pola PRG CLAUDE.md). Test di Task 1.
 - **Event broadcast datang tapi elemen target sudah tidak ada di DOM** (user sudah pindah tab/halaman via boost sebelum event sampai) — listener harus no-op, bukan throw. Test di Task 2 & 3 (elemen dicek `if (!el) return`).
 - **Tiket/task yang di-listen sudah berubah status jadi closed/selesai sebelum fetch partial selesai** (race event lama vs status baru) — endpoint partial harus tetap return state TERBARU saat di-fetch (query ulang, bukan pakai payload event), konsisten pola `FopTaskController::row()` yang query ulang dari DB.
@@ -153,7 +153,7 @@ public function status_panel_endpoint_returns_current_ticket_status(): void
 #[Test]
 public function status_panel_endpoint_respects_pop_scope(): void
 {
-    // user dgn scope POP lain dari ticket -> harus ditolak, pola sama show()
+    // user dgn scope Region lain dari ticket -> harus ditolak, pola sama show()
     $user = $this->loginAsRoleWithPopScope('helpdesk', popId: 999);
     $ticket = Ticket::factory()->create(['pop_id' => 1]);
 
@@ -180,7 +180,7 @@ Static-before-dynamic: taruh SEBELUM route dinamis lain yang bisa menelan path i
 
 - [ ] **Step 5: Implement `TicketController::statusPanel(Ticket $ticket): View`**
 
-Otorisasi identik dengan `show()` (POP scope + permission tiket) — panggil mekanisme yang sama persis (`$this->authorize(...)` atau scope check yang dipakai `show()`, baca method itu dan replikasi, jangan buat jalur baru). Return `view('tickets.partials._status-panel', ['ticket' => $ticket->fresh()])` — `fresh()` penting (Review Focus item 4: status terbaru, bukan dari cache instance lama).
+Otorisasi identik dengan `show()` (Region scope + permission tiket) — panggil mekanisme yang sama persis (`$this->authorize(...)` atau scope check yang dipakai `show()`, baca method itu dan replikasi, jangan buat jalur baru). Return `view('tickets.partials._status-panel', ['ticket' => $ticket->fresh()])` — `fresh()` penting (Review Focus item 4: status terbaru, bukan dari cache instance lama).
 
 - [ ] **Step 6: Run test, verify passes**
 
@@ -347,7 +347,7 @@ public function leaderboard_stats_endpoint_returns_json_shape(): void
 public function leaderboard_stats_endpoint_respects_pop_scope(): void
 {
     $user = $this->loginAsRoleWithPopScope('noc', popId: 999);
-    TicketHistory::factory()->create(['actor_id' => $user->id]); // di POP lain
+    TicketHistory::factory()->create(['actor_id' => $user->id]); // di Region lain
 
     $response = $this->getJson(route('noc.dashboard.leaderboard-stats'));
 
@@ -444,7 +444,7 @@ public function panels_endpoint_respects_pop_scope(): void
 
     $response = $this->get(route('fop.dashboard.panels', ['targets' => 'stat-cards']));
 
-    $response->assertOk(); // scope ditegakkan di DALAM data, bukan status code — assert data tidak bocor POP lain
+    $response->assertOk(); // scope ditegakkan di DALAM data, bukan status code — assert data tidak bocor Region lain
 }
 ```
 

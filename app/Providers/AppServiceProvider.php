@@ -412,7 +412,7 @@ class AppServiceProvider extends ServiceProvider
                 // Antrean "Verifikasi Registrasi" (ADHOC-73) — pelanggan yang
                 // baru diregistrasi (non-Skip-Survey), belum disetujui Admin/CS.
                 // Realtime: sidebar subscribe registration-verifications.{popId}
-                // untuk POP di sini lalu ambil ulang angkanya (lihat
+                // untuk Region di sini lalu ambil ulang angkanya (lihat
                 // RegistrationVerificationQueueChanged).
                 if ($user->hasPermission('customer_registration_verification.view')) {
                     $registrationVerificationCount = Customer::awaitingRegistrationVerificationCount($user);
@@ -441,10 +441,13 @@ class AppServiceProvider extends ServiceProvider
                             $q->where('status', 'waiting_survey')->orWhere('status', 'survey_in_progress');
                         });
 
+                    // Sama dengan CustomerSurveyController::index() — termasuk pelanggan yang diinput teknisi ini (created_by).
                     if (! $user->hasFullAccess() && $user->isTechnician()) {
-                        $surveyQuery->whereHas('tasks', function ($q) use ($user) {
-                            $q->where('task_type', TaskType::SURVEY->value)
-                                ->whereHas('teamMembers', fn ($tm) => $tm->where('user_id', $user->id));
+                        $surveyQuery->where(function ($q) use ($user) {
+                            $q->whereHas('tasks', function ($t) use ($user) {
+                                $t->where('task_type', TaskType::SURVEY->value)
+                                    ->whereHas('teamMembers', fn ($tm) => $tm->where('user_id', $user->id));
+                            })->orWhere('created_by', $user->id);
                         });
                     }
 
@@ -465,10 +468,13 @@ class AppServiceProvider extends ServiceProvider
                     $verificationQuery = Customer::applyUserScope($user)
                         ->whereIn('status', $statuses);
 
+                    // Sama dengan CustomerVerificationController::index() — termasuk pelanggan yang diinput teknisi ini (created_by).
                     if (! $user->hasFullAccess() && $user->isTechnician()) {
-                        $verificationQuery->whereHas('tasks', function ($q) use ($user) {
-                            $q->where('task_type', TaskType::PEMASANGAN->value)
-                                ->whereHas('teamMembers', fn ($tm) => $tm->where('user_id', $user->id));
+                        $verificationQuery->where(function ($q) use ($user) {
+                            $q->whereHas('tasks', function ($t) use ($user) {
+                                $t->where('task_type', TaskType::PEMASANGAN->value)
+                                    ->whereHas('teamMembers', fn ($tm) => $tm->where('user_id', $user->id));
+                            })->orWhere('created_by', $user->id);
                         });
                     }
 
@@ -496,7 +502,7 @@ class AppServiceProvider extends ServiceProvider
 
             $queues = app(ActionQueueBadgeService::class);
 
-            // POP yang di-subscribe JS buat realtime badge "Antrean Isolir" —
+            // Region yang di-subscribe JS buat realtime badge "Antrean Isolir" —
             // dipicu CustomerVerificationStatusChanged (isolir/aktifkan) &
             // InvoiceStatusUpdated (piutang lunas). Lihat layouts/app.blade.php.
             $isolirQueuePopIds = [];
@@ -538,8 +544,8 @@ class AppServiceProvider extends ServiceProvider
                 ->with('badge_return_pusat_count', $user ? $queues->pendingPusatReturns($user)->count() : 0);
         });
 
-        // Konteks cabang global gudang (analisa-ui-ux-warehouse.md §S1) — chip
-        // switcher + badge "Menampilkan: Cabang X" di header SATU-SATUNYA
+        // Konteks region global gudang (analisa-ui-ux-warehouse.md §S1) — chip
+        // switcher + badge "Menampilkan: Region X" di header SATU-SATUNYA
         // (`x-warehouse.header`), dipasok lewat composer biar SEMUA halaman
         // gudang (bukan cuma yang listing) otomatis dapat tanpa controller-nya
         // masing-masing diubah. Pilihan aktif dibaca dari session yang ditulis

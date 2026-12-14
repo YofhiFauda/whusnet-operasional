@@ -229,7 +229,7 @@ class SendWebhookOutboxJobTest extends TestCase
         $pop = Pop::create([
             'code' => 'SS', 'pop_code' => 'SS',
             'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Superseded', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Superseded', 'type' => 'cabang', 'status' => 'active',
         ]);
         $customer = Customer::create([
             'customer_code' => 'TEST-SS-001',
@@ -452,7 +452,7 @@ class SendWebhookOutboxJobTest extends TestCase
         $pop = Pop::create([
             'code' => $popCode, 'pop_code' => $popCode,
             'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => "POP {$popCode}", 'type' => 'cabang', 'status' => 'active',
+            'name' => "Region {$popCode}", 'type' => 'cabang', 'status' => 'active',
         ]);
 
         return Customer::create([

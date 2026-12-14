@@ -136,7 +136,7 @@ class KwitansiMenampilkanBarisDiskonTest extends TestCase
         $pop = Pop::create([
             'code' => 'POP-KWDISK', 'pop_code' => 'KWDK',
             'registration_prefix' => 'C', 'cid_prefix' => 'D',
-            'name' => 'POP Kwitansi Diskon', 'type' => 'cabang', 'status' => 'active',
+            'name' => 'Region Kwitansi Diskon', 'type' => 'cabang', 'status' => 'active',
         ]);
 
         $customer = Customer::create([

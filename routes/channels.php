@@ -8,11 +8,11 @@ Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
 });
 
 /**
- * Antrean Ticketing per POP — dipakai worksheet panel & index bucket buat
+ * Antrean Ticketing per Region — dipakai worksheet panel & index bucket buat
  * auto-refresh (App\Events\TicketQueueUpdated). SENGAJA pakai
  * EffectiveAccessService::getAllowedPopIds() (jalur benar, paham pop_tree),
  * BUKAN $user->pops() legacy yang dipakai channel fop.{pop_id} lama —
- * lihat CLAUDE.md § POP Scope.
+ * lihat CLAUDE.md § Region Scope.
  */
 Broadcast::channel('tickets.{popId}', function ($user, $popId) {
     if (! $user->hasPermission('tickets.view')) {
@@ -90,7 +90,7 @@ Broadcast::channel('customers-list.{popId}', function ($user, $popId) {
 /**
  * Badge sidebar Verifikasi Registrasi (App\Events\RegistrationVerificationQueueChanged).
  * Gate sama dengan route antreannya (customer_registration_verification.view)
- * + POP scope — BUKAN numpang customers.{popId} di atas, karena verifikator
+ * + Region scope — BUKAN numpang customers.{popId} di atas, karena verifikator
  * registrasi belum tentu punya customers.detail.installation.view.
  */
 Broadcast::channel('registration-verifications.{popId}', function ($user, $popId) {
@@ -155,14 +155,14 @@ Broadcast::channel('fop-tasks.{popId}', function ($user, $popId) {
  * legacy (pivot user_pops langsung) — gak paham scope pop_tree, jadi user
  * dengan scope itu bisa lolos permission tapi gak captured di sini dan diam-
  * diam gak dapet broadcast walau tetap punya akses lewat EffectiveAccessService
- * (lihat CLAUDE.md § POP Scope, docs/plan/analisa-status-implementasi-notifikasi.md §6.4).
+ * (lihat CLAUDE.md § Region Scope, docs/plan/analisa-status-implementasi-notifikasi.md §6.4).
  * Diseragamkan ke pola yang sama dengan channel lain di file ini.
  *
  * Gate `task.view.all` = gate route /fop (fop.dashboard). Dulu di sini
  * `fop.dashboard` — itu NAMA ROUTE, bukan permission di katalog fitur ⇒
  * semua role selain Owner (`*`) ditolak 403 dan dashboard FOP tak pernah
  * live (audit Coolify 2026-11-24). Sengaja TIDAK dibuka ke task.view.own:
- * payload-nya memuat task & nama pelanggan se-POP; teknisi mendengar
+ * payload-nya memuat task & nama pelanggan se-Region; teknisi mendengar
  * teknisi.{user_id} miliknya sendiri.
  */
 Broadcast::channel('fop.{pop_id}', function ($user, $popId) {
@@ -184,7 +184,7 @@ Broadcast::channel('teknisi.{user_id}', function ($user, $userId) {
 });
 
 /**
- * Siklus hidup setoran kolektor per POP (App\Events\CollectorDepositUpdated) —
+ * Siklus hidup setoran kolektor per Region (App\Events\CollectorDepositUpdated) —
  * dipakai Worksheet Admin supaya admin tahu kolektor mana yang baru menyetor
  * tanpa memuat ulang halaman.
  *
@@ -200,8 +200,8 @@ Broadcast::channel('teknisi.{user_id}', function ($user, $userId) {
 /**
  * Setoran Kas Admin → Owner/Bank (App\Events\CashDepositUpdated) — dipakai
  * halaman Setoran Kas (`cash-deposits/index.blade.php`). Global, BUKAN
- * per-POP: pemeriksa (`cash_deposit.view`) selalu Owner/atasan, yang sudah
- * bypass scope POP sepenuhnya (CLAUDE.md § RBAC). Sisi admin penyetor
+ * per-Region: pemeriksa (`cash_deposit.view`) selalu Owner/atasan, yang sudah
+ * bypass scope Region sepenuhnya (CLAUDE.md § RBAC). Sisi admin penyetor
  * mendengar lewat `App.Models.User.{id}` yang sudah generik di atas.
  */
 Broadcast::channel('cash-deposits', function ($user) {

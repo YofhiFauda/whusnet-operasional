@@ -45,7 +45,7 @@ tidak melewati outbox. Yang ada di sini hanya Telegram **Eksternal**.
 Lima hal yang menentukan benar-tidaknya alur ini:
 
 **Pemicunya tombol Aktivasi, bukan Mulai Pemasangan dan bukan penyelesaian laporan.**
-Pada titik inilah keenam data yang diminta — nama, POP, desa, paket, SN, ODP — sudah
+Pada titik inilah keenam data yang diminta — nama, Region, desa, paket, SN, ODP — sudah
 lengkap di database untuk pertama kalinya.
 
 **Event `InstallationActivated` dibuat baru.** `storePemasangan()` tidak menyiarkan

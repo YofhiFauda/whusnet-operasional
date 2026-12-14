@@ -5,8 +5,8 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Kategori C-REQ `MIGRASI` (ADHOC-108) — pindah lokasi LINTAS POP, beda dari
- * `PINDAH_LOKASI` yang POP-nya tetap sama. Kolom ini nyimpen POP tujuan yang
+ * Kategori C-REQ `MIGRASI` (ADHOC-108) — pindah lokasi LINTAS Region, beda dari
+ * `PINDAH_LOKASI` yang Region-nya tetap sama. Kolom ini nyimpen Region tujuan yang
  * dipilih teknisi di form; eksekusi pindah pop_id pelanggan sendiri lewat
  * `$customer->update(['pop_id' => ...])` biasa (TaskMaintenanceController),
  * supaya guard piutang & efek samping (kolektor dilepas, CID dihitung ulang,

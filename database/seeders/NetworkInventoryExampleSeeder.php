@@ -85,17 +85,17 @@ class NetworkInventoryExampleSeeder extends Seeder
             ]
         );
 
-        // ── 2. Cabang — reuse Cabang asli kalau sudah ada (sama pola
-        //      `WarehouseExampleSeeder`), biar gak numpuk POP demo.
+        // ── 2. Region — reuse Region asli kalau sudah ada (sama pola
+        //      `WarehouseExampleSeeder`), biar gak numpuk Region demo.
         $cabang = Pop::where('type', 'cabang')->first();
         if (! $cabang) {
             $cabang = Pop::create([
                 'code' => 'DEMO-SIMAN', 'pop_code' => 'SMN', 'registration_prefix' => 'C', 'cid_prefix' => 'D',
-                'name' => 'Cabang Siman (Contoh)', 'type' => 'cabang', 'status' => 'active',
+                'name' => 'Region Siman (Contoh)', 'type' => 'cabang', 'status' => 'active',
             ]);
         }
 
-        // ── 3. Teknisi contoh, scope ke Cabang di atas ──────────────────
+        // ── 3. Teknisi contoh, scope ke Region di atas ──────────────────
         $teknisiRole = Role::where('code', 'teknisi')->first();
         $teknisi = User::firstOrCreate(
             ['email' => 'teknisi.inventaris.demo@whusnet.test'],
@@ -123,7 +123,7 @@ class NetworkInventoryExampleSeeder extends Seeder
         }
 
         // ── 4. Pohon node — ODC dengan dua ODP anak, nama mengikuti pola
-        //      kode titik jaringan ISP riil (ODC-{cabang}-{urut}).
+        //      kode titik jaringan ISP riil (ODC-{region}-{urut}).
         $odc = NetworkNode::firstOrCreate(
             ['code' => 'ODC-SMN-01'],
             [
@@ -251,7 +251,7 @@ class NetworkInventoryExampleSeeder extends Seeder
         $service->deployQuantity([$teknisi], $closure, 3, $odc, $fopTask, $actor);
 
         $this->command?->info('Contoh Inventaris Infrastruktur siap — buka /network/inventaris.');
-        $this->command?->info('Pohon: Cabang '.$cabang->name.' → ODC Siman 01 → ODP Siman 01-A/B.');
+        $this->command?->info('Pohon: Region '.$cabang->name.' → ODC Siman 01 → ODP Siman 01-A/B.');
         $this->command?->info('Terpasang: 2 splitter (SPL-SMN-0001/0002), 1 box ODP-8 (ODP8-SMN-0001), 350m kabel feeder (ROLL-SMN-0001), 3 pcs closure.');
     }
 }
