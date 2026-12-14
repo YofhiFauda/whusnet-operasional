@@ -325,11 +325,16 @@ class Pop extends Model
 
         $prefix = $this->registration_prefix;
 
-        // customer_code only needs to be unique within a branch (mini-pops share
-        // their region's cid_prefix, so the collision check must cover the whole
-        // region subtree — not just this exact Region row — to stay consistent with
-        // the (pop_id, customer_code) DB constraint's real-world guarantee).
-        $branchPopId = $this->parent_id ?? $this->id;
+        // Cek bentrok mencakup Region ini + POP di bawahnya (POP mewarisi
+        // cid_prefix Region-nya), TIDAK lebih. Dulu `parent_id ?? id`: di
+        // hierarki prod Pusat > Region > POP, parent_id sebuah Region = Pusat,
+        // sehingga cek bentrok mencakup pelanggan SEMUA Region dan nomor yang
+        // dipakai Region lain dilompati — Caruban (tertinggi RQ000385) memberi
+        // pendaftar baru RQ000412, RQ000580, RQ000581 (prod 2026-12-14).
+        // REQ ID unik PER Region (UNIQUE pop_id, customer_code); CID tetap
+        // unik karena cid_prefix beda. Dijaga
+        // `RegistrationNumberJumpsOverOtherRegionNumbersTest`.
+        $branchPopId = self::resolveCabangId($this->id) ?? $this->id;
 
         $candidateCode = DB::transaction(function () use ($prefix, $branchPopId): string {
             $sequence = PopSequence::query()
