@@ -22,7 +22,7 @@ $functionalCategories = [
     ],
     'group_master' => [
         'title' => 'Master Data & Infrastruktur',
-        'subtitle' => 'Pengelolaan data area wilayah, region Region, paket internet, barang stok, dan aturan SLA.',
+        'subtitle' => 'Pengelolaan data area wilayah, Region, paket internet, barang stok, dan aturan SLA.',
         'icon' => 'database',
         'badge' => 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-800',
         'features' => [

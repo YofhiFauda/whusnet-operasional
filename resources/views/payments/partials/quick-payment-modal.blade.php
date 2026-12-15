@@ -497,7 +497,7 @@
 
                 invoices.forEach((inv) => {
                     const li = document.createElement('li');
-                    li.textContent = `${inv.billing_period} — ${inv.invoice_number}: sisa Rp ${Math.round(inv.remaining_amount).toLocaleString('id-ID')}`;
+                    li.textContent = `${inv.billing_period_label} — ${inv.invoice_number}: sisa Rp ${Math.round(inv.remaining_amount).toLocaleString('id-ID')}`;
                     list.appendChild(li);
                 });
                 box.classList.remove('hidden');
@@ -696,7 +696,7 @@
                     document.getElementById('qp-pop').textContent = data.pop ? data.pop.name : '-';
                     document.getElementById('qp-invoice-number').textContent = data.invoice_number;
                     document.getElementById('qp-no-tagihan-details').textContent = data.invoice_number;
-                    document.getElementById('qp-periode').textContent = data.billing_period || '-';
+                    document.getElementById('qp-periode').textContent = data.billing_period_label || '-';
                     
                     if (data.due_date) {
                         const d = new Date(data.due_date);

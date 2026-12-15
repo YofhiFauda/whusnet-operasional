@@ -48,7 +48,7 @@ class SendTaskNotificationJob implements ShouldQueue
         }
 
         $scheduledAt = $task->scheduled_at
-            ? $task->scheduled_at->timezone('Asia/Jakarta')->format('d M Y H:i')
+            ? $task->scheduled_at->timezone('Asia/Jakarta')->format('d/m/Y H:i')
             : '-';
 
         $text = implode("\n", [

@@ -140,7 +140,7 @@
                 <select name="team_id" class="w-full text-xs border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-ui shadow-2xs">
                     <option value="">Semua</option>
                     @foreach($teams as $t)
-                        <option value="{{ $t['id'] }}" {{ request('team_id') == $t['id'] ? 'selected' : '' }}>{{ $t['name'] }} ({{ $t['work_date'] }})</option>
+                        <option value="{{ $t['id'] }}" {{ request('team_id') == $t['id'] ? 'selected' : '' }}>{{ $t['name'] }} ({{ \App\Support\IndonesianDate::tanggal($t['work_date']) }})</option>
                     @endforeach
                 </select>
             </div>
@@ -245,7 +245,7 @@
                         <select name="team_id" class="w-full text-sm border border-border rounded-lg px-3 py-2 bg-surface text-text-main focus:ring-1 focus:ring-primary outline-none">
                             <option value="">Semua Team</option>
                             @foreach($teams as $t)
-                                <option value="{{ $t['id'] }}" {{ request('team_id') == $t['id'] ? 'selected' : '' }}>{{ $t['name'] }} ({{ $t['work_date'] }})</option>
+                                <option value="{{ $t['id'] }}" {{ request('team_id') == $t['id'] ? 'selected' : '' }}>{{ $t['name'] }} ({{ \App\Support\IndonesianDate::tanggal($t['work_date']) }})</option>
                             @endforeach
                         </select>
                     </div>

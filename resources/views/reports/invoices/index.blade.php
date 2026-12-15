@@ -198,7 +198,7 @@
                                 {{ $invoice->pop->name ?? '-' }}
                             </td>
                             <td class="px-6 py-4 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                                {{ $invoice->billing_period }}
+                                {{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}
                             </td>
                             <td class="px-6 py-4 text-slate-600 dark:text-slate-400 whitespace-nowrap text-center text-xs">
                                 <div>Terbit: {{ $invoice->issue_date ? $invoice->issue_date->format('d/m/Y') : '-' }}</div>

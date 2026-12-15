@@ -51,7 +51,7 @@
                     </div>
                     <div class="flex justify-between items-center text-xs">
                         <span class="text-slate-500 dark:text-slate-400">Waktu Upload:</span>
-                        <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $batch->created_at->format('d M Y H:i') }}</span>
+                        <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $batch->created_at->format('d/m/Y H:i') }}</span>
                     </div>
                     <div class="flex justify-between items-center text-xs">
                         <span class="text-slate-500 dark:text-slate-400">Uploader:</span>

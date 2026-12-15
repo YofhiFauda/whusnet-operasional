@@ -15,6 +15,7 @@ use App\Services\CustomerBalanceService;
 use App\Services\InvoiceDiscountService;
 use App\Services\InvoiceWriteOffService;
 use App\Services\ManualCategoryInvoiceService;
+use App\Support\IndonesianDate;
 use App\Support\LikeSearch;
 use App\Support\PerPage;
 use App\Support\ReasonValidationRule;
@@ -200,7 +201,7 @@ class InvoiceController extends Controller
 
         return [
             'period' => $period,
-            'period_label' => Carbon::createFromFormat('Y-m-d', $period.'-01')->translatedFormat('F Y'),
+            'period_label' => Carbon::createFromFormat('Y-m-d', $period.'-01')->translatedFormat('m/Y'),
             'billed' => $billed,
             'collected' => $collected,
             'percent' => $billed > 0 ? (int) round($collected / $billed * 100) : null,
@@ -371,6 +372,11 @@ class InvoiceController extends Controller
 
             $payload = $invoice->toArray();
 
+            // Label tampilan "05/2026" untuk Modal Bayar Cepat (ADHOC-381).
+            // `billing_period` sendiri TETAP "Y-m" — field terpisah supaya
+            // klien lain yang membaca nilai mesin tidak ikut berubah.
+            $payload['billing_period_label'] = IndonesianDate::periode($invoice->billing_period);
+
             // Data untuk Modal Bayar (quick-payment-modal.blade.php): saldo
             // pelanggan yang bisa dipakai + daftar kolektor buat metode
             // Kolektor. Ditumpangkan di payload invoice yang sudah dipanggil
@@ -467,7 +473,7 @@ class InvoiceController extends Controller
     }
 
     /**
-     * @return array<int, array{invoice_number: string, billing_period: string, remaining_amount: float}>
+     * @return array<int, array{invoice_number: string, billing_period: string, billing_period_label: string, remaining_amount: float}>
      */
     private function olderUnpaidInvoicesFor(Invoice $invoice): array
     {
@@ -475,6 +481,7 @@ class InvoiceController extends Controller
             ->map(fn (Invoice $older) => [
                 'invoice_number' => $older->invoice_number,
                 'billing_period' => $older->billing_period,
+                'billing_period_label' => IndonesianDate::periode($older->billing_period),
                 'remaining_amount' => (float) $older->remaining_amount,
             ])
             ->all();

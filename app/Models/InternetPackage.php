@@ -7,6 +7,7 @@ use App\Models\Concerns\RecordsAuditLogs;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'package_code',
@@ -153,6 +154,87 @@ class InternetPackage extends Model
         }
 
         return "{$code} - {$this->name}";
+    }
+
+    /**
+     * Kecepatan untuk tampilan: "35 Mbps", "12,5 Mbps", "1 Gbps".
+     *
+     * Sumber utama `download_speed_mbps` (angka), BUKAN `bandwidth_label`:
+     * isi label itu teks bebas yang tidak seragam ("Up To 35 Mbps",
+     * "70 Mbps 1:8", "-", "Custom") — tampil mentah di dropdown malah bikin
+     * user makin bingung. Label cuma dipakai sebagai cadangan untuk paket
+     * legacy yang angkanya kosong. Null = kecepatan tidak diketahui; jangan
+     * tampilkan "0 Mbps".
+     */
+    public function getSpeedLabelAttribute(): ?string
+    {
+        $mbps = (float) $this->download_speed_mbps;
+
+        if ($mbps <= 0 && preg_match('/(\d+(?:[.,]\d+)?)\s*(mbps|gbps)/i', (string) $this->bandwidth_label, $match)) {
+            $mbps = (float) str_replace(',', '.', $match[1]) * (strtolower($match[2]) === 'gbps' ? 1000 : 1);
+        }
+
+        // < 1 Mbps = hampir pasti salah satuan dari impor legacy (dev
+        // 2026-12-15: "Corporate 100 Mbps" tersimpan 0,10 Mbps, "Hemat"
+        // 0,01) — kosongkan daripada menampilkan angka yang menyesatkan
+        // di sebelah nama paket yang menyebut kecepatan berbeda.
+        if ($mbps < 1) {
+            return null;
+        }
+
+        [$value, $unit] = $mbps >= 1000 ? [$mbps / 1000, 'Gbps'] : [$mbps, 'Mbps'];
+
+        return rtrim(rtrim(number_format($value, 2, ',', ''), '0'), ',').' '.$unit;
+    }
+
+    /**
+     * Teks satu opsi dropdown paket: "Net138 · 35 Mbps · Rp 138.000/bln".
+     *
+     * Urutan sengaja kode → kecepatan → harga: kecepatan yang paling dicari
+     * user ada di tengah, tidak tenggelam di ujung. Kecepatan dilewati kalau
+     * tidak diketahui atau sudah tertulis di nama paketnya sendiri (mis.
+     * "Home 50 Mbps") supaya tidak dobel. Satu sumber untuk semua dropdown
+     * paket — lihat komponen `x-package-options`.
+     */
+    public function getOptionLabelAttribute(): string
+    {
+        $label = $this->display_label;
+        $speed = $this->speed_label;
+
+        if ($speed !== null && stripos($label, $speed) !== false) {
+            $speed = null;
+        }
+
+        return implode(' · ', array_filter([$label, $speed, $this->monthly_price_formatted.'/bln']));
+    }
+
+    /**
+     * Kelompokkan paket untuk <optgroup>: kunci = nama kategori tanpa awalan
+     * "Paket " (mis. "Home Broadband"), urut `package_categories.sort_order`;
+     * isi tiap kelompok urut harga termurah.
+     *
+     * Dulu dropdown cuma `orderBy('name')` sehingga paket rumah, bisnis, UKM,
+     * dan dedicated tercampur alfabetis (Dedicated100, Net138, NetBLite110,
+     * NetP110, ...). Kategori yang tidak ada di master (data legacy) ditaruh
+     * di belakang; kategori kosong masuk "Lainnya".
+     *
+     * @param  Collection<int, self>  $packages
+     * @return Collection<string, Collection<int, self>>
+     */
+    public static function groupForSelect(Collection $packages): Collection
+    {
+        $categoryOrder = PackageCategory::query()->ordered()->pluck('name')->flip();
+        $rank = fn (string $category): array => [$categoryOrder[$category] ?? PHP_INT_MAX, $category === '' ? 1 : 0, $category];
+
+        return $packages
+            ->groupBy(fn (self $package): string => trim((string) $package->category))
+            ->sortKeysUsing(fn (string $a, string $b): int => $rank($a) <=> $rank($b))
+            ->mapWithKeys(fn (Collection $group, string $category): array => [
+                ($category === '' ? 'Lainnya' : preg_replace('/^Paket\s+/i', '', $category)) => $group->sortBy([
+                    fn (self $a, self $b): int => (float) $a->monthly_price <=> (float) $b->monthly_price,
+                    fn (self $a, self $b): int => strcasecmp((string) $a->name, (string) $b->name),
+                ])->values(),
+            ]);
     }
 
     public function getMonthlyPriceFormattedAttribute(): string

@@ -35,12 +35,12 @@
 
         <div>
             <label for="internet_package_id" class="block text-[10px] font-bold text-text-muted uppercase tracking-wider">Paket baru</label>
-            <select name="internet_package_id" id="internet_package_id" required x-model="selected" class="mt-1 w-full text-xs px-3 py-2 border border-border rounded-lg bg-surface text-text-main">
+            <x-select-search searchHint="Ketik kode, kecepatan, atau harga…" class="mt-1">
+            <select name="internet_package_id" id="internet_package_id" required x-model="selected" class="w-full text-xs px-3 py-2 border border-border rounded-lg bg-surface text-text-main">
                 <option value="">Pilih paket baru…</option>
-                @foreach($packages as $package)
-                <option value="{{ $package->id }}">{{ $package->display_label }} — {{ $package->download_speed_mbps }}/{{ $package->upload_speed_mbps }} Mbps — {{ $rupiah($package->monthly_price) }}</option>
-                @endforeach
+                <x-package-options :packages="$packages" :selected="old('internet_package_id')" />
             </select>
+            </x-select-search>
             @error('internet_package_id')<p class="text-[11px] text-rose-600 mt-1">{{ $message }}</p>@enderror
             <p x-show="selected" x-cloak class="text-[11px] mt-1 font-semibold"
                :class="prices[selected] > {{ $currentPrice }} ? 'text-sky-600 dark:text-sky-400' : 'text-violet-600 dark:text-violet-400'"

@@ -319,7 +319,7 @@
                             </button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <x-ui.pop-filter :selected-region="$selectedCabang" :selected-mini="$selectedMini" form-id="unassignedFilterForm" />
+                            <x-ui.pop-filter :selected-cabang="$selectedCabang" :selected-mini="$selectedMini" form-id="unassignedFilterForm" />
                             <x-ui.wilayah-filter :selected-districts="$selectedDistricts" :selected-villages="$selectedVillages" form-id="unassignedFilterForm" />
                         </div>
                         @if($search !== '' || !empty($popIds) || !empty($miniPopIds) || !empty($districtIds) || !empty($villageIds))

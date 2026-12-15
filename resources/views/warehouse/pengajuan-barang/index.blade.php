@@ -56,7 +56,7 @@
                     <td class="px-6 py-3.5">
                         <x-warehouse.status-badge :status="$pengajuan->status" />
                     </td>
-                    <td class="px-6 py-3.5 text-xs text-slate-400">{{ $pengajuan->created_at->translatedFormat('d M Y H:i') }}</td>
+                    <td class="px-6 py-3.5 text-xs text-slate-400">{{ $pengajuan->created_at->translatedFormat('d/m/Y H:i') }}</td>
                 </tr>
                 @endforeach
             </tbody>

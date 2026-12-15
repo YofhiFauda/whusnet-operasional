@@ -168,7 +168,7 @@
                 @foreach($logs as $log)
                 <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-900/40 transition-colors">
                     <td class="px-4 py-3.5 whitespace-nowrap align-top">
-                        <span class="font-bold text-slate-800 dark:text-slate-200 block">{{ $log->retrieved_at->translatedFormat('d M Y') }}</span>
+                        <span class="font-bold text-slate-800 dark:text-slate-200 block">{{ $log->retrieved_at->translatedFormat('d/m/Y') }}</span>
                         <span class="text-[11px] text-slate-400 block">{{ $log->retrieved_at->translatedFormat('H:i') }} WIB</span>
                     </td>
                     <td class="px-4 py-3.5 align-top">
@@ -212,7 +212,7 @@
                                 {{ $log->warehousePop?->name }} · {{ $log->receivedBy?->name ?? '-' }}
                             </p>
                             <p class="text-[10px] text-slate-400">
-                                {{ $log->received_at->translatedFormat('d M Y, H:i') }}
+                                {{ $log->received_at->translatedFormat('d/m/Y H:i') }}
                             </p>
                         </div>
                         @else
@@ -296,7 +296,7 @@
                 <div>
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-0.5">Teknisi Pengambil</span>
                     <p class="font-bold text-slate-800 dark:text-slate-200 truncate">{{ $log->retrievedBy?->name ?? '-' }}</p>
-                    <p class="text-[10px] text-slate-400">{{ $log->retrieved_at->translatedFormat('d M Y, H:i') }}</p>
+                    <p class="text-[10px] text-slate-400">{{ $log->retrieved_at->translatedFormat('d/m/Y H:i') }}</p>
                 </div>
             </div>
 

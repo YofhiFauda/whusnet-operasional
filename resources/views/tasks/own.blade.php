@@ -10,7 +10,7 @@
         <div>
             <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-text-main font-ui">Halo, {{ auth()->user()->name }}</h1>
             <p class="text-xs text-text-muted mt-0.5 font-medium font-ui">
-                {{ now()->translatedFormat('l, d F Y') }} &middot; Jadwal Tugas Lapangan
+                {{ now()->translatedFormat('l, d/m/Y') }} &middot; Jadwal Tugas Lapangan
             </p>
         </div>
 
@@ -226,7 +226,7 @@
                     <div class="min-w-0">
                         <p class="text-xs sm:text-sm font-semibold text-text-main truncate group-hover:text-primary transition-colors font-ui">{{ $task->customer?->full_name ?? $task->title }}</p>
                         <p class="text-[11px] text-text-muted mt-0.5 font-ui">
-                            {{ $task->scheduled_at?->translatedFormat('l, d M') }} &middot;
+                            {{ $task->scheduled_at?->translatedFormat('l, d/m/Y') }} &middot;
                             <span class="font-mono">{{ $task->scheduled_at?->format('H:i') }}</span>
                         </p>
                     </div>

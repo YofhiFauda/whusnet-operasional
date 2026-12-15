@@ -116,7 +116,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span class="font-mono font-semibold">
-                    {{ $task->scheduled_at?->isToday() ? $task->scheduled_at->format('H:i') : $task->scheduled_at?->translatedFormat('d M, H:i') }}
+                    {{ $task->scheduled_at?->isToday() ? $task->scheduled_at->format('H:i') : $task->scheduled_at?->translatedFormat('d/m/Y H:i') }}
                 </span>
                 <span class="text-text-muted/80">&middot; SLA {{ $task->sla_minutes }} menit</span>
             </div>

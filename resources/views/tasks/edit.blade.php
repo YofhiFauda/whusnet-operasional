@@ -93,7 +93,7 @@
                 <label class="block text-xs font-semibold text-text-secondary uppercase tracking-widest mb-2">Jadwal</label>
                 <div class="flex items-center gap-2">
                     <span class="text-sm font-mono font-medium text-text-main">
-                        {{ $task->scheduled_at?->translatedFormat('l, d M Y H:i') }} WIB
+                        {{ $task->scheduled_at?->translatedFormat('l, d/m/Y H:i') }} WIB
                     </span>
                     <span class="text-xs text-text-muted">(tidak punya izin ubah jadwal)</span>
                 </div>

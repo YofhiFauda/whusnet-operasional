@@ -110,7 +110,7 @@ class BranchInventorySaleController extends Controller
             foreach ($rows as $row) {
                 $line = [
                     $row['reference_number'],
-                    $row['created_at']->format('Y-m-d H:i'),
+                    $row['created_at']->format('d/m/Y H:i'),
                     $safe($row['from_pop']->name),
                     $safe($row['to_pop']->name),
                     $safe($row['serial_number']),

@@ -122,7 +122,7 @@ class SalesOmsetDashboardTest extends TestCase
         $response->assertSee('150.000');
         $response->assertSee('133.500');
         $response->assertSee('16.500');
-        $response->assertSee('15 Januari 2026');
+        $response->assertSee('15/01/2026'); // format tampilan DD/MM/YYYY (ADHOC-381)
     }
 
     /**

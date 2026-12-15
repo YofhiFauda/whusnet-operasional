@@ -71,7 +71,8 @@ class FormatHelper
     }
 
     /**
-     * Format a date to Indonesian Format (e.g. 16 Juni 2026 or Selasa, 16 Juni 2026).
+     * Format tampilan baku DD/MM/YYYY (e.g. 16/06/2026 or Selasa, 16/06/2026) —
+     * keputusan user 2026-12-15 (ADHOC-381); dulu "16 Juni 2026".
      *
      * @param  string|\DateTime|Carbon|null  $date
      */
@@ -83,7 +84,7 @@ class FormatHelper
 
         try {
             $carbon = Carbon::parse($date)->locale('id');
-            $format = $withDay ? 'l, d F Y' : 'd F Y';
+            $format = $withDay ? 'l, d/m/Y' : 'd/m/Y';
 
             return $carbon->translatedFormat($format);
         } catch (\Exception $e) {
@@ -113,7 +114,8 @@ class FormatHelper
     }
 
     /**
-     * Format datetime to Indonesian Format (e.g. 16 Juni 2026 09:55 WIB).
+     * Format tampilan baku (e.g. 16/06/2026 09:55) — ADHOC-381; dulu
+     * "16 Juni 2026 09:55 WIB".
      *
      * @param  string|\DateTime|Carbon|null  $datetime
      */
@@ -125,9 +127,9 @@ class FormatHelper
 
         try {
             $carbon = Carbon::parse($datetime)->locale('id');
-            $dateFormat = $withDay ? 'l, d F Y' : 'd F Y';
+            $dateFormat = $withDay ? 'l, d/m/Y' : 'd/m/Y';
 
-            return $carbon->translatedFormat($dateFormat.' H:i').' WIB';
+            return $carbon->translatedFormat($dateFormat.' H:i');
         } catch (\Exception $e) {
             return $datetime;
         }

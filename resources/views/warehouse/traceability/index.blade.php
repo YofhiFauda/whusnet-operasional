@@ -320,7 +320,7 @@
                             </svg>
                         </a>
                         <p class="text-[10px] text-slate-400 font-normal mt-0.5">
-                            Terpasang sejak {{ $serial->installed_at?->translatedFormat('d M Y') ?? '-' }}
+                            Terpasang sejak {{ $serial->installed_at?->translatedFormat('d/m/Y') ?? '-' }}
                         </p>
                         @elseif($serial->current_technician_id)
                         <div class="text-indigo-600 dark:text-indigo-400 inline-flex items-center gap-1.5">
@@ -362,7 +362,7 @@
                 </div>
                 <div class="bg-slate-50/70 dark:bg-slate-900/40 p-3 rounded-lg border border-slate-100 dark:border-slate-800">
                     <span class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Didaftarkan</span>
-                    <span class="font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">{{ $serial->created_at->translatedFormat('d M Y H:i') }}</span>
+                    <span class="font-semibold text-slate-700 dark:text-slate-300 mt-0.5 block">{{ $serial->created_at->translatedFormat('d/m/Y H:i') }}</span>
                 </div>
                 <div class="bg-slate-50/70 dark:bg-slate-900/40 p-3 rounded-lg border border-slate-100 dark:border-slate-800">
                     <span class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total Mutasi Ledger</span>
@@ -427,7 +427,7 @@
                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                     </svg>
-                                    <span>{{ $event->created_at->translatedFormat('d M Y • H:i') }} WIB</span>
+                                    <span>{{ $event->created_at->translatedFormat('d/m/Y H:i') }} WIB</span>
                                 </time>
                             </div>
 
@@ -586,7 +586,7 @@
                     <div class="px-4 sm:px-6 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <p class="font-semibold text-slate-800 dark:text-slate-100">{{ $usage->fopTask?->task_number ?? 'Task tidak tersedia' }} — {{ $usage->fopTask?->tugas ?? 'Pemakaian kabel' }}</p>
-                            <p class="text-slate-500 dark:text-slate-400">Tujuan pemakaian: {{ $usage->customer?->full_name ?? $usage->fopTask?->customer?->full_name ?? $usage->fopTask?->pop?->name ?? 'Lokasi tidak tercatat' }} · {{ $usage->created_at?->translatedFormat('d M Y') }}</p>
+                            <p class="text-slate-500 dark:text-slate-400">Tujuan pemakaian: {{ $usage->customer?->full_name ?? $usage->fopTask?->customer?->full_name ?? $usage->fopTask?->pop?->name ?? 'Lokasi tidak tercatat' }} · {{ $usage->created_at?->translatedFormat('d/m/Y') }}</p>
                         </div>
                         <span class="font-mono font-bold text-slate-800 dark:text-slate-100">{{ (float) $usage->qty }} meter</span>
                     </div>
@@ -607,7 +607,7 @@
                 <div class="px-4 sm:px-6 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <p class="font-semibold text-slate-800 dark:text-slate-100">Lokasi pemakaian: {{ $usage->notes ?? $usage->toPop?->name ?? 'Tidak tercatat' }}</p>
-                        <p class="text-slate-500 dark:text-slate-400">{{ $usage->fopTask?->task_number ?? $usage->reference_number }} · {{ $usage->created_at?->translatedFormat('d M Y') }}</p>
+                        <p class="text-slate-500 dark:text-slate-400">{{ $usage->fopTask?->task_number ?? $usage->reference_number }} · {{ $usage->created_at?->translatedFormat('d/m/Y') }}</p>
                     </div>
                     <span class="font-mono font-bold text-slate-800 dark:text-slate-100">{{ (float) $usage->qty }} meter</span>
                 </div>
@@ -640,7 +640,7 @@
                                     <span class="text-xs font-mono font-medium text-slate-500 dark:text-slate-400">#{{ $event->reference_number }}</span>
                                     @endif
                                 </div>
-                                <time class="text-[11px] sm:text-xs text-slate-400 font-medium">{{ $event->created_at->translatedFormat('d M Y • H:i') }} WIB</time>
+                                <time class="text-[11px] sm:text-xs text-slate-400 font-medium">{{ $event->created_at->translatedFormat('d/m/Y H:i') }} WIB</time>
                             </div>
 
                             @if($rollFromLabel || $rollToLabel)

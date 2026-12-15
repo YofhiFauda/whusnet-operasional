@@ -74,7 +74,7 @@ class ModemSaleReconciliationController extends Controller
                 'CID' => $safe($sale->customer?->cid ?? $sale->customer?->customer_code),
                 'Region' => $safe($sale->customer?->pop?->name),
                 'Harga Jual' => (float) $sale->price,
-                'Tanggal Jual' => $sale->created_at->format('Y-m-d H:i'),
+                'Tanggal Jual' => $sale->created_at->format('d/m/Y H:i'),
                 'Status' => $row['status_label'],
                 'Keterangan' => $row['reason'] ?? '',
             ]);

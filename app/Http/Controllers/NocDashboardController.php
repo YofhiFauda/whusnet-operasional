@@ -810,7 +810,7 @@ class NocDashboardController extends Controller
         $cursor = $start->copy();
         while ($cursor->lte($end)) {
             $monthKeys[] = $cursor->format('Y-m');
-            $labels[] = $cursor->translatedFormat('M Y');
+            $labels[] = $cursor->translatedFormat('m/Y');
             $cursor->addMonth();
         }
 

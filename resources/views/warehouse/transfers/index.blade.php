@@ -167,9 +167,9 @@
                         </td>
                         <td class="px-4 py-3.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300 text-xs">{{ $t->line_count }}</td>
                         <td class="px-4 py-3.5 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                            <div class="font-medium text-slate-700 dark:text-slate-300">{{ $t->created_at?->translatedFormat('d M Y') ?? '—' }}</div>
+                            <div class="font-medium text-slate-700 dark:text-slate-300">{{ $t->created_at?->translatedFormat('d/m/Y') ?? '—' }}</div>
                             <div class="text-xs {{ $t->received_at ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400' }}">
-                                {{ $t->received_at ? 'Diterima '.$t->received_at->translatedFormat('d M Y') : 'Belum diterima' }}
+                                {{ $t->received_at ? 'Diterima '.$t->received_at->translatedFormat('d/m/Y') : 'Belum diterima' }}
                             </div>
                         </td>
                         <td class="px-4 py-3.5 text-right whitespace-nowrap">

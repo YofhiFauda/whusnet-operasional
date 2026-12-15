@@ -238,7 +238,7 @@
                     </div>
                     <div>
                         <p class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">Periode</p>
-                        <p class="font-mono text-text-main mt-0.5">{{ $payment->invoice->billing_period ?? '-' }}</p>
+                        <p class="font-mono text-text-main mt-0.5">{{ \App\Support\IndonesianDate::periode($payment->invoice?->billing_period) }}</p>
                     </div>
                 </div>
 

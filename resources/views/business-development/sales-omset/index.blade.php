@@ -42,7 +42,7 @@
         if (!dateStr) return '—';
         const d = new Date(dateStr);
         if (isNaN(d.getTime())) return dateStr;
-        return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+        return d.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
     }
 }"
 @keydown.escape.window="closeModal()">
@@ -55,7 +55,7 @@
                     Dashboard Omset Sales
                 </h1>
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 font-mono">
-                    {{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('F Y') }}
+                    {{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('m/Y') }}
                 </span>
                 <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -167,7 +167,7 @@
                 </span>
             </div>
             <p class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5 font-medium truncate">
-                Basis komisi periode {{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('M Y') }}
+                Basis komisi periode {{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('m/Y') }}
             </p>
         </div>
     </div>
@@ -277,7 +277,7 @@
                         class="w-full h-9 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all cursor-pointer">
                     @foreach($periodeOptions as $opt)
                         <option value="{{ $opt }}" {{ $periode === $opt ? 'selected' : '' }}>
-                            {{ \Carbon\Carbon::createFromFormat('Y-m', $opt)->locale('id')->translatedFormat('F Y') }}{{ $opt === now()->format('Y-m') ? ' (Berjalan)' : '' }}
+                            {{ \Carbon\Carbon::createFromFormat('Y-m', $opt)->locale('id')->translatedFormat('m/Y') }}{{ $opt === now()->format('Y-m') ? ' (Berjalan)' : '' }}
                         </option>
                     @endforeach
                 </select>
@@ -460,7 +460,7 @@
                                     </div>
                                     <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">Belum Ada Omset</p>
                                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                                        Belum ada omset penjualan pada periode {{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('F Y') }}.
+                                        Belum ada omset penjualan pada periode {{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('m/Y') }}.
                                     </p>
                                     @if($roleId || $salesUserId)
                                         <a href="{{ route('business-development.sales-omset.index', ['periode' => $periode]) }}"
@@ -587,7 +587,7 @@
                                   x-text="selectedSalesData ? selectedSalesData.role_name : '—'"></span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            Periode: <span class="font-mono text-slate-700 dark:text-slate-300 font-medium">{{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('F Y') }}</span> · Akumulasi <span class="font-semibold text-slate-700 dark:text-slate-300" x-text="selectedSalesData ? selectedSalesData.jumlah_pelanggan : 0"></span> pelanggan terdaftar
+                            Periode: <span class="font-mono text-slate-700 dark:text-slate-300 font-medium">{{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('m/Y') }}</span> · Akumulasi <span class="font-semibold text-slate-700 dark:text-slate-300" x-text="selectedSalesData ? selectedSalesData.jumlah_pelanggan : 0"></span> pelanggan terdaftar
                         </p>
                     </div>
                 </div>

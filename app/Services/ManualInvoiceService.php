@@ -9,6 +9,7 @@ use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\RevenueCategory;
 use App\Models\RevenueSubcategory;
+use App\Support\IndonesianDate;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -280,7 +281,7 @@ class ManualInvoiceService
 
         if ($exists) {
             throw ValidationException::withMessages([
-                'billing_period' => "Pelanggan ini sudah punya tagihan langganan untuk periode {$billingPeriod}.",
+                'billing_period' => 'Pelanggan ini sudah punya tagihan langganan untuk periode '.IndonesianDate::periode($billingPeriod).'.',
             ]);
         }
     }

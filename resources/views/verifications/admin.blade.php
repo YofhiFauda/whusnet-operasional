@@ -172,13 +172,13 @@
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Mulai Survey</span>
                         <span class="block text-sm font-mono font-bold text-text-main">
-                            {{ $survey->started_at ? $survey->started_at->format('d M Y, H:i') : '-' }}
+                            {{ \App\Support\IndonesianDate::tanggalJam($survey->started_at) }}
                         </span>
                     </div>
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Selesai Survey</span>
                         <span class="block text-sm font-mono font-bold text-text-main">
-                            {{ $survey->completed_at ? $survey->completed_at->format('d M Y, H:i') : '-' }}
+                            {{ \App\Support\IndonesianDate::tanggalJam($survey->completed_at) }}
                         </span>
                     </div>
                     <div>
@@ -294,7 +294,7 @@
                     @if($survey->requested_installation_date)
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Request Pemasangan Pelanggan</span>
-                        <span class="block text-sm font-mono font-bold text-text-main">{{ \App\Support\IndonesianDate::date($survey->requested_installation_date) }}</span>
+                        <span class="block text-sm font-mono font-bold text-text-main">{{ \App\Support\IndonesianDate::tanggal($survey->requested_installation_date) }}</span>
                     </div>
                     @endif
                     @if($survey->required_tools)
@@ -407,13 +407,13 @@
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Mulai Pemasangan</span>
                         <span class="block text-sm font-mono font-bold text-text-main">
-                            {{ $installation->started_at ? $installation->started_at->format('d M Y, H:i') : '-' }}
+                            {{ \App\Support\IndonesianDate::tanggalJam($installation->started_at) }}
                         </span>
                     </div>
                     <div>
                         <span class="block text-[10px] font-bold uppercase tracking-wider text-primary mb-1">Selesai Pemasangan</span>
                         <span class="block text-sm font-mono font-bold text-text-main">
-                            {{ $installation->completed_at ? $installation->completed_at->format('d M Y, H:i') : '-' }}
+                            {{ \App\Support\IndonesianDate::tanggalJam($installation->completed_at) }}
                         </span>
                     </div>
                     @if($installation->started_at && $installation->completed_at)
@@ -998,7 +998,7 @@
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4 mb-4">
                             <div>
                                 <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Tanggal Aktivasi</span>
-                                <span class="block text-sm font-bold text-text-main">{{ $initialInvoice->issue_date?->translatedFormat('d F Y') ?? '-' }}</span>
+                                <span class="block text-sm font-bold text-text-main">{{ \App\Support\IndonesianDate::tanggal($initialInvoice->issue_date) }}</span>
                             </div>
                             <div>
                                 <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Prorata</span>
@@ -1044,7 +1044,7 @@
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-4">
                             <div>
                                 <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Tanggal Aktivasi</span>
-                                <span class="block text-sm font-bold text-text-main">{{ \Illuminate\Support\Carbon::parse($pendingInitialInvoice['issue_date'])->translatedFormat('d F Y') }}</span>
+                                <span class="block text-sm font-bold text-text-main">{{ \App\Support\IndonesianDate::tanggal($pendingInitialInvoice['issue_date']) }}</span>
                             </div>
                             <div>
                                 <span class="block text-[10px] font-bold uppercase tracking-wider text-text-muted mb-1">Prorata</span>
@@ -1641,7 +1641,7 @@
     }
 
     function namaBulan(d) {
-        return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
+        return new Intl.DateTimeFormat('id-ID', { month: '2-digit', year: 'numeric' }).format(d);
     }
 
     // Admin mengedit field prorata manual → tandai dirty supaya calculateFees()
@@ -1736,7 +1736,7 @@
             autoProrateAmount = Math.round((daysActive / daysInMonth) * baseMonthly);
 
             const bulanAktivasi = namaBulan(issueDateObj);
-            const fmtTanggal = (d) => new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+            const fmtTanggal = (d) => new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
             const tanggalAktivasi = fmtTanggal(issueDateObj);
 
             // Rentang hari yang benar-benar ditagih: mulai sehari setelah

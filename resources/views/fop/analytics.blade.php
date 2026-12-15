@@ -267,7 +267,7 @@
             <div class="px-5 py-3.5 border-b border-border">
                 <h3 class="text-xs font-bold text-text-main uppercase tracking-wider">Solving Terbanyak</h3>
                 @if($completedByWarning)
-                <p class="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5">⚠ {{ \Illuminate\Support\Carbon::parse('2026-08-07')->translatedFormat('d M Y') }} — kolom pencatat penyelesai baru mulai dilacak sejak tanggal itu, angka historis sebelumnya mungkin belum lengkap.</p>
+                <p class="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5">⚠ {{ \Illuminate\Support\Carbon::parse('2026-08-07')->translatedFormat('d/m/Y') }} — kolom pencatat penyelesai baru mulai dilacak sejak tanggal itu, angka historis sebelumnya mungkin belum lengkap.</p>
                 @endif
             </div>
             @include('fop.partials.analytics-leaderboard-table', ['rows' => $solvingLeaderboard, 'kind' => 'solving', 'total' => $solvingLeaderboardTotal, 'emptyText' => 'Gak ada task selesai tercatat di periode ini.'])

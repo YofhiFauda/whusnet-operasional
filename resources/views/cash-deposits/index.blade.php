@@ -127,7 +127,7 @@
                                 @if ($deposit->reference_no)
                                     · Ref <span class="font-mono">{{ $deposit->reference_no }}</span>
                                 @endif
-                                · {{ $deposit->submitted_at?->translatedFormat('d M Y H:i') }}
+                                · {{ $deposit->submitted_at?->translatedFormat('d/m/Y H:i') }}
                             </div>
 
                             @if ($deposit->note)

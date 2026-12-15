@@ -372,7 +372,7 @@
                             {{-- Waktu Registrasi --}}
                             <td class="px-4 py-3 align-top whitespace-nowrap">
                                 <span class="font-mono text-slate-700 dark:text-slate-300 block">
-                                    {{ \App\Support\IndonesianDate::dateTime($customer->created_at) }}
+                                    {{ \App\Support\IndonesianDate::tanggalJam($customer->created_at) }}
                                 </span>
                                 <span class="text-[10px] text-slate-400 dark:text-slate-500 block mt-0.5">
                                     {{ $customer->created_at?->diffForHumans() }}
@@ -489,7 +489,7 @@
                     {{-- Row 3: Action --}}
                     <div class="pt-2 flex items-center justify-between border-t border-slate-100 dark:border-slate-700/50">
                         <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">
-                            {{ \App\Support\IndonesianDate::dateTime($customer->created_at) }}
+                            {{ \App\Support\IndonesianDate::tanggalJam($customer->created_at) }}
                         </span>
                         @include('customer-registration-verifications.partials.survey-timer')
                         <a href="{{ route('customer-registration-verifications.show', $customer) }}"

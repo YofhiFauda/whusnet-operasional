@@ -127,7 +127,7 @@
                 <span class="text-[9px] font-bold uppercase tracking-wider text-text-muted font-ui select-none">Jadwal</span>
                 <div class="mt-1.5">
                     <span class="text-xs font-bold font-mono text-text-main block leading-tight">{{ $task->scheduled_at?->format('H:i') ?? '—' }}</span>
-                    <span class="text-[9px] text-text-muted font-ui block mt-0.5 leading-none">{{ $task->scheduled_at?->translatedFormat('d M Y') ?? 'Belum dijadwalkan' }}</span>
+                    <span class="text-[9px] text-text-muted font-ui block mt-0.5 leading-none">{{ $task->scheduled_at?->translatedFormat('d/m/Y') ?? 'Belum dijadwalkan' }}</span>
                 </div>
             </div>
             {{-- Metric 3: Target SLA --}}
@@ -378,7 +378,7 @@
                             <div>
                                 <p class="text-[9px] font-bold uppercase tracking-wider text-text-muted mb-0.5 select-none">Mulai</p>
                                 <p class="font-mono font-bold text-text-main text-xs">{{ $showStartedAt->format('H:i') }}</p>
-                                <p class="text-[9px] text-text-muted select-none">{{ $showStartedAt->translatedFormat('d M Y') }}</p>
+                                <p class="text-[9px] text-text-muted select-none">{{ $showStartedAt->translatedFormat('d/m/Y') }}</p>
                             </div>
                             <svg class="h-4 w-4 text-slate-400 shrink-0 select-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 8.25L21 12m0 0l-3.75 3.75M21 12H3" />
@@ -386,7 +386,7 @@
                             <div class="text-right">
                                 <p class="text-[9px] font-bold uppercase tracking-wider text-text-muted mb-0.5 select-none">Selesai</p>
                                 <p class="font-mono font-bold text-text-main text-xs">{{ $showCompletedAt->format('H:i') }}</p>
-                                <p class="text-[9px] text-text-muted select-none">{{ $showCompletedAt->translatedFormat('d M Y') }}</p>
+                                <p class="text-[9px] text-text-muted select-none">{{ $showCompletedAt->translatedFormat('d/m/Y') }}</p>
                             </div>
                         </div>
                         <div class="pt-2 border-t border-border flex items-center justify-between text-xs select-none">
@@ -628,7 +628,7 @@
                         </div>
                         <div class="bg-surface-muted border border-border rounded-xl p-3 shadow-xs">
                             <span class="block text-[9px] text-text-muted font-bold uppercase font-ui select-none">Janji Temu</span>
-                            <span class="text-xs font-bold text-text-main font-mono mt-1 block">{{ $task->scheduled_at?->translatedFormat('l, d M Y — H:i') ?: 'Segera' }} WIB</span>
+                            <span class="text-xs font-bold text-text-main font-mono mt-1 block">{{ $task->scheduled_at?->translatedFormat('l, d/m/Y H:i') ?: 'Segera' }} WIB</span>
                         </div>
                     </div>
 
@@ -845,7 +845,7 @@
                     </div>
                     <div class="bg-surface-muted border border-border rounded-xl p-3 shadow-xs">
                         <span class="block text-[9px] text-text-muted font-bold uppercase font-ui select-none">Waktu Selesai Pemasangan</span>
-                        <span class="text-xs font-bold font-mono text-text-main block mt-1">{{ $installReport->completed_at?->translatedFormat('d M Y — H:i') ?: '-' }} WIB</span>
+                        <span class="text-xs font-bold font-mono text-text-main block mt-1">{{ $installReport->completed_at?->translatedFormat('d/m/Y H:i') ?: '-' }} WIB</span>
                     </div>
                 </div>
 
@@ -1226,7 +1226,7 @@
             @endif
             @else
             <span class="w-full sm:w-auto text-center text-xs text-text-muted px-4 py-2.5 border border-border rounded-xl bg-surface font-semibold">
-                Dijadwalkan {{ $task->scheduled_at?->translatedFormat('l, d M Y') }}
+                Dijadwalkan {{ $task->scheduled_at?->translatedFormat('l, d/m/Y') }}
             </span>
             @endif
         @endif

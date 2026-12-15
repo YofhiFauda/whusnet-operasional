@@ -854,6 +854,14 @@ class CustomerController extends Controller
         // Redaman diketik `-19,5` (koma Indonesia) — lihat RedamanInput.
         $request->merge(RedamanInput::fromRequest($request, 'initial_attenuation'));
 
+        // Beli Putus = tanpa masa kontrak — sama seperti
+        // CustomerRegistrationRequest. Field yang di-disable gak ikut
+        // terkirim, jadi tanpa merge ini nilai lama (mis. 12 dari Sewa
+        // sebelumnya) diam-diam tetap nempel setelah ganti ke Beli.
+        if ($request->input('jenis_kontrak') === 'beli') {
+            $request->merge(['contract_period_months' => null]);
+        }
+
         $validated = $request->validate([
             'full_name' => 'required|string|max:150',
             'identity_number' => 'nullable|string|max:50',
@@ -1784,7 +1792,7 @@ class CustomerController extends Controller
         // (`customers.detail.packages.change`) — tanpa permission itu form
         // ganti paket gak pernah dirender.
         $availablePackages = auth()->user()->hasPermission('customers.detail.packages.change')
-            ? InternetPackage::orderBy('name')->get(['id', 'name', 'monthly_price', 'download_speed_mbps', 'upload_speed_mbps'])
+            ? InternetPackage::orderBy('name')->get(['id', 'name', 'package_code', 'monthly_price', 'category', 'package_group', 'bandwidth_label', 'download_speed_mbps', 'upload_speed_mbps'])
             : collect();
 
         // Dropdown alasan Putus Langganan (ADHOC-69) + eligibilitas denda

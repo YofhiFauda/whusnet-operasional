@@ -53,7 +53,7 @@
                     </p>
                     @if($retrievalLog?->retrieved_at)
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 pl-8">
-                        {{ $retrievalLog->retrieved_at->translatedFormat('d F Y, H:i') }} WIB
+                        {{ $retrievalLog->retrieved_at->translatedFormat('d/m/Y H:i') }} WIB
                     </p>
                     @endif
                 </div>

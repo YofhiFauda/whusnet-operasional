@@ -137,7 +137,7 @@
                     </div>
                     <div class="mt-1 pl-7 text-xs md:mt-0 md:pl-0">
                         @if($latest)
-                        <span class="block font-mono tabular-nums text-slate-700 dark:text-slate-300">{{ $latest->created_at->translatedFormat('d M Y, H:i') }}</span>
+                        <span class="block font-mono tabular-nums text-slate-700 dark:text-slate-300">{{ $latest->created_at->translatedFormat('d/m/Y H:i') }}</span>
                         <span class="block truncate text-slate-500 dark:text-slate-400">{{ $latest->outcome->label() }}</span>
                         @endif
                     </div>

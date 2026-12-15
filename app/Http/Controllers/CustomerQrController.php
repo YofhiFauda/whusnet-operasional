@@ -69,7 +69,7 @@ class CustomerQrController extends Controller
             'has_token' => (bool) $activeToken,
             'qr_data_uri' => $dispatchUrl ? $this->qrRenderer->dataUri($dispatchUrl) : null,
             'dispatch_url' => $dispatchUrl,
-            'issued_at' => $activeToken?->issued_at ? IndonesianDate::dateTime($activeToken->issued_at) : null,
+            'issued_at' => $activeToken?->issued_at ? IndonesianDate::tanggalJam($activeToken->issued_at) : null,
             'scan_count' => $activeToken?->scan_count ?? 0,
             'customer' => [
                 'full_name' => $customer->full_name,

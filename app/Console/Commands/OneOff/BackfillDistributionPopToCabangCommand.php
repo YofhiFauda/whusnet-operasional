@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
-#[Signature('distributions:backfill-pop-to-region
+#[Signature('distributions:backfill-pop-to-cabang
     {--force : Benar-benar menulis. Tanpa ini command hanya mencetak daftar usulan}')]
 #[Description('Betulkan distributions.pop_id yang terlanjur menunjuk POP spesifik jadi Region induknya (ADHOC-312: satu Distribusi lazim dipakai bareng lebih dari satu POP dalam Region yang sama). Default hanya mencetak usulan.')]
 class BackfillDistributionPopToCabangCommand extends Command

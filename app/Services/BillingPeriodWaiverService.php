@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\CustomerBillingWaiver;
 use App\Models\Invoice;
 use App\Models\User;
+use App\Support\IndonesianDate;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -157,7 +158,7 @@ class BillingPeriodWaiverService
 
                 if (! $eligible) {
                     throw ValidationException::withMessages([
-                        'periods' => "Periode {$period}: {$ineligibleReason}",
+                        'periods' => 'Periode '.IndonesianDate::periode($period).": {$ineligibleReason}",
                     ]);
                 }
 

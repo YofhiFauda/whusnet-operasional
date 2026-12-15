@@ -346,7 +346,7 @@ class PaymentReportController extends Controller
             $payment->customer->customer_code ?? '-',
             $payment->customer->full_name ?? '-',
             $payment->pop->name ?? '-',
-            $payment->payment_date ? $payment->payment_date->format('Y-m-d') : '-',
+            $payment->payment_date ? $payment->payment_date->format('d/m/Y') : '-',
             strtoupper($payment->payment_method),
             $payment->collector->name ?? 'Langsung',
             (float) $payment->amount,

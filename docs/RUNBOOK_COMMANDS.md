@@ -190,7 +190,7 @@ sekali di awal — satu Pusat cukup dipakai berulang untuk semua Region.
      * SUNGGUHAN DI REGION TUJUAN (mis. dump ini semuanya kategori=1 tapi
      * secara fisik harus jadi POP D6, bukan D1 — karena D1..D5 sudah
      * dipakai OLT lain di Region D yang sama):
-     * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET --POP-map=1:6
+     * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET --mini-pop-map=1:6
      *  */
     protected $signature = 'app:import-legacy-sql
                         {file? : The path to the legacy sql dump. Default: sand_db_sandya.sql}
@@ -198,7 +198,7 @@ sekali di awal — satu Pusat cukup dipakai berulang untuk semua Region.
                         {--branch-name= : Tentukan Nama Region target (contoh: Jetis, Siman)}
                         {--pusat-code= : WAJIB. pop_code dari Pop type=pusat yang sudah ada (dibuat manual di Master Region) — Region baru dari command ini jadi anak Pusat tsb}
                         {--without-billing : Impor pelanggan/layanan/data teknis saja, tanpa tagihan & pembayaran legacy}
-                        {--POP-map= : Peta ulang nomor kategori_perangkat_jaringan LEGACY (khusus per-dump) ke segmen POP SUNGGUHAN di Master Region, format "1:6,2:7". Wajib dipakai kalau dump berasal dari instalasi/region lama yang penomoran OLT-nya sendiri (mis. selalu mulai dari 1) tidak sama dengan penomoran POP nyata di bawah Region tujuan (mis. dump ini semuanya harus jadi POP D6, bukan D1). Kategori yang tidak disebut di peta ini tetap dipakai apa adanya.}';
+                        {--mini-pop-map= : Peta ulang nomor kategori_perangkat_jaringan LEGACY (khusus per-dump) ke segmen POP SUNGGUHAN di Master Region, format "1:6,2:7". Wajib dipakai kalau dump berasal dari instalasi/region lama yang penomoran OLT-nya sendiri (mis. selalu mulai dari 1) tidak sama dengan penomoran POP nyata di bawah Region tujuan (mis. dump ini semuanya harus jadi POP D6, bukan D1). Kategori yang tidak disebut di peta ini tetap dipakai apa adanya.}';
 ```bash
 php artisan app:import-legacy-sql jetis_db_aplikasi_jetis.sql --branch-code=C --branch-name=Jetis --pusat-code=WHUSNET
 php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET
@@ -216,7 +216,7 @@ Ada opsi `--without-billing` untuk mengimpor pelanggan/layanan/data teknis **tan
 tagihan & pembayaran legacy. Dipakai hanya pada skenario go-live "pelanggan saja" —
 lihat kelompok C-2. Untuk migrasi biasa, jangan dipakai.
 
-#### `--POP-map` — kalau penomoran POP legacy beda dengan Master Region asli
+#### `--mini-pop-map` — kalau penomoran POP legacy beda dengan Master Region asli
 
 Command menerjemahkan `kategori_perangkat_jaringan` di dump legacy jadi segmen
 POP **apa adanya** (`1` → cari/bikin `<kode_cabang>1`, `2` → `<kode_cabang>2`,
@@ -229,13 +229,21 @@ D1–D5 di Region D/Siman sudah dipakai OLT lain, bukan D1) — pemetaan default
 akan salah bikin/menempel ke `D1`. Petakan dulu nomor legacy → segmen asli:
 
 ```bash
-php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET --POP-map=1:6
+php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --pusat-code=WHUSNET --mini-pop-map=1:6
 ```
 
 Format `legacy:asli`, boleh banyak pasangan sekaligus kalau satu dump punya
-beberapa kategori yang semuanya perlu remap: `--POP-map=1:6,2:7,3:8`.
+beberapa kategori yang semuanya perlu remap: `--mini-pop-map=1:6,2:7,3:8`.
 Kategori yang tidak disebut di peta tetap dipakai apa adanya (opsional,
 backward compatible — tanpa flag ini command jalan seperti biasa).
+
+Sejak ADHOC-382 (2026-12-15) POP **hanya** lahir dari `kategori_perangkat_jaringan`
+pelanggan (setelah dipetakan), dan semua Distribusi hasil impor — termasuk yang
+belum dipakai pelanggan — ditempel ke **Region** (aturan ADHOC-312). Dulu
+importer selalu membuat POP `<kode_cabang>1` untuk menampung distribusi tanpa
+pelanggan, tanpa melihat peta: impor Sandya ber-peta `1:6` menempelkan 12
+distribusinya ke D1 milik OLT lain. Impor baru tidak perlu lagi disusul
+`distributions:backfill-pop-to-cabang`.
 
 **Cek dulu isi datanya sebelum menjalankan** — kalau satu dump ternyata punya
 beberapa POP fisik berbeda yang perlu remap, semuanya harus masuk peta
@@ -483,7 +491,7 @@ Kota, 2026-11-26 — 0 Pop, 0 Customer di sistem untuk region itu, hanya ada
 
 Membuat **Customer + CustomerService + CustomerDevice** baru per baris Excel.
 Kalau Region/POP tujuan belum ada di Master Region, command ini yang
-membuatnya (lewat `--pop-code`/`--cid-prefix`/`--POP-code`) — beda dari
+membuatnya (lewat `--pop-code`/`--cid-prefix`/`--mini-pop-code`) — beda dari
 `app:customer-package-reconcile-excel` yang mengasumsikan Region sudah ada.
 
 **Sengaja TIDAK membuat invoice/tagihan apa pun** (keputusan user 2026-11-26) —
@@ -546,7 +554,7 @@ dilengkapi).
 # 1. Dry-run dulu (wajib, cek tabel "siap diimport" + "Dilewati")
 docker compose exec -u www-data app php artisan app:customer-onboard-verifikasi-excel \
   "docs/database/excel/paket-internet/LAPORAN_VERIFIKASI_Pacitan.xlsx" \
-  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --POP-code=K1 \
+  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --mini-pop-code=K1 \
   --config=docs/database/excel/pacitan-nov2026-config.json
 
 # 2. Cari user id pelaku (dicatat sebagai created_by)
@@ -556,7 +564,7 @@ docker compose exec -u www-data app php artisan tinker --execute \
 # 3. Kalau dry-run aman, jalankan beneran
 docker compose exec -u www-data app php artisan app:customer-onboard-verifikasi-excel \
   "docs/database/excel/paket-internet/LAPORAN_VERIFIKASI_Pacitan.xlsx" \
-  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --POP-code=K1 \
+  --pop-name="Pacitan Kota" --pop-code=K --cid-prefix=K --pusat-code=CN --mini-pop-code=K1 \
   --config=docs/database/excel/pacitan-nov2026-config.json \
   --apply --actor-id=<id>
 ```
@@ -565,7 +573,7 @@ Paket tidak lagi dipilih lewat opsi: tiap baris dicocokkan ke katalog Home
 lewat harga (TAGIHAN) + KAPASITAS. Baris yang harganya tidak ada di katalog
 atau ambigu muncul di tabel "Dilewati" — bukan ditebak.
 
-`--pop-code`/`--cid-prefix`/`--POP-code` hanya dipakai kalau Region/
+`--pop-code`/`--cid-prefix`/`--mini-pop-code` hanya dipakai kalau Region/
 POP-nya belum ada — kalau sudah ada (nama Region ketemu persis via
 `--pop-name`, atau POP ketemu via `pop_code`), command langsung
 memakainya, opsi itu diabaikan.

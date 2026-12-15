@@ -35,7 +35,7 @@
     {{-- Pill trigger --}}
     <button type="button" @click="open ? (open = false) : openPanel($event)"
         :aria-expanded="open ? 'true' : 'false'"
-        aria-label="Filter Region atau Region"
+        aria-label="Filter Region atau POP"
         class="h-[38px] w-full inline-flex items-center gap-2 px-3 rounded-lg border border-border bg-surface
                text-xs text-text-main hover:border-primary/60 focus:outline-none focus:border-primary
                focus:ring-2 focus:ring-primary-border transition-colors">

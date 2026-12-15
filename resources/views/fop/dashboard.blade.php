@@ -19,7 +19,7 @@
                 </div>
                 <div>
                     <h1 class="text-xl font-bold text-text-main leading-tight tracking-tight font-sans">FOP Dashboard</h1>
-                    <p class="text-xs text-text-muted mt-0.5 font-sans">Monitoring terpadu modul lapangan, armada teknisi, material, & SLA · {{ now()->translatedFormat('l, d F Y') }}</p>
+                    <p class="text-xs text-text-muted mt-0.5 font-sans">Monitoring terpadu modul lapangan, armada teknisi, material, & SLA · {{ now()->translatedFormat('l, d/m/Y') }}</p>
                 </div>
             </div>
         </div>

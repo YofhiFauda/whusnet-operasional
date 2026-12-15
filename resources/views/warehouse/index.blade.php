@@ -263,7 +263,7 @@
             @endif
 
             <div class="pt-3 border-t border-slate-100 dark:border-slate-700/60 text-[11.5px] text-slate-400 flex items-center justify-between gap-x-3 gap-y-1.5">
-                <span>Dipantau realtime per {{ now()->translatedFormat('d F Y') }}</span>
+                <span>Dipantau realtime per {{ now()->translatedFormat('d/m/Y') }}</span>
                 <a href="{{ route('warehouse.history.index') }}" class="text-sky-600 dark:text-sky-400 font-semibold hover:underline">Buka Ledger Lengkap →</a>
             </div>
         </div>
@@ -792,7 +792,7 @@
                                     </div>
                                     <div class="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/50 flex items-center justify-between text-[10.5px] text-slate-400 font-mono">
                                         <span class="truncate">{{ $rcv->reference_number ? 'Ref: '.$rcv->reference_number : 'Oleh: '.($rcv->createdBy->name ?? 'Sistem') }}</span>
-                                        <span class="shrink-0">{{ $rcv->created_at->format('d/m H:i') }}</span>
+                                        <span class="shrink-0">{{ $rcv->created_at->format('d/m/Y H:i') }}</span>
                                     </div>
                                     @if($rcv->serial)
                                     <div class="mt-1 flex items-center gap-1 text-[10.5px] font-mono text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 px-2 py-0.5 rounded border border-sky-100 dark:border-sky-900/40 truncate">
@@ -908,7 +908,7 @@
                                     </div>
                                     <div class="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/50 flex items-center justify-between text-[10.5px] text-slate-400 font-mono">
                                         <span class="truncate">{{ $trf->reference_number ?? ($trf->transfer->reference_number ?? 'Transfer') }}</span>
-                                        <span class="shrink-0">{{ $trf->created_at->format('d/m H:i') }}</span>
+                                        <span class="shrink-0">{{ $trf->created_at->format('d/m/Y H:i') }}</span>
                                     </div>
                                     @if($trf->serial)
                                     <div class="mt-1 flex items-center gap-1 text-[10.5px] font-mono text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 px-2 py-0.5 rounded border border-sky-100 dark:border-sky-900/40 truncate">
@@ -1018,7 +1018,7 @@
                                     </div>
                                     <div class="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/50 flex items-center justify-between text-[10.5px] text-slate-400 font-mono">
                                         <span class="truncate">{{ $iss->reference_number ?? 'Handover' }}</span>
-                                        <span class="shrink-0">{{ $iss->created_at->format('d/m H:i') }}</span>
+                                        <span class="shrink-0">{{ $iss->created_at->format('d/m/Y H:i') }}</span>
                                     </div>
                                     @if($iss->serial)
                                     <div class="mt-1 flex items-center gap-1 text-[10.5px] font-mono text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/40 px-2 py-0.5 rounded border border-sky-100 dark:border-sky-900/40 truncate">

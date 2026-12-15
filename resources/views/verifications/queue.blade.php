@@ -82,7 +82,7 @@
                         <td class="px-4 py-3.5 font-medium text-text-main">{{ $customer->full_name }}</td>
                         <td class="px-4 py-3.5 font-mono text-xs whitespace-nowrap">{{ $customer->primary_phone }}</td>
                         <td class="px-4 py-3.5">{{ $customer->village->name ?? '-' }}</td>
-                        <td class="px-4 py-3.5 font-mono text-xs whitespace-nowrap">{{ $customer->created_at->format('Y-m-d H:i') }}</td>
+                        <td class="px-4 py-3.5 font-mono text-xs whitespace-nowrap">{{ \App\Support\IndonesianDate::tanggalJam($customer->created_at) }}</td>
                         @include('verifications.partials.queue-status-cells', ['customer' => $customer, 'installation' => $installation])
                     </tr>
                 @empty

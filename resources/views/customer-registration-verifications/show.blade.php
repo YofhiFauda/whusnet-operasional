@@ -59,7 +59,7 @@
                     </span>
                 </div>
                 <div class="flex items-center gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
-                    <span>Terdaftar pada <strong class="font-mono text-slate-700 dark:text-slate-300">{{ \App\Support\IndonesianDate::dateTime($customer->created_at) }}</strong></span>
+                    <span>Terdaftar pada <strong class="font-mono text-slate-700 dark:text-slate-300">{{ \App\Support\IndonesianDate::tanggalJam($customer->created_at) }}</strong></span>
                     <span>·</span>
                     <span>Region: <strong class="text-slate-700 dark:text-slate-300">{{ $customer->pop?->name ?? '—' }}</strong></span>
                     <span>·</span>

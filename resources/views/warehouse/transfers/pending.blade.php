@@ -57,7 +57,7 @@
                             <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $transfer->fromPop->name }} <span class="text-slate-400">→</span> {{ $transfer->toPop->name }}</td>
                             <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $transfer->line_count }} baris</td>
                             <td class="px-5 py-3 text-slate-500 dark:text-slate-400">
-                                {{ $transfer->created_at->translatedFormat('d M Y • H:i') }} WIB
+                                {{ $transfer->created_at->translatedFormat('d/m/Y H:i') }} WIB
                                 <div class="text-xs">oleh {{ $transfer->createdBy?->name ?? 'Sistem' }}</div>
                             </td>
                             <td class="px-5 py-3 text-right">
@@ -113,7 +113,7 @@
                             <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $transfer->fromPop->name }} <span class="text-slate-400">→</span> {{ $transfer->toPop->name }}</td>
                             <td class="px-5 py-3 text-slate-600 dark:text-slate-300">{{ $transfer->line_count }} baris</td>
                             <td class="px-5 py-3 text-slate-500 dark:text-slate-400">
-                                {{ $transfer->created_at->translatedFormat('d M Y • H:i') }} WIB
+                                {{ $transfer->created_at->translatedFormat('d/m/Y H:i') }} WIB
                                 <div class="text-xs">oleh {{ $transfer->createdBy?->name ?? 'Sistem' }}</div>
                             </td>
                             <td class="px-5 py-3 text-right">

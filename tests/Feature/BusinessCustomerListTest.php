@@ -153,7 +153,7 @@ class BusinessCustomerListTest extends TestCase
         $response->assertSee('2 AP TpLink Omada AX1800');
         $response->assertSee('1 ONT F670L');
         $response->assertSee('Rp 500.000');
-        $response->assertSee('06 Juni 2026');
+        $response->assertSee('06/06/2026'); // format tampilan DD/MM/YYYY (ADHOC-381)
     }
 
     public function test_price_without_ppn_shows_same_amount_and_no_ppn_label(): void

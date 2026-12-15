@@ -926,7 +926,7 @@ class DashboardController extends Controller
         $paymentSeries = [];
 
         foreach ($months as $m) {
-            $labels[] = Carbon::createFromFormat('Y-m', $m)->translatedFormat('M Y');
+            $labels[] = Carbon::createFromFormat('Y-m', $m)->translatedFormat('m/Y');
             $invoiceSeries[] = (float) ($invoicesByMonth->get($m) ?? 0);
             $paymentSeries[] = (float) ($paymentsByMonth->get($m) ?? 0);
         }
@@ -978,7 +978,7 @@ class DashboardController extends Controller
         $terminatedSeries = [];
 
         foreach ($months as $m) {
-            $labels[] = Carbon::createFromFormat('Y-m', $m)->translatedFormat('M Y');
+            $labels[] = Carbon::createFromFormat('Y-m', $m)->translatedFormat('m/Y');
             $newActiveSeries[] = (int) ($newActiveByMonth->get($m) ?? 0);
             $terminatedSeries[] = (int) ($terminatedByMonth->get($m) ?? 0);
         }

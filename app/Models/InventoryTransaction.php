@@ -82,6 +82,7 @@ class InventoryTransaction extends Model
             'to_infrastructure_port_id' => 'integer',
             'to_pop_id' => 'integer',
             'from_pop_id' => 'integer',
+            'recorded_at' => 'datetime',
         ];
     }
 

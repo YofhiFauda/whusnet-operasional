@@ -82,7 +82,7 @@
                         @endphp
                         <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold border {{ $badge }}">{{ $req->status->label() }}</span>
                     </td>
-                    <td class="px-6 py-3.5 text-xs text-slate-400">{{ $req->created_at->translatedFormat('d M Y H:i') }}</td>
+                    <td class="px-6 py-3.5 text-xs text-slate-400">{{ $req->created_at->translatedFormat('d/m/Y H:i') }}</td>
                 </tr>
                 @endforeach
             </tbody>

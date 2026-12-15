@@ -51,12 +51,13 @@
             <!-- Pilih Paket Baru -->
             <div>
                 <label for="pkg-select" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Paket Baru</label>
+                <x-select-search searchHint="Ketik kode, kecepatan, atau harga…">
                 <select id="pkg-select" name="internet_package_id" required onchange="loadPackagePreview()" class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-sky-500 focus:outline-none transition-all">
                     <option value="">Pilih paket baru...</option>
-                    @foreach($packages as $package)
-                    <option value="{{ $package->id }}">{{ $package->name }} — Rp {{ number_format((float) $package->monthly_price, 0, ',', '.') }}</option>
-                    @endforeach
+                    <x-package-options :packages="$packages" />
                 </select>
+                </x-select-search>
+                <x-package-summary for="pkg-select" />
             </div>
 
             {{-- Kategori ganti paket — dipakai Laporan CS (PackageChangeCategory). --}}

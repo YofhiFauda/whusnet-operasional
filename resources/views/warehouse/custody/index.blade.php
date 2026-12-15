@@ -446,7 +446,7 @@
                                 @php $issue = $serialIssuers->get($serial->id); @endphp
                                 @if($issue)
                                 <div class="font-semibold text-slate-700 dark:text-slate-200">{{ $issue->createdBy->name ?? 'Sistem' }}</div>
-                                <div class="text-[11px] text-slate-400" title="{{ $issue->created_at?->translatedFormat('d M Y H:i') }}">{{ $issue->created_at?->diffForHumans() ?? '-' }}</div>
+                                <div class="text-[11px] text-slate-400" title="{{ $issue->created_at?->translatedFormat('d/m/Y H:i') }}">{{ $issue->created_at?->diffForHumans() ?? '-' }}</div>
                                 @else
                                 <span class="text-[11px] text-slate-400">—</span>
                                 @endif
@@ -1253,7 +1253,7 @@
 
                             <!-- Tanggal Diambil -->
                             <td class="px-6 py-4 whitespace-nowrap text-xs text-slate-700 dark:text-slate-300">
-                                <div>{{ $retrievedAt?->translatedFormat('d M Y') ?? '—' }}</div>
+                                <div>{{ $retrievedAt?->translatedFormat('d/m/Y') ?? '—' }}</div>
                                 @if($retrievedAt)
                                 <span class="text-[10px] text-slate-400 dark:text-slate-400 block mt-0.5">{{ $retrievedAt->diffForHumans() }}</span>
                                 @endif
@@ -1326,7 +1326,7 @@
                             @if($retrievedAt)
                             <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-[11px]">
                                 <span>Diambil:</span>
-                                <span>{{ $retrievedAt->translatedFormat('d M Y') }} ({{ $retrievedAt->diffForHumans() }})</span>
+                                <span>{{ $retrievedAt->translatedFormat('d/m/Y') }} ({{ $retrievedAt->diffForHumans() }})</span>
                             </div>
                             @endif
                         </div>

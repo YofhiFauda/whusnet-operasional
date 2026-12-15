@@ -105,7 +105,7 @@ class MigrateLegacyDataCommand extends Command
      * SUNGGUHAN DI REGION TUJUAN (mis. dump ini semuanya kategori=1 tapi
      * secara fisik harus jadi POP D6, bukan D1 — karena D1..D5 sudah
      * dipakai OLT lain di Region D yang sama):
-     * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --POP-map=1:6
+     * php artisan app:import-legacy-sql sand_db_sandya.sql --branch-code=D --branch-name=Siman --mini-pop-map=1:6
      *
      * WAJIB SELALU SERTAKAN --pusat-code (pop_code dari Pop type=pusat yang
      * SUDAH ADA, dibuat manual lewat Master Region). Region baru dari command
@@ -120,7 +120,7 @@ class MigrateLegacyDataCommand extends Command
                         {--branch-name= : Tentukan Nama Region target (contoh: Jetis, Siman)}
                         {--pusat-code= : WAJIB. pop_code dari Pop type=pusat yang sudah ada (dibuat manual di Master Region) — Region baru dari command ini jadi anak Pusat tsb}
                         {--without-billing : Impor pelanggan/layanan/data teknis saja, tanpa tagihan & pembayaran legacy}
-                        {--POP-map= : Peta ulang nomor kategori_perangkat_jaringan LEGACY (khusus per-dump) ke segmen POP SUNGGUHAN di Master Region, format "1:6,2:7". Wajib dipakai kalau dump berasal dari instalasi/region lama yang penomoran OLT-nya sendiri (mis. selalu mulai dari 1) tidak sama dengan penomoran POP nyata di bawah Region tujuan (mis. dump ini semuanya harus jadi POP D6, bukan D1). Kategori yang tidak disebut di peta ini tetap dipakai apa adanya.}';
+                        {--mini-pop-map= : Peta ulang nomor kategori_perangkat_jaringan LEGACY (khusus per-dump) ke segmen POP SUNGGUHAN di Master Region, format "1:6,2:7". Wajib dipakai kalau dump berasal dari instalasi/region lama yang penomoran OLT-nya sendiri (mis. selalu mulai dari 1) tidak sama dengan penomoran POP nyata di bawah Region tujuan (mis. dump ini semuanya harus jadi POP D6, bukan D1). Kategori yang tidak disebut di peta ini tetap dipakai apa adanya.}';
 
     /**
      * The console command description.
@@ -496,12 +496,18 @@ class MigrateLegacyDataCommand extends Command
                 $distName = (! empty($meta['name']) && $meta['name'] !== '-') ? $meta['name'] : $distributionCode;
                 $distDesc = (! empty($meta['description']) && $meta['description'] !== '-') ? $meta['description'] : 'Distribusi '.$distributionCode;
 
+                // Distribusi milik REGION, bukan POP (ADHOC-312): satu ODP
+                // lazim dipakai bareng beberapa POP dalam Region yang sama,
+                // dan NetworkAssignmentService::distributionBelongsToPop()
+                // menolak Distribusi yang menempel ke POP ("tidak sesuai
+                // Region"). Dulu ditempel ke $miniPop → setiap impor harus
+                // disusul distributions:backfill-pop-to-cabang.
                 Distribution::firstOrCreate(
                     [
                         'code' => $distributionCode,
                     ],
                     [
-                        'pop_id' => $miniPop->id,
+                        'pop_id' => ($branchPop ?? $miniPop)->id,
                         'name' => $distName,
                         'description' => $distDesc,
                     ]
@@ -526,25 +532,15 @@ class MigrateLegacyDataCommand extends Command
             }
         }
 
-        // Seed any remaining distributions from legacy table that don't have customers yet
-        // We put them under the default POP of the resolved Region
+        // Distribusi legacy yang belum dipakai pelanggan mana pun tetap
+        // diimpor, ditempel ke REGION (ADHOC-312, lihat komentar di atas).
+        // Dulu ditempel ke POP default "{Region}1" yang dibuat di sini tanpa
+        // melihat --mini-pop-map: impor ber-peta (mis. Siman 1:6) memunculkan
+        // POP rekaan D1, atau menempel ke D1 milik OLT lain. POP hanya boleh
+        // lahir dari kategori_perangkat_jaringan pelanggan (loop di atas).
         $firstPop = collect($legacyPopMap)->first();
-        if ($firstPop) {
-            $branchPop = $firstPop['pop_model'];
-            $defaultMiniPopCode = $firstPop['pop_code'].'1';
-            $defaultMiniPop = Pop::firstOrCreate(
-                ['pop_code' => $defaultMiniPopCode],
-                [
-                    'code' => $defaultMiniPopCode,
-                    'name' => $defaultMiniPopCode,
-                    'type' => 'mini_pop',
-                    'parent_id' => $branchPop?->id,
-                    'status' => 'active',
-                    'registration_prefix' => 'RQ',
-                    'cid_prefix' => $firstPop['pop_code'],
-                ]
-            );
-
+        $regionDistribusiSisa = $firstPop['pop_model'] ?? null;
+        if ($regionDistribusiSisa) {
             foreach ($distribusiMetaMap as $code => $meta) {
                 if (! isset($createdDistributions[$code])) {
                     $distName = (! empty($meta['name']) && $meta['name'] !== '-') ? $meta['name'] : $code;
@@ -555,7 +551,7 @@ class MigrateLegacyDataCommand extends Command
                             'code' => $code,
                         ],
                         [
-                            'pop_id' => $defaultMiniPop->id,
+                            'pop_id' => $regionDistribusiSisa->id,
                             'name' => $distName,
                             'description' => $distDesc,
                         ]
@@ -630,8 +626,8 @@ class MigrateLegacyDataCommand extends Command
                 'old_package_id' => $row['KODEPAKET'],
                 'name' => $row['NAMA_PAKET'] ?: 'Default Paket',
                 'monthly_price' => (int) ($row['HARGA'] ?? 0),
-                'download_speed' => $row['SPEEDDOWN'] > 0 ? ($row['SPEEDDOWN'] / 1000) : 10,
-                'upload_speed' => $row['SPEEDUP'] > 0 ? ($row['SPEEDUP'] / 1000) : 10,
+                'download_speed' => $this->legacySpeedToMbps($row['SPEEDDOWN'] ?? null),
+                'upload_speed' => $this->legacySpeedToMbps($row['SPEEDUP'] ?? null),
                 'package_type' => $row['JENIS_PAKET'] ?: 'Broadband',
                 'category' => $row['KATEGORI_PAKET'] ?: 'Home',
             ];
@@ -2084,7 +2080,28 @@ class MigrateLegacyDataCommand extends Command
     }
 
     /**
-     * Parse `--POP-map="1:6,2:7"` jadi `['1' => '6', '2' => '7']`.
+     * Kecepatan paket legacy (`paket.SPEEDDOWN`/`SPEEDUP`) → Mbps.
+     *
+     * Satuan di dump legacy CAMPUR: mayoritas kbps (5000 = 5 Mbps), tapi
+     * sebagian paket sudah ditulis dalam Mbps (dump Jetis: "Whus 1" = 13,
+     * "Corporate 100 Mbps" = 100). Dulu semua dibagi 1000, hasilnya 0,013 Mbps
+     * dan 0,1 Mbps tersimpan di master paket (ditemukan 2026-12-15). Nilai
+     * di bawah 1000 dianggap sudah Mbps — paket < 1 Mbps tidak pernah dijual.
+     * Kosong/nol tetap default lama 10 Mbps.
+     */
+    private function legacySpeedToMbps(mixed $raw): float
+    {
+        $value = (float) $raw;
+
+        if ($value <= 0) {
+            return 10;
+        }
+
+        return $value < 1000 ? $value : $value / 1000;
+    }
+
+    /**
+     * Parse `--mini-pop-map="1:6,2:7"` jadi `['1' => '6', '2' => '7']`.
      * Kedua sisi dinormalisasi lewat aturan yang sama dengan
      * `normalizeLegacyMiniPopSegment()` (uppercase, non-alnum dibuang) supaya
      * key-nya konsisten dicocokkan ke hasil normalisasi kategori legacy.

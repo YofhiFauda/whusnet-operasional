@@ -196,7 +196,7 @@ class MarketingMerchandiseController extends Controller
                 foreach ($rows as $row) {
                     $location = $row->toPop ?? $row->fromPop;
                     fputcsv($output, [
-                        $row->created_at->format('Y-m-d H:i:s'),
+                        $row->created_at->format('d/m/Y H:i:s'),
                         $safe($row->reference_number),
                         $safe($location?->name),
                         $safe($row->item->name),

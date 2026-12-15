@@ -26,7 +26,7 @@
         </div>
         <div class="min-w-0">
             <dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Masuk Antrean</dt>
-            <dd class="font-mono text-text-main">{{ $customer->created_at->format('d/m/y H:i') }}</dd>
+            <dd class="font-mono text-text-main">{{ \App\Support\IndonesianDate::tanggalJam($customer->created_at) }}</dd>
         </div>
         <div class="col-span-2 min-w-0">
             <dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Waktu (Live)</dt>

@@ -60,7 +60,7 @@
                 </p>
             </div>
             <div class="text-right">
-                <p class="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">{{ $attempt->created_at->translatedFormat('d M Y, H:i') }}</p>
+                <p class="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">{{ $attempt->created_at->translatedFormat('d/m/Y H:i') }}</p>
                 @if($attempt->task)
                 <a href="{{ route('tasks.show', $attempt->task) }}" class="font-mono text-xs font-medium text-sky-700 dark:text-sky-400 hover:underline">{{ $attempt->task->task_number }}</a>
                 @endif
@@ -95,7 +95,7 @@
                     <dd class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                         {{ $attempt->reviewer?->name ?? 'Sistem' }}
                         <span class="text-slate-300 dark:text-slate-600">·</span>
-                        <span class="font-mono tabular-nums">{{ $attempt->reviewed_at->translatedFormat('d M Y, H:i') }}</span>
+                        <span class="font-mono tabular-nums">{{ $attempt->reviewed_at->translatedFormat('d/m/Y H:i') }}</span>
                     </dd>
                     @if($attempt->review_note)
                     <dd class="mt-1 text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 whitespace-pre-line break-words [word-break:break-word]">{{ $attempt->review_note }}</dd>
@@ -114,7 +114,7 @@
                 <li class="text-[13px]">
                     <p class="text-xs">
                         <span class="font-semibold text-slate-800 dark:text-slate-200">{{ $comment->user?->name ?? 'Pengguna dihapus' }}</span>
-                        <span class="font-mono text-slate-400 dark:text-slate-500 tabular-nums">· {{ $comment->created_at->translatedFormat('d M Y, H:i') }}</span>
+                        <span class="font-mono text-slate-400 dark:text-slate-500 tabular-nums">· {{ $comment->created_at->translatedFormat('d/m/Y H:i') }}</span>
                     </p>
                     <p class="mt-0.5 leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line break-words [word-break:break-word]">{{ $comment->body }}</p>
                 </li>

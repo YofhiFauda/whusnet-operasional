@@ -7,6 +7,7 @@ use App\Exceptions\DuplicateInvoiceException;
 use App\Models\CustomerBillingWaiver;
 use App\Models\Invoice;
 use App\Notifications\AppPushNotification;
+use App\Support\IndonesianDate;
 use BackedEnum;
 use InvalidArgumentException;
 
@@ -122,7 +123,7 @@ class InvoiceObserver
         // GenerateMonthlyInvoicesCommand. Pesan menyebut cara mencabutnya.
         if (CustomerBillingWaiver::existsFor($invoice->customer_id, $invoice->billing_period)) {
             throw new InvalidArgumentException(
-                "Periode {$invoice->billing_period} untuk pelanggan ini sudah dibebaskan dari tagihan (Request Putus Langganan/Cuti Berlangganan). "
+                'Periode '.IndonesianDate::periode($invoice->billing_period).' untuk pelanggan ini sudah dibebaskan dari tagihan (Request Putus Langganan/Cuti Berlangganan). '
                 .'Cabut pembebasannya dulu di tab Tagihan Detail Pelanggan kalau memang perlu ditagih lagi.'
             );
         }
@@ -131,7 +132,7 @@ class InvoiceObserver
 
         if ($exists) {
             throw new InvalidArgumentException(
-                "Pelanggan ini sudah punya tagihan langganan untuk periode {$invoice->billing_period}. "
+                'Pelanggan ini sudah punya tagihan langganan untuk periode '.IndonesianDate::periode($invoice->billing_period).'. '
                 .'Satu periode hanya boleh punya satu tagihan langganan (AWAL atau BULANAN, tidak keduanya).'
             );
         }

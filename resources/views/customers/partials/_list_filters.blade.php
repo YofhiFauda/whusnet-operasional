@@ -252,7 +252,7 @@
         @endif
 
         {{-- Region Filter --}}
-        <x-ui.pop-filter :selected-region="$selectedCabang" :selected-mini="$selectedMini" />
+        <x-ui.pop-filter :selected-cabang="$selectedCabang" :selected-mini="$selectedMini" />
 
         {{-- Wilayah Filter --}}
         <x-ui.wilayah-filter :selected-districts="$selectedDistricts" :selected-villages="$selectedVillages" />

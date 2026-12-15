@@ -460,7 +460,7 @@
                 $detailItemData = [
                     'id' => $txn->id,
                     'ref_code' => $txn->reference_number ?? ('TRX-'.$txn->id),
-                    'timestamp' => $group->createdAt->translatedFormat('d M Y, H:i').' WIB',
+                    'timestamp' => $group->createdAt->translatedFormat('d/m/Y H:i').' WIB',
                     'type' => $txn->type->value ?? 'general',
                     'type_label' => $group->typeLabel,
                     'origin' => $txn->fromPop->name ?? ($txn->fromTechnician->name ?? ($txn->transfer?->fromPop?->name ?? 'Pengadaan (Baru)')),
@@ -555,7 +555,7 @@
                                     <span>#{{ $txn->reference_number ?? ('TRX-'.$txn->id) }}</span>
                                     <svg class="w-3 h-3 text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
                                 </span>
-                                <span class="text-[11px] text-slate-700 dark:text-slate-300 font-medium mt-0.5">{{ $group->createdAt->translatedFormat('d M Y') }}</span>
+                                <span class="text-[11px] text-slate-700 dark:text-slate-300 font-medium mt-0.5">{{ $group->createdAt->translatedFormat('d/m/Y') }}</span>
                                 <span class="text-[10px] text-slate-400 font-mono">{{ $group->createdAt->format('H:i') }} WIB ({{ $group->createdAt->diffForHumans() }})</span>
                             </div>
                         </td>
@@ -741,7 +741,7 @@
                         @else
                         <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Selesai</span>
                         @endif
-                        <p class="text-[10px] text-slate-400 mt-1">{{ $group->createdAt->translatedFormat('d M Y, H:i') }}</p>
+                        <p class="text-[10px] text-slate-400 mt-1">{{ $group->createdAt->translatedFormat('d/m/Y H:i') }}</p>
                     </div>
                 </div>
 

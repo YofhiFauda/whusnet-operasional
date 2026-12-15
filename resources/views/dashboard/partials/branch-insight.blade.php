@@ -104,7 +104,7 @@
     @php
         $trend = $insight['trend'] ?? null;
         $trendLabels = collect($trend['months'] ?? [])
-            ->map(fn ($m) => \Illuminate\Support\Carbon::createFromFormat('Y-m', $m)->locale('id')->translatedFormat('M y'))
+            ->map(fn ($m) => \Illuminate\Support\Carbon::createFromFormat('Y-m', $m)->locale('id')->translatedFormat('m/Y'))
             ->all();
         $trendRows = $trend === null ? [] : $trend['branches'];
         $lastIndex = count($trendLabels) - 1;

@@ -88,7 +88,7 @@ class CustomerOnboardFromVerifikasiExcelCommand extends Command
                         {--pop-code= : Kode Region (unique code/pop_code), wajib kalau Region belum ada}
                         {--cid-prefix= : cid_prefix Region, wajib kalau Region belum ada}
                         {--pusat-code= : pop_code dari Pop type=pusat yang sudah ada, wajib kalau Region belum ada — Region baru jadi anak (parent_id) Pusat itu}
-                        {--POP-code= : Kode POP di bawah Region (dibuat kalau belum ada)}
+                        {--mini-pop-code= : Kode POP di bawah Region (dibuat kalau belum ada)}
                         {--config= : Path JSON koreksi CID per nama baris (lihat docblock kelas)}
                         {--actor-id= : User id pelaku, dicatat sebagai created_by}
                         {--apply : Tulis perubahan ke database. Tanpa flag ini cuma dry-run}';

@@ -6,6 +6,7 @@ use App\Enums\BillingSegment;
 use App\Models\PeriodClosing;
 use App\Services\CollectorMonthlyReportService as Report;
 use App\Support\BookPeriod;
+use App\Support\IndonesianDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -110,6 +111,8 @@ class CollectorMonthlyReportController extends Controller
         // enum PHP tak berguna langsung buat JS, dan pemetaan warnanya harus
         // satu tempat (PaymentPeriodType), bukan diketik ulang di Blade/JS.
         $rows = array_map(function (array $row) {
+            // `tanggal` tetap nilai mentah (ADHOC-381) — label tampilan terpisah.
+            $row['tanggal_label'] = $row['tanggal'] ? IndonesianDate::tanggal($row['tanggal']) : null;
             $row['jenis'] = array_map(fn ($label) => [
                 'label' => $label->label(),
                 'badge_class' => $label->badgeClass(),
@@ -147,7 +150,7 @@ class CollectorMonthlyReportController extends Controller
         $writer->addHeader(['Pelanggan', 'Akun', 'Referensi', 'Tanggal', 'Nominal', 'Keterangan']);
 
         foreach ($rows as $row) {
-            $writer->addRow([$row['pelanggan'], $row['akun'], $row['referensi'], $row['tanggal'], $row['nominal'], $row['keterangan']]);
+            $writer->addRow([$row['pelanggan'], $row['akun'], $row['referensi'], $row['tanggal'] ? IndonesianDate::tanggal($row['tanggal']) : null, $row['nominal'], $row['keterangan']]);
         }
 
         $writer->close();
@@ -193,7 +196,7 @@ class CollectorMonthlyReportController extends Controller
 
     private function monthLabel(string $period): string
     {
-        return Report::parsePeriod($period)->translatedFormat('F Y');
+        return Report::parsePeriod($period)->translatedFormat('m/Y');
     }
 
     /**

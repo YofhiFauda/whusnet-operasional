@@ -179,7 +179,7 @@ class WarehouseStockController extends Controller
         $result = $serials->map(fn ($s) => [
             'serial_number' => $s->serial_number,
             'unit_price_snapshot' => $prices->get($s->id) !== null ? (float) $prices->get($s->id) : null,
-            'received_at' => $s->created_at?->translatedFormat('d M Y'),
+            'received_at' => $s->created_at?->translatedFormat('d/m/Y'),
             // Badge Kondisi (analisa-gap-kondisi-barang.md poin 8) — SN
             // gak lolos Issue kalau bekas & belum dicek, jadi admin gudang
             // perlu lihat ini dari daftar quick-look sebelum ngarahin staf.
@@ -231,7 +231,7 @@ class WarehouseStockController extends Controller
                     'price_per_roll' => $pricePerRoll,
                     'total_value' => $totalValue,
                     'vendor' => $roll->vendor,
-                    'received_at' => $roll->received_at?->translatedFormat('d M Y'),
+                    'received_at' => $roll->received_at?->translatedFormat('d/m/Y'),
                 ];
             });
 

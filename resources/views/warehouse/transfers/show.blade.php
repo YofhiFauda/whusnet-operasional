@@ -35,11 +35,11 @@
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Dibuat pada <strong class="text-slate-700 dark:text-slate-200">{{ $transfer->created_at->translatedFormat('d F Y • H:i') }} WIB</strong> oleh <strong class="text-slate-700 dark:text-slate-200">{{ $transfer->createdBy?->name ?? 'Sistem' }}</strong>
+                        Dibuat pada <strong class="text-slate-700 dark:text-slate-200">{{ $transfer->created_at->translatedFormat('d/m/Y H:i') }} WIB</strong> oleh <strong class="text-slate-700 dark:text-slate-200">{{ $transfer->createdBy?->name ?? 'Sistem' }}</strong>
                     </p>
                     @if($transfer->receivedBy)
                     <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1 font-medium">
-                        ✓ Dikonfirmasi terima pada {{ $transfer->received_at->translatedFormat('d F Y • H:i') }} WIB oleh {{ $transfer->receivedBy->name }}
+                        ✓ Dikonfirmasi terima pada {{ $transfer->received_at->translatedFormat('d/m/Y H:i') }} WIB oleh {{ $transfer->receivedBy->name }}
                     </p>
                     @endif
                 </div>

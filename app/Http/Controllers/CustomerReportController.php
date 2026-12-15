@@ -203,7 +203,7 @@ class CustomerReportController extends Controller
                     $customer->internetPackage ? ($customer->internetPackage->upload_speed_mbps.' Mbps') : '-',
                     ucfirst(str_replace('_', ' ', $customer->data_completeness_status)),
                     $customer->subscriptionStatus->name ?? ucfirst(str_replace('_', ' ', $customer->status)),
-                    $customer->registration_date ? $customer->registration_date->format('Y-m-d') : '-',
+                    $customer->registration_date ? $customer->registration_date->format('d/m/Y') : '-',
                 ]);
             }
 
@@ -347,7 +347,7 @@ class CustomerReportController extends Controller
             $customer->alternative_phone ?? '-',
             $customer->npwp ?? '-',
             $customer->email ?? '-',
-            $customer->registration_date?->format('Y-m-d') ?? '-',
+            $customer->registration_date?->format('d/m/Y') ?? '-',
             $customer->pop?->name ?? '-',
             $customer->address ?? '-',
             $customer->latitude ?? '-',

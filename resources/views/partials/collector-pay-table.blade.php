@@ -67,11 +67,11 @@
                                             @if ($invoice->isPiutang())
                                                 <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400 shrink-0">
                                                     <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                                                    {{ $invoice->due_date?->format('d/m') ?? '-' }} (Piutang)
+                                                    {{ $invoice->due_date?->format('d/m/Y') ?? '-' }} (Piutang)
                                                 </span>
                                             @else
                                                 <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">
-                                                    Due {{ $invoice->due_date?->format('d/m') ?? '-' }}
+                                                    Due {{ $invoice->due_date?->format('d/m/Y') ?? '-' }}
                                                 </span>
                                             @endif
                                             <span class="text-[10px] text-slate-400 dark:text-slate-500 font-mono">

@@ -96,7 +96,7 @@
                         @foreach($article->revisions as $revision)
                             <li class="border-l-2 border-slate-200 pl-3 text-sm dark:border-slate-600">
                                 <p class="font-semibold text-slate-800 dark:text-slate-100">Versi {{ $revision->version }} @if($article->published_revision_id === $revision->id)<span class="text-emerald-700 dark:text-emerald-300">· terbit</span>@endif</p>
-                                <p class="text-xs text-slate-500">{{ $revision->created_at?->format('d M Y H:i') }}</p>
+                                <p class="text-xs text-slate-500">{{ $revision->created_at?->format('d/m/Y H:i') }}</p>
                                 @if(auth()->user()->hasPermission('manuals.update') && $revision->id !== $article->revisions->first()?->id)
                                     <form method="POST" action="{{ route('manuals.restore', [$article, $revision]) }}" class="mt-1" onsubmit="return confirm('Pulihkan versi ini sebagai draf baru?')">@csrf<button class="text-xs font-semibold text-sky-700 hover:underline dark:text-sky-300">Pulihkan sebagai draf</button></form>
                                 @endif

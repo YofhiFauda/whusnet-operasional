@@ -254,6 +254,28 @@ class NocPaymentClaimTest extends TestCase
     }
 
     #[Test]
+    public function form_dan_detail_klaim_menampilkan_periode_mm_yyyy(): void
+    {
+        // Permintaan user 2026-12-15: periode tampil "08/2026", bukan "2026-08".
+        // billing_period di DB tetap Y-m — yang berubah cuma teks tampilan.
+        [, , $case] = $this->suspendedCustomer();
+
+        $this->actingAs($this->nocUser)
+            ->get(route('isolir-payment-claims.create', $case->id))
+            ->assertOk()
+            ->assertSee('Periode 08/2026')
+            ->assertDontSee('Periode 2026-08');
+
+        $claim = $this->claimAsNoc($case);
+
+        $this->actingAs($this->nocUser)
+            ->get(route('isolir-payment-claims.show', $claim->id))
+            ->assertOk()
+            ->assertSee('08/2026 ·')
+            ->assertDontSee('2026-08 ·');
+    }
+
+    #[Test]
     public function form_klaim_dan_simpan_memakai_daftar_tagihan_yang_sama(): void
     {
         // Regresi: form menampilkan sisa 100.000 dari invoice BATAL, tapi simpan

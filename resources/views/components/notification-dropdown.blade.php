@@ -205,8 +205,12 @@ function notificationDropdown() {
         },
         
         formatDate(dateString) {
+            // DD/MM/YYYY HH:MM (ADHOC-381) — dirakit manual: Intl id-ID memberi
+            // "03/12/2026, 09.05" (koma + titik jam), bukan format baku.
             const date = new Date(dateString);
-            return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute:'2-digit' });
+            if (isNaN(date.getTime())) return dateString;
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
         }
     }
 }

@@ -421,7 +421,7 @@
                 <p class="text-[11px] text-text-muted mt-0.5">Snapshot ringkasan operasional tiket hari ini untuk pergantian tugas tim NOC.</p>
             </div>
             <span class="text-[10px] font-bold text-text-muted bg-surface-muted px-2 py-0.5 rounded font-mono">
-                {{ today()->format('d M Y') }}
+                {{ today()->format('d/m/Y') }}
             </span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-center">

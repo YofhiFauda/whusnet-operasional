@@ -90,7 +90,7 @@
                 </span>
             </div>
             <p class="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                Periode {{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('F Y') }}
+                Periode {{ \Carbon\Carbon::createFromFormat('Y-m', $periode)->locale('id')->translatedFormat('m/Y') }}
             </p>
         </div>
 
@@ -186,7 +186,7 @@
                             class="w-full h-9 px-3 py-1.5 text-xs font-medium border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
                         @foreach($periodeOptions as $opt)
                             <option value="{{ $opt }}" {{ $periode === $opt ? 'selected' : '' }}>
-                                {{ \Carbon\Carbon::createFromFormat('Y-m', $opt)->locale('id')->translatedFormat('F Y') }}{{ $opt === now()->format('Y-m') ? ' (Berjalan)' : '' }}
+                                {{ \Carbon\Carbon::createFromFormat('Y-m', $opt)->locale('id')->translatedFormat('m/Y') }}{{ $opt === now()->format('Y-m') ? ' (Berjalan)' : '' }}
                             </option>
                         @endforeach
                     </select>

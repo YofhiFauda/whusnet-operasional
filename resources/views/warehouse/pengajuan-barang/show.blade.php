@@ -88,13 +88,13 @@
         <ul class="space-y-2 text-sm">
             <li class="flex items-start gap-2">
                 <span class="w-2 h-2 mt-1.5 rounded-full bg-sky-500 shrink-0"></span>
-                <span class="text-slate-700 dark:text-slate-300">Diajukan oleh <strong>{{ $pengajuan->pengaju->name }}</strong> — {{ $pengajuan->created_at->translatedFormat('d M Y H:i') }}</span>
+                <span class="text-slate-700 dark:text-slate-300">Diajukan oleh <strong>{{ $pengajuan->pengaju->name }}</strong> — {{ $pengajuan->created_at->translatedFormat('d/m/Y H:i') }}</span>
             </li>
             @if($pengajuan->decided_at)
             <li class="flex items-start gap-2">
                 <span class="w-2 h-2 mt-1.5 rounded-full {{ $pengajuan->status->value === 'disetujui' ? 'bg-emerald-500' : 'bg-rose-500' }} shrink-0"></span>
                 <span class="text-slate-700 dark:text-slate-300">
-                    {{ $pengajuan->status->label() }} oleh <strong>{{ $pengajuan->decidedBy->name }}</strong> (FOP) — {{ $pengajuan->decided_at->translatedFormat('d M Y H:i') }}
+                    {{ $pengajuan->status->label() }} oleh <strong>{{ $pengajuan->decidedBy->name }}</strong> (FOP) — {{ $pengajuan->decided_at->translatedFormat('d/m/Y H:i') }}
                     @if($pengajuan->rejection_reason)
                     <div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Alasan: {{ $pengajuan->rejection_reason }}</div>
                     @endif

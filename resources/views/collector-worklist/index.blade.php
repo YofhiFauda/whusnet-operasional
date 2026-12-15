@@ -211,7 +211,7 @@ class="space-y-6" id="live-content">
                     <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs shrink-0 shadow-2xs">
                         <span class="font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">{{ $visit->customer->full_name ?? '-' }}</span>
                         <span class="px-1.5 py-0.5 rounded-lg text-[10px] font-bold shrink-0 {{ $visit->result === \App\Enums\VisitResult::BAYAR ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400' : 'bg-slate-200/70 text-slate-700 dark:bg-slate-700 dark:text-slate-300' }}">
-                            {{ $visit->result->label() }}@if ($visit->promised_date) ({{ $visit->promised_date->format('d/m') }})@endif
+                            {{ $visit->result->label() }}@if ($visit->promised_date) ({{ $visit->promised_date->format('d/m/Y') }})@endif
                         </span>
                     </div>
                 @endforeach

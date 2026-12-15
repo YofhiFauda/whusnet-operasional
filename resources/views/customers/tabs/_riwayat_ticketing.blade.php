@@ -93,7 +93,7 @@
                                 <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">Petugas Lapangan</span>
                                 <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $assignedTeam }}</span>
                                 <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {{ $task->created_at ? \Carbon\Carbon::parse($task->created_at)->translatedFormat('d M Y') : '-' }}
+                                    {{ $task->created_at ? \Carbon\Carbon::parse($task->created_at)->translatedFormat('d/m/Y') : '-' }}
                                 </span>
                             </div>
 
@@ -113,11 +113,11 @@
                             <div>
                                 <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Dibuat Oleh</span>
                                 <span class="font-bold text-slate-900 dark:text-slate-100">{{ $task->creator ? $task->creator->name : 'System' }}</span>
-                                <span class="block text-[11px] text-slate-500 dark:text-slate-400">{{ $task->created_at ? \Carbon\Carbon::parse($task->created_at)->translatedFormat('d M Y, H:i') : '-' }} WIB</span>
+                                <span class="block text-[11px] text-slate-500 dark:text-slate-400">{{ $task->created_at ? \Carbon\Carbon::parse($task->created_at)->translatedFormat('d/m/Y H:i') : '-' }} WIB</span>
                             </div>
                             <div>
                                 <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Jadwal / Terjadwal</span>
-                                <span class="font-bold text-slate-900 dark:text-slate-100">{{ $task->scheduled_at ? \Carbon\Carbon::parse($task->scheduled_at)->translatedFormat('d M Y, H:i') : 'Belum Dijadwalkan' }}</span>
+                                <span class="font-bold text-slate-900 dark:text-slate-100">{{ $task->scheduled_at ? \Carbon\Carbon::parse($task->scheduled_at)->translatedFormat('d/m/Y H:i') : 'Belum Dijadwalkan' }}</span>
                             </div>
                             <div>
                                 <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">FOP Reviewer</span>
@@ -153,7 +153,7 @@
                                                         } }}
                                                     </span>
                                                     <span class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-                                                        {{ $alog->created_at ? \Carbon\Carbon::parse($alog->created_at)->translatedFormat('d M Y, H:i:s') : '-' }}
+                                                        {{ $alog->created_at ? \Carbon\Carbon::parse($alog->created_at)->translatedFormat('d/m/Y H:i:s') : '-' }}
                                                     </span>
                                                 </div>
                                                 <div class="text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5">
@@ -181,7 +181,7 @@
                                         <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-sky-600 border-2 border-white dark:border-slate-800"></div>
                                         <div class="text-xs">
                                             <span class="font-bold text-slate-900 dark:text-slate-100">Tiket Diterbitkan</span>
-                                            <p class="text-slate-500 dark:text-slate-400">Dibuat oleh {{ $task->creator ? $task->creator->name : 'System' }} pada {{ \Carbon\Carbon::parse($task->created_at)->translatedFormat('d M Y, H:i') }} WIB</p>
+                                            <p class="text-slate-500 dark:text-slate-400">Dibuat oleh {{ $task->creator ? $task->creator->name : 'System' }} pada {{ \Carbon\Carbon::parse($task->created_at)->translatedFormat('d/m/Y H:i') }} WIB</p>
                                         </div>
                                     </div>
                                     @endif
@@ -191,7 +191,7 @@
                                         <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-blue-500 border-2 border-white dark:border-slate-800"></div>
                                         <div class="text-xs">
                                             <span class="font-bold text-slate-900 dark:text-slate-100">Dijadwalkan untuk Pengerjaan</span>
-                                            <p class="text-slate-500 dark:text-slate-400">Jadwal: {{ \Carbon\Carbon::parse($task->scheduled_at)->translatedFormat('d M Y, H:i') }} WIB</p>
+                                            <p class="text-slate-500 dark:text-slate-400">Jadwal: {{ \Carbon\Carbon::parse($task->scheduled_at)->translatedFormat('d/m/Y H:i') }} WIB</p>
                                         </div>
                                     </div>
                                     @endif
@@ -201,7 +201,7 @@
                                         <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-amber-500 border-2 border-white dark:border-slate-800"></div>
                                         <div class="text-xs">
                                             <span class="font-bold text-slate-900 dark:text-slate-100">Pengerjaan Dimulai (In Progress)</span>
-                                            <p class="text-slate-500 dark:text-slate-400">Mulai dikerjakan pada {{ \Carbon\Carbon::parse($task->started_at)->translatedFormat('d M Y, H:i') }} WIB</p>
+                                            <p class="text-slate-500 dark:text-slate-400">Mulai dikerjakan pada {{ \Carbon\Carbon::parse($task->started_at)->translatedFormat('d/m/Y H:i') }} WIB</p>
                                         </div>
                                     </div>
                                     @endif
@@ -211,7 +211,7 @@
                                         <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white dark:border-slate-800"></div>
                                         <div class="text-xs">
                                             <span class="font-bold text-emerald-500">Tiket Selesai Dikerjakan</span>
-                                            <p class="text-slate-500 dark:text-slate-400">Selesai pada {{ \Carbon\Carbon::parse($task->completed_at)->translatedFormat('d M Y, H:i') }} WIB</p>
+                                            <p class="text-slate-500 dark:text-slate-400">Selesai pada {{ \Carbon\Carbon::parse($task->completed_at)->translatedFormat('d/m/Y H:i') }} WIB</p>
                                         </div>
                                     </div>
                                     @endif
@@ -221,7 +221,7 @@
                                         <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-rose-600 border-2 border-white dark:border-slate-800"></div>
                                         <div class="text-xs">
                                             <span class="font-bold text-rose-500">Tiket Dibatalkan</span>
-                                            <p class="text-slate-500 dark:text-slate-400">Dibatalkan pada {{ \Carbon\Carbon::parse($task->cancelled_at)->translatedFormat('d M Y, H:i') }} WIB. Alasan: {{ $task->cancel_reason ?? '-' }}</p>
+                                            <p class="text-slate-500 dark:text-slate-400">Dibatalkan pada {{ \Carbon\Carbon::parse($task->cancelled_at)->translatedFormat('d/m/Y H:i') }} WIB. Alasan: {{ $task->cancel_reason ?? '-' }}</p>
                                         </div>
                                     </div>
                                     @endif
@@ -276,7 +276,7 @@
                                 <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">{{ $isFop ? 'Teknisi Ditugaskan' : 'Ditangani Oleh' }}</span>
                                 <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $isFop ? $assignedTeam : $ticket->handler->label() }}</span>
                                 <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {{ $ticket->created_at ? \Carbon\Carbon::parse($ticket->created_at)->translatedFormat('d M Y') : '-' }}
+                                    {{ $ticket->created_at ? \Carbon\Carbon::parse($ticket->created_at)->translatedFormat('d/m/Y') : '-' }}
                                 </span>
                             </div>
 
@@ -308,7 +308,7 @@
                                     <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-sky-600 border-2 border-white dark:border-slate-800"></div>
                                     <div class="text-xs">
                                         <span class="font-bold text-slate-900 dark:text-slate-100">Tiket Dibuat</span>
-                                        <p class="text-slate-500 dark:text-slate-400">Oleh {{ $ticket->creator?->name ?? 'System' }} pada {{ $ticket->created_at ? \Carbon\Carbon::parse($ticket->created_at)->translatedFormat('d M Y, H:i') : '-' }} WIB</p>
+                                        <p class="text-slate-500 dark:text-slate-400">Oleh {{ $ticket->creator?->name ?? 'System' }} pada {{ $ticket->created_at ? \Carbon\Carbon::parse($ticket->created_at)->translatedFormat('d/m/Y H:i') : '-' }} WIB</p>
                                     </div>
                                 </div>
 
@@ -325,7 +325,7 @@
                                         <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-emerald-600 border-2 border-white dark:border-slate-800"></div>
                                         <div class="text-xs">
                                             <span class="font-bold text-emerald-500">Selesai di {{ $ticket->handler->label() }}</span>
-                                            <p class="text-slate-500 dark:text-slate-400">Diselesaikan pada {{ $ticket->resolved_at ? \Carbon\Carbon::parse($ticket->resolved_at)->translatedFormat('d M Y, H:i') : '-' }} WIB</p>
+                                            <p class="text-slate-500 dark:text-slate-400">Diselesaikan pada {{ $ticket->resolved_at ? \Carbon\Carbon::parse($ticket->resolved_at)->translatedFormat('d/m/Y H:i') : '-' }} WIB</p>
                                         </div>
                                     </div>
                                 @elseif($ticket->status === \App\Enums\TicketHandlingStatus::CANCELLED)
@@ -390,7 +390,7 @@
                                 <span class="block text-[11px] text-slate-500 dark:text-slate-400 font-medium">Teknisi Ditugaskan</span>
                                 <span class="font-semibold text-slate-700 dark:text-slate-300">{{ $assignedTeam }}</span>
                                 <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {{ $ftask->task_date ? \Carbon\Carbon::parse($ftask->task_date)->translatedFormat('d M Y') : '-' }}
+                                    {{ $ftask->task_date ? \Carbon\Carbon::parse($ftask->task_date)->translatedFormat('d/m/Y') : '-' }}
                                 </span>
                             </div>
 
@@ -414,7 +414,7 @@
                                     <div class="absolute -left-[25px] top-1 w-4 h-4 rounded-full bg-sky-600 border-2 border-white dark:border-slate-800"></div>
                                     <div class="text-xs">
                                         <span class="font-bold text-slate-900 dark:text-slate-100">Tugas Lapangan Diturunkan</span>
-                                        <p class="text-slate-500 dark:text-slate-400">Tanggal Tugas: {{ $ftask->task_date ? \Carbon\Carbon::parse($ftask->task_date)->translatedFormat('d M Y, H:i') : '-' }} WIB</p>
+                                        <p class="text-slate-500 dark:text-slate-400">Tanggal Tugas: {{ $ftask->task_date ? \Carbon\Carbon::parse($ftask->task_date)->translatedFormat('d/m/Y H:i') : '-' }} WIB</p>
                                         @if($ftask->notes)
                                             <p class="mt-1.5 p-2 rounded bg-slate-100 dark:bg-slate-700 border border-slate-200 dark:border-slate-700 font-mono text-[11px] text-slate-700 dark:text-slate-300">{{ $ftask->notes }}</p>
                                         @endif

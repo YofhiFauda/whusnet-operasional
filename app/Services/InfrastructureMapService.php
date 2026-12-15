@@ -1103,7 +1103,7 @@ class InfrastructureMapService
             return $serial === null ? null : [
                 'kind' => 'SN', 'name' => $serial->item?->name ?? 'Barang tanpa nama', 'reference' => $serial->serial_number,
                 'amount' => '1 '.$serial->item?->unit, 'cable' => null,
-                'installed_at' => $event?->created_at?->format('d M Y H:i'),
+                'installed_at' => $event?->created_at?->format('d/m/Y H:i'),
                 'technician' => $event?->fromTechnician?->name,
                 'task' => $event?->fopTask?->task?->task_number ?? $event?->fopTask?->task_number,
                 'trace_url' => $canViewTraceability ? route('warehouse.traceability.index', ['sn' => $serial->serial_number]) : null,
@@ -1205,7 +1205,7 @@ class InfrastructureMapService
                 'name' => $serial->item?->name ?? 'Barang tanpa nama',
                 'reference' => $serial->serial_number,
                 'amount' => '1 '.$serial->item?->unit,
-                'installed_at' => $event?->created_at?->format('d M Y H:i'),
+                'installed_at' => $event?->created_at?->format('d/m/Y H:i'),
                 'technician' => $event?->fromTechnician?->name,
                 'task' => $event?->fopTask?->task?->task_number ?? $event?->fopTask?->task_number,
                 'trace_url' => $canViewTraceability ? route('warehouse.traceability.index', ['sn' => $serial->serial_number]) : null,
@@ -1229,7 +1229,7 @@ class InfrastructureMapService
                     ? 'Kabel '.$balance->infrastructureCable->code.' ('.$balance->infrastructureCable->routeLabel().')'
                     : null,
                 'amount' => rtrim(rtrim(number_format((float) $balance->qty, 2, '.', ''), '0'), '.').' '.$balance->item?->unit,
-                'installed_at' => $event?->created_at?->format('d M Y H:i'),
+                'installed_at' => $event?->created_at?->format('d/m/Y H:i'),
                 'technician' => $event?->fromTechnician?->name ?? $event?->createdBy?->name,
                 'task' => $event?->fopTask?->task?->task_number ?? $event?->fopTask?->task_number,
                 'trace_url' => ($lot && $canViewTraceability) ? route('warehouse.traceability.index', ['roll' => $lot]) : null,

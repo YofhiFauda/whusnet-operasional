@@ -14,6 +14,8 @@ use App\Models\InventoryTransaction;
 use App\Models\Item;
 use App\Models\Pop;
 use App\Models\User;
+use App\Support\InventoryLedgerClock;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -289,7 +291,7 @@ class InventoryReceiveService
                     'unit_price_snapshot' => $pricePerMeter,
                     'status' => RollStatus::AVAILABLE,
                     'current_pop_id' => $pusat->id,
-                    'received_at' => now(),
+                    'received_at' => InventoryLedgerClock::now(),
                 ]);
 
                 InventoryTransaction::create([
@@ -320,10 +322,21 @@ class InventoryReceiveService
      * per-item (dipakai langsung oleh test existing) — method ini cuma
      * orkestrasi tambahan, bukan pengganti.
      *
+     * `$transactionAt` = Tanggal Transaksi opsional dari form (lihat
+     * `InventoryLedgerClock`); null = waktu input.
+     *
      * @param  list<array{item_id:int, qty?:float, serial_numbers?:list<string>, serial_count?:int, roll_count?:int, vendor?:?string, unit_price:float}>  $lines
      * @return string reference_number buat halaman show()
      */
-    public function receiveBatch(Pop $pusat, array $lines, User $actor, ?string $notes = null): string
+    public function receiveBatch(Pop $pusat, array $lines, User $actor, ?string $notes = null, ?CarbonImmutable $transactionAt = null): string
+    {
+        return InventoryLedgerClock::during($transactionAt, fn () => $this->receiveBatchNow($pusat, $lines, $actor, $notes));
+    }
+
+    /**
+     * @param  list<array{item_id:int, qty?:float, serial_numbers?:list<string>, serial_count?:int, roll_count?:int, vendor?:?string, unit_price:float}>  $lines
+     */
+    private function receiveBatchNow(Pop $pusat, array $lines, User $actor, ?string $notes): string
     {
         if ($lines === []) {
             throw new InvalidArgumentException('Barang masuk wajib py minimal 1 baris barang.');

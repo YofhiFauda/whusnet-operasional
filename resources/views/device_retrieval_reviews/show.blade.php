@@ -87,7 +87,7 @@
             </div>
             <div class="border-b px-5 py-3.5 lg:border-b-0 lg:border-r">
                 <dt class="{{ $metricLabel }}">Laporan terakhir</dt>
-                <dd class="mt-1 font-mono text-[13px] font-semibold tabular-nums text-slate-900 dark:text-slate-50">{{ $latest?->created_at->translatedFormat('d M Y, H:i') ?? '-' }}</dd>
+                <dd class="mt-1 font-mono text-[13px] font-semibold tabular-nums text-slate-900 dark:text-slate-50">{{ $latest?->created_at->translatedFormat('d/m/Y H:i') ?? '-' }}</dd>
                 <dd class="mt-0.5 truncate text-[11px] text-slate-500 dark:text-slate-400">{{ $latest?->outcome->label() ?? '-' }}</dd>
             </div>
             <div class="border-r px-5 py-3.5">
@@ -101,9 +101,9 @@
                 <dd class="mt-1 truncate font-mono text-[13px] font-semibold text-slate-900 dark:text-slate-50">{{ $device?->serial_number ?: '-' }}</dd>
                 <dd class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                     @if($device?->retrieval_waived_at)
-                    Dibebaskan {{ $device->retrieval_waived_at->translatedFormat('d M Y') }}
+                    Dibebaskan {{ $device->retrieval_waived_at->translatedFormat('d/m/Y') }}
                     @elseif($device?->device_retrieved_at)
-                    Diambil {{ $device->device_retrieved_at->translatedFormat('d M Y') }}
+                    Diambil {{ $device->device_retrieved_at->translatedFormat('d/m/Y') }}
                     @else
                     Belum kembali ke gudang
                     @endif

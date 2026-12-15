@@ -312,7 +312,7 @@
                 </div>
                 <h4 class="text-sm font-bold text-slate-800 dark:text-slate-200">Tidak ada pemakaian material pada periode ini</h4>
                 <p class="text-xs text-slate-400 mt-1 max-w-md mx-auto">
-                    Coba ganti rentang tanggal atau ubah filter region Region / kategori pada tombol filter di atas.
+                    Coba ganti rentang tanggal atau ubah filter Region / kategori pada tombol filter di atas.
                 </p>
             </div>
             @else
@@ -485,7 +485,7 @@
                             <!-- Waktu & Gudang -->
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <div class="font-bold text-slate-800 dark:text-slate-200">
-                                    {{ $log['created_at']->translatedFormat('d M Y') }}
+                                    {{ $log['created_at']->translatedFormat('d/m/Y') }}
                                 </div>
                                 <div class="text-[11px] text-slate-400 font-mono">
                                     {{ $log['created_at']->format('H:i') }} WIB
@@ -567,7 +567,7 @@
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <span class="text-[10px] font-bold text-slate-400 block font-mono">
-                                {{ $log['created_at']->translatedFormat('d M Y') }} • {{ $log['created_at']->format('H:i') }} WIB
+                                {{ $log['created_at']->translatedFormat('d/m/Y') }} • {{ $log['created_at']->format('H:i') }} WIB
                             </span>
                             <h4 class="font-bold text-xs text-slate-900 dark:text-slate-100 mt-0.5">{{ $log['item_name'] }}</h4>
                             <span class="font-mono text-[11px] text-slate-400">{{ $log['item_code'] }}</span>

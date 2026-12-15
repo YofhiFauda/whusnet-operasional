@@ -552,7 +552,7 @@
                         </div>
                         <div class="flex items-center justify-between">
                             <span class="text-text-muted">Periode Tagihan:</span>
-                            <span class="font-mono font-medium text-text-main">{{ $payment->invoice->billing_period ?? '-' }}</span>
+                            <span class="font-mono font-medium text-text-main">{{ \App\Support\IndonesianDate::periode($payment->invoice?->billing_period) }}</span>
                         </div>
                         <div class="flex items-center justify-between">
                             <span class="text-text-muted">Total Invoice:</span>
