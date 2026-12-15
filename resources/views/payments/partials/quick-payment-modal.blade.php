@@ -684,6 +684,9 @@
                     // Populate data
                     document.getElementById('qp-pelanggan').textContent = data.customer ? data.customer.full_name : '-';
                     document.getElementById('qp-alamat').textContent = data.customer ? (data.customer.clean_address || '-') : '-';
+                    // Nama Pengirim terakhir pelanggan (diingat PaymentObserver) —
+                    // cuma nilai awal, input tetap bisa diedit.
+                    document.getElementById('qp-sender-name').value = (data.customer && data.customer.last_sender_name) || '';
                     
                     let packageName = '-';
                     if (data.internet_package) {

@@ -199,7 +199,10 @@
                                         <option value="{{ $bankAccount['id'] }}">{{ $bankAccount['name'] }}</option>
                                     @endforeach
                                 </select>
-                                <input type="text" placeholder="Nama pengirim" maxlength="150" class="cb-sender hidden w-full xl:w-26 2xl:w-28 mt-0.5 text-xs px-1.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500">
+                                {{-- Terisi Nama Pengirim terakhir pelanggan (diingat
+                                     PaymentObserver), tetap bisa diedit. data-default dipakai
+                                     cbToggleNote() mengisi ulang setelah metode diganti-balik. --}}
+                                <input type="text" placeholder="Nama pengirim" maxlength="150" value="{{ $invoice->customer->last_sender_name ?? '' }}" data-default="{{ $invoice->customer->last_sender_name ?? '' }}" class="cb-sender hidden w-full xl:w-26 2xl:w-28 mt-0.5 text-xs px-1.5 py-1.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500">
                             </div>
                         </td>
 

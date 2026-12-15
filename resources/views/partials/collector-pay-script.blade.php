@@ -325,6 +325,9 @@
         if (senderInput) {
             senderInput.classList.toggle('hidden', !isTransfer);
             if (!isTransfer) senderInput.value = '';
+            // Kembali ke Transfer: isi lagi Nama Pengirim terakhir pelanggan
+            // kalau tadi terkosongkan — tetap bisa diedit.
+            else if (!senderInput.value) senderInput.value = senderInput.dataset.default || '';
         }
     }
 

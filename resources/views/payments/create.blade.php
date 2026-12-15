@@ -118,10 +118,12 @@
 
                 {{-- Nama Pengirim (opsional) — cuma Transfer & Kolektor
                      (PaymentMethod::requiresSenderName()). Halaman ini tak
-                     punya opsi Kolektor, jadi praktis tampil saat Transfer. --}}
+                     punya opsi Kolektor, jadi praktis tampil saat Transfer.
+                     Terisi Nama Pengirim terakhir pelanggan (diingat
+                     PaymentObserver) tapi tetap bisa diedit. --}}
                 <div id="pc-sender-fields" class="hidden">
                     <label for="sender_name" class="block text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1.5">Nama Pengirim (opsional)</label>
-                    <input type="text" name="sender_name" id="sender_name" value="{{ old('sender_name') }}" maxlength="150"
+                    <input type="text" name="sender_name" id="sender_name" value="{{ old('sender_name', $invoice->customer?->last_sender_name) }}" maxlength="150"
                            placeholder="Nama sesuai yang tercantum di bukti transfer, jika berbeda dari nama pelanggan"
                            class="w-full px-3 py-2 border border-border rounded-lg shadow-2xs focus:ring-2 focus:ring-primary/25 focus:border-primary text-xs bg-surface text-text-main transition-colors">
                     @error('sender_name')

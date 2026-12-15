@@ -147,10 +147,10 @@ class CollectorMonthlyReportController extends Controller
         $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'rincian-laporan-'.uniqid().'.xlsx';
         $writer = SimpleExcelWriter::create($path);
         $writer->nameCurrentSheet('Rincian');
-        $writer->addHeader(['Pelanggan', 'Akun', 'Referensi', 'Tanggal', 'Nominal', 'Keterangan']);
+        $writer->addHeader(['Pelanggan', 'Akun', 'Referensi', 'Tanggal', 'Nominal', 'Nama Pengirim', 'Keterangan']);
 
         foreach ($rows as $row) {
-            $writer->addRow([$row['pelanggan'], $row['akun'], $row['referensi'], $row['tanggal'] ? IndonesianDate::tanggal($row['tanggal']) : null, $row['nominal'], $row['keterangan']]);
+            $writer->addRow([$row['pelanggan'], $row['akun'], $row['referensi'], $row['tanggal'] ? IndonesianDate::tanggal($row['tanggal']) : null, $row['nominal'], $row['pengirim'] ?? '-', $row['keterangan']]);
         }
 
         $writer->close();
@@ -163,7 +163,7 @@ class CollectorMonthlyReportController extends Controller
     }
 
     /**
-     * @return array{0: list<array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string}>, 1: array{period: string, pop_id: string, block: string, column: string}, 2: bool}
+     * @return array{0: list<array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string, pengirim: ?string}>, 1: array{period: string, pop_id: string, block: string, column: string}, 2: bool}
      */
     private function resolveDetail(Request $request, Report $service): array
     {
