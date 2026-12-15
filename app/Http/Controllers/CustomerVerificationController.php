@@ -90,8 +90,8 @@ class CustomerVerificationController extends Controller
             $search = LikeSearch::sanitize((string) $request->search);
             $query->where(function ($q) use ($search) {
                 $q->where('full_name', 'like', "%{$search}%")
-                    ->orWhere('id_number', 'like', "%{$search}%")
-                    ->orWhere('phone_number', 'like', "%{$search}%");
+                    ->orWhere('identity_number', 'like', "%{$search}%")
+                    ->orWhere('primary_phone', 'like', "%{$search}%");
             });
         }
 
