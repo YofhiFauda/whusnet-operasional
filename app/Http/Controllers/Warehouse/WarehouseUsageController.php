@@ -247,29 +247,29 @@ class WarehouseUsageController extends Controller
             case 'yesterday':
                 $start = $now->copy()->subDay()->startOfDay();
                 $end = $now->copy()->subDay()->endOfDay();
-                $periodLabel = 'Kemarin ('.$start->translatedFormat('d F Y').')';
+                $periodLabel = 'Kemarin ('.$start->translatedFormat('d/m/Y').')';
                 break;
             case 'last_7_days':
                 $start = $now->copy()->subDays(6)->startOfDay();
                 $end = $now->copy()->endOfDay();
-                $periodLabel = '7 Hari Terakhir ('.$start->translatedFormat('d M').' - '.$end->translatedFormat('d M Y').')';
+                $periodLabel = '7 Hari Terakhir ('.$start->translatedFormat('d/m/Y').' - '.$end->translatedFormat('d/m/Y').')';
                 break;
             case 'this_month':
                 $start = $now->copy()->startOfMonth();
                 $end = $now->copy()->endOfMonth();
-                $periodLabel = 'Bulan Ini ('.$start->translatedFormat('F Y').')';
+                $periodLabel = 'Bulan Ini ('.$start->translatedFormat('m/Y').')';
                 break;
             case 'custom':
                 $start = $dateFrom ? Carbon::parse($dateFrom)->startOfDay() : $now->copy()->startOfDay();
                 $end = $dateTo ? Carbon::parse($dateTo)->endOfDay() : $now->copy()->endOfDay();
-                $periodLabel = $start->translatedFormat('d M Y').' s/d '.$end->translatedFormat('d M Y');
+                $periodLabel = $start->translatedFormat('d/m/Y').' s/d '.$end->translatedFormat('d/m/Y');
                 break;
             case 'today':
             default:
                 $preset = 'today';
                 $start = $now->copy()->startOfDay();
                 $end = $now->copy()->endOfDay();
-                $periodLabel = 'Hari Ini ('.$start->translatedFormat('d F Y').')';
+                $periodLabel = 'Hari Ini ('.$start->translatedFormat('d/m/Y').')';
                 break;
         }
 

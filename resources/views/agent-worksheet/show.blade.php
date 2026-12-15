@@ -82,7 +82,7 @@
                                 <tr>
                                     <td class="p-2.5 text-text-main">{{ $invoice->customer->full_name ?? '—' }}</td>
                                     <td class="p-2.5 font-mono text-text-muted">{{ $invoice->invoice_number }}</td>
-                                    <td class="p-2.5 text-text-muted">{{ $invoice->billing_period }}</td>
+                                    <td class="p-2.5 text-text-muted">{{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</td>
                                     <td class="p-2.5 text-right text-text-main">Rp{{ number_format((float) $invoice->remaining_amount, 0, ',', '.') }}</td>
                                 </tr>
                             @empty

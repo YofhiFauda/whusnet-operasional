@@ -86,7 +86,7 @@
                                     <span>Identitas Transaksi Inbound</span>
                                 </h3>
                                 <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                                    {{ now()->format('d M Y') }}
+                                    {{ now()->format('d/m/Y') }}
                                 </span>
                             </div>
 
@@ -124,6 +124,9 @@
                                     </div>
                                 </div>
                             </div>
+
+                            {{-- Tanggal Transaksi opsional: kosong = hari ini. --}}
+                            <x-warehouse.transaction-date-field action="Barang masuk" />
                         </div>
 
                         {{-- 2. ASISTEN SCAN & BULK (COLLAPSIBLE SECTION) --}}

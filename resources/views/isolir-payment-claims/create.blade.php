@@ -125,7 +125,7 @@
             <ul class="divide-y divide-border">
                 @foreach($invoices as $invoice)
                 <li class="px-6 py-3 flex items-center justify-between text-xs">
-                    <span><span class="font-mono">{{ $invoice->invoice_number }}</span><br><span class="text-text-muted">Periode {{ $invoice->billing_period }}</span></span>
+                    <span><span class="font-mono">{{ $invoice->invoice_number }}</span><br><span class="text-text-muted">Periode {{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</span></span>
                     <span class="font-mono font-semibold">{{ $rupiah($invoice->remaining_amount) }}</span>
                 </li>
                 @endforeach

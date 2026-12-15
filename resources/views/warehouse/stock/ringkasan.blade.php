@@ -205,7 +205,7 @@
                     <div>oleh <span class="font-semibold">{{ $row['last_activity']['by'] }}</span></div>
                     <div class="font-mono">{{ $row['last_activity']['ref'] ?? '—' }}</div>
                     @if($row['last_activity']['at'])
-                    <div title="{{ $row['last_activity']['at']->translatedFormat('d M Y H:i') }}">{{ $row['last_activity']['at']->diffForHumans() }}</div>
+                    <div title="{{ $row['last_activity']['at']->translatedFormat('d/m/Y H:i') }}">{{ $row['last_activity']['at']->diffForHumans() }}</div>
                     @endif
                     @else
                     <span>Belum ada transaksi</span>

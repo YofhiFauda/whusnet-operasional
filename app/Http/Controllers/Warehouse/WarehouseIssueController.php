@@ -20,6 +20,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\EffectiveAccessService;
 use App\Services\InventoryIssueService;
+use App\Support\InventoryLedgerClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,12 +74,15 @@ class WarehouseIssueController extends Controller
         $validated = $request->validate([
             'cabang_pop_id' => 'required|integer|exists:pops,id',
             'technician_id' => 'required|integer|exists:users,id',
+            'transaction_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
             'lines' => 'required|array|min:1',
             'lines.*.item_id' => 'required|integer|exists:items,id',
             'lines.*.qty' => 'nullable|numeric|min:0.01',
             'lines.*.lot_no' => 'nullable|string|max:50',
             'lines.*.serial_numbers' => 'nullable|string',
             'lines.*.roll_codes' => 'nullable|string',
+        ], [
+            'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melewati hari ini.',
         ]);
 
         $cabang = Pop::findOrFail($validated['cabang_pop_id']);
@@ -90,7 +94,7 @@ class WarehouseIssueController extends Controller
 
         try {
             $lines = $this->normalizeLines($validated['lines']);
-            $transactions = $service->issue($cabang, $technician, $lines, auth()->user());
+            $transactions = $service->issue($cabang, $technician, $lines, auth()->user(), InventoryLedgerClock::fromInput($validated['transaction_date'] ?? null));
         } catch (InvalidArgumentException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

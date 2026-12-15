@@ -54,7 +54,7 @@ class CollectorPaymentReportController extends Controller
 
             foreach ($group['payments'] as $i => $payment) {
                 $writer->addRow([
-                    'Tanggal' => $i === 0 ? $group['date']->format('d-m-y') : '',
+                    'Tanggal' => $i === 0 ? $group['date']->format('d/m/Y') : '',
                     'Sumber' => (CollectorRole::tryFrom((string) $payment->collected_by_role) ?? CollectorRole::KOLEKTOR)->label(),
                     'Kolektor' => $payment->collector?->name ?? '',
                     'Kolektor Induk' => $this->parentCollectorName($payment),

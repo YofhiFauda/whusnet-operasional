@@ -519,7 +519,7 @@
                 <li class="py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs">
                     <div class="min-w-0">
                         <a href="{{ route('warehouse.issues.show', $row['reference']) }}" class="font-mono font-semibold text-sky-700 dark:text-sky-400 hover:underline">{{ $row['reference'] }}</a>
-                        <span class="text-slate-500 dark:text-slate-400">· {{ $row['date']->translatedFormat('d M Y H:i') }}</span>
+                        <span class="text-slate-500 dark:text-slate-400">· {{ $row['date']->translatedFormat('d/m/Y H:i') }}</span>
                         <p class="text-slate-700 dark:text-slate-300 break-words">{{ $row['items'] }}</p>
                     </div>
                     <div class="shrink-0 text-slate-600 dark:text-slate-300 sm:text-right">

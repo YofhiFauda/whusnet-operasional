@@ -51,7 +51,7 @@
                     INSTALLATIONS, REGISTRATION, PELANGGAN GAGAL, DEACTIVATION, DISMANTLING, REACTIVATION, UPGRADE, DOWNGRADE
                 @endif
             </p>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ $popLabel }} · Data per {{ now()->translatedFormat('d F Y H:i') }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ $popLabel }} · Data per {{ now()->translatedFormat('d/m/Y H:i') }}</p>
         </div>
         <div class="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 p-1 bg-slate-50 dark:bg-slate-900/40">
             @foreach(['monthly' => 'Bulanan', 'semester' => 'Semester'] as $key => $label)

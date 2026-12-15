@@ -24,7 +24,7 @@
                 <tr>
                     <td class="py-2 text-text-main font-medium">{{ $serial->item->name ?? '-' }}</td>
                     <td class="py-2 pl-4 text-text-secondary font-mono">{{ $serial->serial_number }}</td>
-                    <td class="py-2 pl-4 text-text-muted">{{ $serial->installed_at?->translatedFormat('d M Y H:i') ?? '-' }}</td>
+                    <td class="py-2 pl-4 text-text-muted">{{ \App\Support\IndonesianDate::tanggalJam($serial->installed_at) }}</td>
                 </tr>
                 @endforeach
             </tbody>

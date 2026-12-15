@@ -13,6 +13,7 @@ use App\Models\CollectorDeposit;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Support\BookPeriod;
+use App\Support\IndonesianDate;
 use App\Support\Money;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -102,7 +103,7 @@ class PaymentService
             $paymentPeriod = Carbon::parse($validated['payment_date'])->format('Y-m');
             if (BookPeriod::isLocked($paymentPeriod)) {
                 throw ValidationException::withMessages([
-                    'payment_date' => "Periode {$paymentPeriod} sudah tutup buku. Tanggal bayar minimal ".Carbon::parse(BookPeriod::firstOpenDate())->format('d/m/Y').'.',
+                    'payment_date' => 'Periode '.IndonesianDate::periode($paymentPeriod).' sudah tutup buku. Tanggal bayar minimal '.Carbon::parse(BookPeriod::firstOpenDate())->format('d/m/Y').'.',
                 ]);
             }
 
@@ -278,14 +279,14 @@ class PaymentService
             $oldPeriod = $lockedPayment->payment_date?->format('Y-m');
             if (BookPeriod::isLocked($oldPeriod)) {
                 throw ValidationException::withMessages([
-                    'payment_date' => "Pembayaran periode {$oldPeriod} sudah tutup buku — hanya pembayaran bulan berjalan yang bisa diedit. Gunakan Kembalikan lalu catat ulang di periode berjalan.",
+                    'payment_date' => 'Pembayaran periode '.IndonesianDate::periode($oldPeriod).' sudah tutup buku — hanya pembayaran bulan berjalan yang bisa diedit. Gunakan Kembalikan lalu catat ulang di periode berjalan.',
                 ]);
             }
 
             $newPeriod = Carbon::parse($validated['payment_date'])->format('Y-m');
             if (BookPeriod::isLocked($newPeriod)) {
                 throw ValidationException::withMessages([
-                    'payment_date' => "Periode {$newPeriod} sudah tutup buku. Tanggal bayar minimal ".Carbon::parse(BookPeriod::firstOpenDate())->format('d/m/Y').'.',
+                    'payment_date' => 'Periode '.IndonesianDate::periode($newPeriod).' sudah tutup buku. Tanggal bayar minimal '.Carbon::parse(BookPeriod::firstOpenDate())->format('d/m/Y').'.',
                 ]);
             }
 

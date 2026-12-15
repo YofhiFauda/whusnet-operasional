@@ -89,7 +89,7 @@
                 @forelse($history as $rate)
                 <tr>
                     <td class="px-6 py-3 text-slate-700 dark:text-slate-300">
-                        {{ $rate->created_at?->translatedFormat('d M Y H:i') }}
+                        {{ $rate->created_at?->translatedFormat('d/m/Y H:i') }}
                         @if($current && $rate->is($current))
                             <span class="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-400 dark:border-emerald-800">Berlaku</span>
                         @endif

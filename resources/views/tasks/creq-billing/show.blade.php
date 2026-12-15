@@ -187,10 +187,10 @@
                     Region {{ $task->pop?->name ?? 'Standard' }}
                 </span>
                 <span>&bull;</span>
-                <span>Selesai: <strong class="font-mono text-slate-700 dark:text-slate-300">{{ $task->completed_at ? \App\Support\IndonesianDate::dateTime($task->completed_at) : '—' }}</strong></span>
+                <span>Selesai: <strong class="font-mono text-slate-700 dark:text-slate-300">{{ $task->completed_at ? \App\Support\IndonesianDate::tanggalJam($task->completed_at) : '—' }}</strong></span>
                 @if($detail->verified_at)
                 <span>&bull;</span>
-                <span>Diverifikasi: <strong class="font-mono text-slate-700 dark:text-slate-300">{{ \App\Support\IndonesianDate::dateTime($detail->verified_at) }}</strong> oleh <strong>{{ $detail->verifier?->name ?? 'CS' }}</strong></span>
+                <span>Diverifikasi: <strong class="font-mono text-slate-700 dark:text-slate-300">{{ \App\Support\IndonesianDate::tanggalJam($detail->verified_at) }}</strong> oleh <strong>{{ $detail->verifier?->name ?? 'CS' }}</strong></span>
                 @endif
             </div>
         </div>
@@ -568,7 +568,7 @@
                             <span>Biaya C-REQ Telah Disetujui &amp; Ditagihkan</span>
                         </div>
                         <p class="text-xs text-emerald-700 dark:text-emerald-400/90 leading-relaxed">
-                            Verifikasi telah diselesaikan oleh <strong class="text-emerald-900 dark:text-emerald-200">{{ $detail->verifier?->name ?? 'CS' }}</strong> pada <strong class="font-mono text-emerald-900 dark:text-emerald-200">{{ \App\Support\IndonesianDate::dateTime($detail->verified_at) }}</strong>.
+                            Verifikasi telah diselesaikan oleh <strong class="text-emerald-900 dark:text-emerald-200">{{ $detail->verifier?->name ?? 'CS' }}</strong> pada <strong class="font-mono text-emerald-900 dark:text-emerald-200">{{ \App\Support\IndonesianDate::tanggalJam($detail->verified_at) }}</strong>.
                         </p>
                     </div>
 
@@ -636,7 +636,7 @@
                             <span>Biaya C-REQ Ditolak oleh CS</span>
                         </div>
                         <p class="text-xs text-rose-700 dark:text-rose-400/90 leading-relaxed">
-                            Ditolak oleh <strong class="text-rose-900 dark:text-rose-200">{{ $detail->verifier?->name ?? 'CS' }}</strong> pada <strong class="font-mono text-rose-900 dark:text-rose-200">{{ \App\Support\IndonesianDate::dateTime($detail->verified_at) }}</strong>. Tagihan manual tidak diterbitkan.
+                            Ditolak oleh <strong class="text-rose-900 dark:text-rose-200">{{ $detail->verifier?->name ?? 'CS' }}</strong> pada <strong class="font-mono text-rose-900 dark:text-rose-200">{{ \App\Support\IndonesianDate::tanggalJam($detail->verified_at) }}</strong>. Tagihan manual tidak diterbitkan.
                         </p>
                     </div>
 

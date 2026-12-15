@@ -115,7 +115,7 @@
                         </svg>
                         @endif
                         <span class="font-mono font-semibold">
-                            {{ $entry->occurred_at?->translatedFormat('d M Y, H:i') ?? '-' }}
+                            {{ $entry->occurred_at?->translatedFormat('d/m/Y H:i') ?? '-' }}
                         </span>
                     </div>
                 </div>

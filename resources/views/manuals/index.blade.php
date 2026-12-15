@@ -32,7 +32,7 @@
             </div>
             <h2 class="mt-5 text-lg font-semibold text-slate-900 dark:text-white">{{ $article->publishedRevision->title }}</h2>
             <p class="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{{ $article->publishedRevision->summary }}</p>
-            <p class="mt-5 text-xs text-slate-500 dark:text-slate-400">Diperbarui {{ $article->published_at?->format('d M Y') }}</p>
+            <p class="mt-5 text-xs text-slate-500 dark:text-slate-400">Diperbarui {{ $article->published_at?->format('d/m/Y') }}</p>
         </a>
         @if($loop->last)</div>@endif
     @empty

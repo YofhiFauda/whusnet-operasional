@@ -169,7 +169,7 @@ class FopTaskRecommendationService
 
         $this->notifyRecommender($fopTask, $actor,
             'Rekomendasi Teknisi Disetujui: '.$fopTask->task_number,
-            "{$actor->name} menyetujui rekomendasi teknisi Anda. Dijadwalkan ".Carbon::parse($fopTask->task_date)->translatedFormat('d M Y').'.',
+            "{$actor->name} menyetujui rekomendasi teknisi Anda. Dijadwalkan ".Carbon::parse($fopTask->task_date)->translatedFormat('d/m/Y').'.',
             NotificationType::SUCCESS,
         );
 

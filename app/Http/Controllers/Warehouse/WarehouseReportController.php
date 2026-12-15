@@ -18,7 +18,10 @@ use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Border;
+use OpenSpout\Common\Entity\Style\BorderName;
 use OpenSpout\Common\Entity\Style\BorderPart;
+use OpenSpout\Common\Entity\Style\BorderStyle;
+use OpenSpout\Common\Entity\Style\BorderWidth;
 use OpenSpout\Common\Entity\Style\CellAlignment;
 use OpenSpout\Common\Entity\Style\CellVerticalAlignment;
 use OpenSpout\Common\Entity\Style\Color;
@@ -416,30 +419,33 @@ class WarehouseReportController extends Controller
             $totalRusak = 0.0;
             $totalHilang = 0.0;
 
+            // OpenSpout v5: Style immutable (with*, bukan set*) + Border
+            // pakai enum BorderName/BorderWidth/BorderStyle. Kode lama masih
+            // API v4 → export 500 "Undefined constant Border::TOP".
             $blackBorder = new Border(
-                new BorderPart(Border::TOP, Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID),
-                new BorderPart(Border::BOTTOM, Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID),
-                new BorderPart(Border::LEFT, Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID),
-                new BorderPart(Border::RIGHT, Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID),
+                new BorderPart(BorderName::TOP, Color::BLACK, BorderWidth::THIN, BorderStyle::SOLID),
+                new BorderPart(BorderName::BOTTOM, Color::BLACK, BorderWidth::THIN, BorderStyle::SOLID),
+                new BorderPart(BorderName::LEFT, Color::BLACK, BorderWidth::THIN, BorderStyle::SOLID),
+                new BorderPart(BorderName::RIGHT, Color::BLACK, BorderWidth::THIN, BorderStyle::SOLID),
             );
 
             $noStyle = (new Style)
-                ->setCellAlignment(CellAlignment::CENTER)
-                ->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
+                ->withCellAlignment(CellAlignment::CENTER)
+                ->withCellVerticalAlignment(CellVerticalAlignment::CENTER);
 
             $dataStyle = (new Style)
-                ->setBackgroundColor('FFF2CC')
-                ->setFontColor('1403F3')
-                ->setBorder($blackBorder)
-                ->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
+                ->withBackgroundColor('FFF2CC')
+                ->withFontColor('1403F3')
+                ->withBorder($blackBorder)
+                ->withCellVerticalAlignment(CellVerticalAlignment::CENTER);
 
             $nominalDataStyle = (new Style)
-                ->setBackgroundColor('FFF2CC')
-                ->setFontColor('1403F3')
-                ->setBorder($blackBorder)
-                ->setFormat('"Rp "#,##0')
-                ->setCellAlignment(CellAlignment::RIGHT)
-                ->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
+                ->withBackgroundColor('FFF2CC')
+                ->withFontColor('1403F3')
+                ->withBorder($blackBorder)
+                ->withFormat('"Rp "#,##0')
+                ->withCellAlignment(CellAlignment::RIGHT)
+                ->withCellVerticalAlignment(CellVerticalAlignment::CENTER);
 
             $nominalColumns = [4, 6, 7, 9, 11, 12, 15, 17, 18, 20, 22];
 
@@ -499,7 +505,7 @@ class WarehouseReportController extends Controller
                     $row['nilai_rusak'],
                     $row['qty_hilang'],
                     $row['nilai_hilang'],
-                ], null, $dataRowStyles));
+                ], $dataRowStyles));
                 $totalNilaiMasuk += $row['barang_masuk']['nilai'];
                 $totalNilaiAwal += $row['stok_awal']['nilai'];
                 $totalNilaiAkhir += $row['stok_akhir']['nilai'];
@@ -508,20 +514,20 @@ class WarehouseReportController extends Controller
             }
 
             $footerStyle = (new Style)
-                ->setBackgroundColor('D9E1F2')
-                ->setFontColor('1403F3')
-                ->setFontBold()
-                ->setBorder($blackBorder)
-                ->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
+                ->withBackgroundColor('D9E1F2')
+                ->withFontColor('1403F3')
+                ->withFontBold(true)
+                ->withBorder($blackBorder)
+                ->withCellVerticalAlignment(CellVerticalAlignment::CENTER);
 
             $footerNominalStyle = (new Style)
-                ->setBackgroundColor('D9E1F2')
-                ->setFontColor('1403F3')
-                ->setFontBold()
-                ->setBorder($blackBorder)
-                ->setFormat('"Rp "#,##0')
-                ->setCellAlignment(CellAlignment::RIGHT)
-                ->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
+                ->withBackgroundColor('D9E1F2')
+                ->withFontColor('1403F3')
+                ->withFontBold(true)
+                ->withBorder($blackBorder)
+                ->withFormat('"Rp "#,##0')
+                ->withCellAlignment(CellAlignment::RIGHT)
+                ->withCellVerticalAlignment(CellVerticalAlignment::CENTER);
 
             $footerStyles = [];
             for ($c = 0; $c < 23; $c++) {
@@ -535,7 +541,7 @@ class WarehouseReportController extends Controller
                 '',
                 '', '', '', '', $totalNilaiAkhir,
                 '', $totalRusak, '', $totalHilang,
-            ], $footerStyle, $footerStyles));
+            ], $footerStyles)); // $footerStyles sudah menutup 23 kolom — style baris v4 tak perlu lagi.
         }
 
         if (! empty($custodyRows)) {
@@ -629,24 +635,20 @@ class WarehouseReportController extends Controller
         ];
 
         $whiteBorder = new Border(
-            new BorderPart(Border::TOP, Color::WHITE, Border::WIDTH_THIN, Border::STYLE_SOLID),
-            new BorderPart(Border::BOTTOM, Color::WHITE, Border::WIDTH_THIN, Border::STYLE_SOLID),
-            new BorderPart(Border::LEFT, Color::WHITE, Border::WIDTH_THIN, Border::STYLE_SOLID),
-            new BorderPart(Border::RIGHT, Color::WHITE, Border::WIDTH_THIN, Border::STYLE_SOLID),
+            new BorderPart(BorderName::TOP, Color::WHITE, BorderWidth::THIN, BorderStyle::SOLID),
+            new BorderPart(BorderName::BOTTOM, Color::WHITE, BorderWidth::THIN, BorderStyle::SOLID),
+            new BorderPart(BorderName::LEFT, Color::WHITE, BorderWidth::THIN, BorderStyle::SOLID),
+            new BorderPart(BorderName::RIGHT, Color::WHITE, BorderWidth::THIN, BorderStyle::SOLID),
         );
 
-        $styleFor = function (string $group) use ($colors, $white, $whiteBorder): Style {
-            $style = new Style;
-            $style->setBackgroundColor($colors[$group]);
-            $style->setFontColor($white);
-            $style->setFontBold();
-            $style->setCellAlignment(CellAlignment::CENTER);
-            $style->setCellVerticalAlignment(CellVerticalAlignment::CENTER);
-            $style->setShouldWrapText();
-            $style->setBorder($whiteBorder);
-
-            return $style;
-        };
+        $styleFor = fn (string $group): Style => (new Style)
+            ->withBackgroundColor($colors[$group])
+            ->withFontColor($white)
+            ->withFontBold(true)
+            ->withCellAlignment(CellAlignment::CENTER)
+            ->withCellVerticalAlignment(CellVerticalAlignment::CENTER)
+            ->withShouldWrapText(true)
+            ->withBorder($whiteBorder);
 
         // Kolom → grup warna, buat baris 1 (label grup) DAN baris 2 (label
         // sub-kolom) — sengaja satu array dipakai dua kali, biar dua baris
@@ -683,8 +685,8 @@ class WarehouseReportController extends Controller
             'Qty', 'Nilai Rugi (Rp)',
         ];
 
-        $writer->addRow(Row::fromValuesWithStyles($groupLabels, null, $columnStyles));
-        $writer->addRow(Row::fromValuesWithStyles($subLabels, null, $columnStyles));
+        $writer->addRow(Row::fromValuesWithStyles($groupLabels, $columnStyles));
+        $writer->addRow(Row::fromValuesWithStyles($subLabels, $columnStyles));
 
         // mergeCells(kolomKiri, barisAtas, kolomKanan, barisBawah, sheetIndex)
         // — kolom 0-indexed, baris 1-indexed relatif ke SHEET AKTIF saat ini

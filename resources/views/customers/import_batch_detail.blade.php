@@ -39,7 +39,7 @@
                 </div>
                 <div class="flex justify-between items-center text-xs">
                     <span class="text-text-secondary">Waktu:</span>
-                    <span class="font-semibold text-text-secondary">{{ $batch->created_at->format('d M Y H:i') }}</span>
+                    <span class="font-semibold text-text-secondary">{{ $batch->created_at->format('d/m/Y H:i') }}</span>
                 </div>
                 <div class="flex justify-between items-center text-xs">
                     <span class="text-text-secondary">Oleh:</span>

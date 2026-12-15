@@ -10,6 +10,7 @@ use App\Models\Item;
 use App\Models\Pop;
 use App\Services\EffectiveAccessService;
 use App\Services\InventoryReceiveService;
+use App\Support\InventoryLedgerClock;
 use App\Support\RupiahInput;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +56,7 @@ class WarehouseReceiveController extends Controller
         $validated = $request->validate([
             'pop_id' => 'required|integer|exists:pops,id',
             'notes' => 'nullable|string|max:500',
+            'transaction_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
             'lines' => 'required|array|min:1',
             'lines.*.item_id' => 'required|integer|exists:items,id',
             'lines.*.qty' => 'nullable|numeric|min:0.01',
@@ -63,6 +65,8 @@ class WarehouseReceiveController extends Controller
             'lines.*.roll_count' => 'nullable|integer|min:1',
             'lines.*.vendor' => 'nullable|string|max:150',
             'lines.*.unit_price' => 'required|numeric|min:1',
+        ], [
+            'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melewati hari ini.',
         ]);
 
         $pusat = Pop::findOrFail($validated['pop_id']);
@@ -71,7 +75,7 @@ class WarehouseReceiveController extends Controller
 
         try {
             $lines = $this->normalizeLines($validated['lines']);
-            $reference = $service->receiveBatch($pusat, $lines, $actor, $notes);
+            $reference = $service->receiveBatch($pusat, $lines, $actor, $notes, InventoryLedgerClock::fromInput($validated['transaction_date'] ?? null));
         } catch (InvalidArgumentException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }

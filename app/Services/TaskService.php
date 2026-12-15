@@ -257,7 +257,7 @@ class TaskService
         // Kalau masih di dalam closure, listener frontend bisa fetch partial
         // sebelum row ke-commit dan kartu gak pernah muncul tanpa reload.
         if ($rescheduled) {
-            $this->notifyTeam($task, "Jadwal task diubah ke {$task->scheduled_at->format('d M Y H:i')}", 'rescheduled', $notify);
+            $this->notifyTeam($task, "Jadwal task diubah ke {$task->scheduled_at->format('d/m/Y H:i')}", 'rescheduled', $notify);
         } elseif ($teamChanged) {
             $this->notifyTeam($task, 'Tim task Anda diperbarui.', 'team_changed', $notify);
         }
@@ -762,7 +762,7 @@ class TaskService
             $url = route('tasks.show', $task->id, false);
             $msg = "Anda telah ditugaskan menggantikan {$oldUser?->name} untuk task ini.";
             if ($scheduleChanged) {
-                $msg .= ' Jadwal diubah ke '.Carbon::parse($targetScheduledAt)->format('d M Y H:i');
+                $msg .= ' Jadwal diubah ke '.Carbon::parse($targetScheduledAt)->format('d/m/Y H:i');
             }
             $newUser->notify(new AppNotification(
                 title: 'Task Baru Di-assign: '.$task->task_number,
@@ -788,7 +788,7 @@ class TaskService
 
         // Notify remaining team members if schedule changed
         if ($scheduleChanged && count($otherUserIds) > 0) {
-            $formattedTime = Carbon::parse($targetScheduledAt)->format('d M Y H:i');
+            $formattedTime = Carbon::parse($targetScheduledAt)->format('d/m/Y H:i');
             $url = route('tasks.show', $task->id, false);
             foreach ($otherUserIds as $otherId) {
                 $otherUser = $usersById->get($otherId);

@@ -216,7 +216,7 @@
 
                     <td class="px-3 sm:px-4 py-3 hidden xl:table-cell whitespace-nowrap text-[11px] {{ $opname ? 'text-slate-500 dark:text-slate-400' : 'text-amber-700 dark:text-amber-400 font-medium' }}">
                         @if($opname)
-                        <span title="{{ $opname->translatedFormat('d M Y H:i') }}">{{ $opname->diffForHumans() }}</span>
+                        <span title="{{ $opname->translatedFormat('d/m/Y H:i') }}">{{ $opname->diffForHumans() }}</span>
                         @else
                         Belum pernah
                         @endif

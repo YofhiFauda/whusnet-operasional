@@ -195,7 +195,8 @@ class TagihanCardProgresDanTunggakanTest extends TestCase
 
         $response = $this->actingAs($this->owner)->get(route('invoices.index', ['pop_id' => $this->popA->id]));
 
-        $response->assertSee('Penagihan September 2026');
+        // Label periode berformat MM/YYYY (ADHOC-381).
+        $response->assertSee('Penagihan 09/2026');
         $response->assertSee('Tunggakan Bulan Lalu');
         $response->assertSee('2 pelanggan belum bayar');
         $response->assertSee(route('invoices.belum-lunas', ['tunggakan' => 1, 'pop_id' => $this->popA->id]));

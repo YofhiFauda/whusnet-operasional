@@ -171,7 +171,7 @@
                                 </span>
                                 @if($log?->retrieved_at)
                                 <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">
-                                    {{ $log->retrieved_at->translatedFormat('d M Y, H:i') }}
+                                    {{ $log->retrieved_at->translatedFormat('d/m/Y H:i') }}
                                 </span>
                                 @endif
                             </div>
@@ -268,7 +268,7 @@
                     </p>
                     @if($log?->retrieved_at)
                     <p class="text-[10px] text-slate-500 dark:text-slate-400">
-                        {{ $log->retrieved_at->translatedFormat('d M H:i') }}
+                        {{ $log->retrieved_at->translatedFormat('d/m/Y H:i') }}
                     </p>
                     @endif
                 </div>

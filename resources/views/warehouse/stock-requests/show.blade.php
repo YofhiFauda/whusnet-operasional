@@ -20,7 +20,7 @@
                 };
             @endphp
             <span class="inline-flex px-3 py-1 rounded-full text-xs font-bold border {{ $badge }}">{{ $stockRequest->status->label() }}</span>
-            <p class="text-xs text-slate-400 mt-2">Diajukan {{ $stockRequest->created_at->translatedFormat('d M Y H:i') }}</p>
+            <p class="text-xs text-slate-400 mt-2">Diajukan {{ $stockRequest->created_at->translatedFormat('d/m/Y H:i') }}</p>
         </div>
         <a href="{{ route('warehouse.stock-requests.index') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">← Kembali</a>
     </div>
@@ -66,7 +66,7 @@
         @if(! $stockRequest->status->isOpen())
         <div class="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-700/60 text-xs text-slate-600 dark:text-slate-300 mb-5">
             <span class="font-bold text-slate-500 dark:text-slate-400 uppercase text-[10px] tracking-wide block mb-1">
-                {{ $stockRequest->status->label() }} oleh {{ $stockRequest->decidedBy->name ?? '-' }} — {{ $stockRequest->decided_at?->translatedFormat('d M Y H:i') }}
+                {{ $stockRequest->status->label() }} oleh {{ $stockRequest->decidedBy->name ?? '-' }} — {{ $stockRequest->decided_at?->translatedFormat('d/m/Y H:i') }}
             </span>
             @if($stockRequest->decision_notes)
             {{ $stockRequest->decision_notes }}

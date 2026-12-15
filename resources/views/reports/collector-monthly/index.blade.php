@@ -360,7 +360,7 @@
                             <td class="p-2" x-text="row.pelanggan"></td>
                             <td class="p-2 font-mono" x-text="row.akun"></td>
                             <td class="p-2 font-mono" x-text="row.referensi"></td>
-                            <td class="p-2 whitespace-nowrap" x-text="row.tanggal ? row.tanggal.substring(0, 10) : '-'"></td>
+                            <td class="p-2 whitespace-nowrap" x-text="row.tanggal_label ?? '-'"></td>
                             <td class="p-2 text-right font-mono" x-text="'Rp ' + Number(row.nominal).toLocaleString('id-ID')"></td>
                             <td class="p-2">
                                 <div class="flex flex-wrap gap-1">

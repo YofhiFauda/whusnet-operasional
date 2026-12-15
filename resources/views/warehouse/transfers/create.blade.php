@@ -96,7 +96,7 @@
                                     <span>Rute Logistik &amp; Surat Jalan</span>
                                 </h3>
                                 <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                                    {{ now()->format('d M Y') }}
+                                    {{ now()->format('d/m/Y') }}
                                 </span>
                             </div>
 
@@ -160,6 +160,9 @@
                                 <svg class="w-4 h-4 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
                                 <span>Gudang asal dan tujuan tidak boleh sama. Silakan pilih region penerima yang berbeda.</span>
                             </div>
+
+                            {{-- Tanggal Transaksi opsional: kosong = hari ini. --}}
+                            <x-warehouse.transaction-date-field action="Transfer (kirim)" note="Tanggal ini untuk pengiriman. Konfirmasi terima di Region tetap tercatat pada tanggal dikonfirmasi." />
                         </div>
 
                         {{-- 2. ASISTEN DISPATCH CEPAT (COLLAPSIBLE SECTION) --}}

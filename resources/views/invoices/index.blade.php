@@ -103,7 +103,7 @@
         </div>
 
         <div>
-            <label for="pop_id" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Region / region</label>
+            <label for="pop_id" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Region</label>
             <select name="pop_id" id="pop_id" class="w-full font-sans text-sm px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-200 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25">
                 <option value="">Semua Region</option>
                 @foreach($pops as $pop)
@@ -270,7 +270,7 @@
                             @endif
                         </td>
                         <td class="px-6 py-3.5 whitespace-nowrap font-medium text-slate-800 dark:text-slate-200">{{ $invoice->pop->name ?? '-' }}</td>
-                        <td class="px-6 py-3.5 whitespace-nowrap font-mono">{{ $invoice->billing_period }}</td>
+                        <td class="px-6 py-3.5 whitespace-nowrap font-mono">{{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</td>
                         {{-- Tampilan dibulatkan ke rupiah (permintaan user 2026-12-01), sama
                              dengan kartu ringkasan di atas. HANYA tampilan — nominal yang
                              dikirim ke modal Bayar Cepat tetap `data-remaining` asli. --}}

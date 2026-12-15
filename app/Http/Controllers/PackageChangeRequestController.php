@@ -97,7 +97,7 @@ class PackageChangeRequestController extends Controller
         $packages = InternetPackage::query()
             ->where('id', '!=', $customer->customerService->internet_package_id)
             ->orderBy('name')
-            ->get(['id', 'name', 'package_code', 'monthly_price', 'download_speed_mbps', 'upload_speed_mbps']);
+            ->get(['id', 'name', 'package_code', 'monthly_price', 'category', 'package_group', 'bandwidth_label', 'download_speed_mbps', 'upload_speed_mbps']);
 
         return view('package-change-requests.create', compact('customer', 'packages', 'pending'));
     }

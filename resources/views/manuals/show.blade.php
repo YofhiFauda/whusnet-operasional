@@ -33,7 +33,7 @@
             @if($isPreview)
                 <p class="mt-5 inline-block rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">Pratinjau draf · belum terbit</p>
             @else
-                <p class="mt-5 text-xs text-slate-500 dark:text-slate-400">Versi {{ $revision->version }} · Diterbitkan {{ $article->published_at?->format('d M Y H:i') }}</p>
+                <p class="mt-5 text-xs text-slate-500 dark:text-slate-400">Versi {{ $revision->version }} · Diterbitkan {{ $article->published_at?->format('d/m/Y H:i') }}</p>
             @endif
         </header>
         <div class="manual-body px-6 py-8 text-sm text-slate-800 dark:text-slate-200 sm:px-10">{!! $html !!}</div>

@@ -13,7 +13,7 @@
                 <div class="min-w-0">
                     <div class="font-semibold text-text-main">{{ $payment->customer->full_name ?? '—' }}</div>
                     <div class="text-[11px] text-text-muted font-mono">
-                        {{ $payment->payment_number }} &bull; {{ $payment->invoice->invoice_number ?? '—' }} ({{ $payment->invoice->billing_period ?? '—' }})
+                        {{ $payment->payment_number }} &bull; {{ $payment->invoice->invoice_number ?? '—' }} ({{ $payment->invoice?->billing_period ? \App\Support\IndonesianDate::periode($payment->invoice->billing_period) : '—' }})
                         &bull; {{ $payment->collectorDeposit ? 'Disetor '.$payment->collectorDeposit->deposit_number.', menunggu Anda hitung' : 'Belum disetor' }}
                     </div>
                 </div>

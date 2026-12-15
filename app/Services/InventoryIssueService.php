@@ -15,6 +15,8 @@ use App\Models\Item;
 use App\Models\Pop;
 use App\Models\TechnicianCustody;
 use App\Models\User;
+use App\Support\InventoryLedgerClock;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -35,7 +37,19 @@ class InventoryIssueService
      * @param  list<array{item_id:int, qty?:float, lot_no?:?string, entered_pack_qty?:?float, serial_numbers?:list<string>, roll_codes?:list<string>}>  $lines
      * @return list<InventoryTransaction>
      */
-    public function issue(Pop $cabang, User $technician, array $lines, User $actor): array
+    public function issue(Pop $cabang, User $technician, array $lines, User $actor, ?CarbonImmutable $transactionAt = null): array
+    {
+        // Tanggal Transaksi opsional (InventoryLedgerClock) — ikut ke ledger
+        // DAN `technician_custody.issued_at`, karena FIFO pemakaian material
+        // diurutkan dari `issued_at`.
+        return InventoryLedgerClock::during($transactionAt, fn () => $this->issueNow($cabang, $technician, $lines, $actor));
+    }
+
+    /**
+     * @param  list<array{item_id:int, qty?:float, lot_no?:?string, entered_pack_qty?:?float, serial_numbers?:list<string>, roll_codes?:list<string>}>  $lines
+     * @return list<InventoryTransaction>
+     */
+    private function issueNow(Pop $cabang, User $technician, array $lines, User $actor): array
     {
         if (! $cabang->isCabang()) {
             throw new InvalidArgumentException("Issue cuma boleh dari Gudang Region — {$cabang->name} bertipe '{$cabang->type}'.");
@@ -233,7 +247,7 @@ class InventoryIssueService
             'qty_remaining' => $qty,
             'unit_price_snapshot' => $unitPrice,
             'status' => CustodyStatus::ISSUED,
-            'issued_at' => now(),
+            'issued_at' => InventoryLedgerClock::now(),
         ]);
 
         return [InventoryTransaction::create([

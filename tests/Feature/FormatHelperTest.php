@@ -27,12 +27,13 @@ class FormatHelperTest extends TestCase
         Carbon::setLocale('id');
 
         $date = '2026-06-16';
-        $this->assertEquals('16 Juni 2026', FormatHelper::tanggal($date));
-        $this->assertEquals('Selasa, 16 Juni 2026', FormatHelper::tanggal($date, true));
+        // Format tampilan baku DD/MM/YYYY (keputusan user 2026-12-15, ADHOC-381).
+        $this->assertEquals('16/06/2026', FormatHelper::tanggal($date));
+        $this->assertEquals('Selasa, 16/06/2026', FormatHelper::tanggal($date, true));
         $this->assertEquals('-', FormatHelper::tanggal(null));
 
         // Test global helper
-        $this->assertEquals('16 Juni 2026', format_tanggal($date));
+        $this->assertEquals('16/06/2026', format_tanggal($date));
     }
 
     public function test_it_formats_jam_correctly()
@@ -52,12 +53,12 @@ class FormatHelperTest extends TestCase
         Carbon::setLocale('id');
 
         $datetime = '2026-06-16 09:55:23';
-        $this->assertEquals('16 Juni 2026 09:55 WIB', FormatHelper::datetime($datetime));
-        $this->assertEquals('Selasa, 16 Juni 2026 09:55 WIB', FormatHelper::datetime($datetime, true));
+        $this->assertEquals('16/06/2026 09:55', FormatHelper::datetime($datetime));
+        $this->assertEquals('Selasa, 16/06/2026 09:55', FormatHelper::datetime($datetime, true));
         $this->assertEquals('-', FormatHelper::datetime(null));
 
         // Test global helper
-        $this->assertEquals('16 Juni 2026 09:55 WIB', format_datetime($datetime));
+        $this->assertEquals('16/06/2026 09:55', format_datetime($datetime));
     }
 
     public function test_it_compiles_blade_directives()

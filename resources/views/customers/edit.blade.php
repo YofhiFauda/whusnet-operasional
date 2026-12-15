@@ -470,20 +470,21 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                             <div class="md:col-span-2">
                                 <label for="internet_package_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Paket Internet <span class="text-rose-500">*</span></label>
+                                <x-select-search searchHint="Ketik kode, kecepatan, atau harga…">
                                 <select name="internet_package_id" id="internet_package_id" onchange="updateLayananBreakdown()" class="w-full text-xs font-sans px-3 py-2.5 border @error('internet_package_id') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
                                     <option value="" disabled>Pilih Paket Internet</option>
-                                    @foreach($packages as $package)
-                                        <option value="{{ $package->id }}" data-price="{{ $package->monthly_price }}" {{ old('internet_package_id', $customer->internet_package_id) == $package->id ? 'selected' : '' }}>{{ $package->package_code }} — {{ $package->name }} (Rp {{ number_format($package->monthly_price, 0, ',', '.') }}/bln)</option>
-                                    @endforeach
+                                    <x-package-options :packages="$packages" :selected="old('internet_package_id', $customer->internet_package_id)" />
                                 </select>
+                                </x-select-search>
                                 @error('internet_package_id')
                                     <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>
                                 @enderror
+                                <x-package-summary for="internet_package_id" />
                             </div>
 
                             <div>
                                 <label for="jenis_kontrak" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Jenis Kontrak</label>
-                                <select name="jenis_kontrak" id="jenis_kontrak" class="w-full text-xs font-sans px-3 py-2.5 border @error('jenis_kontrak') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
+                                <select name="jenis_kontrak" id="jenis_kontrak" onchange="toggleMasaKontrak()" class="w-full text-xs font-sans px-3 py-2.5 border @error('jenis_kontrak') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
                                     <option value="" {{ old('jenis_kontrak', $customer->customerService?->contract_type) ? '' : 'selected' }}>— Belum diisi —</option>
                                     <option value="sewa" {{ old('jenis_kontrak', $customer->customerService?->contract_type) === 'sewa' ? 'selected' : '' }}>Sewa (Modem Dipinjamkan ISP)</option>
                                     <option value="beli" {{ old('jenis_kontrak', $customer->customerService?->contract_type) === 'beli' ? 'selected' : '' }}>Beli Putus (Modem Milik Pelanggan)</option>
@@ -495,7 +496,10 @@
 
                             <div>
                                 <label for="contract_period_months" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Masa Kontrak (Bulan) <span class="text-rose-500">*</span></label>
-                                <input type="number" name="contract_period_months" id="contract_period_months" min="1" value="{{ old('contract_period_months', $customer->contract_period_months) }}" class="w-full text-xs font-mono px-3 py-2.5 border @error('contract_period_months') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors" placeholder="12">
+                                @php
+                                    $isKontrakBeli = old('jenis_kontrak', $customer->customerService?->contract_type) === 'beli';
+                                @endphp
+                                <input type="number" name="contract_period_months" id="contract_period_months" min="1" value="{{ $isKontrakBeli ? '' : old('contract_period_months', $customer->contract_period_months) }}" data-last="{{ $customer->contract_period_months ?? 12 }}" @disabled($isKontrakBeli) class="disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed dark:disabled:bg-slate-800 w-full text-xs font-mono px-3 py-2.5 border @error('contract_period_months') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors" placeholder="12">
                                 @error('contract_period_months')
                                     <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>
                                 @enderror
@@ -1031,9 +1035,38 @@
         });
 
         updateWizardButtons();
-        runLiveProgressUpdates();
+        toggleMasaKontrak();
         updateLayananBreakdown();
     });
+
+    /* Masa Kontrak cuma berlaku untuk Sewa — sama seperti form Registrasi.
+       Beli Putus: field di-disable (gak terkirim; CustomerController::update()
+       menyimpan NULL) & keluar dari daftar wajib stepper. "Belum diisi" tetap
+       dianggap belum Beli, jadi field aktif. data-last = nilai yang dipulihkan
+       kalau balik ke Sewa. */
+    function toggleMasaKontrak() {
+        const jenis = document.getElementById('jenis_kontrak');
+        const masa = document.getElementById('contract_period_months');
+        if (! jenis || ! masa) {
+            return;
+        }
+
+        const isBeli = jenis.value === 'beli';
+        if (isBeli && ! masa.disabled) {
+            masa.dataset.last = masa.value;
+            masa.value = '';
+        } else if (! isBeli && masa.disabled) {
+            masa.value = masa.dataset.last || '12';
+        }
+        masa.disabled = isBeli;
+
+        formFields['layanan'].required = formFields['layanan'].required.filter(f => f !== 'contract_period_months');
+        if (! isBeli) {
+            formFields['layanan'].required.splice(1, 0, 'contract_period_months');
+        }
+
+        runLiveProgressUpdates();
+    }
 
     // Populate active city/district
     var activeCityId = "{{ old('city_id', $customer->city_id) }}";

@@ -44,7 +44,7 @@
 
     <p class="text-[11px] text-text-muted font-ui select-none">
         Dilaporkan oleh <b class="text-text-secondary">{{ $task->completedBy?->name ?? '-' }}</b>
-        @if($retrieval->updated_at) · {{ $retrieval->updated_at->translatedFormat('d M Y H:i') }} WIB @endif
+        @if($retrieval->updated_at) · {{ $retrieval->updated_at->translatedFormat('d/m/Y H:i') }} WIB @endif
     </p>
 
     @if($outcome->isRetrieved())
@@ -59,7 +59,7 @@
                 <div class="mt-2 pt-2 border-t border-border text-[11px] font-ui font-semibold">
                     @if($log->isReceived())
                     <span class="text-emerald-600 dark:text-emerald-400">Sudah diterima gudang</span>
-                    <span class="block text-text-muted font-medium">{{ $log->warehousePop?->name }} · {{ $log->receivedBy?->name ?? '-' }} · {{ $log->received_at->translatedFormat('d M Y') }}</span>
+                    <span class="block text-text-muted font-medium">{{ $log->warehousePop?->name }} · {{ $log->receivedBy?->name ?? '-' }} · {{ $log->received_at->translatedFormat('d/m/Y') }}</span>
                     @if($log->condition)<span class="block text-text-muted font-medium">Kondisi: {{ $log->condition->label() }}</span>@endif
                     @else
                     <span class="text-amber-600 dark:text-amber-400">Transit — masih dipegang teknisi</span>
@@ -131,7 +131,7 @@
         <span class="block text-[10px] text-text-muted font-bold uppercase tracking-wider select-none">Review Penarikan Alat</span>
         <p class="font-semibold text-text-main">{{ $retrieval->review_status->label() }}</p>
         @if($retrieval->reviewed_at)
-        <p class="text-[11px] text-text-muted">oleh {{ $retrieval->reviewer?->name ?? '-' }} · {{ $retrieval->reviewed_at->translatedFormat('d M Y H:i') }} WIB</p>
+        <p class="text-[11px] text-text-muted">oleh {{ $retrieval->reviewer?->name ?? '-' }} · {{ $retrieval->reviewed_at->translatedFormat('d/m/Y H:i') }} WIB</p>
         @endif
         @if($retrieval->review_note)
         <p class="text-[11px] text-text-secondary whitespace-pre-line break-words [word-break:break-word]">{{ $retrieval->review_note }}</p>

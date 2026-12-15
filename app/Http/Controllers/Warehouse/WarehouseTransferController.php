@@ -18,6 +18,7 @@ use App\Models\Pop;
 use App\Services\EffectiveAccessService;
 use App\Services\InventoryTransferService;
 use App\Services\WarehouseTransferActionQueue;
+use App\Support\InventoryLedgerClock;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -239,12 +240,15 @@ class WarehouseTransferController extends Controller
             'direction' => ['sometimes', 'in:forward,reverse'],
             'from_pop_id' => 'required|integer|exists:pops,id',
             'to_pop_id' => 'required|integer|exists:pops,id|different:from_pop_id',
+            'transaction_date' => 'nullable|date_format:Y-m-d|before_or_equal:today',
             'lines' => 'required|array|min:1',
             'lines.*.item_id' => 'required|integer|exists:items,id',
             'lines.*.qty' => 'nullable|numeric|min:0.01',
             'lines.*.lot_no' => 'nullable|string|max:50',
             'lines.*.serial_numbers' => 'nullable|string',
             'lines.*.roll_codes' => 'nullable|string',
+        ], [
+            'transaction_date.before_or_equal' => 'Tanggal transaksi tidak boleh melewati hari ini.',
         ]);
 
         $fromPop = Pop::findOrFail($validated['from_pop_id']);
@@ -255,10 +259,11 @@ class WarehouseTransferController extends Controller
 
         try {
             $lines = $this->normalizeLines($validated['lines']);
+            $transactionAt = InventoryLedgerClock::fromInput($validated['transaction_date'] ?? null);
             if (($validated['direction'] ?? 'forward') === 'reverse') {
-                $transfer = $service->createReverseTransfer($fromPop, $toPop, $lines, auth()->user());
+                $transfer = $service->createReverseTransfer($fromPop, $toPop, $lines, auth()->user(), $transactionAt);
             } else {
-                $transfer = $service->createTransfer($fromPop, $toPop, $lines, auth()->user());
+                $transfer = $service->createTransfer($fromPop, $toPop, $lines, auth()->user(), false, $transactionAt);
             }
         } catch (InvalidArgumentException $e) {
             return back()->withInput()->with('error', $e->getMessage());

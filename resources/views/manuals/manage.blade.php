@@ -27,7 +27,7 @@
                     <td class="px-5 py-4 font-semibold text-slate-900 dark:text-white">{{ $article->title }}<div class="mt-1 font-normal text-xs text-slate-500">{{ $article->slug }}</div></td>
                     <td class="px-5 py-4 text-slate-600 dark:text-slate-300">{{ $article->category }}</td>
                     <td class="px-5 py-4"><span class="rounded px-2 py-1 text-xs font-semibold {{ $article->published_revision_id ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">{{ $article->published_revision_id ? 'Terbit' : 'Draf' }}</span></td>
-                    <td class="px-5 py-4 text-slate-500">{{ $article->updated_at?->format('d M Y H:i') }}</td>
+                    <td class="px-5 py-4 text-slate-500">{{ $article->updated_at?->format('d/m/Y H:i') }}</td>
                     <td class="px-5 py-4 text-right">
                         <div class="flex flex-col items-end gap-2">
                             @if(auth()->user()->hasPermission('manuals.update'))<a class="font-semibold text-sky-700 hover:underline dark:text-sky-300" href="{{ route('manuals.edit', $article) }}">Kelola</a>@endif

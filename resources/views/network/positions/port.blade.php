@@ -120,7 +120,7 @@
                         @if($connection->targetNode)<span class="font-normal text-text-muted">· {{ $connection->targetNode->name }}</span>@endif
                     </p>
                     <p class="text-xs {{ $connection->isVerified() ? 'text-emerald-700' : 'text-amber-700' }}">{{ $connection->isVerified() ? 'Terverifikasi' : 'Koneksi belum terverifikasi' }}</p>
-                    @if($connection->active_key === null)<p class="text-xs text-text-muted">Dilepas {{ $connection->released_at?->format('d M Y H:i') }} — {{ $connection->release_note }}</p>@endif
+                    @if($connection->active_key === null)<p class="text-xs text-text-muted">Dilepas {{ $connection->released_at?->format('d/m/Y H:i') }} — {{ $connection->release_note }}</p>@endif
                 </div>
                 @if($canManage && $connection->active_key === 1)
                 <div class="flex flex-wrap gap-2" x-data="{ releasing: false }">

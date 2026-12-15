@@ -17,7 +17,8 @@ class InternetPackageSeederTest extends TestCase
 
         $this->assertSame(85, InternetPackage::query()->count());
         $this->assertSame(62, InternetPackage::query()->where('category', 'Paket Home Broadband')->count());
-        $this->assertSame(9, InternetPackage::query()->where('category', 'Paket Bisnis Broadband')->count());
+        $this->assertSame(7, InternetPackage::query()->where('category', 'Paket Bisnis Broadband')->count());
+        $this->assertSame(2, InternetPackage::query()->where('category', 'Paket Custom by Nego')->count());
         $this->assertSame(6, InternetPackage::query()->where('category', 'Paket Bisnis UKM')->count());
         $this->assertSame(4, InternetPackage::query()->where('category', 'Paket Bisnis Dedicated')->count());
         $this->assertSame(4, InternetPackage::query()->where('category', 'Paket Internet Khusus')->count());

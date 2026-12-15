@@ -6,6 +6,7 @@ use App\Enums\BillingSegment;
 use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\Pop;
+use App\Support\IndonesianDate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -286,9 +287,9 @@ class InvoiceReportController extends Controller
             $invoice->customer->customer_code ?? '-',
             $invoice->customer->full_name ?? '-',
             $invoice->pop->name ?? '-',
-            $invoice->billing_period,
-            $invoice->issue_date ? $invoice->issue_date->format('Y-m-d') : '-',
-            $invoice->due_date ? $invoice->due_date->format('Y-m-d') : '-',
+            IndonesianDate::periode($invoice->billing_period),
+            $invoice->issue_date ? $invoice->issue_date->format('d/m/Y') : '-',
+            $invoice->due_date ? $invoice->due_date->format('d/m/Y') : '-',
             (float) $invoice->subtotal,
             (float) $invoice->ppn,
             (float) $invoice->total_amount,

@@ -211,7 +211,7 @@ class CustomerVerificationController extends Controller
         // _registration-info, tab Data Registrasi) — cuma query ringan, aman
         // dimuat tiap buka halaman.
         $verifCities = City::orderBy('name')->get(['id', 'name']);
-        $verifPackages = InternetPackage::orderBy('name')->get(['id', 'name', 'package_code', 'monthly_price']);
+        $verifPackages = InternetPackage::orderBy('name')->get(['id', 'name', 'package_code', 'monthly_price', 'category', 'package_group', 'bandwidth_label', 'download_speed_mbps']);
 
         $requestDateHistory = app(ClientRequestDateService::class)->history(
             null,

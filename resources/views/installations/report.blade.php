@@ -528,18 +528,18 @@
                             @csrf
                             @method('PUT')
                             <input type="hidden" name="return_to" value="{{ $returnTo }}">
-                            <label class="block">
+                            {{-- <div>, bukan <label>: label meneruskan SEMUA klik di
+                                 dalamnya ke select, termasuk klik opsi daftar cari. --}}
+                            <div class="block">
                                 <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Pilih Paket Internet *</span>
+                                <x-select-search searchHint="Ketik kode, kecepatan, atau harga…">
                                 <select name="internet_package_id" required
                                         class="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500">
                                     <option value="">Pilih Paket Internet</option>
-                                    @foreach($internetPackages as $package)
-                                        <option value="{{ $package->id }}" {{ (int) old('internet_package_id', $customer->internet_package_id) === $package->id ? 'selected' : '' }}>
-                                            {{ $package->package_code }} — {{ $package->name }} (Rp {{ number_format($package->monthly_price, 0, ',', '.') }}/bln)
-                                        </option>
-                                    @endforeach
+                                    <x-package-options :packages="$internetPackages" :selected="old('internet_package_id', $customer->internet_package_id)" />
                                 </select>
-                            </label>
+                                </x-select-search>
+                            </div>
                             <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
                                 <span class="text-[11px] text-slate-500 dark:text-slate-400">Diskon &amp; PPN dipertahankan</span>
                                 <button type="submit" class="px-3.5 py-1.5 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium shadow-xs inline-flex items-center gap-1.5">

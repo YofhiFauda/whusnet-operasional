@@ -304,7 +304,7 @@
                                 @if($case->admin_decision?->value === 'tolerate')
                                 <div class="mt-1 inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60"
                                      title="{{ $case->admin_decision_note }}{{ $case->admin_decision_until ? ' (sampai '.$case->admin_decision_until->format('d/m/Y').')' : '' }}">
-                                    Toleransi{{ $case->admin_decision_until ? ' s.d. '.$case->admin_decision_until->format('d/m') : '' }}
+                                    Toleransi{{ $case->admin_decision_until ? ' s.d. '.$case->admin_decision_until->format('d/m/Y') : '' }}
                                 </div>
                                 @else
                                 <div class="mt-1 inline-flex items-center px-1.5 py-0.5 text-[9px] font-bold rounded-full bg-slate-100 text-slate-500 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">Menunggu Keputusan</div>
@@ -324,7 +324,7 @@
                                     <span class="mt-1 w-2 h-2 rounded-full shrink-0 {{ $eventDot($latest->event_type->value) }}"></span>
                                     <div class="min-w-0">
                                         <div class="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">{{ $latest->event_type->label() }}</div>
-                                        <div class="text-[10px] text-slate-400 mt-0.5">{{ $latest->actor?->name ?? 'Sistem' }} • {{ \App\Support\IndonesianDate::dateTime($latest->occurred_at) }}</div>
+                                        <div class="text-[10px] text-slate-400 mt-0.5">{{ $latest->actor?->name ?? 'Sistem' }} • {{ \App\Support\IndonesianDate::tanggalJam($latest->occurred_at) }}</div>
                                     </div>
                                 </div>
                             @else
@@ -348,7 +348,7 @@
                                         @if($event->description)
                                         <div class="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $event->description }}</div>
                                         @endif
-                                        <div class="text-[10px] text-slate-400 mt-0.5">{{ $event->actor?->name ?? 'Sistem' }} • {{ \App\Support\IndonesianDate::dateTime($event->occurred_at) }}</div>
+                                        <div class="text-[10px] text-slate-400 mt-0.5">{{ $event->actor?->name ?? 'Sistem' }} • {{ \App\Support\IndonesianDate::tanggalJam($event->occurred_at) }}</div>
                                     </div>
                                 </div>
                                 @endforeach

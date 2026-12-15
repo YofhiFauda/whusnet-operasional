@@ -620,7 +620,7 @@
             <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60">
                 @foreach($retrievalLogs as $log)
                 <tr>
-                    <td class="px-5 py-3 whitespace-nowrap text-slate-700 dark:text-slate-200">{{ $log->retrieved_at->translatedFormat('d M Y') }}</td>
+                    <td class="px-5 py-3 whitespace-nowrap text-slate-700 dark:text-slate-200">{{ $log->retrieved_at->translatedFormat('d/m/Y') }}</td>
                     <td class="px-5 py-3">
                         <span class="block font-mono font-bold text-slate-800 dark:text-slate-100">{{ $log->serial_number }}</span>
                         <span class="text-slate-500 dark:text-slate-400">{{ $log->item?->name ?? '-' }}</span>
@@ -632,7 +632,7 @@
                     <td class="px-5 py-3">
                         @if($log->isReceived())
                         <span class="font-bold text-emerald-600 dark:text-emerald-400">Diterima</span>
-                        <span class="block text-slate-500 dark:text-slate-400">{{ $log->warehousePop?->name }} · {{ $log->received_at->translatedFormat('d M Y') }}</span>
+                        <span class="block text-slate-500 dark:text-slate-400">{{ $log->warehousePop?->name }} · {{ $log->received_at->translatedFormat('d/m/Y') }}</span>
                         @else
                         <span class="font-bold text-amber-600 dark:text-amber-400">Transit (di teknisi)</span>
                         @endif

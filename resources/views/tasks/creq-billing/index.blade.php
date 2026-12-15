@@ -247,11 +247,11 @@
                             {{-- Waktu Selesai --}}
                             <td class="px-4 py-3.5">
                                 <span class="font-mono text-slate-700 dark:text-slate-300 block text-[11px]">
-                                    {{ $task->completed_at ? \App\Support\IndonesianDate::dateTime($task->completed_at) : '—' }}
+                                    {{ $task->completed_at ? \App\Support\IndonesianDate::tanggalJam($task->completed_at) : '—' }}
                                 </span>
                                 @if($detail?->verified_at)
                                 <span class="text-[10px] text-slate-400 block mt-0.5">
-                                    Verif: {{ \App\Support\IndonesianDate::date($detail->verified_at) }}
+                                    Verif: {{ \App\Support\IndonesianDate::tanggal($detail->verified_at) }}
                                 </span>
                                 @endif
                             </td>

@@ -196,7 +196,7 @@
                     <svg class="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                     Tanggal Registrasi
                 </span>
-                <span class="block text-sm font-mono font-bold text-slate-800 dark:text-slate-200">{{ $customer->registration_date ? $customer->registration_date->format('d M Y') : '-' }}</span>
+                <span class="block text-sm font-mono font-bold text-slate-800 dark:text-slate-200">{{ \App\Support\IndonesianDate::tanggal($customer->registration_date) }}</span>
             </div>
 
             <div class="bg-slate-50/75 dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-700/80 rounded-lg p-3.5 sm:p-4 hover:border-slate-300 dark:hover:border-slate-600 transition-all">
@@ -313,14 +313,12 @@
                 @csrf
                 @method('PUT')
                 <label class="block mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pilih Paket Internet Baru</label>
+                <x-select-search searchHint="Ketik kode, kecepatan, atau harga…">
                 <select name="internet_package_id" required
                         class="w-full text-xs sm:text-sm px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500">
-                    @foreach($verifPackages ?? [] as $package)
-                        <option value="{{ $package->id }}" {{ old('internet_package_id', $customer->internet_package_id) == $package->id ? 'selected' : '' }}>
-                            {{ $package->package_code }} — {{ $package->name }} (Rp {{ number_format($package->monthly_price, 0, ',', '.') }}/bln)
-                        </option>
-                    @endforeach
+                    <x-package-options :packages="$verifPackages ?? []" :selected="old('internet_package_id', $customer->internet_package_id)" />
                 </select>
+                </x-select-search>
                 @error('internet_package_id')<p class="text-xs text-rose-600 font-semibold mt-1">{{ $message }}</p>@enderror
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">Diskon/PPN/biaya lain yang sudah tersimpan tetap dipakai — cuma paket &amp; harga dasarnya yang diganti.</p>
 

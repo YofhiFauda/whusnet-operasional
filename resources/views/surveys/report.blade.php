@@ -474,14 +474,12 @@
                         <div class="space-y-3.5 text-xs">
                             <div>
                                 <label for="internet_package_id" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Pilih Paket Internet</label>
+                                <x-select-search searchHint="Ketik kode, kecepatan, atau harga…">
                                 <select name="internet_package_id" id="internet_package_id" onchange="updateSurveyPackagePreview()" class="w-full text-xs font-sans px-3 py-2 border @error('internet_package_id') border-rose-500 @else border-slate-300 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500 shadow-xs">
                                     <option value="">Belum Dipilih</option>
-                                    @foreach($internetPackages as $package)
-                                        <option value="{{ $package->id }}" data-price="{{ $package->monthly_price }}" {{ old('internet_package_id', $customer->internet_package_id) == $package->id ? 'selected' : '' }}>
-                                            {{ $package->package_code }} — {{ $package->name }} (Rp {{ number_format($package->monthly_price, 0, ',', '.') }}/bln)
-                                        </option>
-                                    @endforeach
+                                    <x-package-options :packages="$internetPackages" :selected="old('internet_package_id', $customer->internet_package_id)" />
                                 </select>
+                                </x-select-search>
                                 @error('internet_package_id')
                                     <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>
                                 @enderror

@@ -111,7 +111,7 @@
                                 $haystack = strtolower(($customer?->full_name ?? '').' '.($customer?->cid ?? $customer?->customer_code ?? '').' '.($customer?->address ?? '').' '.$payment->note);
                             @endphp
                             <tr class="{{ $isLast ? 'bg-yellow-50/60 dark:bg-yellow-900/10' : '' }}" x-show="q === '' || @js($haystack).includes(q.toLowerCase())">
-                                <td class="py-2.5 px-4 whitespace-nowrap text-slate-500">{{ $i === 0 ? $group['date']->format('d-m-y') : '' }}</td>
+                                <td class="py-2.5 px-4 whitespace-nowrap text-slate-500">{{ $i === 0 ? $group['date']->format('d/m/Y') : '' }}</td>
                                 <td class="py-2.5 px-4 whitespace-nowrap">
                                     @if($payment->collected_by_role === \App\Enums\CollectorRole::TEKNISI->value)
                                         <span class="inline-flex px-1.5 py-0.5 mr-1 text-[10px] font-bold rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20">Teknisi</span>

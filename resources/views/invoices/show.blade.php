@@ -43,7 +43,7 @@
         }
     }
     
-    $waText = rawurlencode("Halo Sdr/i " . ($invoice->customer->full_name ?? '') . ", mengingatkan tagihan internet WHUSNET periode " . $invoice->billing_period . " (" . $invoice->invoice_number . ") memiliki sisa pembayaran sebesar Rp " . number_format($remainingAmount, 0, ',', '.') . ". Terima kasih.");
+    $waText = rawurlencode("Halo Sdr/i " . ($invoice->customer->full_name ?? '') . ", mengingatkan tagihan internet WHUSNET periode " . \App\Support\IndonesianDate::periode($invoice->billing_period) . " (" . $invoice->invoice_number . ") memiliki sisa pembayaran sebesar Rp " . number_format($remainingAmount, 0, ',', '.') . ". Terima kasih.");
     $waUrl = $customerPhone ? "https://wa.me/{$customerPhone}?text={$waText}" : '#';
 @endphp
 
@@ -96,7 +96,7 @@
             <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">DETAIL TAGIHAN</p>
             <p><span class="text-slate-500">Tanggal Terbit:</span> <span class="font-semibold">{{ optional($invoice->issue_date)->format('d/m/Y') }}</span></p>
             <p><span class="text-slate-500">Jatuh Tempo:</span> <span class="font-semibold">{{ optional($invoice->due_date)->format('d/m/Y') }}</span></p>
-            <p><span class="text-slate-500">Periode Tagihan:</span> <span class="font-mono font-semibold">{{ $invoice->billing_period }}</span></p>
+            <p><span class="text-slate-500">Periode Tagihan:</span> <span class="font-mono font-semibold">{{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</span></p>
             <p><span class="text-slate-500">Region:</span> <span class="font-semibold">{{ $invoice->pop->name ?? '-' }}</span></p>
         </div>
     </div>
@@ -127,7 +127,7 @@
                             {{ $item->category_name_snapshot }}@if($item->description) — {{ $item->description }}@endif
                         </p>
                     </td>
-                    <td class="py-3 px-3 text-center font-mono">{{ $loop->first ? $invoice->billing_period : '-' }}</td>
+                    <td class="py-3 px-3 text-center font-mono">{{ $loop->first ? \App\Support\IndonesianDate::periode($invoice->billing_period) : '-' }}</td>
                     <td class="py-3 px-3 text-right font-mono font-bold">Rp {{ number_format((float) $item->amount, 0, ',', '.') }}</td>
                 </tr>
                 @endforeach
@@ -137,7 +137,7 @@
                     <p class="font-bold text-slate-900">{{ $invoice->internetPackage?->name ?? $invoice->customerService?->package_name_snapshot ?? 'Paket Internet' }}</p>
                     <p class="text-[11px] text-slate-500">Langganan Internet Dedicated — DL/UL: {{ $invoice->customerService->download_speed_snapshot ?? '-' }} / {{ $invoice->customerService->upload_speed_snapshot ?? '-' }}</p>
                 </td>
-                <td class="py-3 px-3 text-center font-mono">{{ $invoice->billing_period }}</td>
+                <td class="py-3 px-3 text-center font-mono">{{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</td>
                 <td class="py-3 px-3 text-right font-mono font-bold">Rp {{ number_format((float) $invoice->subtotal, 0, ',', '.') }}</td>
             </tr>
             @if((float)$invoice->prorate_amount > 0)
@@ -260,7 +260,7 @@
             </div>
 
             <div class="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-xs text-slate-500 dark:text-slate-400">
-                <span>Periode: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $invoice->billing_period }}</strong></span>
+                <span>Periode: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</strong></span>
                 <span class="text-slate-300 dark:text-slate-700">&bull;</span>
                 <span>Diterbitkan {{ optional($invoice->issue_date)->format('d/m/Y') }} oleh {{ $invoice->creator->name ?? 'System' }}</span>
                 @if($invoice->description)
@@ -273,7 +273,7 @@
             @if($invoice->invoice_status->value === 'batal' && $invoice->billingWaiver)
             <div class="mt-2 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-rose-700 dark:text-rose-400">
                 <span class="font-semibold">Dibatalkan ({{ $invoice->billingWaiver->source->label() }})</span> oleh {{ $invoice->billingWaiver->creator->name ?? 'System' }}
-                pada {{ \App\Support\IndonesianDate::date($invoice->billingWaiver->created_at) }} — {{ $invoice->billingWaiver->reason }}
+                pada {{ \App\Support\IndonesianDate::tanggal($invoice->billingWaiver->created_at) }} — {{ $invoice->billingWaiver->reason }}
             </div>
             @endif
         </div>
@@ -463,7 +463,7 @@
                         <div class="flex justify-between items-center py-2 border-b border-slate-200 dark:border-slate-700">
                             <div class="space-y-0.5">
                                 <p class="font-semibold text-slate-900 dark:text-slate-100">Harga Paket Internet (Subtotal)</p>
-                                <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $invoice->internetPackage?->name ?? $invoice->customerService?->package_name_snapshot ?? 'Paket Internet' }} &bull; Periode {{ $invoice->billing_period }}</p>
+                                <p class="text-[11px] text-slate-500 dark:text-slate-400">{{ $invoice->internetPackage?->name ?? $invoice->customerService?->package_name_snapshot ?? 'Paket Internet' }} &bull; Periode {{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</p>
                             </div>
                             <span class="font-mono font-bold text-slate-900 dark:text-slate-100 text-sm">Rp {{ number_format((float) $invoice->subtotal, 0, ',', '.') }}</span>
                         </div>

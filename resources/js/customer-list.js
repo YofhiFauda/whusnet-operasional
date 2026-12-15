@@ -911,7 +911,14 @@ function openPackageChangeModal(updateUrl, previewUrl, currentPackageId, current
 
     form.action = updateUrl;
     form.dataset.previewUrl = previewUrl || '';
-    if (select) select.value = currentPackageId || '';
+    if (select) {
+        select.value = currentPackageId || '';
+        // Set value lewat JS tidak memicu `change` — tanpa event ini kartu
+        // x-package-summary menampilkan paket pelanggan yang dibuka sebelumnya.
+        // Sengaja BUKAN `change`: itu memicu loadPackagePreview() untuk paket
+        // yang belum diganti.
+        select.dispatchEvent(new Event('package:sync'));
+    }
     // Kategori dikosongkan tiap buka — jangan bawa pilihan pelanggan sebelumnya.
     const categorySelect = document.getElementById('pkg-category');
     if (categorySelect) categorySelect.value = '';

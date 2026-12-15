@@ -113,7 +113,7 @@ class CustomerRegistrationVerificationController extends Controller
         // Dipakai form edit cepat Data Diri + Paket (verifications.partials.
         // _registration-info) — cuma query ringan, aman dimuat tiap buka halaman.
         $verifCities = City::orderBy('name')->get(['id', 'name']);
-        $verifPackages = InternetPackage::orderBy('name')->get(['id', 'name', 'package_code', 'monthly_price']);
+        $verifPackages = InternetPackage::orderBy('name')->get(['id', 'name', 'package_code', 'monthly_price', 'category', 'package_group', 'bandwidth_label', 'download_speed_mbps']);
 
         return view('customer-registration-verifications.show', compact('customer', 'verifCities', 'verifPackages'));
     }

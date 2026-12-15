@@ -95,7 +95,7 @@
                                     <span>Identitas Penyerahan Barang (Custody)</span>
                                 </h3>
                                 <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                                    {{ now()->format('d M Y') }}
+                                    {{ now()->format('d/m/Y') }}
                                 </span>
                             </div>
 
@@ -166,6 +166,9 @@
                                     </svg>
                                 </div>
                             </div>
+
+                            {{-- Tanggal Transaksi opsional: kosong = hari ini. --}}
+                            <x-warehouse.transaction-date-field action="Serah terima ke teknisi" />
                         </div>
 
                         {{-- 2. ASISTEN DISPATCH CEPAT (COLLAPSIBLE SECTION) --}}

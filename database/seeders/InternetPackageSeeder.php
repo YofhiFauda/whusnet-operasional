@@ -92,8 +92,12 @@ class InternetPackageSeeder extends Seeder
             // user 2026-12-04) — kode & harga tetap, detail bisnis (contention
             // ratio, IP, biaya instalasi) belum dikonfirmasi jadi dibiarkan null
             // lewat package() langsung, bukan businessBroadband().
-            $this->package('Net1200', 'Paket Bisnis Broadband', 'Bisnis Broadband 1:4 & 1:8', '400 Mbps', 400, 1200000),
-            $this->package('Net1400', 'Paket Bisnis Broadband', 'Bisnis Broadband 1:4 & 1:8', '400 Mbps', 400, 1400000),
+            // 2026-12-15: dipindah lagi ke kategori sendiri "Paket Custom by
+            // Nego" (tetap bertipe Bisnis — role validator dipasang
+            // CustomerAcquisitionFeatureSeeder). DB lama: migration
+            // 2026_12_15_120000_move_net1200_net1400_to_custom_by_nego_category.
+            $this->package('Net1200', 'Paket Custom by Nego', 'Custom by Nego', '400 Mbps', 400, 1200000),
+            $this->package('Net1400', 'Paket Custom by Nego', 'Custom by Nego', '400 Mbps', 400, 1400000),
 
             $this->sme('NetBLite25', 'Up To 35 Mbps', 35, 200000, ['Login Portal', 'Bandwidth Management', '1 AP Wifi6'], 5, 150000, 1),
             $this->sme('NetBLite55', 'Up To 55 Mbps', 55, 250000, ['Login Portal', 'Bandwidth Management', '1 AP Wifi6'], 7, 150000, 1),

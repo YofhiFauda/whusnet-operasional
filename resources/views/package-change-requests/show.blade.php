@@ -119,7 +119,7 @@
                 @elseif($previewError)
                     <p class="text-xs text-rose-700 dark:text-rose-300">{{ $previewError }}</p>
                 @elseif($preview && ! $preview['has_current_invoice'])
-                    <p class="text-xs text-text-muted">Tagihan periode {{ $preview['billing_period'] }} belum terbit — harga baru berlaku penuh mulai tagihan berikutnya.</p>
+                    <p class="text-xs text-text-muted">Tagihan periode {{ \App\Support\IndonesianDate::periode($preview['billing_period']) }} belum terbit — harga baru berlaku penuh mulai tagihan berikutnya.</p>
                     @include('package-change-requests.partials._advance_periods', ['preview' => $preview, 'row' => $row, 'rupiah' => $rupiah])
                 @elseif($preview)
                     <p class="text-[11px] text-text-muted mb-2">Jika dieksekusi hari ini · {{ $preview['invoice_number'] }} ({{ $preview['days_in_period'] }} hari)</p>

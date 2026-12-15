@@ -103,8 +103,8 @@
                         @endif
                     </td>
                     
-                    <td class="px-3.5 py-3 font-mono text-xs text-text-secondary whitespace-nowrap" title="{{ $customer->created_at->format('Y-m-d H:i:s') }}">
-                        {{ $customer->created_at->format('Y-m-d H:i') }}
+                    <td class="px-3.5 py-3 font-mono text-xs text-text-secondary whitespace-nowrap" title="{{ $customer->created_at->format('d/m/Y H:i:s') }}">
+                        {{ \App\Support\IndonesianDate::tanggalJam($customer->created_at) }}
                     </td>
                     
                     <td class="px-3.5 py-3 text-center whitespace-nowrap">
@@ -210,7 +210,7 @@
                         </div>
                         <div class="min-w-0">
                             <dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Masuk Antrean</dt>
-                            <dd class="font-mono text-xs text-text-secondary mt-0.5">{{ $customer->created_at->format('d/m/y H:i') }}</dd>
+                            <dd class="font-mono text-xs text-text-secondary mt-0.5">{{ \App\Support\IndonesianDate::tanggalJam($customer->created_at) }}</dd>
                         </div>
                         <div class="col-span-2 min-w-0">
                             <dt class="text-[10px] font-semibold uppercase tracking-wider text-text-muted mb-1">Sisa SLA</dt>

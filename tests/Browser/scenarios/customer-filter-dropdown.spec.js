@@ -8,7 +8,7 @@ test('tab filter Region dan Wilayah tetap membuka dropdown sampai klik di luar',
   await page.goto('/customers', { waitUntil: 'networkidle' });
 
   for (const filter of [
-    { trigger: 'Filter Region atau Region', tabs: ['POP', 'Region'] },
+    { trigger: 'Filter Region atau POP', tabs: ['POP', 'Region'] },
     { trigger: 'Filter Wilayah Kecamatan dan Desa', tabs: ['Desa', 'Kecamatan'] },
   ]) {
     const trigger = page.getByRole('button', { name: filter.trigger });

@@ -27,7 +27,7 @@
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        Dicatat pada <strong class="text-slate-700 dark:text-slate-200">{{ $first->created_at->translatedFormat('d F Y • H:i') }} WIB</strong> oleh <strong class="text-slate-700 dark:text-slate-200">{{ $first->createdBy?->name ?? 'Sistem' }}</strong>
+                        Dicatat pada <strong class="text-slate-700 dark:text-slate-200">{{ $first->created_at->translatedFormat('d/m/Y H:i') }} WIB</strong> oleh <strong class="text-slate-700 dark:text-slate-200">{{ $first->createdBy?->name ?? 'Sistem' }}</strong>
                     </p>
                     @if($first->notes)
                     <div class="mt-2 text-xs font-medium text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/40 px-3 py-1.5 rounded-lg border border-slate-100 dark:border-slate-700/50">

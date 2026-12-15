@@ -217,7 +217,7 @@
                                     <a href="{{ route('cash-deposits.index') }}" class="flex items-center justify-between gap-3 py-2 text-xs hover:text-primary">
                                         <span class="min-w-0">
                                             <span class="block font-semibold text-text-main truncate">{{ $deposit->pop?->name ?? 'Region' }}</span>
-                                            <span class="block text-text-muted">{{ $deposit->depositor?->name ?? '-' }} &middot; <span class="font-mono">{{ $deposit->submitted_at?->format('d/m H:i') }}</span></span>
+                                            <span class="block text-text-muted">{{ $deposit->depositor?->name ?? '-' }} &middot; <span class="font-mono">{{ $deposit->submitted_at?->format('d/m/Y H:i') }}</span></span>
                                         </span>
                                         <span class="font-mono font-semibold text-text-main shrink-0">{{ $currency($deposit->declared_amount) }}</span>
                                     </a>
@@ -759,7 +759,7 @@
                                         <span class="font-mono font-semibold text-primary block">{{ $inv->invoice_number }}</span>
                                         <span class="text-xs text-text-muted">{{ $inv->customer?->full_name ?? '-' }} ({{ $inv->pop?->name ?? '-' }})</span>
                                     </td>
-                                    <td class="px-5 py-2.5 font-mono font-semibold text-rose-700 dark:text-rose-300">{{ $inv->billing_period }}</td>
+                                    <td class="px-5 py-2.5 font-mono font-semibold text-rose-700 dark:text-rose-300">{{ \App\Support\IndonesianDate::periode($inv->billing_period) }}</td>
                                     <td class="px-5 py-2.5 text-right font-mono font-semibold text-text-main">{{ $currency($inv->remaining_amount) }}</td>
                                 </tr>
                             @empty

@@ -70,7 +70,7 @@
 
                     <td class="px-5 py-4 text-left whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
                         @if($ageLabel($row['oldest_issued_at']))
-                        <span title="{{ $row['oldest_issued_at']->translatedFormat('d M Y H:i') }}">{{ $ageLabel($row['oldest_issued_at']) }}</span>
+                        <span title="{{ $row['oldest_issued_at']->translatedFormat('d/m/Y H:i') }}">{{ $ageLabel($row['oldest_issued_at']) }}</span>
                         @else
                         <span>—</span>
                         @endif

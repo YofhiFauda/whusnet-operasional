@@ -60,7 +60,7 @@
             <div class="flex items-center justify-between mb-2.5">
                 <div class="flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Tim Kerja Hari Ini ({{ now()->translatedFormat('l, d M Y') }})</h2>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Tim Kerja Hari Ini ({{ now()->translatedFormat('l, d/m/Y') }})</h2>
                 </div>
                 <div class="text-[11px] text-slate-500 dark:text-slate-400">
                     <span class="font-bold text-slate-700 dark:text-slate-200">{{ $todayTeams->count() }}</span> Tim Aktif
@@ -233,7 +233,7 @@
                 <select name="team_id" class="w-full text-xs border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-ui shadow-2xs">
                     <option value="">Semua</option>
                     @foreach($teams as $t)
-                        <option value="{{ $t['id'] }}" {{ request('team_id') == $t['id'] ? 'selected' : '' }}>{{ $t['name'] }} ({{ $t['work_date'] }})</option>
+                        <option value="{{ $t['id'] }}" {{ request('team_id') == $t['id'] ? 'selected' : '' }}>{{ $t['name'] }} ({{ \App\Support\IndonesianDate::tanggal($t['work_date']) }})</option>
                     @endforeach
                 </select>
             </div>
@@ -330,7 +330,7 @@
                         <select name="team_id" class="w-full text-sm border border-border rounded-lg px-3 py-2 bg-surface text-text-main focus:ring-1 focus:ring-primary outline-none">
                             <option value="">Semua Team</option>
                             @foreach($teams as $t)
-                                <option value="{{ $t['id'] }}" {{ request('team_id') == $t['id'] ? 'selected' : '' }}>{{ $t['name'] }} ({{ $t['work_date'] }})</option>
+                                <option value="{{ $t['id'] }}" {{ request('team_id') == $t['id'] ? 'selected' : '' }}>{{ $t['name'] }} ({{ \App\Support\IndonesianDate::tanggal($t['work_date']) }})</option>
                             @endforeach
                         </select>
                     </div>
@@ -1631,7 +1631,7 @@
                         <option value="">— Pilih Tim —</option>
                         <option value="__new__">+ Buat Tim Baru</option>
                         @foreach($teams as $t)
-                            <option value="{{ $t['id'] }}">{{ $t['name'] }} ({{ $t['work_date'] }}) · {{ $t['task_count'] }} Task</option>
+                            <option value="{{ $t['id'] }}">{{ $t['name'] }} ({{ \App\Support\IndonesianDate::tanggal($t['work_date']) }}) · {{ $t['task_count'] }} Task</option>
                         @endforeach
                     </select>
                     <p x-show="bulkTeamModal.selectedTeamId === '__new__'" class="text-xs text-text-muted mt-1">
@@ -2407,9 +2407,8 @@
                     const d = new Date(dtString);
                     if (isNaN(d.getTime())) return dtString;
                     const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-                    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
                     const pad = n => String(n).padStart(2, '0');
-                    return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} (${pad(d.getHours())}:${pad(d.getMinutes())} WIB)`;
+                    return `${days[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
                 } catch (e) {
                     return dtString;
                 }

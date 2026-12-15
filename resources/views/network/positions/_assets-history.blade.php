@@ -14,7 +14,7 @@
     <h2 class="text-sm font-black uppercase tracking-wider text-text-main">Riwayat task & ledger</h2>
     @forelse($actions as $action)
         <p class="border-t border-border pt-2 text-xs text-text-secondary">
-            {{ $action->performed_at?->format('d M Y H:i') }} · {{ $action->action_type }} · {{ $action->technician?->name }}
+            {{ $action->performed_at?->format('d/m/Y H:i') }} · {{ $action->action_type }} · {{ $action->technician?->name }}
             @if($action->result_note) — {{ $action->result_note }} @endif
         </p>
     @empty
@@ -24,7 +24,7 @@
         <p class="border-t border-border pt-2 text-xs text-text-secondary">
             <span class="font-mono">{{ $transaction->reference_number }}</span> · {{ $transaction->type->value }} · {{ $transaction->item?->name }}
             @if($transaction->serial) · SN {{ $transaction->serial->serial_number }} @endif
-            · {{ $transaction->created_at?->format('d M Y H:i') }}
+            · {{ $transaction->created_at?->format('d/m/Y H:i') }}
             @if($transaction->fopTask) · {{ $transaction->fopTask->task_number }} @endif
         </p>
     @endforeach

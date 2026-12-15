@@ -57,8 +57,8 @@ class BusinessCustomerSeederTest extends TestCase
         $response->assertSee('3 TpLink Omada AX1800');
         $response->assertSee('6 AP FiberHome');
         $response->assertSee('2 ONT F670L');
-        $response->assertSee('07 Mei 2026');
-        $response->assertSee('13 Agustus 2026');
+        $response->assertSee('07/05/2026'); // format tampilan DD/MM/YYYY (ADHOC-381)
+        $response->assertSee('13/08/2026');
     }
 
     public function test_seeder_is_idempotent(): void

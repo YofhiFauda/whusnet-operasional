@@ -417,7 +417,7 @@
                                 @endif
 
                                 <span class="font-bold text-slate-900 dark:text-slate-100">
-                                    {{ $group['created_at'] ? \Carbon\Carbon::parse($group['created_at'])->translatedFormat('d M Y, H:i') . ' WIB' : '-' }}
+                                    {{ $group['created_at'] ? \Carbon\Carbon::parse($group['created_at'])->translatedFormat('d/m/Y H:i') . ' WIB' : '-' }}
                                 </span>
                             </div>
                         </div>
@@ -484,7 +484,7 @@
                 </div>
             </div>
             <div class="text-right font-mono text-[11px] text-slate-500 dark:text-slate-400 font-semibold">
-                {{ $creationLog['created_at'] ? \Carbon\Carbon::parse($creationLog['created_at'])->translatedFormat('d M Y, H:i') . ' WIB' : '-' }}
+                {{ $creationLog['created_at'] ? \Carbon\Carbon::parse($creationLog['created_at'])->translatedFormat('d/m/Y H:i') . ' WIB' : '-' }}
             </div>
         </div>
     @endif

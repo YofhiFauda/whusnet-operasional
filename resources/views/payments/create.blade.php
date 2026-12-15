@@ -61,7 +61,7 @@
                     <p class="font-bold uppercase tracking-wider text-[10px]">Pelanggan ini masih punya tagihan lebih lama</p>
                     <ul class="list-disc list-inside space-y-0.5">
                         @foreach($olderUnpaidInvoices as $older)
-                            <li>{{ $older->billing_period }} — {{ $older->invoice_number }}: sisa Rp {{ number_format((float) $older->remaining_amount, 0, ',', '.') }}</li>
+                            <li>{{ \App\Support\IndonesianDate::periode($older->billing_period) }} — {{ $older->invoice_number }}: sisa Rp {{ number_format((float) $older->remaining_amount, 0, ',', '.') }}</li>
                         @endforeach
                     </ul>
                 </div>
@@ -142,7 +142,7 @@
 
                     @if($discountEligibility['periode_terkunci'])
                     <div class="text-[11px] text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-lg px-2.5 py-2">
-                        Tagihan periode {{ $invoice->billing_period }} sudah lewat. Memberi diskon akan mengubah angka Laporan Bulanan Admin periode itu (kolom Diskon &amp; Total Pembayaran).
+                        Tagihan periode {{ \App\Support\IndonesianDate::periode($invoice->billing_period) }} sudah lewat. Memberi diskon akan mengubah angka Laporan Bulanan Admin periode itu (kolom Diskon &amp; Total Pembayaran).
                     </div>
                     @endif
 
@@ -282,7 +282,7 @@
                     </div>
                     <div>
                         <p class="text-[10px] font-semibold text-text-muted uppercase tracking-wider">Periode</p>
-                        <p class="font-mono text-text-main mt-0.5">{{ $invoice->billing_period }}</p>
+                        <p class="font-mono text-text-main mt-0.5">{{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</p>
                     </div>
                 </div>
 

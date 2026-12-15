@@ -282,7 +282,7 @@ class CsReportExcelExportService
         $this->sheet->setCellValue([1, $this->row], $subtitle);
         $this->sheet->getStyle([1, $this->row])->getFont()->setBold(true)->getColor()->setRGB('D97706');
         $this->row++;
-        $this->sheet->setCellValue([1, $this->row], $popLabel.' · Data per '.now()->translatedFormat('d F Y H:i'));
+        $this->sheet->setCellValue([1, $this->row], $popLabel.' · Data per '.now()->translatedFormat('d/m/Y H:i'));
         $this->sheet->getStyle([1, $this->row])->getFont()->setItalic(true)->getColor()->setRGB('64748B');
         $this->row += 2;
     }

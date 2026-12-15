@@ -551,7 +551,7 @@
                         <span class="font-mono font-bold text-sky-600 dark:text-sky-400 searchable-text">{{ $displayId }}</span>
                     </div>
                     <div>
-                        <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Region region</span>
+                        <span class="block text-[11px] font-bold text-slate-500 dark:text-slate-400">Region</span>
                         <span class="font-semibold text-slate-800 dark:text-slate-200 searchable-text">{{ $customer->pop->name ?? '-' }}</span>
                     </div>
                     <div>
@@ -915,12 +915,12 @@
                                 <form action="{{ route('customers.package.update', $customer) }}" method="POST" class="flex flex-col sm:flex-row gap-2">
                                     @csrf
                                     @method('PUT')
-                                    <select name="internet_package_id" required x-model="selectedId" @change="loadPreview()" class="flex-1 text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-200">
+                                    <x-select-search searchHint="Ketik kode, kecepatan, atau harga…" class="flex-1 min-w-0">
+                                    <select name="internet_package_id" required x-model="selectedId" @change="loadPreview()" class="w-full text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-200">
                                         <option value="">Pilih paket baru...</option>
-                                        @foreach($availablePackages as $package)
-                                        <option value="{{ $package->id }}" @selected($customer->customerService->internet_package_id === $package->id)>{{ $package->name }} — {{ $package->download_speed_mbps }}/{{ $package->upload_speed_mbps }} Mbps — Rp {{ number_format((float) $package->monthly_price, 0, ',', '.') }}</option>
-                                        @endforeach
+                                        <x-package-options :packages="$availablePackages" :selected="$customer->customerService->internet_package_id" />
                                     </select>
+                                    </x-select-search>
                                     {{-- Kategori ganti paket — dipakai Laporan CS (PackageChangeCategory). --}}
                                     <select name="category_id" required class="sm:w-44 text-xs px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-200">
                                         <option value="">Kategori...</option>
@@ -1177,7 +1177,7 @@
                                             <input type="checkbox" name="periods[]" value="{{ $row['billing_period'] }}"
                                                    {{ $row['eligible'] ? '' : 'disabled' }}
                                                    class="rounded border-slate-300 dark:border-slate-600">
-                                            <span class="font-mono">{{ $row['billing_period'] }}</span>
+                                            <span class="font-mono">{{ \App\Support\IndonesianDate::periode($row['billing_period']) }}</span>
                                             @if($row['invoice'])
                                             <span>— Rp {{ number_format((float) $row['invoice']->total_amount, 0, ',', '.') }} (sudah terbit)</span>
                                             @else
@@ -1475,7 +1475,7 @@
                                                         {{ $invoice->invoice_type?->label() ?? ucfirst((string) $invoice->invoice_type) }}
                                                     </span>
                                                 </td>
-                                                <td class="px-4 py-3 searchable-text">{{ $invoice->billing_period }}</td>
+                                                <td class="px-4 py-3 searchable-text">{{ \App\Support\IndonesianDate::periode($invoice->billing_period) }}</td>
                                                 <td class="px-4 py-3 font-sans searchable-text">{{ \App\Support\IndonesianDate::date($invoice->issue_date) }}</td>
                                                 <td class="px-4 py-3 font-sans searchable-text">{{ \App\Support\IndonesianDate::date($invoice->due_date) }}</td>
                                                 <td class="px-4 py-3 text-right font-semibold searchable-text">Rp {{ number_format($invoice->total_amount, 0, ',', '.') }}</td>
@@ -1553,7 +1553,7 @@
                         <tbody class="divide-y divide-slate-200 dark:divide-slate-700 text-slate-700 dark:text-slate-300 font-mono">
                             @foreach($activeBillingWaivers as $waiver)
                             <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-900/30 transition-colors">
-                                <td class="px-4 py-3 font-bold">{{ $waiver->billing_period }}</td>
+                                <td class="px-4 py-3 font-bold">{{ \App\Support\IndonesianDate::periode($waiver->billing_period) }}</td>
                                 <td class="px-4 py-3 font-sans">
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border {{ $waiver->source->value === 'termination' ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-amber-50 text-amber-600 border-amber-200' }}">
                                         {{ $waiver->source->label() }}
@@ -1565,7 +1565,7 @@
                                 @can('billing_waivers.delete')
                                 <td class="px-4 py-3 text-center font-sans">
                                     <form action="{{ route('billing-waivers.destroy', $waiver) }}" method="POST" class="inline-flex items-center gap-1"
-                                          onsubmit="event.preventDefault(); const alasan = prompt('Alasan mencabut pembebasan periode {{ $waiver->billing_period }}:'); if (alasan === null || alasan.trim() === '') return; this.querySelector('[name=reason]').value = alasan; this.submit();">
+                                          onsubmit="event.preventDefault(); const alasan = prompt('Alasan mencabut pembebasan periode {{ \App\Support\IndonesianDate::periode($waiver->billing_period) }}:'); if (alasan === null || alasan.trim() === '') return; this.querySelector('[name=reason]').value = alasan; this.submit();">
                                         @csrf
                                         @method('DELETE')
                                         <input type="hidden" name="reason" value="">

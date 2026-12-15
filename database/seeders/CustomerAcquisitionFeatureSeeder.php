@@ -73,7 +73,11 @@ class CustomerAcquisitionFeatureSeeder extends Seeder
         $busdevRoleId = Role::where('code', 'business_development')->value('id');
 
         if ($busdevRoleId) {
+            // "Paket Custom by Nego" (Net1200/Net1400) juga Bisnis walau
+            // namanya tak memuat kata "Bisnis" — tanpa ini tagihannya
+            // terhitung segmen Home di DB fresh.
             PackageCategory::where('name', 'like', '%Bisnis%')
+                ->orWhere('name', 'Paket Custom by Nego')
                 ->update(['installation_fee_approval_role_id' => $busdevRoleId]);
         }
 

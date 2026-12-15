@@ -84,7 +84,7 @@ class FopDashboardController extends Controller
                     'name' => $c->full_name,
                     'cid' => $c->display_id ?? $c->customer_code,
                     'pop_name' => $c->pop?->name ?? '—',
-                    'registered_at' => $c->created_at->format('d M Y H:i'),
+                    'registered_at' => $c->created_at->format('d/m/Y H:i'),
                     'deadline_iso' => $deadline->toIso8601String(),
                     'remain_seconds' => $remainSeconds,
                     'total_seconds' => $totalSeconds,
@@ -330,7 +330,7 @@ class FopDashboardController extends Controller
                 return [
                     'id' => $team->id,
                     'name' => $team->name,
-                    'work_date' => $team->work_date->format('d M Y'),
+                    'work_date' => $team->work_date->format('d/m/Y'),
                     'total_tasks' => $totalTasks,
                     'completed_tasks' => $completedTasks,
                     'progress_percent' => $totalTasks > 0 ? (int) round($completedTasks / $totalTasks * 100) : 0,

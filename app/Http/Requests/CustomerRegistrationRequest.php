@@ -61,6 +61,14 @@ class CustomerRegistrationRequest extends FormRequest
         if ($this->locksRegistrationDateToToday()) {
             $this->merge(['registration_date' => today()->toDateString()]);
         }
+
+        // Beli Putus = modem milik pelanggan, gak ada masa kontrak (keputusan
+        // user 2026-12-15). Di form field-nya di-disable, tapi klien lama/
+        // request palsu masih bisa ngirim angka — ditimpa NULL di sini supaya
+        // pelanggan Beli gak pernah tampak "kontrak N bulan".
+        if ($this->input('jenis_kontrak') === 'beli') {
+            $this->merge(['contract_period_months' => null]);
+        }
     }
 
     /**
@@ -112,7 +120,7 @@ class CustomerRegistrationRequest extends FormRequest
                     }
                 },
             ],
-            'contract_period_months' => 'required|integer|min:1',
+            'contract_period_months' => 'nullable|required_unless:jenis_kontrak,beli|integer|min:1',
             'discount_amount' => 'nullable|numeric|min:0',
             'tax_percent' => 'nullable|numeric|between:0,100',
             'other_fee' => 'nullable|numeric|min:0',

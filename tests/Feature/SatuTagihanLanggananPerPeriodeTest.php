@@ -116,7 +116,8 @@ class SatuTagihanLanggananPerPeriodeTest extends TestCase
         $this->buatInvoice($customer, InvoiceType::AWAL->value, '2026-07');
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessageMatches('/sudah punya tagihan langganan untuk periode 2026-07/');
+        // Periode di pesan pakai format tampilan 07/2026 (ADHOC-381).
+        $this->expectExceptionMessageMatches('/sudah punya tagihan langganan untuk periode 07\/2026/');
 
         // Jalur manual/import/tinker — bukan lewat command.
         $this->buatInvoice($customer, InvoiceType::BULANAN->value, '2026-07', [

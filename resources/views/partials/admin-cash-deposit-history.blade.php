@@ -75,7 +75,7 @@
                             @if ($setoran->reference_no)
                                 · Ref <span class="font-mono">{{ $setoran->reference_no }}</span>
                             @endif
-                            · {{ $setoran->submitted_at?->translatedFormat('d M Y H:i') }}
+                            · {{ $setoran->submitted_at?->translatedFormat('d/m/Y H:i') }}
                         </div>
                         @if ($setoran->verifier)
                             <div class="text-[11px] text-slate-400 mt-0.5">Diperiksa {{ $setoran->verifier->name }}</div>

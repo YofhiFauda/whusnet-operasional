@@ -16,6 +16,8 @@ use App\Models\InventoryTransfer;
 use App\Models\Item;
 use App\Models\Pop;
 use App\Models\User;
+use App\Support\InventoryLedgerClock;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -37,7 +39,7 @@ class InventoryTransferService
     /**
      * @param  list<array{item_id:int, qty?:float, lot_no?:?string, entered_pack_qty?:?float, serial_numbers?:list<string>}>  $lines
      */
-    public function createTransfer(Pop $fromPusat, Pop $toCabang, array $lines, ?User $actor = null, bool $marketing = false): InventoryTransfer
+    public function createTransfer(Pop $fromPusat, Pop $toCabang, array $lines, ?User $actor = null, bool $marketing = false, ?CarbonImmutable $transactionAt = null): InventoryTransfer
     {
         if (! $fromPusat->isPusat()) {
             throw new InvalidArgumentException("Transfer cuma boleh dikirim DARI Gudang Pusat — {$fromPusat->name} bertipe '{$fromPusat->type}'.");
@@ -51,7 +53,7 @@ class InventoryTransferService
             $this->assertNoNonOperationalItems($lines);
         }
 
-        return $this->dispatchStockTransfer($fromPusat, $toCabang, $lines, $actor, $marketing);
+        return $this->dispatchStockTransfer($fromPusat, $toCabang, $lines, $actor, $marketing, $transactionAt);
     }
 
     /**
@@ -60,7 +62,7 @@ class InventoryTransferService
      *
      * @param  list<array{item_id:int, qty?:float, lot_no?:?string, serial_numbers?:list<string>, roll_codes?:list<string>}>  $lines
      */
-    public function createReverseTransfer(Pop $fromCabang, Pop $toPusat, array $lines, ?User $actor = null): InventoryTransfer
+    public function createReverseTransfer(Pop $fromCabang, Pop $toPusat, array $lines, ?User $actor = null, ?CarbonImmutable $transactionAt = null): InventoryTransfer
     {
         if (! $fromCabang->isCabang() || ! $toPusat->isPusat()) {
             throw new InvalidArgumentException('Transfer balik stok biasa harus dari Gudang Region ke Gudang Pusat.');
@@ -68,7 +70,7 @@ class InventoryTransferService
 
         $this->assertNoNonOperationalItems($lines);
 
-        return $this->dispatchStockTransfer($fromCabang, $toPusat, $lines, $actor);
+        return $this->dispatchStockTransfer($fromCabang, $toPusat, $lines, $actor, false, $transactionAt);
     }
 
     private function assertNoNonOperationalItems(array $lines): void
@@ -100,7 +102,18 @@ class InventoryTransferService
     /**
      * @param  list<array{item_id:int, qty?:float, lot_no?:?string, entered_pack_qty?:?float, serial_numbers?:list<string>, roll_codes?:list<string>}>  $lines
      */
-    private function dispatchStockTransfer(Pop $fromPusat, Pop $toCabang, array $lines, ?User $actor, bool $marketing = false): InventoryTransfer
+    private function dispatchStockTransfer(Pop $fromPusat, Pop $toCabang, array $lines, ?User $actor, bool $marketing = false, ?CarbonImmutable $transactionAt = null): InventoryTransfer
+    {
+        // Tanggal Transaksi opsional (InventoryLedgerClock) cuma berlaku untuk
+        // fase KIRIM. Konfirmasi terima di Region tetap memakai waktu
+        // konfirmasinya sendiri — itu kejadian terpisah oleh orang lain.
+        return InventoryLedgerClock::during($transactionAt, fn () => $this->dispatchStockTransferNow($fromPusat, $toCabang, $lines, $actor, $marketing));
+    }
+
+    /**
+     * @param  list<array{item_id:int, qty?:float, lot_no?:?string, entered_pack_qty?:?float, serial_numbers?:list<string>, roll_codes?:list<string>}>  $lines
+     */
+    private function dispatchStockTransferNow(Pop $fromPusat, Pop $toCabang, array $lines, ?User $actor, bool $marketing): InventoryTransfer
     {
         if ($lines === []) {
             throw new InvalidArgumentException('Transfer wajib py minimal 1 baris barang.');
@@ -111,13 +124,17 @@ class InventoryTransferService
         usort($lines, fn ($a, $b) => $a['item_id'] <=> $b['item_id']);
 
         return DB::transaction(function () use ($fromPusat, $toCabang, $lines, $actor, $marketing) {
-            $transfer = InventoryTransfer::create([
+            // `created_at` header ikut Tanggal Transaksi supaya daftar Transfer
+            // menampilkan tanggal yang sama dengan baris ledger kirimnya.
+            $transfer = new InventoryTransfer([
                 'reference_number' => app(NumberSequenceService::class)->ledgerNumber('TRF'),
                 'from_pop_id' => $fromPusat->id,
                 'to_pop_id' => $toCabang->id,
                 'status' => TransferStatus::IN_TRANSIT,
                 'created_by' => $actor?->id,
             ]);
+            $transfer->created_at = InventoryLedgerClock::now();
+            $transfer->save();
 
             foreach ($lines as $line) {
                 $item = Item::findOrFail($line['item_id']);

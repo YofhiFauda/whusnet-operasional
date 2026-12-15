@@ -64,7 +64,7 @@
                 </div>
                 <div class="text-right">
                     <span id="progress-percentage" class="text-sm sm:text-base font-extrabold text-sky-600 dark:text-sky-400 data-text">0%</span>
-                    <span class="text-[11px] text-slate-500 dark:text-slate-400 block"><span id="filled-fields-count" class="data-text font-semibold">0</span> dari <span class="data-text font-semibold">25</span> field terisi</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 block"><span id="filled-fields-count" class="data-text font-semibold">0</span> dari <span id="total-fields-count" class="data-text font-semibold">0</span> field terisi</span>
                 </div>
             </div>
 
@@ -424,17 +424,16 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                             <div class="md:col-span-2">
                                 <label for="internet_package_id" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Paket Internet <span class="text-rose-500">*</span></label>
+                                <x-select-search searchHint="Ketik kode, kecepatan, atau harga…">
                                 <select name="internet_package_id" id="internet_package_id" onchange="updateLayananBreakdown(); toggleFabRequirement();" class="w-full text-xs font-sans px-3 py-2.5 border @error('internet_package_id') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
                                     <option value="" disabled {{ old('internet_package_id') ? '' : 'selected' }}>Pilih Paket Internet</option>
-                                    @foreach($packages as $package)
-                                        <option value="{{ $package->id }}" data-price="{{ $package->monthly_price }}" {{ old('internet_package_id') == $package->id ? 'selected' : '' }}>
-                                            {{ $package->package_code }} — {{ $package->name }} (Rp {{ number_format($package->monthly_price, 0, ',', '.') }}/bln)
-                                        </option>
-                                    @endforeach
+                                    <x-package-options :packages="$packages" :selected="old('internet_package_id')" />
                                 </select>
+                                </x-select-search>
                                 @error('internet_package_id')
                                     <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>
                                 @enderror
+                                <x-package-summary for="internet_package_id" />
                             </div>
 
                             <!-- FAB (Formulir Akan Berlangganan Bisnis) — cuma muncul kalau
@@ -473,7 +472,7 @@
 
                             <div>
                                 <label for="jenis_kontrak" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Jenis Kontrak <span class="text-rose-500">*</span></label>
-                                <select name="jenis_kontrak" id="jenis_kontrak" class="w-full text-xs font-sans px-3 py-2.5 border @error('jenis_kontrak') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
+                                <select name="jenis_kontrak" id="jenis_kontrak" onchange="toggleMasaKontrak()" class="w-full text-xs font-sans px-3 py-2.5 border @error('jenis_kontrak') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors">
                                     <option value="" disabled {{ old('jenis_kontrak') ? '' : 'selected' }}>Pilih Jenis Kontrak</option>
                                     <option value="sewa" {{ old('jenis_kontrak', 'sewa') === 'sewa' ? 'selected' : '' }}>Sewa (Modem Dipinjamkan ISP)</option>
                                     <option value="beli" {{ old('jenis_kontrak') === 'beli' ? 'selected' : '' }}>Beli Putus (Modem Milik Pelanggan)</option>
@@ -485,7 +484,7 @@
 
                             <div>
                                 <label for="contract_period_months" class="block mb-1.5 font-bold uppercase text-[10px] tracking-wide text-slate-700 dark:text-slate-300">Masa Kontrak (Bulan) <span class="text-rose-500">*</span></label>
-                                <input type="number" name="contract_period_months" id="contract_period_months" value="{{ old('contract_period_months', 12) }}" min="1" class="w-full text-xs font-mono px-3 py-2.5 border @error('contract_period_months') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors" placeholder="12">
+                                <input type="number" name="contract_period_months" id="contract_period_months" value="{{ old('jenis_kontrak', 'sewa') === 'beli' ? '' : old('contract_period_months', 12) }}" min="1" @disabled(old('jenis_kontrak', 'sewa') === 'beli') class="disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed dark:disabled:bg-slate-800 w-full text-xs font-mono px-3 py-2.5 border @error('contract_period_months') border-rose-500 @else border-slate-200 dark:border-slate-700 @enderror rounded-lg bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors" placeholder="12">
                                 @error('contract_period_months')
                                     <p class="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{{ $message }}</p>
                                 @enderror
@@ -706,6 +705,35 @@
         runLiveProgressUpdates();
     }
 
+    /* Masa Kontrak cuma berlaku untuk Sewa. Beli Putus = modem milik
+       pelanggan, tanpa masa kontrak: field di-disable (gak ikut terkirim,
+       server simpan NULL) & keluar dari daftar wajib stepper. Nilai yang
+       sempat diketik disimpan di data-last supaya balik ke Sewa gak
+       memaksa ketik ulang. */
+    function toggleMasaKontrak() {
+        const jenis = document.getElementById('jenis_kontrak');
+        const masa = document.getElementById('contract_period_months');
+        if (! jenis || ! masa) {
+            return;
+        }
+
+        const isBeli = jenis.value === 'beli';
+        if (isBeli && ! masa.disabled) {
+            masa.dataset.last = masa.value;
+            masa.value = '';
+        } else if (! isBeli && masa.disabled) {
+            masa.value = masa.dataset.last || '12';
+        }
+        masa.disabled = isBeli;
+
+        formFields['layanan'].required = formFields['layanan'].required.filter(f => f !== 'contract_period_months');
+        if (! isBeli) {
+            formFields['layanan'].required.splice(2, 0, 'contract_period_months');
+        }
+
+        runLiveProgressUpdates();
+    }
+
     var stepKeys = {
         1: 'data-diri',
         2: 'layanan'
@@ -764,6 +792,7 @@
         runLiveProgressUpdates();
         updateLayananBreakdown();
         toggleFabRequirement();
+        toggleMasaKontrak();
     });
 
     /* File Change & Preview Helper — dipakai Foto Rumah & Foto ODP (Skip Survey) */
@@ -938,10 +967,14 @@
         const progressPercentage = totalFieldsCount > 0 ? Math.round((filledFieldsCount / totalFieldsCount) * 100) : 0;
         const pctEl = document.getElementById('progress-percentage');
         const countEl = document.getElementById('filled-fields-count');
+        // Total dihitung, bukan angka tetap: daftar field berubah ikut Skip
+        // Survey, FAB, dan Jenis Kontrak (Beli = tanpa Masa Kontrak).
+        const totalEl = document.getElementById('total-fields-count');
         const fillEl = document.getElementById('progress-bar-fill');
 
         if (pctEl) pctEl.textContent = progressPercentage + '%';
         if (countEl) countEl.textContent = filledFieldsCount;
+        if (totalEl) totalEl.textContent = totalFieldsCount;
         if (fillEl) fillEl.style.width = progressPercentage + '%';
     }
 

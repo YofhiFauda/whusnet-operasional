@@ -3,6 +3,8 @@
 namespace App\Observers;
 
 use App\Models\InventoryTransaction;
+use App\Support\InventoryLedgerClock;
+use InvalidArgumentException;
 use LogicException;
 
 /**
@@ -25,6 +27,46 @@ use LogicException;
  */
 class InventoryTransactionObserver
 {
+    /**
+     * `recorded_at` = waktu input asli, SELALU sekarang — termasuk saat
+     * `created_at` dimundurkan lewat Tanggal Transaksi (InventoryLedgerClock).
+     * Tanpa kolom ini, entri susulan tak bisa dibedakan dari transaksi yang
+     * memang diketik pada tanggal itu.
+     *
+     * Guard kronologi hanya untuk SN & roll: satu barang fisik punya urutan
+     * mutasi yang jelas, jadi tanggal mundur yang mendahului mutasi terakhirnya
+     * pasti salah (mis. SN diterima hari ini tapi "diserahkan" kemarin) dan
+     * bikin riwayat SN terbalik. Barang quantity tidak dijaga — stok lot
+     * bercampur, tak ada "mutasi terakhir" per unit yang bisa dibandingkan.
+     */
+    public function creating(InventoryTransaction $transaction): void
+    {
+        $transaction->recorded_at = now();
+
+        $at = InventoryLedgerClock::backdatedTo();
+        if ($at === null) {
+            return;
+        }
+
+        if ($transaction->serial_id !== null
+            && InventoryTransaction::where('serial_id', $transaction->serial_id)->where('created_at', '>', $at)->exists()) {
+            throw new InvalidArgumentException(
+                "Tanggal transaksi {$at->format('d/m/Y')} lebih awal dari mutasi terakhir SN {$transaction->serial?->serial_number}. "
+                .'Pilih tanggal yang sama atau setelah mutasi terakhirnya (cek Riwayat SN).'
+            );
+        }
+
+        if ($transaction->roll_id !== null
+            && InventoryTransaction::where('roll_id', $transaction->roll_id)->where('created_at', '>', $at)->exists()) {
+            throw new InvalidArgumentException(
+                "Tanggal transaksi {$at->format('d/m/Y')} lebih awal dari mutasi terakhir roll {$transaction->roll?->roll_code}. "
+                .'Pilih tanggal yang sama atau setelah mutasi terakhirnya.'
+            );
+        }
+
+        $transaction->created_at = $at;
+    }
+
     public function updating(InventoryTransaction $transaction): void
     {
         throw new LogicException(
