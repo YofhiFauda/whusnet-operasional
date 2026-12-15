@@ -41,6 +41,31 @@ CHANGELOG.md
 *.xlsx
 image.png
 
+# Bukan bagian runtime prod — dulu ikut ke build context (±50 MB) dan, lewat
+# `COPY . .` di stage `assets`/`vendor`, edit docs/test saja sudah cukup
+# membatalkan cache build Vite & composer.
+docs
+# KECUALI docs/database: dump SQL legacy + Excel/JSON rekonsiliasi dibaca
+# command migrasi di prod (app:migrate-legacy-data, app:backfill-*,
+# app:customer-*-reconcile-excel, app:customer-cid-fix) lewat base_path().
+# Tanpa ini command itu gagal "file tidak ditemukan" di container. Aman buat
+# kecepatan: stage `assets` tidak menyalin docs/, jadi edit di sini cuma
+# membatalkan layer COPY kode, bukan build Vite/composer.
+!docs/database
+tests
+design-system
+.agents
+.gemini
+.superpowers
+.lighthouseci.old
+*.html
+*.png
+*.JSON
+api.json
+peta.json
+phpunit.xml
+NUL
+
 # Cache bootstrap dari mesin dev (packages.php dkk) memuat provider paket dev
 # yang tidak ada di vendor prod. Dibuat ulang di entrypoint.
 bootstrap/cache/*

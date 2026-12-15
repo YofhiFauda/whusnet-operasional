@@ -20,10 +20,18 @@ FROM node:26-alpine AS assets
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
+# Cache mount: tarball npm bertahan antar build di builder Coolify, jadi
+# `npm ci` setelah package-lock berubah cuma unduh paket yang beda.
+RUN --mount=type=cache,target=/root/.npm npm ci
 # Tailwind v4 memindai kelas dari Blade (resources/views) DAN string kelas di
-# app/ (komponen tabel dsb) — seluruh repo perlu ikut disalin, bukan cuma resources/.
-COPY . .
+# app/ (komponen tabel dsb). Disalin SELEKTIF, bukan `COPY . .`: dulu edit
+# config/, routes/, database/ (bahkan docs/) ikut membatalkan cache layer ini
+# dan memaksa `npm run build` ulang tiap deploy. Kalau suatu saat Tailwind
+# butuh direktori lain, tambahkan di sini — kelas dari direktori yang tidak
+# disalin hilang DIAM-DIAM dari CSS prod.
+COPY vite.config.js ./
+COPY resources ./resources
+COPY app ./app
 # Vite membaca VITE_* dari process.env SAAT BUILD (`import.meta.env` di-inline
 # ke bundle), bukan runtime — env var container `app` (VITE_REVERB_APP_KEY di
 # docker-compose.prod.yml) datang TERLALU LAMBAT, sudah lewat masa build image.
@@ -45,7 +53,9 @@ COPY composer.json composer.lock ./
 # ini benar-benar dijalankan. Tanpa flag ini build berhenti di sini dengan
 # "laravel/horizon requires ext-pcntl". Cek ekstensi tetap terjadi saat runtime
 # lewat vendor/composer/platform_check.php.
-RUN composer install --no-dev --no-interaction --no-progress --no-scripts --optimize-autoloader --no-autoloader --ignore-platform-reqs
+# Cache mount di COMPOSER_CACHE_DIR image `composer` (/tmp/cache): arsip paket
+# bertahan antar build, composer.lock berubah = cuma unduh yang beda.
+RUN --mount=type=cache,target=/tmp/cache composer install --no-dev --no-interaction --no-progress --no-scripts --optimize-autoloader --no-autoloader --ignore-platform-reqs
 COPY . .
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative --no-scripts --ignore-platform-reqs
 
@@ -99,20 +109,26 @@ WORKDIR /var/www
 
 # Kode aplikasi (tanpa vendor/ — datang dari tahap `vendor` di bawah;
 # .dockerignore juga sudah exclude node_modules, vendor, public/build).
-COPY . /var/www
-COPY --from=vendor /app/vendor /var/www/vendor
-COPY --from=assets /app/public/build /var/www/public/build
+#
+# `--chown` di COPY, BUKAN `chown -R /var/www` di RUN terpisah: chown rekursif
+# menyentuh tiap file → Docker menulis ULANG seluruh kode + vendor ke layer
+# baru (image ±2x lipat, push/pull & ekstrak lebih lama tiap deploy).
+COPY --chown=www-data:www-data . /var/www
+COPY --chown=www-data:www-data --from=vendor /app/vendor /var/www/vendor
+COPY --chown=www-data:www-data --from=assets /app/public/build /var/www/public/build
 
-COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
+# chown di sini cuma untuk direktori yang BARU dibuat mkdir (milik root) —
+# isinya kosong, jadi layer-nya kecil.
 RUN mkdir -p storage/logs \
         storage/framework/cache/data \
         storage/framework/sessions \
         storage/framework/views \
         storage/app/public \
         bootstrap/cache \
-    && chown -R www-data:www-data /var/www \
+    && chown www-data:www-data /var/www \
+    && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
 USER www-data
