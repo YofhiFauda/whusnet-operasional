@@ -145,6 +145,14 @@ services:
       timeout: 10s
       retries: 5
       start_period: 120s
+      # Selama start_period cek tiap 2 detik, bukan tiap `interval` (30s).
+      # Dulu: migrate+cache kelar di detik ±10, tapi `app` baru dinyatakan
+      # healthy di cek detik ke-30 — nginx/horizon/reverb/scheduler (gate di
+      # service_healthy) ikut nganggur ±20 detik tiap deploy. WAJIB Docker
+      # Engine ≥ 25 di server Coolify — engine lama menolak key ini dan
+      # deploy gagal (cek: `docker version` di server). Kalau belum bisa
+      # upgrade, hapus baris ini.
+      start_interval: 2s
     networks:
       - app_network
       - coolify

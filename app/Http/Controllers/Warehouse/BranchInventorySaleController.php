@@ -272,6 +272,6 @@ class BranchInventorySaleController extends Controller
             return false;
         }
 
-        return $user->role?->code !== 'pic_gudang' || $user->isPicGudangOf(Pop::findOrFail($popId));
+        return ! $user->isPicGudangRole() || $user->isPicGudangOf(Pop::findOrFail($popId));
     }
 }

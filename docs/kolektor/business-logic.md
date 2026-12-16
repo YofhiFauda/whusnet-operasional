@@ -271,6 +271,14 @@ Satu baris belum tentu berarti apa-apa — **pengulangannya** yang layak diaudit
 
 ## 7. RBAC & Region Scope
 
+### Role gabungan "PIC Gudang + Kolektor" (ADHOC-386, 2026-12-15)
+
+Role `pic_gudang_kolektor` = teknisi lapangan + PIC gudang Region + **kolektor penuh**. Dalam urusan bayar dia **murni kolektor** (keputusan user, opsi 1): hanya pelanggan tugasan (`collector_id`), lewat Worklist, snapshot `kolektor`, satu saldo. Pelanggan Region-nya yang bukan tugasan **ditolak** — jalur teknisi (Catat Pembayaran teknisi, portal staf teknisi, QR jalur teknisi, batch teknisi dari Worksheet Admin) menolaknya lewat `User::isTechnicianPayer()`.
+
+Saldo dihitung dari `payments.collected_by`, **bukan** role. Jadi saat `pic_gudang` diganti ke role gabungan, uang yang dia catat lewat jalur teknisi otomatis tampil di Worksheet Kolektor-nya dan ikut setoran kolektor berikutnya; snapshot lama tetap `teknisi`. Arah sebaliknya (gabungan → `pic_gudang`/`teknisi`) juga boleh: saldo tampil di Worksheet Teknisi.
+
+Detail: `docs/superpowers/specs/2026-12-15-pic-gudang-kolektor-design.md`.
+
 ### Gerbang halaman kas kolektor — all-or-nothing
 
 `CollectorWorksheetController::show()` menolak penonton yang tidak membawahi **seluruh** Region jejak uang kolektor. Jejak Region dihitung `CollectorBalanceService::popFootprint()` dari gabungan: pelanggan yang dipegang + payment yang ditagih + setoran yang diserahkan.
@@ -290,6 +298,7 @@ Kolektor tanpa jejak uang (baru dibuat) boleh dibuka — halaman kosong tak memb
 | Pelunasan divalidasi ulang terhadap baris terkunci | di dalam `DB::transaction()` `verify()` |
 | Nomor setoran digenerate di bawah lock | `lockForUpdate()` saat membaca nomor terakhir — tanpa itu dua setoran bersamaan menabrak unique index, dan kolektor menerima error tepat saat menyerahkan uang |
 | Kolektor tak bisa dinonaktifkan saat pegang saldo / punya kurang setor | `UserController::update()` |
+| Role penagih (kolektor/gabungan/agent) tak bisa diganti keluar selama masih pegang pelanggan tugasan atau agent aktif; ke role non-penagih **dan** non-teknisi juga ditolak selama ada saldo / setoran menunggu verifikasi / selisih terbuka (ADHOC-386) | `CollectorRoleChangeGuard` via `UserController::update()` |
 | Pelanggan milik kolektor itu **dan** dalam Region scope-nya | `validateRows()`, `dueInvoices()`, `assertCustomerBelongsToCollector()` |
 
 > Guard Region `writeOff()` terasa mubazir hari ini (hanya Owner memegang `collector_worksheet.approve`), tapi permission itu digenerate dan bisa diberikan ke role ber-scope lewat Role Matrix kapan saja. **Menutup kerugian adalah kewenangan yang lebih besar dari memverifikasi, jadi guard-nya tak boleh lebih longgar.**

@@ -92,6 +92,22 @@ class TeknisiPicGudangCabangTest extends TestCase
     }
 
     #[Test]
+    public function pic_gudang_kolektor_technician_permissions_match_teknisi_role(): void
+    {
+        // ADHOC-386 — role gabungan juga teknisi; bagian tugas teknisinya
+        // wajib ikut role teknisi sama seperti pic_gudang.
+        $teknisi = Role::where('code', 'teknisi')->firstOrFail()->permissions()->pluck('code');
+        $gabungan = Role::where('code', 'pic_gudang_kolektor')->firstOrFail()->permissions()->pluck('code');
+
+        foreach ($teknisi as $code) {
+            $this->assertTrue(
+                $gabungan->contains($code),
+                "pic_gudang_kolektor kehilangan permission teknisi: {$code}"
+            );
+        }
+    }
+
+    #[Test]
     public function pic_gudang_user_counts_as_technician(): void
     {
         $cabang = $this->createCabang('TPG-01', 'Region TPG 1');

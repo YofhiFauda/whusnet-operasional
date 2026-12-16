@@ -45,7 +45,7 @@ class AgentWorksheetController extends Controller
     public function index(Request $request): View
     {
         $viewer = $request->user();
-        $isKolektor = $viewer->hasRole('kolektor');
+        $isKolektor = $viewer->isCollector();
 
         // Admin/owner/pop_admin ikut mendapat daftar (bukan cuma lewat Detail
         // Kolektor) — syaratnya sama dengan authorizeViewer() di show(), supaya
@@ -179,7 +179,7 @@ class AgentWorksheetController extends Controller
      */
     private function activityChannels(User $viewer): array
     {
-        if ($viewer->hasRole('kolektor')) {
+        if ($viewer->isCollector()) {
             return ['App.Models.User.'.$viewer->id];
         }
 
@@ -205,7 +205,7 @@ class AgentWorksheetController extends Controller
         // Khusus kolektor induk. Admin menolak lewat halaman Pembayaran
         // (gerbang Region-nya sendiri) — jalur ini tak dibuka untuk admin supaya
         // tak ada pintu kedua tanpa guard Region.
-        abort_unless($viewer->hasRole('kolektor'), 403);
+        abort_unless($viewer->isCollector(), 403);
         $this->authorizeViewer($viewer, $agent);
         abort_unless((int) $payment->collected_by === $agent->id, 404, 'Pembayaran ini bukan milik agent ini.');
 
@@ -276,7 +276,7 @@ class AgentWorksheetController extends Controller
     {
         abort_unless($agent->isAgent(), 404, 'User ini bukan agent.');
 
-        if ($viewer->hasRole('kolektor')) {
+        if ($viewer->isCollector()) {
             abort_unless((int) $agent->parent_collector_id === $viewer->id, 404, 'Agent ini bukan agent Anda.');
 
             return;

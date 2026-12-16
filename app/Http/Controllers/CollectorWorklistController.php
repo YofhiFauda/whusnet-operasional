@@ -47,7 +47,7 @@ class CollectorWorklistController extends Controller
         // teknisi tidak di-assign admin, jadi worklist ini (yang berbasis
         // assignment) tidak pernah relevan buat mereka. Teknisi dikirim ke
         // halaman Catat Pembayaran yang mencari pelanggan dalam Region scope-nya.
-        if ($collector->isTechnician()) {
+        if ($collector->isTechnicianPayer()) {
             return redirect()->route('technician-payments.index');
         }
 

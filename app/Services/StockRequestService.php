@@ -42,7 +42,7 @@ class StockRequestService
         // `pic_gudang` cuma boleh mengajukan permintaan stok ATAS NAMA region
         // yang jadi penunjukannya — penting buat PIC scope `all_pop` (teknisi
         // keliling) yang hak gudangnya tetap dibatasi ke region penunjukannya.
-        if ($actor->role?->code === 'pic_gudang' && ! $actor->isPicGudangOf($cabang)) {
+        if ($actor->isPicGudangRole() && ! $actor->isPicGudangOf($cabang)) {
             throw new InvalidArgumentException(
                 "Region {$cabang->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
             );

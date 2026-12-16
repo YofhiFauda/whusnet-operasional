@@ -207,6 +207,25 @@ class CableCrossingPemasanganTest extends TestCase
         $this->assertEquals(0, CustomerCableCrossing::count());
     }
 
+    /**
+     * Bug production 2026-12-14: checkbox "Kabel melintang" dicentang tapi semua
+     * baris rute dihapus → field `cable_crossings` tidak terkirim sama sekali.
+     * Aturan lama `['array', 'min:1']` tanpa `required` meloloskannya, lalu
+     * storePemasangan() 500 `Undefined array key "cable_crossings"`.
+     */
+    #[Test]
+    public function centang_kabel_melintang_tanpa_rute_ditolak_validasi_bukan_500(): void
+    {
+        [$customer, $technician, , $pusat, $pop] = $this->setupInProgressInstallation();
+
+        $this->actingAs($technician)->post(route('customers.installation.pemasangan', $customer->id), $this->basePayload($technician, $pusat, $pop) + [
+            'installation_photo' => UploadedFile::fake()->image('installation.jpg'),
+            'cable_crossing' => '1',
+        ])->assertRedirect()->assertSessionHasErrors('cable_crossings');
+
+        $this->assertEquals(0, CustomerCableCrossing::count());
+    }
+
     #[Test]
     public function koordinat_di_luar_rentang_ditolak(): void
     {

@@ -22,139 +22,118 @@
     {{-- ================================================ --}}
     {{-- 1. PAGE HEADER (NAKED — Tanpa Card Wrapper)      --}}
     {{-- ================================================ --}}
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-            <div class="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
+            <div class="max-md:hidden flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">
                 <span>Pengaturan</span>
-                <svg class="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg class="h-3 w-3 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                 </svg>
                 <span class="text-slate-700 dark:text-slate-200">Pengguna & RBAC</span>
             </div>
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <h1 class="text-xl sm:text-[22px] font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 Manajemen Role & Permission
             </h1>
-            <p class="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Kelola master data jabatan (Role) dan matriks hak akses (Permission) pengguna sistem.
             </p>
         </div>
 
         @if(auth()->user()->hasPermission('roles.create') && $canCreateRole)
-            <div class="flex-shrink-0">
-                <button
-                    type="button"
-                    onclick="openCreateModal()"
-                    class="inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 active:bg-sky-800 dark:bg-sky-500 dark:hover:bg-sky-600 rounded-lg shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-sky-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
-                >
-                    <svg class="h-4 w-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                    </svg>
-                    Tambah Role
-                </button>
-            </div>
+            <button
+                type="button"
+                onclick="openCreateModal()"
+                class="max-md:hidden shrink-0 inline-flex items-center justify-center gap-1.5 h-9 px-4 text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40"
+            >
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                </svg>
+                Tambah Role
+            </button>
         @endif
     </div>
 
+    {{-- HP: tombol utama jadi FAB kanan bawah (pola sama dengan "Buat Tagihan"
+         dan "Tambah User"), supaya header tidak dihabiskan tombol selebar layar. --}}
+    @if(auth()->user()->hasPermission('roles.create') && $canCreateRole)
+        <button type="button"
+                onclick="openCreateModal()"
+                aria-label="Tambah role"
+                class="md:hidden fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-30 inline-flex items-center justify-center w-14 h-14 rounded-full bg-sky-600 hover:bg-sky-700 active:scale-95 text-white shadow-lg shadow-slate-900/20 transition-transform cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        </button>
+    @endif
+
     {{-- ================================================ --}}
-    {{-- 2. SUMMARY STRIP (Flat Bar dengan Divider)       --}}
+    {{-- 2. SUMMARY STRIP (Flat, pemisah 1px = gap-px)    --}}
     {{-- ================================================ --}}
-    <div class="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg overflow-hidden shadow-xs">
-        <div class="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-slate-700/80">
-            <div class="p-3.5 sm:p-4 flex flex-col gap-0.5">
-                <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-400">
-                    TOTAL ROLE
-                </span>
-                <div class="flex items-baseline gap-2">
-                    <span class="font-mono text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                        {{ $totalRoles }}
-                    </span>
-                    <span class="text-xs text-slate-500 dark:text-slate-400">jabatan</span>
+    {{-- HP 2×2, mulai md satu baris. Dulu divide-y/divide-x: di 2×2 garis
+         vertikal antar kolom hilang. gap-px di atas latar garis selalu rapi. --}}
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-px overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-200 dark:bg-slate-700">
+        @foreach([
+            ['Total role', $totalRoles, 'jabatan', 'text-slate-900 dark:text-slate-100'],
+            ['Role sistem', $systemRoles, 'bawaan', 'text-sky-600 dark:text-sky-400'],
+            ['Role custom', $customRoles, 'tambahan', 'text-emerald-600 dark:text-emerald-400'],
+            ['Total pengguna', $totalUsers, 'user', 'text-slate-900 dark:text-slate-100'],
+        ] as [$label, $value, $unit, $valueClass])
+            <div class="min-w-0 bg-white dark:bg-slate-800 px-4 py-3">
+                <span class="block text-xs font-medium text-slate-500 dark:text-slate-400">{{ $label }}</span>
+                <div class="mt-0.5 flex items-baseline gap-1.5">
+                    <span class="font-mono text-xl font-bold tabular-nums {{ $valueClass }}">{{ $value }}</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">{{ $unit }}</span>
                 </div>
             </div>
-
-            <div class="p-3.5 sm:p-4 flex flex-col gap-0.5">
-                <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-400">
-                    ROLE SISTEM
-                </span>
-                <div class="flex items-baseline gap-2">
-                    <span class="font-mono text-xl sm:text-2xl font-bold text-sky-600 dark:text-sky-400 tabular-nums">
-                        {{ $systemRoles }}
-                    </span>
-                    <span class="text-xs text-slate-500 dark:text-slate-400">bawaan</span>
-                </div>
-            </div>
-
-            <div class="p-3.5 sm:p-4 flex flex-col gap-0.5">
-                <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-400">
-                    ROLE CUSTOM
-                </span>
-                <div class="flex items-baseline gap-2">
-                    <span class="font-mono text-xl sm:text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                        {{ $customRoles }}
-                    </span>
-                    <span class="text-xs text-slate-500 dark:text-slate-400">tambahan</span>
-                </div>
-            </div>
-
-            <div class="p-3.5 sm:p-4 flex flex-col gap-0.5">
-                <span class="text-[10px] font-bold tracking-wider uppercase text-slate-400 dark:text-slate-400">
-                    TOTAL PENGGUNA
-                </span>
-                <div class="flex items-baseline gap-2">
-                    <span class="font-mono text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                        {{ $totalUsers }}
-                    </span>
-                    <span class="text-xs text-slate-500 dark:text-slate-400">user aktif</span>
-                </div>
-            </div>
-        </div>
+        @endforeach
     </div>
 
     {{-- ================================================ --}}
     {{-- 3. FILTER BAR (NAKED — Tanpa Card Wrapper)       --}}
     {{-- ================================================ --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 max-w-xl">
-            {{-- Search Input (Pill shape) --}}
-            <div class="relative flex-1">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400 dark:text-slate-400">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+    {{-- Filter murni sisi klien (daftar role pendek) — cuma 2 kontrol, jadi di
+         HP tetap sebaris; tidak perlu bottom sheet seperti Tagihan. --}}
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div class="flex items-center gap-2 flex-1 sm:max-w-xl">
+            <div class="relative flex-1 min-w-0">
+                <label for="roleSearch" class="sr-only">Cari role</label>
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                 </div>
                 <input
                     type="text"
+                    id="roleSearch"
                     x-model="searchQuery"
-                    placeholder="Cari nama role atau kode..."
-                    class="w-full pl-9 pr-8 py-1.5 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-full text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-all"
+                    placeholder="Cari role atau kode"
+                    class="w-full h-10 md:h-9 pl-9 pr-10 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors"
                 >
                 <button
                     x-show="searchQuery.length > 0"
                     @click="searchQuery = ''"
                     type="button"
-                    class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                    aria-label="Hapus pencarian"
+                    class="absolute inset-y-0 right-0 w-10 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
                 >
-                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                     </svg>
                 </button>
             </div>
 
-            {{-- Type Select Filter --}}
-            <div class="w-full sm:w-44">
-                <select
-                    x-model="typeFilter"
-                    class="w-full px-3 py-1.5 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-all cursor-pointer"
-                >
-                    <option value="all">Semua Tipe</option>
-                    <option value="system">Sistem</option>
-                    <option value="custom">Custom</option>
-                    <option value="protected">Dilindungi</option>
-                </select>
-            </div>
+            <label for="roleTypeFilter" class="sr-only">Tipe role</label>
+            <select
+                id="roleTypeFilter"
+                x-model="typeFilter"
+                class="w-32 sm:w-44 shrink-0 h-10 md:h-9 px-3 text-sm bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 transition-colors cursor-pointer"
+            >
+                <option value="all">Semua Tipe</option>
+                <option value="system">Sistem</option>
+                <option value="custom">Custom</option>
+                <option value="protected">Dilindungi</option>
+            </select>
         </div>
 
-        <div class="text-xs text-slate-500 dark:text-slate-400 self-end sm:self-center">
+        <div class="text-xs text-slate-500 dark:text-slate-400">
             Menampilkan <span class="font-mono font-semibold text-slate-700 dark:text-slate-200" x-text="filteredRolesCount"></span> dari <span class="font-mono font-semibold text-slate-700 dark:text-slate-200">{{ $totalRoles }}</span> role
         </div>
     </div>
@@ -162,156 +141,189 @@
     {{-- ================================================ --}}
     {{-- 4. TABLE PANEL (1 CARD BUDGET)                   --}}
     {{-- ================================================ --}}
-    <div class="bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-lg shadow-xs overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm border-collapse">
-                <thead>
-                    <tr class="bg-slate-50/80 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80 text-slate-500 dark:text-slate-400 font-semibold text-xs tracking-wide">
-                        <th scope="col" class="py-3 px-4">Nama Role</th>
-                        <th scope="col" class="py-3 px-4">Kode</th>
-                        <th scope="col" class="py-3 px-4">Deskripsi</th>
-                        <th scope="col" class="py-3 px-4 text-center">Users</th>
-                        <th scope="col" class="py-3 px-4 text-center">Permissions</th>
-                        <th scope="col" class="py-3 px-4 text-center">Tipe</th>
-                        <th scope="col" class="py-3 px-4 text-right pr-6">Aksi</th>
+    @php
+        // Kolom dilipat lewat container query atas LEBAR PANEL (sidebar 72/256px
+        // membuat lebar konten beda di ukuran layar yang sama):
+        //   panel ≥ 72rem : tabel, semua kolom
+        //   panel 52–72rem: Kode & Deskripsi dilipat ke bawah Nama
+        //   panel < 52rem : <table>/<tbody> block, tiap <tr> jadi GRID (kartu),
+        //                   header kolom disembunyikan, angka diberi satuan.
+        //     < 40rem (HP)  : [nama | tipe] / [user | permission] / [aksi]
+        //     40–52 (tablet): [nama | user | permission | tipe] / [aksi]
+        $cellPad = 'px-4 py-3 @max-[52rem]:p-0!';
+        // Tombol aksi: 32px di tabel (rapat), 40px di kartu (target jari).
+        $actionBtn = 'inline-flex items-center justify-center gap-1.5 h-8 @max-[52rem]:h-10 px-2.5 @max-[52rem]:w-full rounded-lg border shadow-xs text-xs @max-[52rem]:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40';
+        $canUpdateRoles = auth()->user()->hasPermission('roles.update');
+        $canDeleteRoles = auth()->user()->hasPermission('roles.delete');
+    @endphp
+    <div class="@container overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs @if(auth()->user()->hasPermission('roles.create') && $canCreateRole) max-md:mb-20 @endif">
+        {{-- [contain:paint] WAJIB: tanpa ini lebar tabel bisa bocor ke viewport
+             browser HP lalu seluruh halaman di-zoom-out (bug ADHOC-387). --}}
+        <div class="overflow-x-auto overscroll-x-contain [contain:paint]">
+            <table class="w-full text-left text-sm border-collapse @max-[52rem]:block">
+                <thead class="@max-[52rem]:hidden">
+                    <tr class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold text-xs">
+                        <th scope="col" class="{{ $cellPad }}">Nama Role</th>
+                        <th scope="col" class="{{ $cellPad }} hidden @min-[72rem]:table-cell">Kode</th>
+                        <th scope="col" class="{{ $cellPad }} hidden @min-[72rem]:table-cell">Deskripsi</th>
+                        <th scope="col" class="{{ $cellPad }} text-center">Users</th>
+                        <th scope="col" class="{{ $cellPad }} text-center">Permissions</th>
+                        <th scope="col" class="{{ $cellPad }} text-center">Tipe</th>
+                        <th scope="col" class="{{ $cellPad }} text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200/70 dark:divide-slate-700/60">
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 @max-[52rem]:block">
                     @forelse($roles as $role)
-                        @php $canManage = $role->canBeManagedBy(auth()->user()); @endphp
+                        @php
+                            $canManage  = $role->canBeManagedBy(auth()->user());
+                            $showMatrix = ! $role->isOwner() && $canManage && $canUpdateRoles;
+                            $showEdit   = $canManage && $canUpdateRoles;
+                            $showDelete = $canManage && $canDeleteRoles && ! $role->isProtected();
+                            $hasAction  = $role->isOwner() || $showMatrix || $showEdit || $showDelete;
+                        @endphp
                         <tr
                             x-show="matchesFilter('{{ strtolower(addslashes($role->name)) }}', '{{ strtolower(addslashes($role->code)) }}', {{ $role->is_system ? 'true' : 'false' }}, {{ $role->isProtected() ? 'true' : 'false' }})"
-                            class="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50 {{ !$canManage && !$isOwner ? 'opacity-60' : '' }}"
+                            class="transition-colors hover:bg-slate-50 dark:hover:bg-slate-700/40 {{ !$canManage && !$isOwner ? 'opacity-60' : '' }} @max-[52rem]:grid @max-[52rem]:gap-x-3 @max-[52rem]:gap-y-2.5 @max-[52rem]:px-4 @max-[52rem]:py-3.5 @max-[40rem]:grid-cols-[minmax(0,1fr)_auto] @max-[40rem]:[grid-template-areas:'nama_tipe'_'users_perms'_'aksi_aksi'] @min-[40rem]:grid-cols-[minmax(0,1fr)_auto_auto_auto] @min-[40rem]:[grid-template-areas:'nama_users_perms_tipe'_'aksi_aksi_aksi_aksi']"
                         >
-                            {{-- Nama Role --}}
-                            <td class="py-3.5 px-4 font-semibold text-slate-900 dark:text-slate-100">
-                                <div class="flex items-center gap-2">
-                                    <span>{{ $role->name }}</span>
+                            {{-- Nama Role (+ Kode & Deskripsi saat dilipat) --}}
+                            <td class="{{ $cellPad }} @max-[52rem]:block @max-[52rem]:[grid-area:nama] @max-[52rem]:min-w-0">
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-slate-900 dark:text-slate-100">
+                                    <span class="break-words">{{ $role->name }}</span>
                                     @if($role->isOwner())
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60">
-                                            <svg class="h-3 w-3 fill-amber-500" viewBox="0 0 20 20">
+                                            <svg class="h-3 w-3 fill-amber-500" viewBox="0 0 20 20" aria-hidden="true">
                                                 <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
                                             </svg>
                                             Owner
                                         </span>
                                     @endif
                                 </div>
+                                {{-- Kolom Kode & Deskripsi dilipat ke sini kalau panel < 72rem. --}}
+                                <div class="@min-[72rem]:hidden mt-1 space-y-0.5">
+                                    <span class="font-mono text-xs text-slate-500 dark:text-slate-400">{{ $role->code }}</span>
+                                    @if($role->description)
+                                        <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{{ $role->description }}</p>
+                                    @endif
+                                </div>
                             </td>
 
                             {{-- Kode --}}
-                            <td class="py-3.5 px-4">
-                                <span class="font-mono text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700/60">
+                            <td class="{{ $cellPad }} hidden @min-[72rem]:table-cell">
+                                <span class="font-mono text-xs text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700/50 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                                     {{ $role->code }}
                                 </span>
                             </td>
 
                             {{-- Deskripsi --}}
-                            <td class="py-3.5 px-4 text-slate-500 dark:text-slate-400 max-w-xs truncate text-xs sm:text-sm">
+                            <td class="{{ $cellPad }} hidden @min-[72rem]:table-cell text-slate-500 dark:text-slate-400 max-w-xs truncate" title="{{ $role->description }}">
                                 {{ $role->description ?: '—' }}
                             </td>
 
-                            {{-- Users count --}}
-                            <td class="py-3.5 px-4 text-center">
-                                <span class="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
-                                    {{ $role->users_count }}
-                                </span>
+                            {{-- Users count (di kartu diberi satuan, karena header kolom hilang) --}}
+                            <td class="{{ $cellPad }} text-center whitespace-nowrap @max-[52rem]:block @max-[52rem]:[grid-area:users] @max-[52rem]:self-center @max-[52rem]:text-left">
+                                <span class="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{{ $role->users_count }}</span>
+                                <span class="hidden @max-[52rem]:inline text-xs text-slate-500 dark:text-slate-400">user</span>
                             </td>
 
                             {{-- Permissions count --}}
-                            <td class="py-3.5 px-4 text-center">
+                            <td class="{{ $cellPad }} text-center whitespace-nowrap @max-[52rem]:block @max-[52rem]:[grid-area:perms] @max-[52rem]:self-center @max-[40rem]:text-right @min-[40rem]:@max-[52rem]:text-left">
                                 @if($role->isOwner())
                                     <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400">
                                         Semua
                                     </span>
                                 @else
-                                    <span class="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
-                                        {{ $role->permissions_count }}
-                                    </span>
+                                    <span class="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{{ $role->permissions_count }}</span>
                                 @endif
+                                <span class="hidden @max-[52rem]:inline text-xs text-slate-500 dark:text-slate-400">permission</span>
                             </td>
 
                             {{-- Tipe --}}
-                            <td class="py-3.5 px-4 text-center">
+                            <td class="{{ $cellPad }} text-center @max-[52rem]:block @max-[52rem]:[grid-area:tipe] @max-[52rem]:self-start @max-[40rem]:text-right">
                                 @if($role->isProtected())
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/60">
-                                        <svg class="h-3 w-3 stroke-[2]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <span class="inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/60">
+                                        <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
                                         </svg>
                                         Dilindungi
                                     </span>
                                 @elseif($role->is_system)
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200/60 dark:border-sky-800/60">
+                                    <span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border border-sky-200/60 dark:border-sky-800/60">
                                         Sistem
                                     </span>
                                 @else
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                    <span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-700/50 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                                         Custom
                                     </span>
                                 @endif
                             </td>
 
-                            {{-- Aksi --}}
-                            <td class="py-3.5 px-4 text-right pr-6">
-                                <div class="flex items-center justify-end gap-2.5">
-                                    {{-- Matrix Permission --}}
+                            {{-- Aksi. Dulu tautan teks 12px; kini tombol berbingkai: 32px di
+                                 tabel, 40px & sama lebar di kartu. Hapus warna rose — aksi
+                                 merusak dibedakan jelas dari Matrix/Edit. --}}
+                            <td class="{{ $cellPad }} text-right @max-[52rem]:block @max-[52rem]:[grid-area:aksi] {{ $hasAction ? '' : '@max-[52rem]:hidden' }}">
+                                <div class="flex items-center justify-end gap-2 @max-[52rem]:justify-stretch">
                                     @if($role->isOwner())
-                                        <span class="text-xs text-slate-400 dark:text-slate-400 italic">Full Access</span>
-                                    @elseif($canManage && auth()->user()->hasPermission('roles.update'))
+                                        <span class="text-xs text-slate-500 dark:text-slate-400 italic whitespace-nowrap @max-[52rem]:mr-auto">Full Access</span>
+                                    @endif
+
+                                    @if($showMatrix)
                                         <a href="{{ route('roles.matrix', $role) }}"
-                                           class="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 hover:text-sky-700 dark:hover:text-sky-300 hover:underline underline-offset-2 transition-colors"
-                                           title="Atur permission role {{ $role->name }}">
-                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                           aria-label="Atur permission role {{ $role->name }}"
+                                           class="{{ $actionBtn }} @max-[52rem]:flex-1 border-sky-300 dark:border-sky-500/50 bg-sky-50 dark:bg-sky-500/10 hover:bg-sky-100 dark:hover:bg-sky-500/20 hover:border-sky-400 text-sky-700 dark:text-sky-300">
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                                             </svg>
                                             Matrix
                                         </a>
                                     @endif
 
-                                    {{-- Edit --}}
-                                    @if($canManage && auth()->user()->hasPermission('roles.update'))
+                                    @if($showEdit)
                                         <button
                                             type="button"
-                                            onclick="openEditModal({{ $role->id }}, '{{ addslashes($role->name) }}', '{{ addslashes($role->code) }}', '{{ addslashes($role->description ?? '') }}', {{ $role->is_system ? 'true' : 'false' }}, {{ $role->is_package_restricted ? 'true' : 'false' }})"
-                                            class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 hover:underline underline-offset-2 transition-colors"
-                                            title="Edit role {{ $role->name }}"
+                                            onclick="openEditModal('{{ route('roles.update_role', $role) }}', '{{ addslashes($role->name) }}', '{{ addslashes($role->code) }}', '{{ addslashes($role->description ?? '') }}', {{ $role->is_system ? 'true' : 'false' }}, {{ $role->is_package_restricted ? 'true' : 'false' }})"
+                                            aria-label="Edit role {{ $role->name }}"
+                                            class="{{ $actionBtn }} @max-[52rem]:flex-1 border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
                                         >
-                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/>
                                             </svg>
                                             Edit
                                         </button>
                                     @endif
 
-                                    {{-- Hapus --}}
-                                    @if($canManage && auth()->user()->hasPermission('roles.delete') && !$role->isProtected())
+                                    @if($showDelete)
                                         <form
                                             action="{{ route('roles.destroy', $role) }}"
                                             method="POST"
-                                            class="inline"
+                                            class="inline @max-[52rem]:flex-1"
                                             onsubmit="return confirmRoleDestroy(event, this, '{{ addslashes($role->name) }}', {{ $role->users_count }})"
                                         >
                                             @csrf
                                             @method('DELETE')
                                             <button
                                                 type="submit"
-                                                class="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:underline underline-offset-2 transition-colors"
-                                                title="Hapus role {{ $role->name }}"
+                                                aria-label="Hapus role {{ $role->name }}"
+                                                class="{{ $actionBtn }} border-rose-200 dark:border-rose-500/40 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-rose-600 dark:text-rose-400"
                                             >
-                                                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
                                                 </svg>
                                                 Hapus
                                             </button>
                                         </form>
                                     @endif
+
+                                    @unless($hasAction)
+                                        <span class="text-xs text-slate-400 dark:text-slate-500">—</span>
+                                    @endunless
                                 </div>
                             </td>
                         </tr>
                     @empty
-                        <tr>
-                            <td colspan="7" class="py-12 text-center">
+                        <tr class="@max-[52rem]:block">
+                            <td colspan="7" class="py-12 text-center @max-[52rem]:block">
                                 <div class="flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-slate-400">
-                                    <svg class="h-10 w-10 stroke-[1.25]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <svg class="h-10 w-10 stroke-[1.25]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 00-3.741-.479 3 3 0 00-3.74 3.741m-6-6.75a3 3 0 013-3h.008a3 3 0 013 3v.008a3 3 0 01-3 3H6a3 3 0 01-3-3v-.008zm0-9.75a3 3 0 013-3h.008a3 3 0 013 3v.008a3 3 0 01-3 3H6a3 3 0 01-3-3V2.25z"/>
                                     </svg>
                                     <p class="text-sm font-medium text-slate-700 dark:text-slate-300">Belum ada role terdaftar</p>
@@ -330,10 +342,10 @@
                     @endforelse
 
                     {{-- Empty Search Result --}}
-                    <tr x-show="filteredRolesCount === 0 && {{ $totalRoles }} > 0" style="display: none;">
-                        <td colspan="7" class="py-12 text-center">
+                    <tr x-show="filteredRolesCount === 0 && {{ $totalRoles }} > 0" style="display: none;" class="@max-[52rem]:block">
+                        <td colspan="7" class="py-12 text-center @max-[52rem]:block">
                             <div class="flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-slate-400">
-                                <svg class="h-9 w-9 stroke-[1.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <svg class="h-9 w-9 stroke-[1.5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
                                 </svg>
                                 <p class="text-sm font-medium text-slate-700 dark:text-slate-300">Tidak ada role yang cocok</p>
@@ -515,9 +527,11 @@
     }
 
     // ---- Buka modal untuk EDIT role ----
-    function openEditModal(id, name, code, description, isSystem, isPackageRestricted) {
+    // updateUrl dirender server (route('roles.update_role')) — dulu path dirakit
+    // di sini dari id role, melanggar aturan target POST server-side.
+    function openEditModal(updateUrl, name, code, description, isSystem, isPackageRestricted) {
         const form = document.getElementById('roleForm');
-        form.action = '{{ url("roles") }}/' + id;
+        form.action = updateUrl;
         document.getElementById('formMethod').value = 'PUT';
 
         document.getElementById('roleName').value = name;

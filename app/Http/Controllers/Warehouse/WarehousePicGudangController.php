@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Warehouse;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pop;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\WarehousePopPic;
 use App\Services\EffectiveAccessService;
@@ -38,7 +39,7 @@ class WarehousePicGudangController extends Controller
             ->get();
 
         // Dropdown "tunjuk PIC baru" — role pic_gudang doang (Kelompok I3).
-        $picCandidates = User::whereHas('role', fn ($q) => $q->where('code', 'pic_gudang'))
+        $picCandidates = User::whereHas('role', fn ($q) => $q->whereIn('code', Role::PIC_GUDANG_CODES))
             ->where('status', 'active')
             ->orderBy('name')
             ->get();
@@ -70,7 +71,7 @@ class WarehousePicGudangController extends Controller
             return back()->with('error', "Region {$pop->name} di luar scope Anda — tidak bisa menunjuk PIC Gudang di sana.");
         }
 
-        if ($user->role?->code !== 'pic_gudang') {
+        if (! $user->isPicGudangRole()) {
             return back()->with('error', "{$user->name} bukan role Teknisi PIC Gudang — ganti role-nya dulu lewat Manajemen User.");
         }
 

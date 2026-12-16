@@ -110,7 +110,7 @@ class CollectorWorksheetController extends Controller
             ->paginate(10, ['*'], 'pending_page');
 
         $collectors = User::query()
-            ->whereHas('role', fn ($q) => $q->where('code', 'kolektor'))
+            ->collectors()
             ->withCount(['assignedCustomers as customer_count' => function ($q) {
                 $q->applyUserScope();
             }])
@@ -262,7 +262,7 @@ class CollectorWorksheetController extends Controller
         $technicianStatuses = $this->balance->technicianSettlementStatus($request->user())->keyBy(fn (array $row) => $row['user']->id);
 
         return User::query()
-            ->technicians()
+            ->technicianPayers()
             ->orderBy('name')
             ->get()
             ->filter(function (User $technician) use ($request) {
@@ -334,7 +334,7 @@ class CollectorWorksheetController extends Controller
 
     public function showTechnician(Request $request, User $technician): View
     {
-        abort_unless($technician->isTechnician(), 404);
+        abort_unless($technician->isTechnicianPayer(), 404);
         abort_unless(
             $this->balance->isVisibleTo($technician, $request->user()),
             403,
@@ -786,6 +786,6 @@ class CollectorWorksheetController extends Controller
 
     private function authorizeCollector(User $collector): void
     {
-        abort_unless($collector->hasRole('kolektor'), 404, 'User ini bukan kolektor.');
+        abort_unless($collector->isCollector(), 404, 'User ini bukan kolektor.');
     }
 }

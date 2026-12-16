@@ -206,10 +206,10 @@ class PaymentListTest extends TestCase
         $response = $this->actingAs($owner)->get(route('payments.index'));
 
         $response->assertOk();
-        $response->assertSee('TOTAL TRANSAKSI', false);
-        $response->assertSee('NOMINAL HAL. INI', false);
-        $response->assertSee('METODE BAYAR (HAL. INI)', false);
-        $response->assertSee('LEBIH BAYAR (HAL. INI)', false);
+        $response->assertSee('Total transaksi', false);
+        $response->assertSee('Nominal hal. ini', false);
+        $response->assertSee('Metode hal. ini', false);
+        $response->assertSee('Lebih bayar hal. ini', false);
         $response->assertSee(number_format(150000, 0, ',', '.'));
         $response->assertSee(number_format(25000, 0, ',', '.'));
     }

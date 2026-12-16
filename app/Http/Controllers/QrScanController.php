@@ -245,7 +245,7 @@ class QrScanController extends Controller
         // Teknisi (ADHOC-122): pelanggan tidak perlu di-assign — cukup dalam
         // Region scope, yang sudah dicek di `dispatch()` sebelum sampai sini.
         // Kalau tidak, jalur ini tidak boleh ikut meloloskan pelanggan luar Region.
-        $canTeknisiRole = $user->isTechnician() && $this->canPayViaQr($user);
+        $canTeknisiRole = $user->isTechnicianPayer() && $this->canPayViaQr($user);
 
         return [
             'kolektor' => $kolektorEligible || $canTeknisiRole,

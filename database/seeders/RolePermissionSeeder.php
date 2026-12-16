@@ -621,6 +621,7 @@ class RolePermissionSeeder extends Seeder
                 'kolektor.deposit', // ADHOC-122 — sama dengan role teknisi (dijaga test sinkron)
                 'kolektor.pay',     // ADHOC-122
                 'kolektor.qr.pay',  // ADHOC-122 — bayar via scan QR → Portal
+                'network_cables.view', // ADHOC-326 — sama dengan role teknisi (dijaga test sinkron; sempat ketinggalan, dibetulkan ADHOC-386)
                 'qr_scan.view',
                 'task.execute',
                 'task.view.own',
@@ -906,6 +907,17 @@ class RolePermissionSeeder extends Seeder
                 'tickets.qr.create',
             ],
         ];
+
+        // PIC Gudang + Kolektor (ADHOC-386): satu orang teknisi + PIC gudang +
+        // kolektor penuh. Izin = gabungan persis dua role asalnya, DIRAKIT dari
+        // daftar di atas (bukan disalin) supaya ikut berubah kalau salah satu
+        // berubah. Jalur teknisi & kolektor berbagi izin yang sama
+        // (kolektor.pay/deposit/qr.pay) — pemisahan jalur bayar ditegakkan di
+        // kode (User::isTechnicianPayer), bukan dengan mengurangi izin.
+        $permissionsByRole['pic_gudang_kolektor'] = array_values(array_unique(array_merge(
+            $permissionsByRole['pic_gudang'],
+            $permissionsByRole['kolektor'],
+        )));
 
         // Retrieve all available permissions grouped by feature
         $allPermissions = Permission::all();

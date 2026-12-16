@@ -194,6 +194,46 @@ class CollectorBatchPaymentParityTest extends TestCase
         $this->assertSame('Budi Santoso', $payment->sender_name);
     }
 
+    /**
+     * Nama Pengirim batch ikut jadi ingatan pelanggan (2026-12-15) — form
+     * bayar berikutnya terisi otomatis.
+     */
+    #[Test]
+    public function transfer_row_remembers_sender_name_on_customer(): void
+    {
+        $invoice = $this->createInvoice('PRT-INGAT');
+        $bank = BankAccount::factory()->create();
+
+        $this->submit('prt-ingat', [
+            'invoice_id' => $invoice->id,
+            'payment_method' => 'transfer',
+            'bank_account_id' => $bank->id,
+            'sender_name' => 'Budi Santoso',
+        ])->assertOk()->assertJson(['success' => true]);
+
+        $this->assertSame('Budi Santoso', $invoice->customer->fresh()->last_sender_name);
+    }
+
+    /**
+     * Input pengirim tiap baris terisi nama terakhir pelanggan & membawa
+     * `data-default` — dipakai cbToggleNote() untuk mengisi ulang setelah
+     * metode sempat diganti dari Transfer lalu kembali.
+     */
+    #[Test]
+    public function batch_table_prefills_sender_input_with_last_sender_name(): void
+    {
+        $invoice = $this->createInvoice('PRT-PREFILL');
+        $invoice->customer->forceFill(['last_sender_name' => 'Ayu Lestari'])->saveQuietly();
+
+        $html = $this->actingAs($this->teknisi)
+            ->get(route('technician-payments.index', ['search' => 'PRT-PREFILL']))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/<input[^>]*value="Ayu Lestari"[^>]*data-default="Ayu Lestari"[^>]*class="cb-sender/s', $html);
+        $this->assertStringContainsString('senderInput.value = senderInput.dataset.default', $html);
+    }
+
     #[Test]
     public function cash_row_drops_bank_account_and_sender_name(): void
     {

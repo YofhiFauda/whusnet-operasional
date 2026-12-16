@@ -2008,7 +2008,7 @@ class CustomerController extends Controller
 
         $customerBalance = app(CustomerBalanceService::class)->balance($customer);
         $availableCollectors = User::query()
-            ->whereHas('role', fn ($q) => $q->where('name', 'kolektor')->orWhere('code', 'kolektor'))
+            ->collectors()
             ->where('status', 'active')
             ->orderBy('name')
             ->get(['id', 'name']);

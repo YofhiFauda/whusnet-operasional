@@ -83,7 +83,7 @@
             <h2 class="mb-3 text-sm font-bold text-amber-800 dark:text-amber-300">Setoran Menunggu Verifikasi ({{ $pendingDeposits->total() }})</h2>
             <div class="space-y-2">
                 @forelse($pendingDeposits as $deposit)
-                    <a href="{{ $deposit->collector?->isTechnician() ? route('collector-worksheet.technicians.show', ['technician' => $deposit->collector_id, 'tab' => 'setor']) : route('collector-worksheet.show', ['collector' => $deposit->collector_id, 'tab' => 'setoran']) }}" class="flex items-center justify-between rounded-lg bg-white p-3 text-xs text-slate-700 hover:text-sky-700 dark:bg-slate-800 dark:text-slate-200">
+                    <a href="{{ $deposit->collector?->isTechnicianPayer() ? route('collector-worksheet.technicians.show', ['technician' => $deposit->collector_id, 'tab' => 'setor']) : route('collector-worksheet.show', ['collector' => $deposit->collector_id, 'tab' => 'setoran']) }}" class="flex items-center justify-between rounded-lg bg-white p-3 text-xs text-slate-700 hover:text-sky-700 dark:bg-slate-800 dark:text-slate-200">
                         <span>{{ $deposit->deposit_number }} : {{ $deposit->collector?->name }}</span>
                         <span>Periksa</span>
                     </a>

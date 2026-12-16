@@ -848,7 +848,7 @@ class InventoryReassignService
             throw new InvalidArgumentException('Custody tidak bisa dialihkan ke diri sendiri.');
         }
 
-        if ($actor->role?->code === 'pic_gudang' && $issuedFromPopId !== null) {
+        if ($actor->isPicGudangRole() && $issuedFromPopId !== null) {
             $pop = Pop::find($issuedFromPopId);
             if ($pop && ! $actor->isPicGudangOf($pop)) {
                 throw new InvalidArgumentException(

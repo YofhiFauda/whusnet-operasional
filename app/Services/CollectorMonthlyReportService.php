@@ -709,7 +709,7 @@ class CollectorMonthlyReportService
             ->where('pay.payment_date', '<', $nextStart)
             ->whereIn('pay.pop_id', $popIds)
             ->orderBy('pay.payment_date')
-            ->get(['pay.customer_id', 'pay.payment_number', 'pay.payment_date', 'pay.amount', 'pay.balance_used_amount', 'pay.overpay_amount', 'c.full_name', 'c.cid', 'c.customer_code']);
+            ->get(['pay.customer_id', 'pay.payment_number', 'pay.payment_date', 'pay.amount', 'pay.balance_used_amount', 'pay.overpay_amount', 'pay.sender_name', 'c.full_name', 'c.cid', 'c.customer_code']);
 
         $rows = [];
 
@@ -718,7 +718,7 @@ class CollectorMonthlyReportService
                 Money::sub($payment->amount, $payment->balance_used_amount),
                 $payment->overpay_amount ?? 0,
             );
-            $row = $this->row($payment->full_name, $payment->cid ?: $payment->customer_code, $payment->payment_number, $payment->payment_date, $nominal, 'Bayar beberapa bulan di muka');
+            $row = $this->row($payment->full_name, $payment->cid ?: $payment->customer_code, $payment->payment_number, $payment->payment_date, $nominal, 'Bayar beberapa bulan di muka', pengirim: $payment->sender_name);
 
             if (! $perPelanggan) {
                 $rows[] = $row;
@@ -809,7 +809,7 @@ class CollectorMonthlyReportService
                 ->where('pay.payment_date', '<', $nextStart)
                 ->whereRaw("{$amountExpression} > 0")
                 ->orderBy('pay.payment_date')
-                ->get(['pay.id as payment_id', 'c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'pay.payment_date', 'pay.amount', 'pay.balance_used_amount', 'pay.payment_method', 'pay.note']);
+                ->get(['pay.id as payment_id', 'c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'pay.payment_date', 'pay.amount', 'pay.balance_used_amount', 'pay.payment_method', 'pay.note', 'pay.sender_name']);
 
             // Klasifikasi (ADHOC-84 §8.2) — cuma baris ini yang benar-benar
             // transaksi payment (bukan agregat invoice), jadi cuma di sini
@@ -826,6 +826,7 @@ class CollectorMonthlyReportService
                     $r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number, $r->payment_date, (float) ($column === 'dimuka' ? $r->balance_used_amount : Money::sub($r->amount, $r->balance_used_amount)),
                     trim(($r->payment_method ?? '').' '.($r->note ?? '')),
                     $paymentsById->get($r->payment_id)?->classification() ?? [],
+                    $r->sender_name,
                 ))
                 ->all();
         }
@@ -1013,7 +1014,7 @@ class CollectorMonthlyReportService
             ->where('pay.payment_date', '<', $start)
             ->whereIn('pay.pop_id', $popIds)
             ->orderBy('pay.rejected_at')
-            ->get(['c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'pay.payment_number', 'pay.payment_date', 'pay.rejected_at', 'pay.amount', 'pay.balance_used_amount', 'pay.overpay_amount', 'pay.reject_reason'])
+            ->get(['c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'pay.payment_number', 'pay.payment_date', 'pay.rejected_at', 'pay.amount', 'pay.balance_used_amount', 'pay.overpay_amount', 'pay.reject_reason', 'pay.sender_name'])
             ->map(fn ($r) => $this->row(
                 $r->full_name,
                 $r->cid ?: $r->customer_code,
@@ -1021,6 +1022,7 @@ class CollectorMonthlyReportService
                 $r->rejected_at,
                 (float) Money::add(Money::sub($r->amount, $r->balance_used_amount ?? 0), $r->overpay_amount ?? 0),
                 "Dikembalikan (bayar tgl {$r->payment_date}): ".($r->reject_reason ?? '-'),
+                pengirim: $r->sender_name,
             ));
 
         if ($column === 'dikembalikan') {
@@ -1039,13 +1041,13 @@ class CollectorMonthlyReportService
         if ($column === 'lebih_bayar') {
             return (clone $query)->where('pay.overpay_amount', '>', 0)
                 ->orderBy('pay.payment_date')
-                ->get(['c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'pay.payment_date', 'pay.overpay_amount', 'pay.note'])
-                ->map(fn ($r) => $this->row($r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number ?? '-', $r->payment_date, (float) $r->overpay_amount, 'Lebih bayar'))
+                ->get(['c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'pay.payment_date', 'pay.overpay_amount', 'pay.note', 'pay.sender_name'])
+                ->map(fn ($r) => $this->row($r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number ?? '-', $r->payment_date, (float) $r->overpay_amount, 'Lebih bayar', pengirim: $r->sender_name))
                 ->all();
         }
 
         $rows = $query->orderBy('pay.payment_date')
-            ->get(['c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'i.invoice_type', 'i.billing_period', 'pay.payment_date', 'pay.amount', 'pay.balance_used_amount', 'pay.overpay_amount', 'pay.note']);
+            ->get(['c.full_name', 'c.customer_code', 'c.cid', 'i.invoice_number', 'i.invoice_type', 'i.billing_period', 'pay.payment_date', 'pay.amount', 'pay.balance_used_amount', 'pay.overpay_amount', 'pay.note', 'pay.sender_name']);
 
         return $rows->filter(function ($r) use ($column, $period) {
             $kolom = match ($r->invoice_type) {
@@ -1055,7 +1057,7 @@ class CollectorMonthlyReportService
             };
 
             return $column === 'total' || $kolom === $column;
-        })->map(fn ($r) => $this->row($r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number ?? '-', $r->payment_date, (float) Money::add(Money::sub($r->amount, $r->balance_used_amount), $column === 'total' ? $r->overpay_amount : 0), (string) ($r->note ?? '')))
+        })->map(fn ($r) => $this->row($r->full_name, $r->cid ?: $r->customer_code, $r->invoice_number ?? '-', $r->payment_date, (float) Money::add(Money::sub($r->amount, $r->balance_used_amount), $column === 'total' ? $r->overpay_amount : 0), (string) ($r->note ?? ''), pengirim: $r->sender_name))
             ->when($column === 'total', fn ($list) => $list->concat(
                 $reversals->map(fn (array $row) => [...$row, 'nominal' => -$row['nominal']])
             ))
@@ -1068,9 +1070,13 @@ class CollectorMonthlyReportService
      *                                          transaksi payment; default kosong untuk baris
      *                                          agregat invoice (tak ada payment tunggal untuk
      *                                          diklasifikasikan).
-     * @return array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string, jenis: list<PaymentPeriodType>}
+     * @param  ?string  $pengirim  Nama Pengirim pembayaran (Transfer/Kolektor,
+     *                             permintaan user 2026-12-15) — cuma baris yang
+     *                             benar-benar transaksi bayar; baris agregat
+     *                             tagihan/piutang null.
+     * @return array{pelanggan: string, akun: string, referensi: string, tanggal: ?string, nominal: float, keterangan: string, jenis: list<PaymentPeriodType>, pengirim: ?string}
      */
-    private function row(string $pelanggan, string $akun, string $referensi, ?string $tanggal, float $nominal, string $keterangan, array $jenis = []): array
+    private function row(string $pelanggan, string $akun, string $referensi, ?string $tanggal, float $nominal, string $keterangan, array $jenis = [], ?string $pengirim = null): array
     {
         return [
             'pelanggan' => $pelanggan,
@@ -1080,6 +1086,7 @@ class CollectorMonthlyReportService
             'nominal' => $nominal,
             'keterangan' => $keterangan,
             'jenis' => $jenis,
+            'pengirim' => $pengirim !== null && trim($pengirim) !== '' ? trim($pengirim) : null,
         ];
     }
 

@@ -4,14 +4,12 @@
 @section('page_title', 'Catat Pembayaran')
 
 @section('content')
-<div class="space-y-6 max-w-7xl mx-auto pb-16"
-     x-data="technicianPayment({
-        searchUrl: @js($searchUrl),
-        storeUrl: @js($storeUrl),
-        idempotencyKey: @js($idempotencyKey),
-        today: @js(now()->toDateString()),
-        bankAccounts: @js($bankAccounts),
-     })">
+{{-- Sengaja TANPA x-data di pembungkus: komponen `technicianPayment()` lama
+     sudah dihapus (5bca726b, form diganti partial collector-pay-*). Atribut
+     x-data yang tertinggal membuat tiap tab melempar ReferenceError di
+     browser tanpa terlihat (ADHOC-386, uji browser 2026-12-16). Penjaga:
+     HalamanBayarTeknisiKomponenAlpineYatimTest. --}}
+<div class="space-y-6 max-w-7xl mx-auto pb-16">
 
     {{-- Header & Breadcrumbs --}}
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">

@@ -388,6 +388,11 @@ window.onPageReady(function () {
         // region yang PIC cuma di 1 region tertentu). Lihat docs/plan/
         // warehouse/rancangan-teknisi-pic-gudang-cabang.md §5.3.5.
         'pic_gudang': ['all_pop', 'selected_pop'],
+        // Role gabungan PIC Gudang + Kolektor (ADHOC-386) — sama dengan
+        // pic_gudang (keputusan user 2026-12-15: di Region lain bisa ada orang
+        // serupa yang scope-nya lebih luas). Pelanggan yang dia tagih
+        // ditentukan penugasan (collector_id), bukan scope.
+        'pic_gudang_kolektor': ['all_pop', 'selected_pop'],
         'sales':     ['selected_pop'],
         'pop_admin': ['selected_pop'],
     };

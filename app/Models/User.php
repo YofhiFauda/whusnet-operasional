@@ -193,13 +193,66 @@ class User extends Authenticatable
     }
 
     /**
-     * Penagih lapangan yang memakai Worklist: kolektor atau agent. Halaman
-     * ADMIN untuk kolektor (Worksheet, cetak kwitansi, bayar mewakili) tetap
-     * memakai `hasRole('kolektor')` — agent tak punya halaman admin sendiri.
+     * Penagih lapangan yang memakai Worklist: kolektor (termasuk role gabungan
+     * `pic_gudang_kolektor`) atau agent. Halaman ADMIN untuk kolektor
+     * (Worksheet, cetak kwitansi, bayar mewakili) memakai `isCollector()` —
+     * agent tak punya halaman admin sendiri.
      */
     public function isFieldCollector(): bool
     {
-        return $this->hasRole(['kolektor', 'agent']);
+        return $this->isCollector() || $this->isAgent();
+    }
+
+    /**
+     * Kolektor penuh: pemegang pelanggan tugasan (`customers.collector_id`),
+     * Worklist, kwitansi, setoran, induk agent. Lihat Role::COLLECTOR_CODES —
+     * jangan tulis `hasRole('kolektor')` baru, role gabungan bakal ketinggalan.
+     */
+    public function isCollector(): bool
+    {
+        return $this->hasRole(Role::COLLECTOR_CODES);
+    }
+
+    /**
+     * Role yang tunduk aturan PIC gudang (penunjukan `warehouse_pop_pics`).
+     * Lihat Role::PIC_GUDANG_CODES.
+     */
+    public function isPicGudangRole(): bool
+    {
+        return $this->hasRole(Role::PIC_GUDANG_CODES);
+    }
+
+    /**
+     * Teknisi yang mencatat bayar lewat JALUR TEKNISI (pelanggan se-Region
+     * scope, tanpa penugasan, snapshot `teknisi`). Teknisi yang juga kolektor
+     * (role `pic_gudang_kolektor`) TIDAK termasuk: dalam urusan bayar kolektor
+     * menang — dia hanya menagih pelanggan tugasannya, satu jalur, satu saldo
+     * (keputusan user ADHOC-386 opsi 1). Pakai ini, bukan `isTechnician()`,
+     * di semua gerbang/daftar jalur bayar teknisi; konteks task & gudang
+     * tetap `isTechnician()`.
+     */
+    public function isTechnicianPayer(): bool
+    {
+        return $this->isTechnician() && ! $this->isCollector();
+    }
+
+    /**
+     * Query scope: user kolektor penuh (Role::COLLECTOR_CODES).
+     */
+    public function scopeCollectors(Builder $query): Builder
+    {
+        return $query->whereHas('role', fn ($q) => $q->whereIn('code', Role::COLLECTOR_CODES));
+    }
+
+    /**
+     * Query scope: teknisi yang membayar lewat jalur teknisi — lihat
+     * isTechnicianPayer().
+     */
+    public function scopeTechnicianPayers(Builder $query): Builder
+    {
+        return $query->whereHas('role', fn ($q) => $q
+            ->whereIn('code', Role::TECHNICIAN_CODES)
+            ->whereNotIn('code', Role::COLLECTOR_CODES));
     }
 
     /**

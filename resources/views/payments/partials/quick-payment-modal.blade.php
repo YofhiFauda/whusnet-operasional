@@ -2,25 +2,32 @@
      tanpa pindah halaman. Dipakai di customers/show.blade.php (tab Tagihan)
      dan invoices/index.blade.php (list global). --}}
 @can('payments.create')
-    <div id="quick-payment-modal" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-[2px] transition-opacity z-50 flex items-center justify-center p-4 hidden">
-        <form id="quick-payment-form" class="bg-white dark:bg-slate-900 rounded-xl shadow-2xl border border-slate-200/80 dark:border-slate-800 w-full max-w-3xl overflow-hidden transform transition-all flex flex-col md:grid md:grid-cols-2">
-            
+    {{-- HP (< md): layar penuh. FORM sendiri yang di-scroll (h-dvh + overflow-y-auto);
+         header (judul + X) sticky atas dan footer (Batal + Catat) sticky bawah,
+         keduanya anak langsung <form> supaya sticky berlaku sepanjang isi.
+         Footer dulu ada di dalam kolom kanan — sticky bottom tak bisa keluar
+         dari induknya, jadi tombol baru muncul setelah ringkasan habis di-scroll.
+         md ke atas: tetap kartu 2 kolom seperti semula (footer di kolom 2,
+         kolom kiri row-span-2). --}}
+    <div id="quick-payment-modal" class="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-[2px] transition-opacity z-50 flex items-start justify-center overflow-y-auto overscroll-contain max-md:p-0 max-md:overflow-hidden p-3 sm:p-4 hidden">
+        <form id="quick-payment-form" class="bg-white dark:bg-slate-900 md:rounded-xl shadow-2xl md:border border-slate-200/80 dark:border-slate-800 w-full max-w-3xl md:my-auto max-md:h-dvh max-md:overflow-y-auto max-md:overscroll-contain md:overflow-hidden transform transition-all flex flex-col md:grid md:grid-cols-2">
+
             <!-- Modal Header (Spans both columns) -->
-            <div class="col-span-2 px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900">
-                <h3 class="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
+            <div class="col-span-2 px-4 md:px-6 py-2 md:py-4 max-md:min-h-14 max-md:sticky max-md:top-0 max-md:z-10 max-md:pt-[calc(env(safe-area-inset-top)+0.5rem)] border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-white dark:bg-slate-900">
+                <h3 class="min-w-0 text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span>Catat Pembayaran Cepat</span>
-                    <span class="text-slate-300 dark:text-slate-700 font-normal">|</span>
-                    <span id="qp-invoice-number" class="font-mono text-sky-700 dark:text-sky-400 font-bold"></span>
+                    <span class="text-slate-300 dark:text-slate-700 font-normal max-md:hidden">|</span>
+                    <span id="qp-invoice-number" class="font-mono text-sky-700 dark:text-sky-400 font-bold max-md:w-full max-md:normal-case"></span>
                 </h3>
-                <button type="button" onclick="closeQuickPaymentModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none cursor-pointer p-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <button type="button" onclick="closeQuickPaymentModal()" aria-label="Tutup" class="shrink-0 max-md:-mr-2 max-md:w-11 max-md:h-11 max-md:inline-flex max-md:items-center max-md:justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/40 cursor-pointer p-1 rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
             </div>
 
             <!-- Left Column: Ringkasan & Rincian Biaya -->
-            <div class="p-6 bg-slate-50/40 dark:bg-slate-800/30 border-r border-slate-100 dark:border-slate-800 flex flex-col justify-between">
+            <div class="p-4 md:p-6 md:row-span-2 bg-slate-50/40 dark:bg-slate-800/30 max-md:border-b md:border-r border-slate-100 dark:border-slate-800 flex flex-col justify-between">
                 <div>
                     <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-3">Ringkasan Tagihan</h4>
                     <div class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
@@ -118,8 +125,8 @@
             </div>
 
             <!-- Right Column: Form Pembayaran / Pencatatan Tagihan -->
-            <div class="flex flex-col justify-between h-full bg-white dark:bg-slate-900">
-                <div class="p-6 space-y-4">
+            <div class="flex flex-col bg-white dark:bg-slate-900 max-md:grow">
+                <div class="p-4 md:p-6 space-y-4">
                     <h4 class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Form Pembayaran</h4>
 
                     <div id="qp-error" class="hidden text-xs text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 rounded-md px-3 py-2"></div>
@@ -287,17 +294,19 @@
                                class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-md shadow-sm focus:outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-500/25 text-xs text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-800">
                     </div>
                 </div>
+            </div>
 
-                <div class="px-6 py-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2 text-xs bg-slate-50/30 dark:bg-slate-800/40">
-                    <button type="button" onclick="closeQuickPaymentModal()"
-                            class="px-4 py-2 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 font-semibold rounded-md shadow-sm transition-colors cursor-pointer focus:outline-none">
-                        Batal
-                    </button>
-                    <button type="submit" id="qp-submit-btn"
-                            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-md shadow-sm transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/25">
-                        Catat Pembayaran
-                    </button>
-                </div>
+            {{-- Footer = anak langsung <form> (bukan di kolom kanan) agar bisa sticky
+                 bawah di HP. Latar opak di HP karena konten di-scroll di belakangnya. --}}
+            <div class="md:col-start-2 md:self-end px-4 md:px-6 py-3 md:py-4 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2 text-xs max-md:bg-white dark:max-md:bg-slate-900 md:bg-slate-50/30 dark:md:bg-slate-800/40">
+                <button type="button" onclick="closeQuickPaymentModal()"
+                        class="max-md:flex-1 max-md:h-11 px-4 py-2 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 font-semibold rounded-md shadow-sm transition-colors cursor-pointer focus:outline-none">
+                    Batal
+                </button>
+                <button type="submit" id="qp-submit-btn"
+                        class="max-md:flex-[2] max-md:h-11 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-md shadow-sm transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/25">
+                    Catat Pembayaran
+                </button>
             </div>
         </form>
     </div>
@@ -620,6 +629,8 @@
                 
                 // Show modal and reset loading/error state
                 document.getElementById('quick-payment-modal').classList.remove('hidden');
+                // HP: form yang di-scroll — buka lagi harus mulai dari atas.
+                document.getElementById('quick-payment-form').scrollTop = 0;
                 document.getElementById('qp-error').classList.add('hidden');
                 document.getElementById('qp-submit-btn').disabled = true;
                 
@@ -684,6 +695,9 @@
                     // Populate data
                     document.getElementById('qp-pelanggan').textContent = data.customer ? data.customer.full_name : '-';
                     document.getElementById('qp-alamat').textContent = data.customer ? (data.customer.clean_address || '-') : '-';
+                    // Nama Pengirim terakhir pelanggan (diingat PaymentObserver) —
+                    // cuma nilai awal, input tetap bisa diedit.
+                    document.getElementById('qp-sender-name').value = (data.customer && data.customer.last_sender_name) || '';
                     
                     let packageName = '-';
                     if (data.internet_package) {
@@ -891,6 +905,7 @@
                 if (totalPayment < 1) {
                     errorBox.textContent = 'Nominal pembayaran wajib diisi minimal Rp 1 atau menggunakan Saldo Pelanggan.';
                     errorBox.classList.remove('hidden');
+                    errorBox.scrollIntoView({ block: 'nearest' }); // HP: footer sticky, error di atas form harus terlihat
                     document.getElementById('qp-amount').focus();
                     return;
                 }
@@ -900,11 +915,13 @@
                     if (method === 'transfer' && !document.getElementById('qp-bank-account').value) {
                         errorBox.textContent = 'Pilih rekening tujuan untuk metode Transfer.';
                         errorBox.classList.remove('hidden');
+                    errorBox.scrollIntoView({ block: 'nearest' }); // HP: footer sticky, error di atas form harus terlihat
                         return;
                     }
                     if (method === 'kolektor' && !document.getElementById('qp-collector').value) {
                         errorBox.textContent = 'Pilih kolektor untuk metode Kolektor.';
                         errorBox.classList.remove('hidden');
+                    errorBox.scrollIntoView({ block: 'nearest' }); // HP: footer sticky, error di atas form harus terlihat
                         return;
                     }
                 }
@@ -915,6 +932,7 @@
                 if (method === 'lainnya' && !document.getElementById('qp-note').value.trim()) {
                     errorBox.textContent = 'Jelaskan metode pembayarannya di kolom Catatan untuk metode Lainnya.';
                     errorBox.classList.remove('hidden');
+                    errorBox.scrollIntoView({ block: 'nearest' }); // HP: footer sticky, error di atas form harus terlihat
                     document.getElementById('qp-note').focus();
                     return;
                 }
@@ -1049,6 +1067,7 @@
                 .catch((err) => {
                     errorBox.textContent = err.message;
                     errorBox.classList.remove('hidden');
+                    errorBox.scrollIntoView({ block: 'nearest' }); // HP: footer sticky, error di atas form harus terlihat
                 })
                 .finally(() => {
                     submitBtn.disabled = false;

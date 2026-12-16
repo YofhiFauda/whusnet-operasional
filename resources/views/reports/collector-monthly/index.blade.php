@@ -345,15 +345,16 @@
                         <th class="text-left p-2 font-bold">Tanggal</th>
                         <th class="text-right p-2 font-bold">Nominal</th>
                         <th class="text-left p-2 font-bold">Jenis</th>
+                        <th class="text-left p-2 font-bold">Nama Pengirim</th>
                         <th class="text-left p-2 font-bold">Keterangan</th>
                     </tr>
                 </thead>
                 <tbody>
                     <template x-if="$store.reportDetail.loading">
-                        <tr><td colspan="7" class="p-4 text-center text-text-muted">Memuat…</td></tr>
+                        <tr><td colspan="8" class="p-4 text-center text-text-muted">Memuat…</td></tr>
                     </template>
                     <template x-if="!$store.reportDetail.loading && $store.reportDetail.filteredRows().length === 0">
-                        <tr><td colspan="7" class="p-4 text-center text-text-muted">Tidak ada baris untuk sel ini.</td></tr>
+                        <tr><td colspan="8" class="p-4 text-center text-text-muted">Tidak ada baris untuk sel ini.</td></tr>
                     </template>
                     <template x-for="(row, idx) in $store.reportDetail.filteredRows()" :key="idx">
                         <tr class="border-t border-border">
@@ -369,6 +370,7 @@
                                     </template>
                                 </div>
                             </td>
+                            <td class="p-2" x-text="row.pengirim || '-'"></td>
                             <td class="p-2" x-text="row.keterangan"></td>
                         </tr>
                     </template>
@@ -445,7 +447,7 @@
 
                 const q = this.search.toLowerCase();
 
-                return this.rows.filter((r) => `${r.pelanggan} ${r.akun} ${r.referensi} ${r.keterangan}`.toLowerCase().includes(q));
+                return this.rows.filter((r) => `${r.pelanggan} ${r.akun} ${r.referensi} ${r.pengirim || ''} ${r.keterangan}`.toLowerCase().includes(q));
             },
 
             exportUrl() {

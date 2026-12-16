@@ -1,7 +1,7 @@
 {{-- Pembayaran agent yang masih bisa dikoreksi kolektor (rancangan-agent-penagih.md §7.1):
      belum disetor, atau setorannya belum dihitung. Tombol tolak hanya untuk kolektor induk —
      admin menolak lewat halaman Pembayaran yang punya gerbang Region-nya sendiri. --}}
-@php $canReject = auth()->user()->hasRole('kolektor'); @endphp
+@php $canReject = auth()->user()->isCollector(); @endphp
 <div class="space-y-3">
     <x-ui.alert variant="neutral" class="rounded-lg">
         Pembayaran yang tercatat agent tapi belum Anda hitung. Kalau ada salah input (pelanggan atau nominal keliru), kembalikan di sini — tagihan pelanggan kembali terbuka dan agent mencatat ulang dengan benar.

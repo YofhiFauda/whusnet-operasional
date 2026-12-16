@@ -63,7 +63,7 @@ class PaymentReportController extends Controller
         // filter aktif, ringkasan/tabel tetap tampilkan semua data (termasuk
         // non-kolektor), tidak disembunyikan (§D-2 no. 2).
         $collectors = User::query()
-            ->whereHas('role', fn ($q) => $q->where('code', 'kolektor'))
+            ->collectors()
             ->orderBy('name')
             ->get();
 

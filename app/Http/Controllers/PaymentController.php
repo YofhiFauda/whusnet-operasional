@@ -552,7 +552,7 @@ class PaymentController extends Controller
 
         $bankAccounts = BankAccount::query()->active()->orderBy('bank_name')->orderBy('account_number')->get();
         $collectors = User::query()
-            ->whereHas('role', fn ($q) => $q->where('name', 'kolektor')->orWhere('code', 'kolektor'))
+            ->collectors()
             ->where('status', 'active')
             ->orderBy('name')
             ->get();
@@ -624,7 +624,7 @@ class PaymentController extends Controller
 
                     $collector = User::find($value);
 
-                    if (! $collector || ! $collector->hasRole('kolektor')) {
+                    if (! $collector || ! $collector->isCollector()) {
                         $fail('User yang dipilih bukan kolektor.');
                     }
                 },

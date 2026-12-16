@@ -386,7 +386,7 @@ class InvoiceController extends Controller
                 : 0.0;
 
             $payload['available_collectors'] = User::query()
-                ->whereHas('role', fn ($q) => $q->where('code', 'kolektor'))
+                ->collectors()
                 ->orderBy('name')
                 ->get(['id', 'name']);
 

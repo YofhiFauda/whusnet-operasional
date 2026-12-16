@@ -65,7 +65,7 @@ class PortalStaffTeknisiController extends Controller
 
         /** @var User $technician */
         $technician = User::findOrFail($token->user_id);
-        abort_unless($technician->isTechnician(), 403, 'Hanya teknisi yang bisa memakai jalur ini.');
+        abort_unless($technician->isTechnicianPayer(), 403, 'Hanya teknisi yang bisa memakai jalur ini.');
 
         $customer = $this->resolveStaffPortalCustomer($token, $code);
         $this->assertStaffPortalAuthorized($technician, $customer);
@@ -119,7 +119,7 @@ class PortalStaffTeknisiController extends Controller
         /** @var User $technician */
         $technician = User::findOrFail($token->user_id);
 
-        abort_unless($technician->isTechnician() && ! $technician->hasRole('kolektor'), 403, 'Hanya teknisi yang bisa mencatat pembayaran lewat jalur ini.');
+        abort_unless($technician->isTechnicianPayer(), 403, 'Hanya teknisi yang bisa mencatat pembayaran lewat jalur ini.');
 
         $this->normalizeBatchAmounts($request);
 

@@ -119,7 +119,7 @@ class CollectorPaymentReportController extends Controller
         return User::query()
             // Teknisi ikut dropdown: pembayaran lapangannya ada di laporan ini (ADHOC-122).
             // Agent ikut (Fase 4 agent penagih), dilabeli nama induknya di view.
-            ->whereHas('role', fn ($q) => $q->whereIn('code', array_merge(['kolektor', 'agent'], Role::TECHNICIAN_CODES)))
+            ->whereHas('role', fn ($q) => $q->whereIn('code', array_merge(Role::COLLECTOR_CODES, ['agent'], Role::TECHNICIAN_CODES)))
             ->with('parentCollector:id,name')
             ->orderBy('name')
             ->get(['id', 'name', 'parent_collector_id']);

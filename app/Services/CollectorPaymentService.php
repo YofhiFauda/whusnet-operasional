@@ -536,7 +536,7 @@ class CollectorPaymentService
             // jumlah baris yang benar-benar tercatat.
             $total = Money::sum($rowsInPop->pluck('amount'));
 
-            $isTechnician = $collector->isTechnician();
+            $isTechnician = $collector->isTechnicianPayer();
             $sourceLabel = $isTechnician ? 'Teknisi' : 'Kolektor';
 
             $this->notifyRoleUsersInPop(

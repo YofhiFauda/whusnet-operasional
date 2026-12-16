@@ -33,7 +33,7 @@ class PaymentBatchController extends Controller
 
     public function storeForTechnician(Request $request, User $technician, CollectorBalanceService $balance): JsonResponse
     {
-        abort_unless($technician->isTechnician(), 404);
+        abort_unless($technician->isTechnicianPayer(), 404);
         abort_unless($balance->isVisibleTo($technician, $request->user()), 403);
 
         $this->normalizeBatchAmounts($request);
@@ -45,7 +45,7 @@ class PaymentBatchController extends Controller
 
     public function store(Request $request, User $collector): JsonResponse
     {
-        abort_unless($collector->hasRole('kolektor'), 404, 'User ini bukan kolektor.');
+        abort_unless($collector->isCollector(), 404, 'User ini bukan kolektor.');
 
         $this->normalizeBatchAmounts($request);
 

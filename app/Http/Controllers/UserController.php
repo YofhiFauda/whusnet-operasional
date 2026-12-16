@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AgentAssignmentService;
 use App\Services\CollectorBalanceService;
+use App\Services\CollectorRoleChangeGuard;
 use App\Services\EffectiveAccessService;
 use App\Services\RoleAssignmentFeatureService;
 use App\Services\UserScopeManagementService;
@@ -312,7 +313,7 @@ class UserController extends Controller
 
             // Kolektor yang masih membawahi agent aktif tak boleh lenyap:
             // agent-agent itu kehilangan satu-satunya tujuan setor.
-            if ($request->status === UserStatus::INACTIVE->value && $user->hasRole('kolektor')) {
+            if ($request->status === UserStatus::INACTIVE->value && $user->isCollector()) {
                 $activeAgents = $user->agents()->where('status', UserStatus::ACTIVE->value)->count();
                 if ($activeAgents > 0) {
                     $validator->errors()->add(
@@ -355,6 +356,17 @@ class UserController extends Controller
                         'status',
                         'Kolektor ini masih punya kurang setor Rp'.number_format($shortfall, 0, ',', '.').'. Lunasi lewat setoran berikutnya atau minta Owner menghapus bukunya dulu.'
                     );
+                }
+            }
+
+            // Ganti role keluar dari penagih (ADHOC-386): pelanggan tugasan,
+            // agent anak, dan uang terikat ke USER — bukan ke role — jadi tanpa
+            // guard ini semuanya terlantar diam-diam. Aturannya satu sumber di
+            // CollectorRoleChangeGuard.
+            $newRole = $request->role_id ? Role::find($request->role_id) : null;
+            if ($newRole) {
+                foreach (app(CollectorRoleChangeGuard::class)->violations($user, $newRole) as $message) {
+                    $validator->errors()->add('role_id', $message);
                 }
             }
         });
@@ -424,7 +436,7 @@ class UserController extends Controller
         }
 
         $parent = User::find($request->parent_collector_id);
-        if (! $parent || ! $parent->hasRole('kolektor') || $parent->status !== UserStatus::ACTIVE) {
+        if (! $parent || ! $parent->isCollector() || $parent->status !== UserStatus::ACTIVE) {
             $validator->errors()->add('parent_collector_id', 'Kolektor induk harus user aktif ber-role Kolektor.');
         }
 
@@ -440,7 +452,7 @@ class UserController extends Controller
     /** Pilihan dropdown khusus role agent: kolektor aktif (calon induk). */
     private function collectorOptions(): Collection
     {
-        return User::whereHas('role', fn ($q) => $q->where('code', 'kolektor'))
+        return User::query()->collectors()
             ->where('status', UserStatus::ACTIVE->value)
             ->orderBy('name')
             ->get(['id', 'name']);

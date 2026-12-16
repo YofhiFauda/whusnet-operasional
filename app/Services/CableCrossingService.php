@@ -46,7 +46,11 @@ class CableCrossingService
 
         return [
             'cable_crossing' => ['nullable', 'boolean'],
-            'cable_crossings' => ['array', 'min:1'],
+            // `required` wajib: tanpa ini, checkbox dicentang + semua baris rute
+            // dihapus bikin field tidak terkirim, `array|min:1` tidak dievaluasi
+            // pada field yang absen, dan storePemasangan() 500 karena akses
+            // $crossingInput['cable_crossings'] (bug production 2026-12-14).
+            'cable_crossings' => ['required', 'array', 'min:1'],
             'cable_crossings.*.id' => ['nullable', 'integer'],
             'cable_crossings.*.nama_jalan' => ['required', 'string', 'max:191'],
             'cable_crossings.*.jenis_jalan' => ['nullable', 'string', 'max:100'],

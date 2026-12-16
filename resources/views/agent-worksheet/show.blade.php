@@ -8,7 +8,7 @@
 
 @php
     $tabs = ['pembayaran' => 'Tagihan', 'sudah_bayar' => 'Sudah Bayar', 'setoran' => 'Setoran', 'kunjungan' => 'Kunjungan', 'assign' => 'Atur Pelanggan'];
-    $backUrl = auth()->user()->hasRole('kolektor')
+    $backUrl = auth()->user()->isCollector()
         ? route('agent-worksheet.index')
         : route('collector-worksheet.show', ['collector' => $agent->parent_collector_id, 'tab' => 'assign']);
 @endphp

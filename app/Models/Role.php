@@ -35,7 +35,28 @@ class Role extends Model
      * Role baru yang juga turun ke lapangan cukup ditambah di sini. Lihat
      * docs/plan/warehouse/rancangan-teknisi-pic-gudang-cabang.md.
      */
-    public const TECHNICIAN_CODES = ['teknisi', 'pic_gudang'];
+    public const TECHNICIAN_CODES = ['teknisi', 'pic_gudang', 'pic_gudang_kolektor'];
+
+    /**
+     * Role code yang dihitung sebagai KOLEKTOR PENUH — pelanggan tugasan
+     * (`customers.collector_id`), Worklist, kwitansi, setoran, induk agent.
+     * `pic_gudang_kolektor` = satu orang teknisi + PIC gudang + kolektor
+     * (ADHOC-386): role GLOBAL berdasarkan fungsi, bukan per orang/Region —
+     * PIC gudang lain tetap `pic_gudang` tanpa akses kolektor.
+     *
+     * SATU-SATUNYA sumber jawaban "apakah role ini kolektor?". Jangan tulis
+     * `hasRole('kolektor')`/`where('code', 'kolektor')` baru — dijaga
+     * RoleIdentitasTidakHardcodeTest. docs/superpowers/specs/
+     * 2026-12-15-pic-gudang-kolektor-design.md
+     */
+    public const COLLECTOR_CODES = ['kolektor', 'pic_gudang_kolektor'];
+
+    /**
+     * Role code yang tunduk aturan PIC gudang Region (penunjukan lewat
+     * `warehouse_pop_pics`, batas issue/adjustment/stock request ke Region
+     * penunjukan). SATU-SATUNYA sumber — jangan tulis `=== 'pic_gudang'` baru.
+     */
+    public const PIC_GUDANG_CODES = ['pic_gudang', 'pic_gudang_kolektor'];
 
     public function isFullAccessRole(): bool
     {
@@ -45,6 +66,16 @@ class Role extends Model
     public function isTechnicianRole(): bool
     {
         return in_array($this->code, self::TECHNICIAN_CODES, true);
+    }
+
+    public function isCollectorRole(): bool
+    {
+        return in_array($this->code, self::COLLECTOR_CODES, true);
+    }
+
+    public function isPicGudangRole(): bool
+    {
+        return in_array($this->code, self::PIC_GUDANG_CODES, true);
     }
 
     /**
