@@ -21,15 +21,7 @@
     }
 }">
 
-    {{-- Alert Notifikasi Sukses --}}
-    @if (session('success'))
-        <x-ui.alert variant="success" class="shadow-sm">
-            <div class="flex items-center justify-between">
-                <span>{{ session('success') }}</span>
-                <span class="text-xs font-semibold uppercase tracking-wider opacity-80">Berhasil</span>
-            </div>
-        </x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
 
     {{-- ═══════════════════════════════════════════════════════════════
          1. HERO / BANNER PROFIL PENGGUNA

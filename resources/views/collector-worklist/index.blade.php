@@ -50,9 +50,7 @@ class="space-y-6" id="live-content">
         </x-ui.alert>
     @endif
 
-    @if (session('success'))
-        <x-ui.alert variant="success" class="rounded-2xl shadow-xs">{{ session('success') }}</x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
 
     {{-- Summary Stat Cards --}}
     <div class="grid grid-cols-3 gap-2 sm:gap-4">

@@ -22,6 +22,7 @@ use App\Notifications\AppNotification;
 use App\Services\ActionQueueBadgeService;
 use App\Services\AdminCashBalanceService;
 use App\Services\CollectorBalanceService;
+use App\Services\CollectorDepositSeenService;
 use App\Services\CollectorVisitService;
 use App\Services\CollectorWorklistService;
 use App\Services\CustomerBalanceService;
@@ -71,6 +72,7 @@ class CollectorWorksheetController extends Controller
         private readonly CollectorVisitService $visits,
         private readonly EffectiveAccessService $access,
         private readonly AdminCashBalanceService $cash,
+        private readonly CollectorDepositSeenService $seenDeposits,
     ) {}
 
     /**
@@ -131,9 +133,15 @@ class CollectorWorksheetController extends Controller
             ->selectRaw('customers.collector_id, SUM(scoped_invoices.remaining_amount) as total')
             ->groupBy('customers.collector_id')
             ->pluck('total', 'collector_id');
+        $newDepositCounts = $this->seenDeposits->unseenCounts($request->user(), $collectors->pluck('id')->all());
         foreach ($collectors as $collector) {
             $collector->unpaid_total = (float) ($unpaidTotals[$collector->id] ?? 0);
+            $collector->new_deposit_count = $newDepositCounts[$collector->id] ?? 0;
         }
+        // Yang punya setoran baru naik ke atas (urut nama tetap di dalam
+        // kelompoknya — sort PHP 8 stabil). Daftar ini bisa puluhan baris dalam
+        // panel ber-scroll; badge di baris ke-30 sama saja dengan tak ada badge.
+        $collectors = $collectors->sortByDesc('new_deposit_count')->values();
 
         // Panel kanan: pelanggan yang belum dipegang kolektor mana pun.
         // `applyUserScope()` WAJIB â€” ini query pelanggan baru, dan panel ini
@@ -261,7 +269,7 @@ class CollectorWorksheetController extends Controller
     {
         $technicianStatuses = $this->balance->technicianSettlementStatus($request->user())->keyBy(fn (array $row) => $row['user']->id);
 
-        return User::query()
+        $technicians = User::query()
             ->technicianPayers()
             ->orderBy('name')
             ->get()
@@ -278,12 +286,19 @@ class CollectorWorksheetController extends Controller
                     $this->access->getAllowedPopIds($technician),
                     $this->access->getAllowedPopIds($request->user())
                 ) !== [];
-            })
+            });
+
+        $newDepositCounts = $this->seenDeposits->unseenCounts($request->user(), $technicians->pluck('id')->all());
+
+        return $technicians
             ->map(fn (User $technician) => [
                 'user' => $technician,
                 'balance' => $technicianStatuses->get($technician->id)['balance'] ?? 0,
                 'overdue' => $technicianStatuses->get($technician->id)['overdue'] ?? false,
+                'new_deposits' => $newDepositCounts[$technician->id] ?? 0,
             ])
+            // Sama dengan daftar kolektor: setoran baru di atas.
+            ->sortByDesc('new_deposits')
             ->values();
     }
 
@@ -344,6 +359,13 @@ class CollectorWorksheetController extends Controller
         $tab = in_array($request->query('tab'), ['pembayaran', 'sudah_bayar', 'setor', 'riwayat_pembayaran'], true)
             ? $request->query('tab')
             : 'pembayaran';
+
+        // Badge "setoran baru" di tab Setor — ditandai terlihat SEBELUM
+        // dihitung, supaya badge di tab yang sedang dibuka langsung hilang.
+        if ($tab === 'setor') {
+            $this->seenDeposits->markSeen($request->user(), $technician);
+        }
+        $newDepositCount = $this->seenDeposits->unseenCount($request->user(), $technician);
 
         $invoiceSearch = LikeSearch::sanitize((string) $request->query('invoice_search', ''));
         $invoices = Invoice::query()
@@ -425,6 +447,7 @@ class CollectorWorksheetController extends Controller
             'openShortfallDeposits',
             'unsettledPayments',
             'deposits',
+            'newDepositCount',
         ));
     }
 
@@ -453,6 +476,12 @@ class CollectorWorksheetController extends Controller
         $tab = in_array($request->query('tab'), ['assign', 'setoran', 'kunjungan', 'kwitansi', 'sudah_bayar'], true)
             ? $request->query('tab')
             : 'pembayaran';
+
+        // Badge "setoran baru" di tab Setoran — lihat showTechnician().
+        if ($tab === 'setoran') {
+            $this->seenDeposits->markSeen($request->user(), $collector);
+        }
+        $newDepositCount = $this->seenDeposits->unseenCount($request->user(), $collector);
 
         // Sumbu DOKUMEN â€” sengaja tidak menyentuh status setoran (Â§13.2).
         // Yang belum tercocokkan sengaja ikut ditampilkan: berkas tanpa pemilik
@@ -622,6 +651,7 @@ class CollectorWorksheetController extends Controller
             'collector', 'tab', 'invoices', 'invoiceSearch', 'unsettledPayments', 'unsettledCount', 'assignedCustomers', 'search', 'searchResults',
             'deposits', 'balance', 'outstandingShortfall', 'openShortfallDeposits',
             'aging', 'visitHistory', 'receipts', 'receiptCandidates', 'activityChannels', 'bankAccounts', 'customerBalances', 'agents',
+            'newDepositCount',
         ));
     }
 
