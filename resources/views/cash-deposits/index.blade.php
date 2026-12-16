@@ -67,6 +67,7 @@
         'bank' => $ownerBank,
         'dalamPerjalanan' => $ownerDalamPerjalanan,
         'pemilik' => auth()->user(),
+        'kasBulan' => $kasBulan,
     ])
 
     {{-- ============ SETORAN MASUK ============ --}}
