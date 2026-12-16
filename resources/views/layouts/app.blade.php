@@ -189,6 +189,28 @@
                 document.documentElement.classList.add('dark');
             }
         })();
+
+        /* Sidebar ringkas otomatis di tablet/laptop (768–1279px) — Design.md
+           §16.1, permintaan user 2026-12-16. Kelas dipasang di <html>, BUKAN
+           di #sidebar: <html> tidak ditukar hx-boost, jadi sidebar sudah 72px
+           sejak paint pertama tiap pindah halaman. Kalau dipasang via JS di
+           #sidebar setelah render, sidebar sempat tampil 256px lalu menyusut
+           (kedutan + geser layout di SETIAP navigasi).
+           Buka sidebar di rentang ini = kelas `.expanded` di #sidebar, tidak
+           disimpan; #sidebar dirender ulang tiap navigasi ⇒ otomatis ringkas
+           lagi di halaman berikutnya (keputusan user: "selalu menyempit"). */
+        (function () {
+            const mq = window.matchMedia('(min-width: 768px) and (max-width: 1279.98px)');
+            const apply = function () {
+                document.documentElement.classList.toggle('sidebar-compact', mq.matches);
+                const sidebar = document.getElementById('sidebar');
+                if (sidebar && !mq.matches) {
+                    sidebar.classList.remove('expanded');
+                }
+            };
+            apply();
+            mq.addEventListener('change', apply);
+        })();
     </script>
 
     <!-- Alpine.js & NProgress: dibundel lewat Vite (resources/js/app.js), bukan CDN.
@@ -1766,15 +1788,30 @@
         }
     }
 
+    // Tablet/laptop (768–1279px): sidebar ringkas otomatis lewat kelas
+    // `sidebar-compact` di <html> (lihat script di <head>). Membukanya cuma
+    // sementara (`.expanded`) — sengaja TIDAK menulis localStorage, supaya
+    // pilihan collapse desktop (≥1280px) tidak ikut berubah.
+    function isCompactSidebar() {
+        return document.documentElement.classList.contains('sidebar-compact');
+    }
+
     function toggleDesktopSidebar() {
         const sidebar = document.getElementById('sidebar');
+        if (isCompactSidebar()) {
+            sidebar.classList.toggle('expanded');
+            return;
+        }
         sidebar.classList.toggle('collapsed');
         localStorage.setItem('sidebar-collapsed', sidebar.classList.contains('collapsed'));
     }
 
     function toggleSubmenu(menuId, chevronId) {
         const sidebar = document.getElementById('sidebar');
-        if (sidebar.classList.contains('collapsed')) {
+        if (isCompactSidebar()) {
+            // Submenu tak terlihat saat ringkas — buka sidebar dulu (sementara).
+            sidebar.classList.add('expanded');
+        } else if (sidebar.classList.contains('collapsed')) {
             sidebar.classList.remove('collapsed');
             localStorage.setItem('sidebar-collapsed', 'false');
         }
