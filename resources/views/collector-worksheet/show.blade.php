@@ -41,9 +41,7 @@
         </x-ui.alert>
     @endif
 
-    @if (session('success'))
-        <x-ui.alert variant="success" class="rounded-lg">{{ session('success') }}</x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
 
     <div id="batch-alert" class="hidden text-xs sm:text-sm rounded-lg p-3.5"></div>
 
@@ -181,6 +179,7 @@
                class="py-3 font-semibold border-b-2 -mb-px transition-colors inline-flex items-center gap-1.5 shrink-0 {{ $tab === 'setoran' ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text-main' }}">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <span>Setoran</span>
+                @include('partials.new-deposit-badge', ['count' => $newDepositCount])
             </a>
             <a href="{{ route('collector-worksheet.show', ['collector' => $collector->id, 'tab' => 'kunjungan']) }}"
                class="py-3 font-semibold border-b-2 -mb-px transition-colors inline-flex items-center gap-1.5 shrink-0 {{ $tab === 'kunjungan' ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text-main' }}">

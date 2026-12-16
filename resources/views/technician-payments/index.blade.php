@@ -50,9 +50,7 @@
         </x-ui.alert>
     @endif
 
-    @if (session('success'))
-        <x-ui.alert variant="success" class="rounded-2xl">{{ session('success') }}</x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
 
     {{-- Bento Overview: Saldo & Status Setoran --}}
     <div class="grid grid-cols-1 md:grid-cols-12 gap-4">

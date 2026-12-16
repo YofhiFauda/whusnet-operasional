@@ -42,9 +42,7 @@
         </x-ui.alert>
     @endif
 
-    @if (session('success'))
-        <x-ui.alert variant="success" class="rounded-2xl">{{ session('success') }}</x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
 
     {{-- Posisi kas admin yang sedang membuka halaman. Uang kolektor berpindah
          tangan TEPAT di halaman ini (saat setoran diverifikasi), jadi di sini
@@ -167,7 +165,17 @@
     </div>
 
     {{-- Main Worksheet Layout (Mobile Tabs + Desktop 2 Columns) --}}
-    <div x-data="{ activeMobileTab: 'collectors', activeStaffTab: 'collectors', searchFilter: '' }" class="space-y-4">
+    {{-- Total setoran baru per tab petugas (ADHOC-391). Tab Teknisi tersembunyi
+         secara default — tanpa angka di tombolnya, badge teknisi tak pernah
+         terlihat; kalau hanya teknisi yang punya setoran baru, tab itu yang
+         dibuka duluan. --}}
+    @php
+        $newCollectorDeposits = $collectors->sum('new_deposit_count');
+        $newTechnicianDeposits = $technicianRows->sum('new_deposits');
+        $initialStaffTab = $newCollectorDeposits === 0 && $newTechnicianDeposits > 0 ? 'technicians' : 'collectors';
+        $tabTotalClass = 'inline-flex items-center justify-center min-w-[1.25rem] rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums';
+    @endphp
+    <div x-data="{ activeMobileTab: 'collectors', activeStaffTab: @js($initialStaffTab), searchFilter: '' }" class="space-y-4">
         {{-- Mobile Switcher Buttons (Hidden on LG screens) --}}
         <div class="lg:hidden flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700/60">
             <button type="button" @click="activeMobileTab = 'collectors'"
@@ -175,6 +183,9 @@
                     class="flex-1 py-2 text-xs rounded-lg transition-all text-center flex items-center justify-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                 <span>Daftar Petugas ({{ $collectors->count() + $technicianRows->count() }})</span>
+                @if ($newCollectorDeposits + $newTechnicianDeposits > 0)
+                    <span data-new-deposit-tab-total title="Setoran baru" class="{{ $tabTotalClass }}">{{ $newCollectorDeposits + $newTechnicianDeposits }}</span>
+                @endif
             </button>
             <button type="button" @click="activeMobileTab = 'unassigned'"
                     :class="activeMobileTab === 'unassigned' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 shadow-xs font-bold' : 'text-slate-500 dark:text-slate-400 font-medium hover:text-slate-700 dark:hover:text-slate-200'"
@@ -201,12 +212,22 @@
                                 :aria-selected="activeStaffTab === 'collectors'"
                                 @click="activeStaffTab = 'collectors'; searchFilter = ''"
                                 :class="activeStaffTab === 'collectors' ? 'bg-white dark:bg-slate-700 text-violet-700 dark:text-violet-300 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'"
-                                class="rounded-lg px-3 py-2 text-xs font-semibold transition-colors">Kolektor ({{ $collectors->count() }})</button>
+                                class="rounded-lg px-3 py-2 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5">
+                            <span>Kolektor ({{ $collectors->count() }})</span>
+                            @if ($newCollectorDeposits > 0)
+                                <span data-new-deposit-tab-total="collectors" title="{{ $newCollectorDeposits }} setoran baru dari kolektor" class="{{ $tabTotalClass }}">{{ $newCollectorDeposits }}</span>
+                            @endif
+                        </button>
                         <button type="button" role="tab" id="staff-tab-technicians" aria-controls="staff-list-technicians"
                                 :aria-selected="activeStaffTab === 'technicians'"
                                 @click="activeStaffTab = 'technicians'; searchFilter = ''"
                                 :class="activeStaffTab === 'technicians' ? 'bg-white dark:bg-slate-700 text-amber-700 dark:text-amber-300 shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'"
-                                class="rounded-lg px-3 py-2 text-xs font-semibold transition-colors">Teknisi ({{ $technicianRows->count() }})</button>
+                                class="rounded-lg px-3 py-2 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5">
+                            <span>Teknisi ({{ $technicianRows->count() }})</span>
+                            @if ($newTechnicianDeposits > 0)
+                                <span data-new-deposit-tab-total="technicians" title="{{ $newTechnicianDeposits }} setoran baru dari teknisi" class="{{ $tabTotalClass }}">{{ $newTechnicianDeposits }}</span>
+                            @endif
+                        </button>
                     </div>
                     @if ($collectors->isNotEmpty() || $technicianRows->isNotEmpty())
                         <div class="relative">
@@ -223,9 +244,10 @@
                      x-show="activeStaffTab === 'collectors'"
                      class="divide-y divide-slate-100 dark:divide-slate-700/50 max-h-[36rem] overflow-y-auto custom-scrollbar">
                     @forelse ($collectors as $collector)
-                        <a href="{{ route('collector-worksheet.show', $collector->id) }}"
+                        {{-- Ada setoran baru → langsung ke tab Setoran; sekali klik badge-nya hilang. --}}
+                        <a href="{{ $collector->new_deposit_count > 0 ? route('collector-worksheet.show', ['collector' => $collector->id, 'tab' => 'setoran']) : route('collector-worksheet.show', $collector->id) }}"
                            x-show="searchFilter === '' || @js(mb_strtolower($collector->name)).includes(searchFilter.toLowerCase())"
-                           class="group block p-4 hover:bg-slate-50/80 dark:hover:bg-slate-700/30 transition-all border-l-2 border-transparent hover:border-violet-500">
+                           class="group block p-4 transition-all border-l-2 {{ $collector->new_deposit_count > 0 ? 'bg-rose-50/70 dark:bg-rose-500/10 border-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15' : 'border-transparent hover:bg-slate-50/80 dark:hover:bg-slate-700/30 hover:border-violet-500' }}">
                             <div class="flex items-center gap-3">
                                 {{-- Avatar Initial --}}
                                 <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
@@ -238,6 +260,7 @@
                                         <span class="font-bold text-sm text-slate-900 dark:text-slate-100 truncate group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
                                             {{ $collector->name }}
                                         </span>
+                                        @include('partials.new-deposit-badge', ['count' => $collector->new_deposit_count, 'label' => true])
                                     </div>
                                     
                                     <div class="flex items-center gap-2 mt-1">

@@ -18,9 +18,7 @@
         </p>
     </div>
 
-    @if (session('success'))
-        <x-ui.alert variant="success" class="rounded-lg">{{ session('success') }}</x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
 
     <div class="bg-surface border border-border rounded-lg overflow-hidden shadow-xs">
         <div class="p-3.5 border-b border-border bg-surface-muted/30 flex items-center justify-between gap-3">
@@ -32,10 +30,13 @@
 
         <div class="divide-y divide-border">
             @forelse ($agents as $row)
-                <a href="{{ route('agent-worksheet.show', $row['user']->id) }}"
+                <a href="{{ $row['new_deposits'] > 0 ? route('agent-worksheet.show', ['agent' => $row['user']->id, 'tab' => 'setoran']) : route('agent-worksheet.show', $row['user']->id) }}"
                    class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-surface-muted/40 transition-colors">
                     <div class="min-w-0">
-                        <div class="text-sm font-semibold text-text-main truncate">{{ $row['user']->name }}</div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-sm font-semibold text-text-main truncate">{{ $row['user']->name }}</span>
+                            @include('partials.new-deposit-badge', ['count' => $row['new_deposits']])
+                        </div>
                         <div class="text-[11px] text-text-muted">
                             {{ $row['customers'] }} pelanggan
                             @unless ($isKolektor)

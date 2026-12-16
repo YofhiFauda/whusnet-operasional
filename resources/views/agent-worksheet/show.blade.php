@@ -31,9 +31,7 @@
         </x-ui.alert>
     @endif
 
-    @if (session('success'))
-        <x-ui.alert variant="success" class="rounded-lg">{{ session('success') }}</x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
 
     <div class="bg-surface border border-border rounded-lg overflow-hidden shadow-xs">
         {{-- Dua angka uang agent, sengaja dipisah (saldo di tangan vs kewajiban kurang setor). --}}
@@ -61,7 +59,12 @@
         <nav class="px-4 border-b border-border flex gap-5 text-xs overflow-x-auto">
             @foreach ($tabs as $key => $label)
                 <a href="{{ route('agent-worksheet.show', ['agent' => $agent->id, 'tab' => $key]) }}"
-                   class="py-3 font-semibold border-b-2 -mb-px transition-colors shrink-0 {{ $tab === $key ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text-main' }}">{{ $label }}</a>
+                   class="py-3 font-semibold border-b-2 -mb-px transition-colors shrink-0 inline-flex items-center gap-1.5 {{ $tab === $key ? 'border-primary text-primary' : 'border-transparent text-text-muted hover:text-text-main' }}">
+                    {{ $label }}
+                    @if ($key === 'setoran')
+                        @include('partials.new-deposit-badge', ['count' => $newDepositCount])
+                    @endif
+                </a>
             @endforeach
         </nav>
 

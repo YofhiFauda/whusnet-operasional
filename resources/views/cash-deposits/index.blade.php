@@ -51,9 +51,7 @@
         </x-ui.alert>
     @endif
 
-    @if (session('success'))
-        <x-ui.alert variant="success" class="rounded-2xl">{{ session('success') }}</x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
 
     {{-- Titik nol: tanpa banner ini, saldo hari pertama terbaca sebagai seluruh
          riwayat perusahaan (§7.4). --}}

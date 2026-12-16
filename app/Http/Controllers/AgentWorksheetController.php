@@ -11,6 +11,7 @@ use App\Models\Pop;
 use App\Models\User;
 use App\Services\AgentAssignmentService;
 use App\Services\CollectorBalanceService;
+use App\Services\CollectorDepositSeenService;
 use App\Services\CollectorVisitService;
 use App\Services\CollectorWorklistService;
 use App\Services\EffectiveAccessService;
@@ -40,6 +41,7 @@ class AgentWorksheetController extends Controller
         private readonly CollectorWorklistService $worklist,
         private readonly CollectorVisitService $visits,
         private readonly EffectiveAccessService $access,
+        private readonly CollectorDepositSeenService $seenDeposits,
     ) {}
 
     public function index(Request $request): View
@@ -56,6 +58,8 @@ class AgentWorksheetController extends Controller
             ? $viewer->agents()->orderBy('name')->get()
             : $this->balance->agentsVisibleTo($viewer);
 
+        $newDepositCounts = $this->seenDeposits->unseenCounts($viewer, $agentUsers->pluck('id')->all());
+
         $agents = $agentUsers->map(fn (User $agent) => [
             'user' => $agent,
             'parent' => $agent->parentCollector,
@@ -68,6 +72,7 @@ class AgentWorksheetController extends Controller
                 ->where('recipient_id', $isKolektor ? $viewer->id : $agent->parent_collector_id)
                 ->where('status', DepositStatus::MENUNGGU_VERIFIKASI->value)
                 ->count(),
+            'new_deposits' => $newDepositCounts[$agent->id] ?? 0,
         ]);
 
         // "Pelanggan belum dibagikan" cuma bermakna untuk kolektor sendiri.
@@ -90,6 +95,13 @@ class AgentWorksheetController extends Controller
 
         $tab = in_array($request->query('tab'), ['sudah_bayar', 'setoran', 'kunjungan', 'assign'], true) ? $request->query('tab') : 'pembayaran';
         $kolektor = $agent->parentCollector;
+
+        // Badge "setoran baru" di tab Setoran — ditandai terlihat SEBELUM
+        // dihitung, supaya badge di tab yang sedang dibuka langsung hilang.
+        if ($tab === 'setoran') {
+            $this->seenDeposits->markSeen($request->user(), $agent);
+        }
+        $newDepositCount = $this->seenDeposits->unseenCount($request->user(), $agent);
 
         $invoices = $tab === 'pembayaran'
             ? $this->worklist->outstandingInvoices($agent)->paginate(100, ['*'], 'invoice_page')->withQueryString()
@@ -165,7 +177,7 @@ class AgentWorksheetController extends Controller
 
         return view('agent-worksheet.show', compact(
             'agent', 'kolektor', 'tab', 'invoices', 'aging', 'assignedCustomers', 'candidates', 'search', 'balance', 'outstandingShortfall',
-            'deposits', 'openShortfallDeposits', 'correctablePayments', 'activityChannels', 'canDepositForAgent',
+            'deposits', 'openShortfallDeposits', 'correctablePayments', 'activityChannels', 'canDepositForAgent', 'newDepositCount',
         ));
     }
 

@@ -11,9 +11,7 @@
     @if ($errors->any())
         <x-ui.alert variant="error" title="Aksi Ditolak">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</x-ui.alert>
     @endif
-    @if (session('success'))
-        <x-ui.alert variant="success">{{ session('success') }}</x-ui.alert>
-    @endif
+    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="rounded-2xl bg-slate-900 p-5 text-white">
             <div class="text-xs font-bold uppercase text-slate-300">Saldo Belum Disetor</div>
@@ -51,6 +49,9 @@
                @if ($tab === $tabKey) aria-current="page" @endif
                class="shrink-0 px-4 py-3 text-sm font-semibold border-b-2 {{ $tab === $tabKey ? 'border-amber-500 text-amber-700 dark:text-amber-300' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
                 {{ $label }}@if ($tabKey === 'sudah_bayar') ({{ $unsettledCount }})@endif
+                @if ($tabKey === 'setor')
+                    @include('partials.new-deposit-badge', ['count' => $newDepositCount])
+                @endif
             </a>
         @endforeach
     </nav>
