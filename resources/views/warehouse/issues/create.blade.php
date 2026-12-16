@@ -145,7 +145,7 @@
                                     {{-- PIC Gudang boleh memilih dirinya sendiri (2026-11-14) — beri
                                          tahu bahwa transaksinya tercatat & dipantau Pusat. Role lain
                                          tetap ditolak service kalau memilih diri sendiri. --}}
-                                    @if(auth()->user()->role?->code === 'pic_gudang')
+                                    @if(auth()->user()->isPicGudangRole())
                                     <p x-show="technicianId == '{{ auth()->id() }}'" x-cloak class="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                                         Anda mengeluarkan barang untuk diri sendiri. Transaksi ini ditandai dan dipantau Pusat di Laporan Gudang.
                                     </p>

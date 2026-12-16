@@ -124,6 +124,20 @@ class RoleSeeder extends Seeder
                 'is_package_restricted' => true,
             ],
             [
+                // Teknisi + PIC gudang region + KOLEKTOR PENUH (ADHOC-386).
+                // Role GLOBAL berdasarkan fungsi — dilarang varian per Region
+                // ('pic_gudang_kolektor_jetis' dsb). Dihitung lewat
+                // Role::TECHNICIAN_CODES, ::PIC_GUDANG_CODES, ::COLLECTOR_CODES.
+                // Dalam urusan bayar dia murni kolektor (hanya pelanggan
+                // tugasan). is_system = true supaya code-nya terkunci.
+                // docs/superpowers/specs/2026-12-15-pic-gudang-kolektor-design.md
+                'code' => 'pic_gudang_kolektor',
+                'name' => 'PIC Gudang + Kolektor',
+                'description' => 'Teknisi lapangan, PIC gudang region, sekaligus kolektor',
+                'is_system' => true,
+                'is_package_restricted' => true,
+            ],
+            [
                 'code' => 'sales',
                 'name' => 'Sales',
                 'description' => 'Pemasaran di lapangan',

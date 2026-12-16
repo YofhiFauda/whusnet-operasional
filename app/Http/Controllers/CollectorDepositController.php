@@ -51,7 +51,7 @@ class CollectorDepositController extends Controller
         ]);
 
         // Teknisi tidak punya Worklist; kembali ke halaman inputnya.
-        $backRoute = $collector->isTechnician() && ! $collector->isFieldCollector()
+        $backRoute = $collector->isTechnicianPayer()
             ? 'technician-payments.index'
             : 'collector-worklist.index';
 
@@ -71,7 +71,7 @@ class CollectorDepositController extends Controller
     /** Admin menyetor seluruh saldo Teknisi dari Worksheet Admin. */
     public function storeForTechnician(Request $request, User $technician): RedirectResponse
     {
-        abort_unless($technician->isTechnician(), 404);
+        abort_unless($technician->isTechnicianPayer(), 404);
         abort_unless(
             $this->balance->isVisibleTo($technician, $request->user()),
             403,
@@ -121,7 +121,7 @@ class CollectorDepositController extends Controller
      */
     public function storeForCollector(Request $request, User $collector): RedirectResponse
     {
-        abort_unless($collector->hasRole('kolektor'), 404, 'User ini bukan kolektor.');
+        abort_unless($collector->isCollector(), 404, 'User ini bukan kolektor.');
 
         // Guard Region sama persis dengan yang menggerbang halaman
         // Worksheet-nya (CollectorWorksheetController::show()) — admin yang
@@ -275,7 +275,7 @@ class CollectorDepositController extends Controller
             ]);
         }
 
-        if ($deposit->collector?->isTechnician()) {
+        if ($deposit->collector?->isTechnicianPayer()) {
             return redirect()->route('collector-worksheet.technicians.show', [
                 'technician' => $deposit->collector_id,
                 'tab' => 'setor',

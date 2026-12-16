@@ -56,7 +56,7 @@ class PaymentReceiptController extends Controller
      */
     public function print(Request $request, User $collector, ReceiptQrRenderer $qr, ReceiptPresenter $presenter): View
     {
-        abort_unless($collector->hasRole('kolektor'), 404, 'User ini bukan kolektor.');
+        abort_unless($collector->isCollector(), 404, 'User ini bukan kolektor.');
 
         $validated = $request->validate([
             'payment_ids' => 'required|array|min:1|max:'.self::MAX_PRINT_BATCH,
@@ -165,7 +165,7 @@ class PaymentReceiptController extends Controller
      */
     public function progress(Request $request, User $collector): JsonResponse
     {
-        abort_unless($collector->hasRole('kolektor'), 404, 'User ini bukan kolektor.');
+        abort_unless($collector->isCollector(), 404, 'User ini bukan kolektor.');
 
         $counts = PaymentReceipt::query()
             ->forWorksheet($collector, $request->user())

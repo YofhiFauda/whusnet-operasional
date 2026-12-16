@@ -91,7 +91,7 @@ class InventoryAdjustmentService
         // adjustment level SALDO Region (beda dari adjustCustody/adjustSerialStatus/
         // adjustRollStatus di bawah yang nempel ke custody teknisi sendiri,
         // gak terikat region mana pun) dibatasi ke region penunjukan PIC.
-        if ($actor->role?->code === 'pic_gudang' && ! $actor->isPicGudangOf($pop)) {
+        if ($actor->isPicGudangRole() && ! $actor->isPicGudangOf($pop)) {
             throw new InvalidArgumentException(
                 "Gudang {$pop->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
             );
@@ -598,7 +598,7 @@ class InventoryAdjustmentService
         }
 
         // Kelompok H8 — sama aturan adjustPopBalance() di atas.
-        if ($actor->role?->code === 'pic_gudang' && ! $actor->isPicGudangOf($pop)) {
+        if ($actor->isPicGudangRole() && ! $actor->isPicGudangOf($pop)) {
             throw new InvalidArgumentException(
                 "Gudang {$pop->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
             );

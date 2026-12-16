@@ -15,7 +15,6 @@ use App\Support\LikeSearch;
 use App\Traits\RecordsCollectorBatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -45,7 +44,7 @@ class TechnicianPaymentController extends Controller
     {
         $technician = $request->user();
 
-        abort_unless($technician->isTechnician(), 403, 'Halaman ini khusus teknisi.');
+        abort_unless($technician->isTechnicianPayer(), 403, 'Halaman ini khusus teknisi.');
 
         $search = LikeSearch::sanitize((string) $request->query('search', ''));
         $invoices = Invoice::query()
@@ -97,9 +96,6 @@ class TechnicianPaymentController extends Controller
 
         return view('technician-payments.index', [
             'search' => $search,
-            'searchUrl' => route('technician-payments.search'),
-            'storeUrl' => route('technician-payments.store'),
-            'idempotencyKey' => (string) Str::uuid(),
             'invoices' => $invoices,
             'customerBalances' => $customerBalances,
             'deposits' => $deposits,
@@ -130,7 +126,7 @@ class TechnicianPaymentController extends Controller
     {
         $technician = $request->user();
 
-        abort_unless($technician->isTechnician(), 403, 'Hanya teknisi yang bisa mencari pelanggan untuk pencatatan pembayaran.');
+        abort_unless($technician->isTechnicianPayer(), 403, 'Hanya teknisi yang bisa mencari pelanggan untuk pencatatan pembayaran.');
 
         $validated = $request->validate([
             'q' => 'required|string|min:3|max:100',
@@ -188,7 +184,7 @@ class TechnicianPaymentController extends Controller
     {
         $technician = $request->user();
 
-        abort_unless($technician->isTechnician(), 403, 'Hanya teknisi yang bisa mencatat pembayaran pelanggan dari lapangan.');
+        abort_unless($technician->isTechnicianPayer(), 403, 'Hanya teknisi yang bisa mencatat pembayaran pelanggan dari lapangan.');
 
         $this->normalizeBatchAmounts($request);
 

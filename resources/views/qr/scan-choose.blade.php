@@ -53,8 +53,11 @@
         Mau ngapain di sini?
     </div>
 
+    {{-- no-confirm: tombol di sini cuma MEMILIH tujuan, penyimpanan baru
+         terjadi di Portal. Dialog "yakin menyimpan?" global menyesatkan di
+         sini (DialogKonfirmasiFormBerFieldActionTest). --}}
     <div class="space-y-2.5">
-        <form method="POST" action="{{ route('qr.scan.choose.confirm', ['code' => $code]) }}">
+        <form method="POST" action="{{ route('qr.scan.choose.confirm', ['code' => $code]) }}" class="no-confirm">
             @csrf
             <input type="hidden" name="action" value="kolektor">
             <button type="submit"
@@ -74,7 +77,7 @@
             </button>
         </form>
 
-        <form method="POST" action="{{ route('qr.scan.choose.confirm', ['code' => $code]) }}">
+        <form method="POST" action="{{ route('qr.scan.choose.confirm', ['code' => $code]) }}" class="no-confirm">
             @csrf
             <input type="hidden" name="action" value="tickets">
             <button type="submit"

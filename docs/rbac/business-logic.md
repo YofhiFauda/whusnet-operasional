@@ -10,6 +10,25 @@
 
 **Aturan tegas:** dilarang bikin Role per-region (e.g. "NOC Ponorogo"). Kombinasikan Role generik (`NOC`) + Scope (`selected_pop` → Region Ponorogo) — bukan proliferasi Role.
 
+### 1.1 Satu orang dua fungsi → role gabungan global (ADHOC-386, 2026-12-15)
+
+User cuma punya **satu** role (`users.role_id`). Kalau satu orang merangkap fungsi (mis. teknisi + PIC gudang + kolektor) dan orang lain dengan role asalnya **tidak** boleh ikut, buat role gabungan **global berdasarkan fungsi** — contoh `pic_gudang_kolektor` ("PIC Gudang + Kolektor") — bukan role per orang/Region, bukan izin langsung ke user.
+
+Identitas fungsi dibaca dari daftar kode terpusat di `app/Models/Role.php`, **bukan** literal kode role:
+
+| Fungsi | Konstanta | Helper User |
+|---|---|---|
+| Teknisi lapangan (task, custody) | `Role::TECHNICIAN_CODES` | `isTechnician()`, `technicians()` |
+| Kolektor penuh (pelanggan tugasan, Worklist, setoran, induk agent) | `Role::COLLECTOR_CODES` | `isCollector()`, `collectors()`, `isFieldCollector()` (+ agent) |
+| PIC gudang Region (`warehouse_pop_pics`) | `Role::PIC_GUDANG_CODES` | `isPicGudangRole()` |
+| Teknisi yang membayar lewat jalur teknisi | — | `isTechnicianPayer()`, `technicianPayers()` |
+
+Literal `hasRole('kolektor')` / `code === 'pic_gudang'` baru ditolak `RoleIdentitasTidakHardcodeTest`.
+
+**Prioritas jalur bayar:** user yang teknisi **dan** kolektor (role gabungan) = **kolektor** dalam urusan bayar — hanya pelanggan tugasan, snapshot `collected_by_role = kolektor`, tampil di daftar Kolektor Worksheet Admin saja. Semua gerbang jalur teknisi memakai `isTechnicianPayer()`; konteks task & gudang tetap `isTechnician()`.
+
+**Kombinasi baru** (mis. Sales + Kolektor) dibuat dengan pola yang sama: tambah kode ke konstanta yang relevan + seeder/migration. Kalau kombinasi mulai banyak, itu tanda butuh multi-role per user — bicarakan dulu, jangan terus menambah role gabungan.
+
 ## 2. Hierarki & Kewenangan Kelola Role
 
 Aturan hidup di `Role::canBeManagedBy()` + `config('rbac.role_management_scope')`:

@@ -31,7 +31,7 @@ class WarehouseTransferActionQueue
             $pops->whereDoesntHave('gudangPics');
         }
 
-        if ($user->role?->code === 'pic_gudang') {
+        if ($user->isPicGudangRole()) {
             $pops->whereHas('gudangPics', fn (Builder $query) => $query->whereKey($user->id));
         }
 

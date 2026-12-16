@@ -133,7 +133,7 @@ class CollectorBalanceService
         $pastCloseTime = now()->format('H:i') >= $closeTime;
         $today = now()->toDateString();
 
-        $technicians = User::query()->technicians()->with('role')->get();
+        $technicians = User::query()->technicianPayers()->with('role')->get();
 
         if ($viewer !== null) {
             $technicians = $this->techniciansInViewerScope($viewer, $technicians);

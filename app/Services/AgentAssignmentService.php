@@ -148,7 +148,7 @@ class AgentAssignmentService
             ]);
         }
 
-        if ($actor->hasRole('kolektor') && $actor->id !== (int) $agent->parent_collector_id) {
+        if ($actor->isCollector() && $actor->id !== (int) $agent->parent_collector_id) {
             throw ValidationException::withMessages([
                 'customer_ids' => "Agent {$agent->name} bukan agent Anda.",
             ]);

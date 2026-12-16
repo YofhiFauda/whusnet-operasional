@@ -83,7 +83,7 @@ trait AuthorizesWarehousePop
      */
     protected function assertPicGudangCanActOnPop(Pop $pop, User $user): void
     {
-        if ($user->role?->code === 'pic_gudang' && ! $user->isPicGudangOf($pop)) {
+        if ($user->isPicGudangRole() && ! $user->isPicGudangOf($pop)) {
             abort(403, "Region {$pop->name} bukan gudang yang Anda kelola sebagai PIC Gudang.");
         }
     }

@@ -613,7 +613,7 @@
             @endif
 
             {{-- ── Group: KEUANGAN & PENAGIHAN ── --}}
-            @if(auth()->user()->hasPermission('invoices.view') || auth()->user()->hasPermission('payments.view') || auth()->user()->hasPermission('collector_worksheet.view') || auth()->user()->hasPermission('cash_deposit.view') || (auth()->user()->isTechnician() && auth()->user()->hasPermission('kolektor.pay')) || (auth()->user()->hasPermission('kolektor.view') && ! auth()->user()->isTechnician()))
+            @if(auth()->user()->hasPermission('invoices.view') || auth()->user()->hasPermission('payments.view') || auth()->user()->hasPermission('collector_worksheet.view') || auth()->user()->hasPermission('cash_deposit.view') || (auth()->user()->isTechnicianPayer() && auth()->user()->hasPermission('kolektor.pay')) || (auth()->user()->hasPermission('kolektor.view') && ! auth()->user()->isTechnicianPayer()))
             <div>
                 <div class="sidebar-group-header px-2.5 pt-1 pb-1.5">
                     <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-[0.08em] sidebar-text">Keuangan &amp; Penagihan</p>
@@ -692,7 +692,7 @@
                     </a>
                     @endif
 
-                    @if(auth()->user()->isTechnician() && auth()->user()->hasPermission('kolektor.pay'))
+                    @if(auth()->user()->isTechnicianPayer() && auth()->user()->hasPermission('kolektor.pay'))
                     <a href="{{ route('technician-payments.index') }}" title="Catat Pembayaran"
                        aria-current="{{ Request::is('technician-payments*') ? 'page' : 'false' }}"
                        class="sidebar-nav-item {{ Request::is('technician-payments*') ? 'sidebar-nav-item-active' : '' }}">
@@ -705,7 +705,7 @@
                     </a>
                     @endif
 
-                    @if(auth()->user()->hasPermission('kolektor.view') && ! auth()->user()->isTechnician())
+                    @if(auth()->user()->hasPermission('kolektor.view') && ! auth()->user()->isTechnicianPayer())
                     <a href="{{ route('collector-worklist.index') }}" title="Worklist Kolektor"
                        aria-current="{{ Request::is('collector-worklist*') ? 'page' : 'false' }}"
                        class="sidebar-nav-item {{ Request::is('collector-worklist*') ? 'sidebar-nav-item-active' : '' }}">
@@ -722,7 +722,7 @@
                          melihat semua agent dalam scope Region-nya. Syarat admin sama dengan
                          gerbang AgentWorksheetController (collector_worksheet.view) —
                          menu yang tampil tapi halamannya 403 lebih buruk dari tak ada menu. --}}
-                    @if(auth()->user()->hasPermission('agent_worksheet.view') && (auth()->user()->hasRole('kolektor') || auth()->user()->hasPermission('collector_worksheet.view')))
+                    @if(auth()->user()->hasPermission('agent_worksheet.view') && (auth()->user()->isCollector() || auth()->user()->hasPermission('collector_worksheet.view')))
                     <a href="{{ route('agent-worksheet.index') }}" title="Worksheet Agent"
                        aria-current="{{ Request::is('agent-worksheet*') ? 'page' : 'false' }}"
                        class="sidebar-nav-item {{ Request::is('agent-worksheet*') ? 'sidebar-nav-item-active' : '' }}">
@@ -2050,10 +2050,18 @@
     // satu listener konfirmasi bertambah per pindah halaman (ADHOC-297 P8).
     window.pageListen(document, 'submit', function(e) {
         const form = e.target;
-        if (form.method && form.method.toLowerCase() === 'get') return;
+        // Baca lewat getAttribute(), JANGAN properti action/method/id milik
+        // elemen form: field bernama `action`/`method`/`id` di dalam form menimpa
+        // properti itu dengan ELEMEN-nya. Dulu includes() pada properti action melempar
+        // TypeError di form ber-field `action` (QR chooser, Reassign gudang…)
+        // → listener berhenti sebelum preventDefault() → form terkirim TANPA
+        // dialog konfirmasi. Penjaga: DialogKonfirmasiFormBerFieldActionTest.
+        const formMethod = (form.getAttribute('method') || 'get').toLowerCase();
+        const formAction = form.getAttribute('action') || '';
+        if (formMethod === 'get') return;
         if (form.classList.contains('no-confirm') ||
-            form.id === 'logout-form' ||
-            (form.action && (form.action.includes('login') || form.action.includes('logout')))) {
+            form.getAttribute('id') === 'logout-form' ||
+            formAction.includes('login') || formAction.includes('logout')) {
             return;
         }
         const onsubmitAttr = form.getAttribute('onsubmit');
@@ -2068,7 +2076,7 @@
         }
         e.preventDefault();
 
-        let method = form.method.toUpperCase();
+        let method = formMethod.toUpperCase();
         const methodInput = form.querySelector('input[name="_method"]');
         if (methodInput) method = methodInput.value.toUpperCase();
 
@@ -2101,7 +2109,8 @@
                 }},
                 { text: confirmText, type: confirmType, onClick: () => {
                     window.Dialog.close();
-                    form.submit();
+                    // Bukan memanggil submit() milik form: field bernama `submit` menimpanya.
+                    HTMLFormElement.prototype.submit.call(form);
                 }}
             ]
         });

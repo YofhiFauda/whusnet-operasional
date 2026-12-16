@@ -407,7 +407,7 @@ trait RendersCustomerList
             ->orderBy('workflow_order')
             ->get();
         $collectorOptions = User::query()
-            ->whereHas('role', fn ($q) => $q->where('code', 'kolektor'))
+            ->collectors()
             ->orderBy('name')
             ->get(['id', 'name']);
         // Dropdown filter Pelaku Input — cuma user yang PERNAH jadi created_by

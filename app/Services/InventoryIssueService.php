@@ -326,13 +326,13 @@ class InventoryIssueService
         // `pic_gudang`, baris `warehouse_pop_pics` belum ada) dapat pesan
         // "tidak bisa untuk diri sendiri" — menyesatkan, padahal masalahnya
         // penunjukan (kejadian 2026-11-14).
-        if ($actorRoleCode === 'pic_gudang' && ! $actor->isPicGudangOf($cabang)) {
+        if ($actor->isPicGudangRole() && ! $actor->isPicGudangOf($cabang)) {
             throw new InvalidArgumentException($actor->picGudangPops()->exists()
                 ? "Region {$cabang->name} bukan gudang yang Anda kelola sebagai PIC Gudang."
                 : 'Anda belum ditunjuk sebagai PIC Gudang region mana pun. Minta admin menunjuk Anda lewat menu Gudang › PIC Gudang.');
         }
 
-        if ($actor->is($technician) && $actorRoleCode !== 'pic_gudang') {
+        if ($actor->is($technician) && ! $actor->isPicGudangRole()) {
             throw new InvalidArgumentException('Barang tidak bisa dikeluarkan untuk diri sendiri.');
         }
 

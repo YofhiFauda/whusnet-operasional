@@ -730,3 +730,7 @@ Setiap langkah bisa di-commit terpisah.
 | 5 | Admin boleh mengelola role `pic_gudang` di Role Matrix (F2) | Ya / Tidak (Owner saja) | **Tidak** |
 | 6 | Lokasi UI penunjukan PIC (I3) | Panel tambahan di halaman Edit User / halaman terpisah "Kelola PIC Gudang per Region" (mis. di bawah menu Gudang) | **Halaman terpisah** — penunjukan PIC itu keputusan gudang, bukan atribut user biasa; lebih gampang dilihat "region X PIC-nya siapa saja" dalam satu layar |
 | 7 | Dikerjakan di sprint mana | — | Menyentuh modul di luar sprint aktif — tentukan di `docs/TASKS.md` |
+
+## Catatan lanjutan — Role gabungan PIC Gudang + Kolektor (ADHOC-386, 2026-12-15)
+
+Kebutuhan baru: satu PIC gudang di satu Region juga menjadi **kolektor penuh**, PIC lain tidak. Dijawab dengan role global `pic_gudang_kolektor` (bukan role per orang/Region). Semua aturan PIC di dokumen ini berlaku sama untuknya karena batas PIC kini dibaca dari `Role::PIC_GUDANG_CODES` / `User::isPicGudangRole()` (dulu literal `code === 'pic_gudang'` di ±12 tempat — role gabungan akan lolos batas Region dan ditolak issue ke diri sendiri). Peta scope form User sama dengan `pic_gudang` (`all_pop`/`selected_pop`). Rancangan: `docs/superpowers/specs/2026-12-15-pic-gudang-kolektor-design.md`.
