@@ -1,62 +1,38 @@
 {{--
-    Riwayat setoran kas SENDIRI — pandangan PENYETOR.
+    Riwayat setoran kas SENDIRI — pandangan PENYETOR, isi tab "Riwayat Setoran
+    Kas" Worksheet Admin.
 
     Ada DUA tingkat rincian di modul ini, dan bedanya bukan estetika melainkan
     kewenangan (docs/plan/kolektor/analisa-setoran-kas-admin.md §10):
 
       - PENYETOR (admin, `cash_deposit.create`) → berkas ini. Pertanyaannya
         cuma "setoran saya sudah diperiksa belum, hasilnya apa". Tidak memuat
-        nama pelanggan, nama kolektor, maupun kas orang lain.
+        nama pelanggan, nama kolektor, maupun kas orang lain. (Dikonfirmasi
+        ulang user 2026-12-16 saat riwayat dipindah ke tab sendiri.)
       - PEMERIKSA (Owner/atasan, `cash_deposit.view`) → halaman `/cash-deposits`.
-        Posisi kas admin mana pun dalam scope-nya, antrean pemeriksaan, dan
-        rincian sampai tingkat pelanggan.
 
-    Menaruh pandangan pemeriksa di depan penyetor bukan cuma berlebihan — ia
-    membocorkan sebaran uang lintas admin ke orang yang cuma perlu tahu nasib
-    setorannya sendiri.
+    Dulu panel lipat 5 baris di atas halaman — begitu setoran banyak,
+    menumpuk dan tak bisa dicari. Kini tab sendiri, 20 baris per halaman,
+    berfilter periode untuk audit.
 
-    Parameter: $riwayat (LengthAwarePaginator<CashDeposit>)
+    Parameter: $riwayat (LengthAwarePaginator<CashDeposit>), $filter, $rekap
 --}}
-<div x-data="{
-        isOpen: localStorage.getItem('admin_deposit_history_open') === 'true' || {{ request()->has('kas_page') ? 'true' : 'false' }}
-     }"
-     class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl overflow-hidden transition-all duration-200">
-    
-    <button type="button" 
-            @click="isOpen = !isOpen; localStorage.setItem('admin_deposit_history_open', isOpen)"
-            :class="isOpen 
-                ? 'border-sky-500 dark:border-sky-400 bg-slate-50/50 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-700/80' 
-                : 'border-slate-300 dark:border-slate-600 hover:border-sky-500 bg-white dark:bg-slate-800'
-            "
-            class="w-full flex items-center justify-between px-4 sm:px-5 py-4 transition-all text-left focus:outline-none select-none cursor-pointer group border-l-4">
-        <div class="min-w-0 pr-4">
-            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors duration-150">
-                <span>Riwayat Setoran Kas Anda</span>
-                @if ($riwayat->total() > 0)
-                    <span class="inline-flex items-center justify-center px-2 py-0.5 text-[10px] font-bold leading-none text-slate-600 dark:text-slate-300 bg-slate-150 dark:bg-slate-700 rounded-full font-mono transition-colors duration-150">
-                        {{ $riwayat->total() }}
-                    </span>
-                @endif
-            </h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate flex items-center gap-1.5 flex-wrap">
-                <span>Uang yang Anda serahkan ke Owner/bank beserta hasil pemeriksaannya.</span>
-                <span class="text-slate-300 dark:text-slate-600 hidden sm:inline">•</span>
-                <span class="text-sky-600 dark:text-sky-400 font-semibold group-hover:underline" x-text="isOpen ? 'Tutup riwayat' : 'Lihat riwayat'">Lihat riwayat</span>
-            </p>
-        </div>
-        <div class="shrink-0">
-            <div class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700/60 group-hover:bg-sky-100 dark:group-hover:bg-sky-950/40 flex items-center justify-center text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-all duration-150 shadow-xs">
-                <svg class="h-4 w-4 transition-transform duration-200" 
-                     :class="isOpen ? 'rotate-180' : ''" 
-                     fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-            </div>
-        </div>
-    </button>
+<div class="space-y-4">
+    @include('partials.cash-deposit-history-filter', [
+        'filter' => $filter,
+        'rekap' => $rekap,
+        'action' => route('collector-worksheet.index'),
+        'tabValue' => 'riwayat_kas',
+        'resetUrl' => route('collector-worksheet.index', ['tab' => 'riwayat_kas']),
+    ])
 
-    <div x-show="isOpen" x-collapse x-cloak>
-        <div class="divide-y divide-slate-100 dark:divide-slate-700/60 max-h-[320px] overflow-y-auto custom-scrollbar">
+    <div class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl overflow-hidden">
+        <div class="px-4 sm:px-5 py-3 border-b border-slate-100 dark:border-slate-700/80">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">Riwayat Setoran Kas Anda</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Uang yang Anda serahkan ke Owner/bank beserta hasil pemeriksaannya.</p>
+        </div>
+
+        <div class="divide-y divide-slate-100 dark:divide-slate-700/60">
             @forelse ($riwayat as $setoran)
                 @php($tercatat = $setoran->computedAmount())
                 <div class="px-4 sm:px-5 py-3 flex items-start justify-between gap-3 hover:bg-slate-50/40 dark:hover:bg-slate-700/10 transition-colors">
@@ -78,7 +54,7 @@
                             · {{ $setoran->submitted_at?->translatedFormat('d/m/Y H:i') }}
                         </div>
                         @if ($setoran->verifier)
-                            <div class="text-[11px] text-slate-400 mt-0.5">Diperiksa {{ $setoran->verifier->name }}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Diperiksa {{ $setoran->verifier->name }} · {{ $setoran->verified_at?->format('d/m/Y H:i') }}</div>
                         @endif
                         @if ($setoran->note)
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 italic">{{ $setoran->note }}</p>
@@ -111,9 +87,9 @@
                     </div>
                 </div>
             @empty
-                <div class="px-4 sm:px-5 py-8 text-center">
-                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Belum Ada Setoran Kas</p>
-                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Uang yang Anda terima belum pernah diteruskan ke Owner/bank.</p>
+                <div class="px-4 sm:px-5 py-10 text-center">
+                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Tidak Ada Setoran Kas</p>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Tidak ada setoran pada periode / filter ini.</p>
                 </div>
             @endforelse
         </div>

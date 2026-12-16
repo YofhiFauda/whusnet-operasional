@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CashDepositStatus;
 use App\Enums\CollectorRole;
 use App\Enums\InvoiceStatus;
 use App\Enums\NotificationType;
@@ -27,6 +28,7 @@ use App\Services\CollectorVisitService;
 use App\Services\CollectorWorklistService;
 use App\Services\CustomerBalanceService;
 use App\Services\EffectiveAccessService;
+use App\Support\CashDepositHistoryFilter;
 use App\Support\LikeSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -106,6 +108,44 @@ class CollectorWorksheetController extends Controller
 
     public function index(Request $request): View
     {
+        // Dua tab (permintaan user 2026-12-16): "Petugas & Assign" (isi lama)
+        // dan "Riwayat Setoran Kas" — riwayat yang dulu cuma panel lipat 5
+        // baris dan menumpuk tanpa bisa dicari. Kartu "Kas Anda" tampil di
+        // kedua tab. Tab riwayat hanya untuk yang memang punya kas sendiri.
+        $user = $request->user();
+        $punyaKas = $user->hasPermission('cash_deposit.create') || $user->hasPermission('cash_deposit.view');
+        $tab = $punyaKas && $request->query('tab') === 'riwayat_kas' ? 'riwayat_kas' : 'petugas';
+
+        if ($tab === 'riwayat_kas') {
+            // Sengaja TIDAK menjalankan query panel petugas (daftar kolektor,
+            // tunggakan, pelanggan belum di-assign, status teknisi) — semuanya
+            // tak tampil di tab ini dan termasuk query terberat halaman.
+            $kasFilter = CashDepositHistoryFilter::fromRequest($request, allowDepositorFilter: false);
+            $riwayatQuery = fn () => $kasFilter->apply(
+                CashDeposit::query()->realDeposits()->where('depositor_id', $user->id)
+            );
+
+            return view('collector-worksheet.index', array_merge($this->kasContext($request), [
+                'tab' => $tab,
+                'activityChannels' => $this->activityChannels($user),
+                'kasFilter' => $kasFilter,
+                'kasRekap' => $kasFilter->summarize($riwayatQuery()),
+                // Pandangan PENYETOR (§10, keputusan dipertahankan user
+                // 2026-12-16): tanpa nama pelanggan maupun kolektor. Yang
+                // di-eager-load hanya kolom nominal untuk total per setoran.
+                'kasRiwayat' => $riwayatQuery()
+                    ->with([
+                        'verifier:id,name',
+                        'collectorDeposits:id,cash_deposit_id,declared_amount,difference',
+                        'manualPayments:id,cash_deposit_id,amount',
+                    ])
+                    ->orderByDesc('submitted_at')
+                    ->orderByDesc('id')
+                    ->paginate(20, ['*'], 'kas_page')
+                    ->withQueryString(),
+            ]));
+        }
+
         $pendingDeposits = app(ActionQueueBadgeService::class)->collectorDeposits($request->user())
             ->with('collector.role')
             ->latest('submitted_at')
@@ -184,63 +224,16 @@ class CollectorWorksheetController extends Controller
 
         $activityChannels = $this->activityChannels($request->user());
 
-        // Posisi kas ADMIN yang sedang membuka halaman ini. Ditampilkan di sini
-        // karena inilah tempat uang kolektor berpindah tangan: begitu admin
-        // memverifikasi setoran, uangnya menjadi tanggung jawab dia â€” dan
-        // sebelum modul Setoran Kas ada, perpindahan itu tak pernah tercatat
-        // di mana pun (docs/plan/kolektor/analisa-setoran-kas-admin.md Â§1).
-        $kasTunai = $this->cash->tunaiBelumDisetor($request->user());
-        $kasNonTunai = $this->cash->nonTunaiRekap($request->user());
-        $kasSelisih = $this->cash->selisihTerbuka($request->user());
-
-        // Cuma JUMLAH sumber, bukan barisnya. Halaman ini sudah menarik daftar
-        // kolektor, seluruh tunggakan, dan pelanggan tak ber-kolektor â€”
-        // menambah dua query agregat aman, menambah dua daftar penuh tidak.
-        // Rincian per pelanggan tetap jadi urusan halaman Setoran Kas (Â§9.1).
-        $kasSumberCount = $this->cash->unsettledCollectorDepositsQuery($request->user())->count()
-            + $this->cash->unsettledManualPaymentsQuery($request->user())->count();
-
-        // Kunci idempotensi dibuat SERVER-SIDE per pemuatan halaman: klik dobel
-        // atau retry jaringan tidak boleh melahirkan dua setoran atas uang yang
-        // sama.
-        $kasIdempotencyKey = (string) str()->uuid();
-
-        // Riwayat setoran SENDIRI â€” pandangan PENYETOR (Â§10).
-        //
-        // Sengaja tidak memuat `payments.customer` maupun nama kolektor:
-        // pertanyaan admin di sini cuma "setoran saya sudah diperiksa belum",
-        // bukan "uang itu dari pelanggan siapa". Rincian sampai tingkat
-        // pelanggan adalah pandangan PEMERIKSA dan tinggal di `/cash-deposits`.
-        // Yang di-eager-load hanya kolom nominal, supaya total tetap bisa
-        // dihitung tanpa N+1 dan tanpa menarik data pelanggan.
-        $kasRiwayat = CashDeposit::query()
-            ->realDeposits()
-            ->where('depositor_id', $request->user()->id)
-            ->with([
-                'verifier:id,name',
-                'collectorDeposits:id,cash_deposit_id,declared_amount,difference',
-                'manualPayments:id,cash_deposit_id,amount',
-            ])
-            ->orderByDesc('submitted_at')
-            ->orderByDesc('id')
-            ->paginate(5, ['*'], 'kas_page')
-            ->withQueryString();
-
         // Saldo & status setor TEKNISI (ADHOC-122) â€” peringatan saja, tidak
         // memblokir apa pun. Teknisi dalam Region admin tetap tampil sebelum
         // transaksi pertama supaya alur pembayarannya dapat dibuka.
         $technicianRows = $this->computeTechnicianRows($request);
 
-        return view('collector-worksheet.index', compact(
+        return view('collector-worksheet.index', array_merge($this->kasContext($request), compact(
+            'tab',
             'pendingDeposits',
             'technicianRows',
             'activityChannels',
-            'kasTunai',
-            'kasNonTunai',
-            'kasSelisih',
-            'kasSumberCount',
-            'kasIdempotencyKey',
-            'kasRiwayat',
             'collectors',
             'unassignedCustomers',
             'search',
@@ -252,7 +245,39 @@ class CollectorWorksheetController extends Controller
             'selectedMini',
             'selectedDistricts',
             'selectedVillages'
-        ));
+        )));
+    }
+
+    /**
+     * Kartu "Kas Anda" — tampil di KEDUA tab Worksheet Admin.
+     *
+     * @return array<string, mixed>
+     */
+    private function kasContext(Request $request): array
+    {
+        $user = $request->user();
+
+        return [
+            // Posisi kas ADMIN yang sedang membuka halaman ini. Ditampilkan di
+            // sini karena inilah tempat uang kolektor berpindah tangan: begitu
+            // admin memverifikasi setoran, uangnya menjadi tanggung jawab dia
+            // (docs/plan/kolektor/analisa-setoran-kas-admin.md §1).
+            'kasTunai' => $this->cash->tunaiBelumDisetor($user),
+            'kasNonTunai' => $this->cash->nonTunaiRekap($user),
+            'kasSelisih' => $this->cash->selisihTerbuka($user),
+            // Cuma JUMLAH sumber, bukan barisnya — rincian per pelanggan tetap
+            // urusan halaman Setoran Kas (§9.1).
+            'kasSumberCount' => $this->cash->unsettledCollectorDepositsQuery($user)->count()
+                + $this->cash->unsettledManualPaymentsQuery($user)->count(),
+            // Kunci idempotensi SERVER-SIDE per pemuatan halaman: klik dobel
+            // atau retry jaringan tidak boleh melahirkan dua setoran.
+            'kasIdempotencyKey' => (string) str()->uuid(),
+            // Angka di label tab Riwayat: setoran sendiri yang belum diperiksa.
+            'kasMenungguCount' => CashDeposit::query()
+                ->where('depositor_id', $user->id)
+                ->where('status', CashDepositStatus::MENUNGGU_VERIFIKASI->value)
+                ->count(),
+        ];
     }
 
     /**

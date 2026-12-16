@@ -72,9 +72,31 @@
                     'idempotencyKey' => $kasIdempotencyKey,
                 ])
             </div>
-            @include('partials.admin-cash-deposit-history', ['riwayat' => $kasRiwayat])
         </div>
+
+        {{-- Tab halaman (2026-12-16). Riwayat setoran kas dulu panel lipat
+             5 baris di sini — menumpuk dan tak bisa dicari saat audit. --}}
+        <nav class="flex gap-5 border-b border-slate-200 dark:border-slate-700 text-sm overflow-x-auto" aria-label="Tab Worksheet Admin">
+            @foreach (['petugas' => 'Petugas & Assign', 'riwayat_kas' => 'Riwayat Setoran Kas'] as $tabKey => $tabLabel)
+                <a href="{{ route('collector-worksheet.index', $tabKey === 'petugas' ? [] : ['tab' => $tabKey]) }}"
+                   @if ($tab === $tabKey) aria-current="page" @endif
+                   class="py-2.5 font-semibold border-b-2 -mb-px transition-colors shrink-0 inline-flex items-center gap-1.5 {{ $tab === $tabKey ? 'border-sky-600 text-sky-700 dark:text-sky-400 dark:border-sky-400' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200' }}">
+                    {{ $tabLabel }}
+                    @if ($tabKey === 'riwayat_kas' && $kasMenungguCount > 0)
+                        <span title="{{ $kasMenungguCount }} setoran Anda menunggu diperiksa" class="inline-flex items-center justify-center min-w-[1.25rem] rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums">{{ $kasMenungguCount }}</span>
+                    @endif
+                </a>
+            @endforeach
+        </nav>
     @endif
+
+    @if ($tab === 'riwayat_kas')
+        @include('partials.admin-cash-deposit-history', [
+            'riwayat' => $kasRiwayat,
+            'filter' => $kasFilter,
+            'rekap' => $kasRekap,
+        ])
+    @else
 
     @if(auth()->user()->hasPermission('collector_worksheet.validate') && ($pendingDeposits->total() > 0 || request()->boolean('pending_deposits')))
         <section id="pending-deposits" class="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-950/30">
@@ -448,5 +470,6 @@
 
         </div>
     </div>
+    @endif {{-- /tab petugas --}}
 </div>
 @endsection

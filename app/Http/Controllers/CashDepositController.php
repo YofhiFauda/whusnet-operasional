@@ -9,6 +9,7 @@ use App\Services\ActionQueueBadgeService;
 use App\Services\AdminCashBalanceService;
 use App\Services\CashDepositService;
 use App\Services\OwnerCashBalanceService;
+use App\Support\CashDepositHistoryFilter;
 use App\Support\ReasonValidationRule;
 use App\Support\RupiahInput;
 use App\Support\UploadLimit;
@@ -64,21 +65,27 @@ class CashDepositController extends Controller
         $ownerBank = $this->ownerBalance->masukBank($viewer);
         $ownerDalamPerjalanan = $this->ownerBalance->dalamPerjalanan($viewer);
 
-        // Setoran yang MASUK — dari admin mana pun dalam scope Region pembaca.
-        // `realDeposits()` membuang sentinel titik nol; ia bukan setoran (§7).
-        //
-        // Yang menunggu diperiksa selalu di atas: itu satu-satunya baris yang
-        // menuntut tindakan, dan uang fisiknya sudah berpindah tangan sementara
-        // belum ada yang menghitungnya.
-        $status = in_array($request->query('status'), ['menunggu', 'selesai'], true)
-            ? $request->query('status')
-            : null;
+        // Dua tab (permintaan user 2026-12-16):
+        //   - "Perlu Diperiksa" — antrean kerja harian, tanpa filter. Sama
+        //     persis dengan badge sidebar (ActionQueueBadgeService), termasuk
+        //     aturan pemeriksa ≠ penyetor.
+        //   - "Riwayat" — SEMUA setoran dalam scope, berfilter periode / hasil
+        //     periksa / penyetor / nomor, untuk audit per periode. Yang masih
+        //     menunggu ikut di sini (bisa disaring lewat "Hasil periksa"):
+        //     setoran milik pemeriksa sendiri tak pernah masuk antrean, dan
+        //     tanpa itu tak muncul di mana pun.
+        // `?status=` lama (sidebar, notifikasi, bookmark) dipetakan, bukan
+        // dibuang: `selesai` → Riwayat, sisanya → Perlu Diperiksa.
+        $tab = $request->query('tab') === 'riwayat' || $request->query('status') === 'selesai'
+            ? 'riwayat'
+            : 'periksa';
 
-        $deposits = ($status === 'menunggu'
+        $filter = $tab === 'riwayat' ? CashDepositHistoryFilter::fromRequest($request, allowDepositorFilter: true) : null;
+        $scoped = fn () => CashDeposit::query()->realDeposits()->applyUserScope($viewer);
+
+        $deposits = ($tab === 'periksa'
             ? app(ActionQueueBadgeService::class)->cashDeposits($viewer)
-            : CashDeposit::query()->realDeposits()->applyUserScope($viewer))
-            ->when($status === 'menunggu', fn ($q) => $q->where('status', CashDepositStatus::MENUNGGU_VERIFIKASI->value))
-            ->when($status === 'selesai', fn ($q) => $q->where('status', '!=', CashDepositStatus::MENUNGGU_VERIFIKASI->value))
+            : $filter->apply($scoped()))
             ->with([
                 'depositor:id,name',
                 'verifier:id,name',
@@ -95,13 +102,23 @@ class CashDepositController extends Controller
                 'manualPayments.customer:id,full_name',
                 'manualPayments.receiver:id,name',
             ])
-            ->orderByRaw("CASE WHEN status = '".CashDepositStatus::MENUNGGU_VERIFIKASI->value."' THEN 0 ELSE 1 END")
             ->orderByDesc('submitted_at')
             ->orderByDesc('id')
-            ->paginate(10)
+            ->paginate($tab === 'riwayat' ? 20 : 10)
             ->withQueryString();
 
         $jumlahMenunggu = app(ActionQueueBadgeService::class)->cashDeposits($viewer)->count();
+
+        $rekap = $filter?->summarize($filter->apply($scoped()));
+
+        // Pilihan penyetor = admin yang PERNAH menyetor dalam scope pembaca —
+        // bukan seluruh user: daftar ratusan nama tanpa setoran cuma bising.
+        $depositors = $tab === 'riwayat'
+            ? User::query()
+                ->whereIn('id', $scoped()->select('depositor_id')->whereNotNull('depositor_id'))
+                ->orderBy('name')
+                ->get(['id', 'name'])
+            : collect();
 
         // Banner titik nol. Tanpa ini, Owner membaca saldo hari pertama sebagai
         // seluruh riwayat perusahaan padahal uang lama sudah lama masuk bank
@@ -111,7 +128,7 @@ class CashDepositController extends Controller
             ->value('note');
 
         return view('cash-deposits.index', compact(
-            'deposits', 'status', 'jumlahMenunggu', 'zeroPointNote',
+            'deposits', 'tab', 'filter', 'rekap', 'depositors', 'jumlahMenunggu', 'zeroPointNote',
             'ownerBrankas', 'ownerBank', 'ownerDalamPerjalanan',
         ));
     }
@@ -276,6 +293,14 @@ class CashDepositController extends Controller
      */
     private function back(CashDeposit $deposit): RedirectResponse
     {
-        return redirect()->route('cash-deposits.index', ['admin_id' => $deposit->depositor_id]);
+        // Sejak ada tab (2026-12-16) setoran yang sudah diperiksa keluar dari
+        // "Perlu Diperiksa" — redirect ke tab itu membuat setoran yang barusan
+        // ditutup hilang dari layar. Tab Riwayat tersaring nomornya sendiri,
+        // pada bulan setornya (riwayat default-nya bulan berjalan).
+        return redirect()->route('cash-deposits.index', [
+            'tab' => 'riwayat',
+            'bulan' => $deposit->submitted_at?->format('Y-m'),
+            'nomor' => $deposit->deposit_number,
+        ]);
     }
 }

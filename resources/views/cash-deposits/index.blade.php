@@ -71,26 +71,42 @@
 
     {{-- ============ SETORAN MASUK ============ --}}
     <div class="space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-                <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Setoran Masuk</h2>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Buka tiap baris untuk menelusuri sumber uangnya: dari kolektor mana, pelanggan siapa, berapa.
-                </p>
-            </div>
+        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Setoran Masuk</h2>
 
-            {{-- Filter status. GET, jadi boleh dirakit klien — yang dilarang
-                 dirakit di klien adalah target aksi yang MENGUBAH data. --}}
-            <div class="flex items-center gap-1.5 shrink-0">
-                @foreach ([null => 'Semua', 'menunggu' => 'Menunggu', 'selesai' => 'Selesai'] as $nilai => $label)
-                    <a href="{{ route('cash-deposits.index', $nilai ? ['status' => $nilai] : []) }}"
-                       class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-all
-                              {{ $status === $nilai ? 'bg-sky-600 text-white shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-700/60' }}">
-                        {{ $label }}
-                    </a>
-                @endforeach
-            </div>
-        </div>
+        {{-- Tab (2026-12-16): antrean harian vs riwayat berfilter untuk audit.
+             Filter GET boleh dirakit klien — yang dilarang dirakit di klien
+             adalah target aksi yang MENGUBAH data. --}}
+        <nav class="flex gap-5 border-b border-slate-200 dark:border-slate-700 text-sm overflow-x-auto" aria-label="Tab Setoran Kas">
+            @foreach (['periksa' => 'Perlu Diperiksa', 'riwayat' => 'Riwayat'] as $tabKey => $tabLabel)
+                <a href="{{ route('cash-deposits.index', ['tab' => $tabKey]) }}"
+                   @if ($tab === $tabKey) aria-current="page" @endif
+                   class="py-2.5 font-semibold border-b-2 -mb-px transition-colors shrink-0 inline-flex items-center gap-1.5 {{ $tab === $tabKey ? 'border-sky-600 text-sky-700 dark:text-sky-400 dark:border-sky-400' : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200' }}">
+                    {{ $tabLabel }}
+                    @if ($tabKey === 'periksa' && $jumlahMenunggu > 0)
+                        <span class="inline-flex items-center justify-center min-w-[1.25rem] rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums">{{ $jumlahMenunggu }}</span>
+                    @endif
+                </a>
+            @endforeach
+        </nav>
+
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            @if ($tab === 'periksa')
+                Setoran admin yang menunggu Anda periksa. Buka tiap baris untuk menelusuri sumber uangnya: dari kolektor mana, pelanggan siapa, berapa.
+            @else
+                Seluruh setoran kas dalam jangkauan Anda per periode — saring per hasil periksa, penyetor, atau nomor untuk audit.
+            @endif
+        </p>
+
+        @if ($tab === 'riwayat')
+            @include('partials.cash-deposit-history-filter', [
+                'filter' => $filter,
+                'rekap' => $rekap,
+                'action' => route('cash-deposits.index'),
+                'tabValue' => 'riwayat',
+                'resetUrl' => route('cash-deposits.index', ['tab' => 'riwayat']),
+                'depositors' => $depositors,
+            ])
+        @endif
 
         @forelse ($deposits as $deposit)
             @php($isPending = $deposit->status === \App\Enums\CashDepositStatus::MENUNGGU_VERIFIKASI)
@@ -304,8 +320,13 @@
                 <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700/50 text-slate-400 flex items-center justify-center mx-auto mb-3">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 </div>
-                <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Belum Ada Setoran Masuk</p>
-                <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Belum ada admin yang menyerahkan kas dalam jangkauan Anda.</p>
+                @if ($tab === 'periksa')
+                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Tidak Ada yang Perlu Diperiksa</p>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Semua setoran kas dalam jangkauan Anda sudah diperiksa. Lihat tab Riwayat untuk setoran sebelumnya.</p>
+                @else
+                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">Tidak Ada Setoran Kas</p>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Tidak ada setoran pada periode / filter ini.</p>
+                @endif
             </div>
         @endforelse
 

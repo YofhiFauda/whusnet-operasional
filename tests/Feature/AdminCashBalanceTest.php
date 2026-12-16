@@ -351,8 +351,9 @@ class AdminCashBalanceTest extends TestCase
 
         app(CashDepositService::class)->submit($this->admin->fresh(), ['channel' => 'tunai_brankas']);
 
+        // Sejak 2026-12-16 riwayat tinggal di tab sendiri.
         $response = $this->actingAs($this->admin)
-            ->get(route('collector-worksheet.index'))
+            ->get(route('collector-worksheet.index', ['tab' => 'riwayat_kas']))
             ->assertOk();
 
         $response->assertSee('Riwayat Setoran Kas Anda');
@@ -370,7 +371,7 @@ class AdminCashBalanceTest extends TestCase
         app(CashDepositService::class)->submit($adminLain->fresh(), ['channel' => 'tunai_brankas']);
 
         $this->actingAs($this->admin)
-            ->get(route('collector-worksheet.index'))
+            ->get(route('collector-worksheet.index', ['tab' => 'riwayat_kas']))
             ->assertOk()
             ->assertDontSee('SETKAS-'.now()->year.'-0001');
     }
