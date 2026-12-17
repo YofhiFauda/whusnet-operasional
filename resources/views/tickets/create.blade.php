@@ -305,7 +305,9 @@
 
                             <input type="text" x-ref="searchInput" x-model="cidQuery"
                                    @input.debounce.300ms="searchCustomer()"
-                                   @keydown.enter.prevent="if (results.length > 0) pick(results[0])"
+                                   @keydown.down.prevent="moveResult(1)"
+                                   @keydown.up.prevent="moveResult(-1)"
+                                   @keydown.enter.prevent="if (results.length > 0) pick(results[resultIndex] ?? results[0])"
                                    placeholder="Ketik CID, nama, atau label batch..."
                                    class="w-full text-xs rounded-lg border bg-surface pl-8 pr-8 py-2 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all font-medium"
                                    :class="errors.cid_query || errors.customer_id ? 'border-rose-400 bg-rose-50/20' : 'border-border'">
@@ -322,13 +324,17 @@
                              x-transition:enter="transition ease-out duration-150"
                              x-transition:enter-start="opacity-0 -translate-y-1 scale-98"
                              x-transition:enter-end="opacity-100 translate-y-0 scale-100"
+                             x-ref="customerResults"
                              class="absolute z-30 mt-1 w-full bg-surface border border-border rounded-lg shadow-md max-h-56 overflow-y-auto custom-scrollbar divide-y divide-border/30">
                             <div class="px-2.5 py-1 text-[9px] font-bold text-sky-600 dark:text-sky-400 bg-sky-50/70 dark:bg-sky-950/40 uppercase tracking-wider flex items-center justify-between">
                                 <span>Hasil Pencarian:</span>
-                                <span class="font-normal font-mono text-[9px]">Tekan Enter atau Klik</span>
+                                <span class="font-normal font-mono text-[9px]">↑↓ + Enter atau Klik</span>
                             </div>
-                            <template x-for="r in results" :key="r.id">
-                                <button type="button" @click="pick(r)" class="w-full text-left px-3 py-2 text-xs hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between gap-2 cursor-pointer group">
+                            <template x-for="(r, i) in results" :key="r.id">
+                                <button type="button" @click="pick(r)" @mouseenter="resultIndex = i"
+                                        :data-active="(i === resultIndex).toString()"
+                                        :class="i === resultIndex ? 'bg-sky-50 dark:bg-slate-800' : ''"
+                                        class="w-full text-left px-3 py-2 text-xs hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-between gap-2 cursor-pointer group">
                                     <div class="min-w-0 flex-1">
                                         <div class="font-bold text-text-main group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors truncate" x-text="r.nama"></div>
                                         <div class="text-[10px] text-text-muted font-mono" x-text="r.cid"></div>
@@ -611,17 +617,19 @@
                                 SLA: <span x-text="selectedCategorySlaSource === 'paket' ? 'Paket Internet' : 'Prioritas'"></span>
                             </span>
                         </div>
-                        <div class="relative">
+                        {{-- Bisa diklik (daftar penuh) DAN diketik untuk mencari.
+                             x-effect: resetForm() mengosongkan issueCategoryId lewat
+                             x-model tanpa event `change`, jadi label di kotak cari
+                             harus dibaca ulang dari select setelahnya. --}}
+                        <x-select-search searchHint="Ketik nama kategori…"
+                                         x-effect="issueCategoryId; $nextTick(() => syncFromSelect())">
                             <select x-model="issueCategoryId" @change="onIssueCategoryChange()" required class="w-full text-xs font-medium rounded-lg border border-border bg-surface px-2.5 py-2 text-text-main appearance-none focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all">
                                 <option value="" disabled>-- Pilih Kategori Issue --</option>
                                 <template x-for="c in issueCategories" :key="c.id">
                                     <option :value="c.id" x-text="c.name"></option>
                                 </template>
                             </select>
-                            <svg class="h-3.5 w-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                            </svg>
-                        </div>
+                        </x-select-search>
                     </div>
 
                     <div class="space-y-1">
@@ -763,8 +771,8 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                         </svg>
                     </div>
-                    <input type="text" x-model="searchQuery"
-                           placeholder="Cari tiket..."
+                    <input type="text" x-model="searchQuery" x-ref="queueSearch"
+                           placeholder="Cari tiket... (Ctrl+F)"
                            class="w-full pl-8 pr-7 py-1.5 text-xs rounded-lg border border-border bg-surface-muted dark:bg-slate-900 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/30 transition-all font-medium">
                     <button type="button" x-show="searchQuery" @click="searchQuery = ''"
                             class="absolute inset-y-0 right-0 pr-2 flex items-center text-text-muted hover:text-text-main cursor-pointer"
@@ -1525,6 +1533,8 @@
             // Form state
             cidQuery: '',
             results: [],
+            // Baris hasil cari pelanggan yang disorot ↑/↓ — Enter memilih ini.
+            resultIndex: 0,
             selected: null,
             searching: false,
             searched: false,
@@ -2406,9 +2416,20 @@
                 } catch (e) {
                     this.results = [];
                 } finally {
+                    // Hasil baru = sorotan balik ke baris pertama, supaya Enter
+                    // tidak memilih indeks sisa daftar lama.
+                    this.resultIndex = 0;
                     this.searching = false;
                     this.searched = true;
                 }
+            },
+
+            moveResult(step) {
+                if (this.results.length === 0) return;
+                this.resultIndex = (this.resultIndex + step + this.results.length) % this.results.length;
+                this.$nextTick(() => {
+                    this.$refs.customerResults?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
+                });
             },
 
             pick(customer) {
@@ -2614,6 +2635,20 @@
                 if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                     e.preventDefault();
                     if (!this.submitting) this.submitForm();
+                    return;
+                }
+
+                // Ctrl+F / Cmd+F: lompat ke kotak "Cari tiket..." antrean, MENGGANTIKAN
+                // Find bawaan browser di halaman ini (permintaan user 2026-12-17).
+                // Kalau kotaknya tidak tampil (offsetParent null), biarkan Find
+                // browser jalan — jangan telan tombolnya tanpa efek apa pun.
+                if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
+                    const queueSearch = this.$refs.queueSearch;
+                    if (queueSearch && queueSearch.offsetParent !== null) {
+                        e.preventDefault();
+                        queueSearch.focus();
+                        queueSearch.select();
+                    }
                     return;
                 }
 

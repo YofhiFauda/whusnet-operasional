@@ -1,5 +1,6 @@
 /* Dropdown yang bisa diklik DAN dicari, dipasang DI ATAS <select> asli
-   (komponen Blade `x-select-search`). Dipakai dropdown Paket Internet.
+   (komponen Blade `x-select-search`). Dipakai dropdown Paket Internet dan
+   Kategori Issue (form Buat Tiket).
 
    Kenapa membungkus <select>, bukan menggantinya dengan input hidden seperti
    `x-combobox`: banyak skrip halaman yang sudah membaca <select> paket
@@ -127,6 +128,15 @@ export function selectSearch(config = {}) {
         openList() {
             if (this.open) {
                 return;
+            }
+
+            // Baca ulang opsi tiap dibuka: opsi yang dirender Alpine `x-for`
+            // (Kategori Issue di Buat Tiket) belum ada saat init() — anak
+            // di-walk setelah komponen ini — dan bisa berubah belakangan.
+            const select = this.select();
+
+            if (select) {
+                this.options = readSelectOptions(select);
             }
 
             this.open = true;
