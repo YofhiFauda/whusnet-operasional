@@ -22,6 +22,7 @@ use App\Services\InventoryReassignService;
 use App\Services\LegacyDeviceHintService;
 use App\Support\DeviceRetrievalPhoto;
 use App\Support\LikeSearch;
+use App\Support\PhoneSearch;
 use App\Support\UploadLimit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,11 +69,13 @@ class WarehouseCustomerReturnController extends Controller
             $like = '%'.$search.'%';
 
             $matches = $this->scopedTerminatedCustomers($access)
-                ->where(function ($q) use ($like) {
+                ->where(function ($q) use ($like, $search) {
                     $q->where('full_name', 'like', $like)
                         ->orWhere('customer_code', 'like', $like)
                         ->orWhere('cid', 'like', $like)
                         ->orWhere('primary_phone', 'like', $like)
+                        // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                        ->when(PhoneSearch::core($search), fn ($phoneQuery, string $core) => $phoneQuery->orWhere('primary_phone', 'like', "%{$core}%"))
                         ->orWhereHas('customerTechnicalDetail', fn ($d) => $d->where('router_or_ont_serial', 'like', $like));
                 })
                 ->orderBy('full_name')

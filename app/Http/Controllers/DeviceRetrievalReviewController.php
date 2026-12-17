@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\TaskDeviceRetrieval;
 use App\Services\DeviceRetrievalReviewService;
 use App\Support\LikeSearch;
+use App\Support\PhoneSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,9 @@ class DeviceRetrievalReviewController extends Controller
                 if (preg_match('/\d/', $search)) {
                     $match->where('customers.customer_code', 'like', "{$search}%")
                         ->orWhere('customers.cid', 'like', "%{$search}%")
-                        ->orWhere('customers.primary_phone', 'like', "%{$search}%");
+                        ->orWhere('customers.primary_phone', 'like', "%{$search}%")
+                        // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                        ->when(PhoneSearch::core($search), fn (Builder $phoneQuery, string $core) => $phoneQuery->orWhere('customers.primary_phone', 'like', "%{$core}%"));
                 } else {
                     $match->where('customers.full_name', 'like', "%{$search}%");
                 }

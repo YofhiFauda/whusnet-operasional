@@ -24,6 +24,7 @@ use App\Services\EffectiveAccessService;
 use App\Services\TaskService;
 use App\Services\TaskWorkTrailExporter;
 use App\Services\TaskWorkTrailService;
+use App\Support\PhoneSearch;
 use App\Support\ReasonValidationRule;
 use App\Support\TaskAuditTimeline;
 use Illuminate\Database\Eloquent\Collection;
@@ -493,7 +494,11 @@ class TaskController extends Controller
                     ->orWhere('cid', 'like', "%{$q}%")
                     ->orWhere('customer_code', 'like', "%{$q}%")
                     ->orWhere('primary_phone', 'like', "%{$q}%")
-                    ->orWhere('alternative_phone', 'like', "%{$q}%");
+                    ->orWhere('alternative_phone', 'like', "%{$q}%")
+                    // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                    ->when(PhoneSearch::core((string) $q), fn ($phoneQuery, string $core) => $phoneQuery
+                        ->orWhere('primary_phone', 'like', "%{$core}%")
+                        ->orWhere('alternative_phone', 'like', "%{$core}%"));
             })
             ->whereIn('status', [
                 'active',

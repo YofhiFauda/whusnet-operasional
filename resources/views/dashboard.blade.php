@@ -2,8 +2,6 @@
 
 @section('title', 'Dashboard')
 @section('page_title', 'Dashboard Operasional')
-@section('breadcrumb_parent', 'Dashboard')
-@section('breadcrumb_parent_url', route('dashboard'))
 @section('meta_description', 'Ringkasan kondisi pelanggan, keuangan, gangguan internet, pekerjaan lapangan, dan stok gudang')
 
 {{--

@@ -9,6 +9,7 @@ use App\Models\PackageChangeCategory;
 use App\Models\PackageChangeRequest;
 use App\Services\CustomerPackageService;
 use App\Services\PackageChangeRequestService;
+use App\Support\PhoneSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -69,7 +70,9 @@ class PackageChangeRequestController extends Controller
                     ->where('full_name', 'like', "%{$q}%")
                     ->orWhere('cid', 'like', "%{$q}%")
                     ->orWhere('customer_code', 'like', "%{$q}%")
-                    ->orWhere('primary_phone', 'like', "%{$q}%"))
+                    ->orWhere('primary_phone', 'like', "%{$q}%")
+                    // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                    ->when(PhoneSearch::core($q), fn ($phoneQuery, string $core) => $phoneQuery->orWhere('primary_phone', 'like', "%{$core}%")))
                 ->with(['pop:id,name', 'customerService.internetPackage'])
                 ->orderBy('full_name')
                 ->limit(25)

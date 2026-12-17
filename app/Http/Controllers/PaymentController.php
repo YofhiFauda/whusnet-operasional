@@ -21,6 +21,7 @@ use App\Services\Receipts\ReceiptPresenter;
 use App\Support\LikeSearch;
 use App\Support\Money;
 use App\Support\PerPage;
+use App\Support\PhoneSearch;
 use App\Support\ReasonValidationRule;
 use App\Support\RupiahInput;
 use App\Support\SortRequest;
@@ -74,7 +75,9 @@ class PaymentController extends Controller
                             ->orWhere('customer_code', 'like', "%{$search}%")
                             ->orWhere('old_customer_id', 'like', "%{$search}%")
                             ->orWhere('cid', 'like', "%{$search}%")
-                            ->orWhere('primary_phone', 'like', "%{$search}%");
+                            ->orWhere('primary_phone', 'like', "%{$search}%")
+                            // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                            ->when(PhoneSearch::core($search), fn ($phoneQuery, string $core) => $phoneQuery->orWhere('primary_phone', 'like', "%{$core}%"));
                     });
             });
         }

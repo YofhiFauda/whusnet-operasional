@@ -18,6 +18,7 @@ use App\Services\FopTaskRecommendationService;
 use App\Services\TicketService;
 use App\Support\IndonesianDate;
 use App\Support\LikeSearch;
+use App\Support\PhoneSearch;
 use App\Support\UploadLimit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -1004,7 +1005,11 @@ class TicketController extends Controller
                     ->orWhere('cid', 'like', "%{$q}%")
                     ->orWhere('customer_code', 'like', "%{$q}%")
                     ->orWhere('primary_phone', 'like', "%{$q}%")
-                    ->orWhere('alternative_phone', 'like', "%{$q}%");
+                    ->orWhere('alternative_phone', 'like', "%{$q}%")
+                    // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                    ->when(PhoneSearch::core($q), fn ($phoneQuery, string $core) => $phoneQuery
+                        ->orWhere('primary_phone', 'like', "%{$core}%")
+                        ->orWhere('alternative_phone', 'like', "%{$core}%"));
             })
             ->limit(10)
             ->get();
