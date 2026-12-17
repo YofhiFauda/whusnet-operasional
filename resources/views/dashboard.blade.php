@@ -92,6 +92,16 @@
         </div>
     </header>
 
+    {{-- Ringkasan Harian (algoritma bantu gel. 4 §3): kalimat fakta hari ini,
+         tanpa warna status. Tidak ikut filter bulan — tanggalnya ditulis
+         eksplisit supaya tidak tertukar dengan angka periode di bawah. --}}
+    @if($dailySummary)
+        <x-ui.card data-daily-summary>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Ringkasan hari ini</p>
+            <p class="mt-1 text-[13px] leading-relaxed text-text-main">{{ $dailySummary['text'] }}</p>
+        </x-ui.card>
+    @endif
+
     {{-- ── FILTER BAR (naked, §1.8) + TAB BAR ─────────────────────────── --}}
     <div class="space-y-3">
         <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-center gap-2.5">

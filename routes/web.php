@@ -92,6 +92,7 @@ use App\Http\Controllers\PaymentBatchController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentReceiptController;
 use App\Http\Controllers\PaymentReportController;
+use App\Http\Controllers\PhraseSuggestionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushDeliveryAckController;
 use App\Http\Controllers\PushSubscriptionController;
@@ -275,6 +276,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/search/global', [GlobalSearchController::class, 'index'])
         ->middleware('throttle:30,1')
         ->name('global-search.index');
+
+    // Kamus Saran Kata (algoritma bantu gel. 4 §5). Izin dicek per kamus di
+    // controller (izin form pemakainya), sama pola dengan Global Search.
+    Route::get('/phrase-suggestions/{field}', [PhraseSuggestionController::class, 'show'])
+        ->whereIn('field', ['keluhan', 'kendala'])
+        ->name('phrase-suggestions.show');
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
@@ -1956,6 +1963,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/tickets/{ticket}/status-panel', [TicketController::class, 'statusPanel'])
             ->whereNumber('ticket')
             ->name('tickets.status-panel');
+
+        // Panel "Tiket serupa" (algoritma bantu gel. 4 §2) — dimuat lazy saat
+        // panel di Detail Tiket dibuka, read-only.
+        Route::get('/tickets/{ticket}/similar', [TicketController::class, 'similar'])
+            ->whereNumber('ticket')
+            ->name('tickets.similar');
 
         Route::get('/tickets/{ticket}', [TicketController::class, 'show'])
             ->whereNumber('ticket')

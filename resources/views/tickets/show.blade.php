@@ -806,6 +806,35 @@
         </div>
     </div>
 
+    {{-- Tiket serupa (algoritma bantu gel. 4 §2) — tertutup default, isinya
+         baru diambil saat dibuka supaya render Detail tidak ikut melambat. --}}
+    <div data-similar-panel
+         x-data="{ open: false, loaded: false, failed: false, html: '' }"
+         class="bg-surface border border-border rounded-lg overflow-hidden shadow-xs">
+        <button type="button"
+                data-similar-url="{{ route('tickets.similar', $ticket) }}"
+                class="w-full px-6 py-3 flex items-center justify-between text-left"
+                :aria-expanded="open.toString()"
+                @click="
+                    open = ! open;
+                    if (open && ! loaded) {
+                        fetch($el.dataset.similarUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                            .then(r => r.ok ? r.text() : Promise.reject())
+                            .then(t => { html = t; loaded = true; })
+                            .catch(() => { failed = true; });
+                    }
+                ">
+            <span class="text-xs font-bold uppercase tracking-wider text-text-main">Tiket serupa yang sudah selesai</span>
+            <span class="text-[10px] text-text-muted" x-text="open ? 'Tutup' : 'Lihat'"></span>
+        </button>
+        <div x-show="open" x-cloak class="px-6 pb-4">
+            <p x-show="! loaded && ! failed" class="text-xs text-text-muted">Memuat…</p>
+            <p x-show="failed" class="text-xs text-text-muted">Tiket serupa tidak bisa dimuat saat ini.</p>
+            <div x-show="loaded" x-html="html"></div>
+            <p class="mt-3 text-[10px] text-text-muted">Saran dari kemiripan teks keluhan, {{ config('algoritma_bantu.similar_tickets.window_days', 60) }} hari terakhir, Region yang sama. Hanya bahan pertimbangan.</p>
+        </div>
+    </div>
+
     {{-- Dual-Column History Timelines --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 

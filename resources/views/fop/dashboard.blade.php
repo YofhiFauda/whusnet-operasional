@@ -336,6 +336,9 @@
         {{-- ── Right Column (Telemetry & Resources - 5 Cols / ~42%) ──── --}}
         <div class="xl:col-span-5 flex flex-col gap-4">
 
+            {{-- Perkiraan 7 hari (tiket) + PSB terjadwal — berdampingan dengan beban hari ini --}}
+            @include('fop.partials._load_forecast')
+
             {{-- Radar Teknisi & Workload Status --}}
             @include('fop.partials._technician_radar')
 

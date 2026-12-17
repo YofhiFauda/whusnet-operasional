@@ -23,6 +23,7 @@ use App\Services\FopTaskTeamService;
 use App\Services\FopUnifiedDashboardService;
 use App\Services\TaskService;
 use App\Services\TeknisiWorkloadService;
+use App\Services\TicketLoadForecastService;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -352,6 +353,7 @@ class FopDashboardController extends Controller
         $odpSummary = $this->unifiedService->getOdpSummary($hasAllPopAccess, $allowedPopIds);
         $emergencyAlerts = $this->unifiedService->getEmergencyAlerts($hasAllPopAccess, $allowedPopIds);
         $materialUsageDetail = $this->unifiedService->getMaterialUsageDetail($hasAllPopAccess, $allowedPopIds, $today);
+        $loadForecast = app(TicketLoadForecastService::class)->forRegions($hasAllPopAccess, $allowedPopIds, $today);
 
         $taskStatusStyles = collect(TaskStatus::cases())
             ->mapWithKeys(fn (TaskStatus $s) => [$s->value => self::taskStatusStyle($s)]);
@@ -375,6 +377,7 @@ class FopDashboardController extends Controller
             'odpSummary',
             'emergencyAlerts',
             'materialUsageDetail',
+            'loadForecast',
         ));
     }
 

@@ -1,6 +1,6 @@
 # Rancangan Algoritma Bantu — Gelombang 4 ("terasa seperti AI", tetap aman)
 
-> Status: **rancangan, belum dikoding, belum masuk `docs/TASKS.md`** (ditulis 2026-12-17).
+> Status: **dikoding 2026-12-17 (ADHOC-397), belum commit.** Catatan implementasi & penyimpangan: §10.
 > Cakupan: 4 usulan yang disetujui user — (1) Tiket Serupa & Cara Penyelesaiannya,
 > (2) Ringkasan Harian Otomatis, (3) Prakiraan Beban Kerja Minggu Depan,
 > (5) Saran Kata saat Mengisi Catatan. **Usulan (4) "Pengingat hal yang sering
@@ -343,3 +343,61 @@ dipakai**, bukan halaman baru. Tidak ada menu baru.
 - **#3 hanya untuk user yang bisa membuka FOP Dashboard.** Tidak ditaruh di Dashboard
   Operasional supaya tidak bercampur dengan angka periode bulanan.
 - **#5 tidak diterapkan ke kolom lain** (catatan verifikasi, alasan tolak, dsb.) di fase 1.
+
+---
+
+## 10. Catatan implementasi (2026-12-17, ADHOC-397)
+
+User minta langsung implementasi. Urutan §7 (ukur prod dulu) dilewati karena tiap
+fitur sudah punya ambang "data cukup atau diam": tanpa data cukup, fitur tidak tampil.
+Ukur prod (§1.2) tetap dibutuhkan untuk **menilai kualitas**, bukan untuk keamanan.
+
+| # | Berkas utama | Catatan |
+|---|---|---|
+| 2 | `app/Services/DailySummaryService.php`, `app/Support/DailySummaryNarrator.php`, `dashboard.blade.php` | Satu kalimat untuk pilihan filter Region (bukan satu paragraf per Region). Angka "hari ini" tidak ada di kartu dashboard (kartu = per bulan), jadi test "angka sama dengan kartu" diganti: definisi tiket selesai memakai `Ticket::selesaiBetween()` (sumber yang sama dengan tab Selesai Worksheet Helpdesk). Gerbang: tiket `tickets.history.view`, PSB `task.view.all`, pembayaran `payments.view`. Pembanding: ≥ 1,5× / ≤ 0,5× rata-rata. |
+| 3 | `app/Services/TicketLoadForecastService.php`, `app/Support/WeeklyLoadForecaster.php`, `fop/partials/_load_forecast.blade.php` | Riwayat = 8 minggu sebelum hari ini; perkiraan = besok s/d +7. Rentang = Σ P25 … Σ P75 (bukan persentil total mingguan, sengaja kasar). "Paling ramai" hanya bila satu hari jelas tertinggi. Tiket tidak punya jalur impor, jadi tidak ada pengecualian. Tiket saja (task tidak ikut diperkirakan). |
+| 1 | `app/Services/SimilarTicketService.php`, `app/Support/TextSimilarity.php`, route `tickets.similar`, `tickets/partials/_similar-tickets.blade.php` | **Penyimpangan:** judul panel selalu tampil (tertutup); kalau dibuka dan kosong muncul kalimat netral. Alasannya: isi dimuat lazy, jadi saat render belum diketahui ada/tidak. Cache 10 menit per tiket + user. Query tetap 3–4, tidak tumbuh (dijaga test). Jalur pasca-FOP: `kendala_teknis` + nama material yang terisi. |
+| 5 | `app/Support/PhraseDictionaryBuilder.php`, `app/Services/PhraseSuggestionService.php`, command `phrase-suggestions:build` (jadwal 02:30), route `phrase-suggestions.show`, `components/phrase-suggest.blade.php` | Dua kamus (`keluhan`, `kendala`), file `storage/app/private/phrase-suggestions/*.json` (disk `local`). Penulis laporan MTN = `tasks.completed_by` (fallback `updated_by`). Saran hanya muncul saat kursor di ujung teks dan butuh ≥ 1 kata utuh sebagai konteks. Tab hanya dicegat bila ada saran. |
+
+**Belum:** ukur data prod (§1.2) dengan izin user; uji browser (dev 0 tiket, kamus
+kosong, jadi #1/#5 diam di dev); kamus pertama di prod perlu `php artisan
+phrase-suggestions:build` sekali (atau tunggu jadwal malam).
+
+---
+
+## 11. Alat ukur kualitas (2026-12-17, lanjutan ADHOC-397)
+
+User minta kualitas #1, #3, #5 ditingkatkan. Kualitas hanya bisa dinilai di data prod,
+dan prod tidak diakses tanpa izin. Jadi yang dibuat: **alat ukur read-only** yang menilai
+ketiga fitur dengan kode yang sama dengan yang tampil ke staf, plus kenop ambang yang
+bisa disetel dari hasilnya.
+
+```bash
+php artisan algoritma-bantu:evaluasi                      # semua bagian
+php artisan algoritma-bantu:evaluasi --bagian=serupa      # data | prakiraan | serupa | saran
+```
+
+Keluaran **hanya angka agregat per Region/ambang**, tanpa teks keluhan, nama, HP, atau
+nomor tiket (dijaga test), jadi aman ditempel ke percakapan. Tidak menulis apa pun.
+
+| Bagian | Cara ukur | Yang dibaca |
+|---|---|---|
+| 1. Kesiapan data | §1.2 per Region | tiket, minggu riwayat, % keluhan ≥ 15 huruf, % alasan selesai / laporan MTN ≥ 10 huruf, layak #3/#1/#5 |
+| 2. Prakiraan (#3) | backtest 8 minggu lampau, tiap titik hanya memakai data sebelumnya; 4 varian (4/8/12 minggu, pita P25–75 / P10–90) | % "kena" (aktual dalam rentang), selisih median vs aktual, dibanding cara naif "minggu depan = minggu ini" |
+| 3. Tiket Serupa (#1) | 300 tiket terbaru, dicari seolah saat tiket dibuat (kandidat dibuat sebelumnya saja); ambang 0,25–0,50 | cakupan, kecocokan kategori saran teratas (proksi "benar-benar mirip"), % saran yang punya cara penyelesaian |
+| 4. Saran Kata (#5) | kamus dari 80% dokumen lama (aturan privasi penuh), "diketik ulang" pada ≤ 500 dokumen terbaru memakai `PhraseSuggester` (kembaran PHP logika browser) | saran muncul, % tepat, % ketikan dihemat |
+
+Kenop di `config/algoritma_bantu.php` (env): `ALGO_SIMILAR_MIN_SCORE`, `ALGO_SIMILAR_WINDOW_DAYS`,
+`ALGO_FORECAST_WEEKS`, `ALGO_FORECAST_LOW_PCT`, `ALGO_FORECAST_HIGH_PCT`. Ambang privasi
+Saran Kata sengaja **bukan** kenop.
+
+Perbaikan yang ketemu saat membuat alat ini: saran kata berhenti total kalau konteks
+terpanjang memuat kata berangka (mis. "ganti 12v adaptor "). Sekarang mencoba konteks
+lebih pendek (JS & PHP, kasus uji sama).
+
+**Batas ukuran:** status "selesai" kandidat #1 dibaca keadaan sekarang; kecocokan
+kategori hanya proksi (tiket tanpa kategori tak terukur); "% tepat" #5 mengandaikan
+penulis menerima saran yang persis sama dengan yang akhirnya ia ketik.
+
+**Langkah berikutnya:** jalankan di prod (oleh user, atau Claude dengan izin), tempel
+hasilnya, lalu setel kenop dari angka.

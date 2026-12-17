@@ -628,10 +628,12 @@
                         <label class="block text-[10px] font-bold text-text-secondary uppercase tracking-wider">
                             Detail Keluhan <span class="text-rose-500">*</span>
                         </label>
+                        <x-phrase-suggest field="keluhan">
                         <textarea x-model="detailKeluhan" @input="delete errors.detail_keluhan" rows="3" required maxlength="2000"
                                   placeholder="Jelaskan kendala yang dilaporkan (mis. LOS merah, internet lambat, dsb)..."
                                   :class="errors.detail_keluhan ? 'border-rose-400 bg-rose-50/20' : 'border-border'"
                                   class="w-full text-xs rounded-lg border bg-surface p-2.5 text-text-main placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition-all resize-none"></textarea>
+                        </x-phrase-suggest>
                         <p x-show="errors.detail_keluhan" x-cloak class="text-[10px] font-semibold text-rose-500" x-text="errors.detail_keluhan"></p>
                     </div>
 
