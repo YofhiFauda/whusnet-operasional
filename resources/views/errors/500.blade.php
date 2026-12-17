@@ -3,7 +3,7 @@
 {{-- Kotak kode referensi dihapus atas revisi rancangan user 2026-12-17.
      JANGAN pakai auth()/DB di view ini — 500 bisa terjadi karena DB mati. --}}
 
-@section('title', 'Gangguan sistem')
+@section('title', 'Kesalahan server')
 @section('http', 'HTTP 500')
 @section('code', '500')
 @section('code_color', '#BE123C')
@@ -11,20 +11,20 @@
 
 @section('content')
     <span class="err-chip" style="background:#FFF1F2;border-color:#FECDD3;color:#9F1239">
-        <span class="err-chip-dot" style="background:#F43F5E"></span>Gangguan sistem
+        <span class="err-chip-dot" style="background:#F43F5E"></span>Kesalahan server
     </span>
-    <h1 class="err-title">Maaf, terjadi kendala di sistem kami</h1>
-    <p class="err-lead">Permintaan Anda belum dapat diselesaikan karena ada masalah di sisi server. Ini bukan kesalahan Anda. Kejadian ini sudah tercatat otomatis sehingga tim teknis dapat menelusurinya.</p>
+    <h1 class="err-title">Terjadi kesalahan pada sistem</h1>
+    <p class="err-lead">Permintaan Anda tidak dapat diproses karena terjadi kendala pada server. Kejadian ini telah tercatat untuk ditinjau oleh tim teknis.</p>
 
     <div class="err-steps">
-        <span class="err-eyebrow">Yang bisa Anda lakukan</span>
+        <span class="err-eyebrow">Langkah yang dapat dilakukan</span>
         <div class="err-step">
             <span class="err-step-num">1</span>
-            <span class="err-step-text">Coba lagi dalam beberapa menit. Sebelum mengulang pembayaran atau penyimpanan data, periksa dulu apakah datanya sudah masuk agar tidak tercatat dua kali.</span>
+            <span class="err-step-text">Silakan coba kembali dalam beberapa menit. Untuk pembayaran atau penyimpanan data, periksa terlebih dahulu apakah data sudah tersimpan agar tidak tercatat ganda.</span>
         </div>
         <div class="err-step">
             <span class="err-step-num">2</span>
-            <span class="err-step-text">Bila kendala berulang, kirimkan kode referensi di bawah kepada admin.</span>
+            <span class="err-step-text">Jika kendala berlanjut, hubungi administrator dengan menyebutkan waktu kejadian dan halaman yang sedang diakses.</span>
         </div>
     </div>
 

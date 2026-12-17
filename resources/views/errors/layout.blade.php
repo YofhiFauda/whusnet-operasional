@@ -140,7 +140,7 @@
 
     <footer class="err-footer">
         <span class="err-footer-copy">© @yield('year', date('Y')) Whusnet by Connexa Digital Network</span>
-        <span>@hasSection('footer_note')@yield('footer_note')@else Butuh bantuan? Hubungi admin Region Anda.@endif</span>
+        <span>@hasSection('footer_note')@yield('footer_note')@else Butuh bantuan? Hubungi administrator Region Anda.@endif</span>
     </footer>
 </div>
 @yield('scripts')

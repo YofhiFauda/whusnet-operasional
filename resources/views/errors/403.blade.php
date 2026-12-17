@@ -4,7 +4,7 @@
      rancangan user 2026-12-17 — halaman cukup pesan umum + langkah. Pesan
      abort(403, '…') tidak ditampilkan. --}}
 
-@section('title', 'Akses terbatas')
+@section('title', 'Akses ditolak')
 @section('http', 'HTTP 403')
 @section('code', '403')
 @section('code_color', '#B45309')
@@ -12,20 +12,20 @@
 
 @section('content')
     <span class="err-chip" style="background:#FFFBEB;border-color:#FDE68A;color:#92400E">
-        <span class="err-chip-dot" style="background:#F59E0B"></span>Akses terbatas
+        <span class="err-chip-dot" style="background:#F59E0B"></span>Akses ditolak
     </span>
-    <h1 class="err-title">Halaman ini belum bisa Anda buka</h1>
-    <p class="err-lead">Akun Anda belum memiliki izin untuk membuka halaman ini. Hak akses di Whusnet diatur menurut peran dan wilayah kerja, jadi ini bukan kerusakan sistem, hanya izin yang belum diberikan.</p>
+    <h1 class="err-title">Anda tidak memiliki akses ke halaman ini</h1>
+    <p class="err-lead">Hak akses akun Anda belum mencakup halaman ini. Akses di Ruang Kerja Whusnet diatur berdasarkan peran dan wilayah kerja setiap pengguna.</p>
 
     <div class="err-steps">
-        <span class="err-eyebrow">Yang bisa Anda lakukan</span>
+        <span class="err-eyebrow">Langkah yang dapat dilakukan</span>
         <div class="err-step">
             <span class="err-step-num">1</span>
-            <span class="err-step-text">Pastikan Anda masuk dengan akun yang tepat, terutama bila perangkat ini dipakai bergantian.</span>
+            <span class="err-step-text">Pastikan Anda masuk menggunakan akun yang sesuai, terutama jika perangkat digunakan bersama.</span>
         </div>
         <div class="err-step">
             <span class="err-step-num">2</span>
-            <span class="err-step-text">Bila halaman ini memang bagian dari tugas Anda, minta admin menambahkan izinnya pada pengaturan peran.</span>
+            <span class="err-step-text">Jika halaman ini diperlukan untuk pekerjaan Anda, ajukan penambahan hak akses kepada administrator.</span>
         </div>
     </div>
 

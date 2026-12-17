@@ -29,7 +29,7 @@
 @section('code', '503')
 @section('code_color', '#0F766E')
 @section('code_label', 'Maintenance')
-@section('footer_note', 'Terima kasih atas kesabaran Anda.')
+@section('footer_note', 'Terima kasih atas pengertian Anda.')
 
 @section('head')
     {{-- Periksa ulang otomatis tiap 30 detik; begitu `artisan up`, reload
@@ -39,10 +39,10 @@
 
 @section('content')
     <span class="err-chip" style="background:#F0FDFA;border-color:#99F6E4;color:#115E59">
-        <span class="err-chip-dot" style="background:#14B8A6"></span>Pemeliharaan terjadwal
+        <span class="err-chip-dot" style="background:#14B8A6"></span>Pemeliharaan sistem
     </span>
-    <h1 class="err-title">Sistem sedang kami perbarui</h1>
-    <p class="err-lead">Kami sedang melakukan pemeliharaan agar Ruang Kerja Whusnet tetap cepat dan stabil. Selama proses berlangsung, sistem belum dapat diakses. Data Anda aman dan tidak terpengaruh.</p>
+    <h1 class="err-title">Sistem sedang dalam pemeliharaan</h1>
+    <p class="err-lead">Kami sedang melakukan pemeliharaan untuk meningkatkan stabilitas dan kinerja layanan. Selama proses berlangsung, sistem tidak dapat diakses untuk sementara. Seluruh data Anda tetap aman.</p>
 
     <div class="err-box err-eta">
         <div class="err-eta-row">
@@ -52,7 +52,7 @@
         {{-- Bilah bergerak (indeterminate), bukan persen: sistem tidak tahu
              progres pemeliharaan, jadi angka persen akan menjadi klaim palsu. --}}
         <div class="err-bar" role="presentation"><div></div></div>
-        <span class="err-small">Halaman ini memeriksa ulang setiap 30 detik dan akan terbuka sendiri begitu sistem kembali normal.</span>
+        <span class="err-small">Halaman ini memeriksa status secara otomatis setiap 30 detik dan akan terbuka kembali setelah pemeliharaan selesai.</span>
     </div>
 
     <div class="err-actions">
@@ -61,7 +61,7 @@
         </a>
     </div>
 
-    <span class="err-note">Ada pekerjaan lapangan yang mendesak? Catat dulu di buku atau pesan, lalu masukkan ke sistem setelah pemeliharaan selesai.</span>
+    <span class="err-note">Untuk pekerjaan lapangan yang mendesak, catat terlebih dahulu secara manual dan masukkan ke sistem setelah pemeliharaan selesai.</span>
 @endsection
 
 @section('illustration')

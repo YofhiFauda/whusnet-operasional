@@ -12,8 +12,8 @@
     <span class="err-chip" style="background:#F0F9FF;border-color:#BAE6FD;color:#075985">
         <span class="err-chip-dot" style="background:#0EA5E9"></span>Tidak ditemukan
     </span>
-    <h1 class="err-title">Halaman yang Anda tuju tidak tersedia</h1>
-    <p class="err-lead">Tautannya mungkin sudah berubah, datanya sudah tidak ada, atau alamatnya kurang tepat. Bila Anda membuka pelanggan, tiket, atau task dari tautan lama, coba temukan kembali lewat pencarian.</p>
+    <h1 class="err-title">Halaman tidak ditemukan</h1>
+    <p class="err-lead">Alamat yang Anda buka mungkin salah, telah berubah, atau data terkait sudah dihapus. Silakan kembali ke Dashboard atau buka halaman yang dituju melalui menu.</p>
 
     <div class="err-actions">
         <a href="{{ url('/') }}" class="err-btn err-btn-primary">

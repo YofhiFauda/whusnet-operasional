@@ -39,7 +39,7 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->get('/_uji/gudang-terlarang');
 
         $response->assertStatus(403);
-        $response->assertSee('Halaman ini belum bisa Anda buka');
+        $response->assertSee('Anda tidak memiliki akses ke halaman ini');
         $response->assertSee('Kembali ke Dashboard');
         $response->assertDontSee('Masuk sebagai');
         $response->assertDontSee($admin->name);
@@ -55,7 +55,7 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->get('/_uji/terlarang');
 
         $response->assertStatus(403);
-        $response->assertSee('Halaman ini belum bisa Anda buka');
+        $response->assertSee('Anda tidak memiliki akses ke halaman ini');
         $response->assertDontSee('Unauthorized action.');
         $response->assertDontSee('Keterangan');
     }
@@ -66,7 +66,7 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->get('/alamat-yang-salah-ketik');
 
         $response->assertStatus(404);
-        $response->assertSee('Halaman yang Anda tuju tidak tersedia');
+        $response->assertSee('Halaman tidak ditemukan');
         $response->assertDontSee('name="search"', false);
         $response->assertDontSee('Halaman yang sering dibuka');
     }
@@ -95,8 +95,8 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->from('/tasks-saya')->post('/_uji/simpan-laporan');
 
         $response->assertStatus(419);
-        $response->assertSee('Sesi Anda sudah berakhir');
-        $response->assertSee('Isian terakhir belum tersimpan.');
+        $response->assertSee('Sesi Anda telah berakhir');
+        $response->assertSee('Perhatian:');
         $response->assertSee('href="'.url('/tasks-saya').'"', false);
         $response->assertSee('href="'.route('login').'"', false);
     }
@@ -110,7 +110,7 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->get('/_uji/rusak');
 
         $response->assertStatus(500);
-        $response->assertSee('Maaf, terjadi kendala di sistem kami');
+        $response->assertSee('Terjadi kesalahan pada sistem');
         $response->assertSee('Coba lagi');
         $response->assertDontSee('detail internal rahasia');
         $response->assertDontSee('Kode referensi');
@@ -129,7 +129,7 @@ class HalamanErrorKustomTest extends TestCase
             $jumlahQuery++;
         });
 
-        $this->get('/_uji/rusak-db')->assertStatus(500)->assertSee('Gangguan sistem');
+        $this->get('/_uji/rusak-db')->assertStatus(500)->assertSee('Kesalahan server');
 
         $this->assertSame(0, $jumlahQuery);
     }
@@ -142,7 +142,7 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->get('/_uji/abort-500');
 
         $response->assertStatus(500);
-        $response->assertSee('Maaf, terjadi kendala di sistem kami');
+        $response->assertSee('Terjadi kesalahan pada sistem');
         $response->assertDontSee('Kode referensi');
     }
 
@@ -162,7 +162,7 @@ class HalamanErrorKustomTest extends TestCase
             $response = $this->get('/login');
 
             $response->assertStatus(503);
-            $response->assertSee('Sistem sedang kami perbarui');
+            $response->assertSee('Sistem sedang dalam pemeliharaan');
             $response->assertSee('Pukul 13:10 WIB');
             $response->assertSee('<meta http-equiv="refresh" content="30">', false);
         } finally {
@@ -194,7 +194,7 @@ class HalamanErrorKustomTest extends TestCase
             file_get_contents($fileStatis),
             'public/errors/50x.html tertinggal dari resources/views/errors/nginx-50x.blade.php — render ulang (perintah ada di kepala view).'
         );
-        $this->assertStringContainsString('Sistem belum dapat dijangkau', file_get_contents($fileStatis));
+        $this->assertStringContainsString('Server tidak dapat dijangkau', file_get_contents($fileStatis));
     }
 
     #[Test]
@@ -215,6 +215,6 @@ class HalamanErrorKustomTest extends TestCase
 
         $response->assertStatus(404);
         $this->assertStringContainsString('application/json', (string) $response->headers->get('Content-Type'));
-        $response->assertDontSee('Halaman yang Anda tuju tidak tersedia');
+        $response->assertDontSee('Halaman tidak ditemukan');
     }
 }

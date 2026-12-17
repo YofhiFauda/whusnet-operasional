@@ -20,12 +20,12 @@
     <span class="err-chip" style="background:#F5F3FF;border-color:#DDD6FE;color:#5B21B6">
         <span class="err-chip-dot" style="background:#8B5CF6"></span>Sesi berakhir
     </span>
-    <h1 class="err-title">Sesi Anda sudah berakhir</h1>
-    <p class="err-lead">Halaman ini terlalu lama terbuka, sehingga demi keamanan data yang Anda kirim belum bisa kami terima. Muat ulang halaman terlebih dahulu, lalu kirim kembali.</p>
+    <h1 class="err-title">Sesi Anda telah berakhir</h1>
+    <p class="err-lead">Demi keamanan, sesi berakhir apabila halaman dibiarkan terbuka terlalu lama. Data yang baru saja Anda kirim belum tersimpan.</p>
 
     <div class="err-warn">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-        <span><strong>Isian terakhir belum tersimpan.</strong> Bila Anda baru saja mengisi formulir panjang, salin dulu catatan penting sebelum memuat ulang. Foto yang sudah dipilih perlu dipilih ulang.</span>
+        <span><strong>Perhatian:</strong> setelah halaman dimuat ulang, isian formulir dan foto yang telah dipilih perlu dimasukkan kembali. Salin terlebih dahulu isian yang panjang agar tidak hilang.</span>
     </div>
 
     <div class="err-actions" style="padding-top:4px">
@@ -38,8 +38,8 @@
     </div>
 
     <div class="err-steps err-hide-sm" style="gap:6px">
-        <span class="err-eyebrow">Agar tidak terulang</span>
-        <span class="err-note" style="font-size:15px">Kirim formulir tidak lama setelah dibuka. Bila halaman sudah ditinggal beberapa jam, muat ulang dulu sebelum mulai mengisi.</span>
+        <span class="err-eyebrow">Saran</span>
+        <span class="err-note" style="font-size:15px">Muat ulang halaman sebelum mulai mengisi formulir yang telah lama terbuka, dan kirim formulir segera setelah selesai diisi.</span>
     </div>
 @endsection
 
