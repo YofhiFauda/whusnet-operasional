@@ -3,9 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,8 +29,10 @@ class HalamanErrorKustomTest extends TestCase
     }
 
     #[Test]
-    public function error_403_menjelaskan_izin_dan_menampilkan_identitas_serta_alasan_khusus(): void
+    public function error_403_menjelaskan_izin_tanpa_kotak_identitas(): void
     {
+        // Revisi rancangan user 2026-12-17: kotak "Masuk sebagai / Halaman"
+        // dihapus, termasuk pesan abort(403, '…') khusus.
         Route::middleware(['web', 'auth'])->get('/_uji/gudang-terlarang', fn () => abort(403, 'Anda tidak memiliki akses ke Gudang Siman.'));
         $admin = $this->loginAsAdmin();
 
@@ -41,10 +41,9 @@ class HalamanErrorKustomTest extends TestCase
         $response->assertStatus(403);
         $response->assertSee('Halaman ini belum bisa Anda buka');
         $response->assertSee('Kembali ke Dashboard');
-        $response->assertSee($admin->name);
-        $response->assertSee($admin->role->name);
-        $response->assertSee('/_uji/gudang-terlarang');
-        $response->assertSee('Anda tidak memiliki akses ke Gudang Siman.');
+        $response->assertDontSee('Masuk sebagai');
+        $response->assertDontSee($admin->name);
+        $response->assertDontSee('Anda tidak memiliki akses ke Gudang Siman.');
     }
 
     #[Test]
@@ -73,18 +72,19 @@ class HalamanErrorKustomTest extends TestCase
     }
 
     #[Test]
-    public function error_404_di_dalam_aplikasi_menawarkan_cari_pelanggan_dan_tautan_sesuai_izin(): void
+    public function error_404_di_dalam_aplikasi_cukup_tombol_kembali_tanpa_kolom_cari(): void
     {
+        // Revisi rancangan user 2026-12-17: kolom cari & tautan cepat dihapus.
         Route::middleware(['web', 'auth'])->get('/_uji/pelanggan-terhapus', fn () => abort(404));
         $this->loginAsAdmin();
 
         $response = $this->get('/_uji/pelanggan-terhapus');
 
         $response->assertStatus(404);
-        $response->assertSee('action="'.route('customers.index').'"', false);
-        $response->assertSee('name="search"', false);
-        $response->assertSee('Halaman yang sering dibuka');
-        $response->assertSee(route('invoices.index'), false);
+        $response->assertSee('Kembali ke Dashboard');
+        $response->assertSee('Halaman sebelumnya');
+        $response->assertDontSee('name="search"', false);
+        $response->assertDontSee('Halaman yang sering dibuka');
     }
 
     #[Test]
@@ -102,22 +102,19 @@ class HalamanErrorKustomTest extends TestCase
     }
 
     #[Test]
-    public function error_500_menampilkan_kode_referensi_yang_sama_dengan_di_log(): void
+    public function error_500_tidak_membocorkan_detail_exception_dan_tanpa_kode_referensi(): void
     {
+        // Revisi rancangan user 2026-12-17: kotak kode referensi dihapus.
         Route::middleware('web')->get('/_uji/rusak', fn () => throw new RuntimeException('detail internal rahasia'));
-
-        $kodeDiLog = null;
-        Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$kodeDiLog) {
-            $kodeDiLog = $log->context['error_ref'] ?? $kodeDiLog;
-        });
 
         $response = $this->get('/_uji/rusak');
 
         $response->assertStatus(500);
         $response->assertSee('Maaf, terjadi kendala di sistem kami');
+        $response->assertSee('Coba lagi');
         $response->assertDontSee('detail internal rahasia');
-        $this->assertMatchesRegularExpression('/^ERR-[0-9A-F]{8}$/', (string) $kodeDiLog);
-        $response->assertSee($kodeDiLog);
+        $response->assertDontSee('Kode referensi');
+        $response->assertDontSee('ERR-');
     }
 
     #[Test]

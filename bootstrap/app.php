@@ -7,7 +7,6 @@ use App\Http\Middleware\EnsurePortalClientSecret;
 use App\Http\Middleware\EnsurePortalCustomerToken;
 use App\Http\Middleware\EnsureWebAWriteToken;
 use App\Http\Middleware\PortalStaffToken;
-use App\Support\ErrorReference;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -96,11 +95,6 @@ return Application::configure(basePath: dirname(__DIR__))
         // pengaman ini tidak bisa lupa kepasang lagi kalau field serupa
         // ditambah di tempat lain nanti.
         $exceptions->dontFlash(['pin', 'hp_last4', 'new_pin', 'new_pin_confirmation', 'new_password']);
-
-        // Kode referensi halaman 500 (resources/views/errors/500.blade.php).
-        // Ditempel ke konteks log exception supaya kode yang dikirim user ke
-        // admin bisa langsung di-grep di storage/logs. Lihat ErrorReference.
-        $exceptions->context(fn (Throwable $e) => ['error_ref' => ErrorReference::forException($e)]);
 
         // Sesi habis saat navigasi hx-boost (layouts/app.blade.php) — tanpa
         // ini Laravel balas 302 ke /login, XHR htmx mengikutinya diam-diam,

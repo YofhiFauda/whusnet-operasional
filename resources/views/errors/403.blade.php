@@ -1,19 +1,8 @@
 @extends('errors.layout')
 
-@php
-    // Pesan bawaan Laravel/middleware berbahasa Inggris & tidak menambah
-    // informasi — disembunyikan. Pesan abort(403, '…') yang ditulis khusus
-    // (mis. "Anda tidak memiliki akses ke Gudang X.") tetap ditampilkan
-    // karena menjelaskan alasan yang tidak bisa ditebak dari judul umum.
-    $pesanBawaan = ['', 'Forbidden', 'Unauthorized action.', 'Unauthorized.', 'This action is unauthorized.'];
-    $keterangan = isset($exception) ? trim((string) $exception->getMessage()) : '';
-    $keterangan = in_array($keterangan, $pesanBawaan, true) ? '' : $keterangan;
-
-    // auth()->user() sudah termuat oleh middleware auth sebelum 403 terjadi;
-    // relasi role cukup satu query ringan. Tamu (403 tanpa login) → kotak
-    // identitas tidak tampil.
-    $pengguna = auth()->user();
-@endphp
+{{-- Kotak identitas (nama/peran/halaman/pesan abort) dihapus atas revisi
+     rancangan user 2026-12-17 — halaman cukup pesan umum + langkah. Pesan
+     abort(403, '…') tidak ditampilkan. --}}
 
 @section('title', 'Akses terbatas')
 @section('http', 'HTTP 403')
@@ -48,21 +37,6 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Halaman sebelumnya
         </a>
     </div>
-
-    @if ($pengguna || $keterangan !== '')
-        <dl class="err-box err-meta" style="margin:0">
-            @if ($pengguna)
-                <dt>Masuk sebagai</dt>
-                <dd>{{ $pengguna->name }}@if ($pengguna->role) · {{ $pengguna->role->name }}@endif</dd>
-            @endif
-            <dt>Halaman</dt>
-            <dd class="err-mono">{{ '/'.ltrim(request()->path(), '/') }}</dd>
-            @if ($keterangan !== '')
-                <dt>Keterangan</dt>
-                <dd>{{ $keterangan }}</dd>
-            @endif
-        </dl>
-    @endif
 @endsection
 
 @section('illustration')

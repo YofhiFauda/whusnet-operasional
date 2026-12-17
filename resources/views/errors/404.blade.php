@@ -1,44 +1,6 @@
 @extends('errors.layout')
 
-@php
-    // Kolom cari & tautan cepat hanya untuk user yang sudah login, dan hanya
-    // tujuan yang memang boleh ia buka — tautan ke halaman terlarang cuma
-    // memindahkan user dari 404 ke 403. Permission dibaca lewat
-    // hasPermission() (cache EffectiveAccessService). Dibungkus try: halaman
-    // error tidak boleh ikut gagal kalau cache/DB sedang bermasalah; paling
-    // buruk bagian ini tidak tampil.
-    //
-    // Catatan: URL yang tidak cocok route mana pun dirender TANPA middleware
-    // web (sesi belum dimulai), jadi auth()->user() = null di sana dan
-    // bagian ini otomatis tersembunyi. Yang tampil hanya 404 dari dalam route
-    // (data sudah dihapus / tautan lama).
-    $tautanCepat = [];
-    $bolehCariPelanggan = false;
-
-    try {
-        $pengguna = auth()->user();
-
-        if ($pengguna) {
-            $bolehCariPelanggan = $pengguna->hasPermission('customers.view');
-
-            $kandidat = [
-                ['Data Pelanggan', 'customers.view', 'customers.index'],
-                ['Tagihan', 'invoices.view', 'invoices.index'],
-                ['Tiket', 'tickets.history.view', 'tickets.history'],
-                ['Task Saya', 'task.view.own', 'tasks.own'],
-            ];
-
-            foreach ($kandidat as [$label, $izin, $route]) {
-                if ($pengguna->hasPermission($izin) && \Illuminate\Support\Facades\Route::has($route)) {
-                    $tautanCepat[] = ['label' => $label, 'url' => route($route)];
-                }
-            }
-        }
-    } catch (\Throwable) {
-        $tautanCepat = [];
-        $bolehCariPelanggan = false;
-    }
-@endphp
+{{-- Kolom cari & tautan cepat dihapus atas revisi rancangan user 2026-12-17. --}}
 
 @section('title', 'Halaman tidak ditemukan')
 @section('http', 'HTTP 404')
@@ -53,17 +15,6 @@
     <h1 class="err-title">Halaman yang Anda tuju tidak tersedia</h1>
     <p class="err-lead">Tautannya mungkin sudah berubah, datanya sudah tidak ada, atau alamatnya kurang tepat. Bila Anda membuka pelanggan, tiket, atau task dari tautan lama, coba temukan kembali lewat pencarian.</p>
 
-    @if ($bolehCariPelanggan)
-        <form class="err-search" method="GET" action="{{ route('customers.index') }}" role="search">
-            <label for="cari404" class="err-sr">Cari pelanggan</label>
-            <div class="err-search-field">
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input id="cari404" type="search" name="search" placeholder="Cari nama pelanggan, CID, atau nomor HP" autocomplete="off">
-            </div>
-            <button type="submit" class="err-search-btn">Cari</button>
-        </form>
-    @endif
-
     <div class="err-actions">
         <a href="{{ url('/') }}" class="err-btn err-btn-primary">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Kembali ke Dashboard
@@ -72,18 +23,6 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Halaman sebelumnya
         </a>
     </div>
-
-    @if ($tautanCepat !== [])
-        <div class="err-steps" style="gap:10px">
-            <span class="err-eyebrow">Halaman yang sering dibuka</span>
-            <nav class="err-pills" aria-label="Halaman yang sering dibuka">
-                @foreach ($tautanCepat as $tautan)
-                    <a href="{{ $tautan['url'] }}" class="err-pill">{{ $tautan['label'] }}</a>
-                @endforeach
-            </nav>
-            <span style="font-size:12px;color:#64748B">Hanya tampil menu yang sesuai hak akses Anda.</span>
-        </div>
-    @endif
 @endsection
 
 @section('illustration')

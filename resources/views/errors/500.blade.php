@@ -1,15 +1,7 @@
 @extends('errors.layout')
 
-@php
-    // Kode referensi dibuat saat exception DILAPORKAN (bootstrap/app.php →
-    // konteks log 'error_ref'), jadi tercatat di baris log yang sama —
-    // admin cukup grep kode ini di storage/logs. Kalau tidak ada (mis.
-    // abort(500) yang memang tidak dilaporkan Laravel), kotak tidak tampil:
-    // kode yang tidak ada di log justru menyesatkan.
-    //
-    // JANGAN pakai auth()/DB di view ini — 500 bisa terjadi karena DB mati.
-    $kodeReferensi = \App\Support\ErrorReference::current();
-@endphp
+{{-- Kotak kode referensi dihapus atas revisi rancangan user 2026-12-17.
+     JANGAN pakai auth()/DB di view ini — 500 bisa terjadi karena DB mati. --}}
 
 @section('title', 'Gangguan sistem')
 @section('http', 'HTTP 500')
@@ -35,18 +27,6 @@
             <span class="err-step-text">Bila kendala berulang, kirimkan kode referensi di bawah kepada admin.</span>
         </div>
     </div>
-
-    @if ($kodeReferensi)
-        <div class="err-box err-ref">
-            <div class="err-ref-text">
-                <span class="err-ref-label">Kode referensi · {{ now()->format('d/m/Y H:i') }}</span>
-                <span class="err-ref-code err-mono" id="err-ref-code">{{ $kodeReferensi }}</span>
-            </div>
-            <button type="button" class="err-copybtn" id="err-copy-btn" data-copy="{{ $kodeReferensi }}">
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Salin kode</span>
-            </button>
-        </div>
-    @endif
 
     <div class="err-actions">
         <a href="{{ url()->current() }}" class="err-btn err-btn-primary" id="err-retry">
@@ -90,28 +70,6 @@
             if (retry) {
                 retry.addEventListener('click', function (e) { e.preventDefault(); window.location.reload(); });
             }
-
-            var btn = document.getElementById('err-copy-btn');
-            if (!btn) { return; }
-            btn.addEventListener('click', function () {
-                var kode = btn.getAttribute('data-copy');
-                var label = btn.querySelector('span');
-                var selesai = function () {
-                    label.textContent = 'Tersalin';
-                    setTimeout(function () { label.textContent = 'Salin kode'; }, 2000);
-                };
-                if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(kode).then(selesai, function () {});
-                    return;
-                }
-                // Fallback http polos (dev via IP) — clipboard API butuh HTTPS.
-                var range = document.createRange();
-                range.selectNodeContents(document.getElementById('err-ref-code'));
-                var sel = window.getSelection();
-                sel.removeAllRanges();
-                sel.addRange(range);
-                try { document.execCommand('copy'); selesai(); } catch (err) {}
-            });
         })();
     </script>
 @endsection
