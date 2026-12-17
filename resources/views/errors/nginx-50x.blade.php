@@ -24,18 +24,18 @@
     <span class="err-chip" style="background:#FFF7ED;border-color:#FED7AA;color:#9A3412">
         <span class="err-chip-dot" style="background:#F97316"></span>Server tidak merespons
     </span>
-    <h1 class="err-title">Sistem belum dapat dijangkau</h1>
-    <p class="err-lead">Server aplikasi tidak memberikan jawaban tepat waktu. Biasanya ini hanya berlangsung sebentar, misalnya saat sistem sedang dimulai ulang atau beban sedang tinggi.</p>
+    <h1 class="err-title">Server tidak dapat dijangkau</h1>
+    <p class="err-lead">Server aplikasi tidak merespons dalam batas waktu yang ditentukan. Kondisi ini umumnya bersifat sementara, misalnya saat sistem dimulai ulang atau sedang menangani beban tinggi.</p>
 
     <div class="err-steps">
-        <span class="err-eyebrow">Yang bisa Anda lakukan</span>
+        <span class="err-eyebrow">Langkah yang dapat dilakukan</span>
         <div class="err-step">
             <span class="err-step-num">1</span>
-            <span class="err-step-text">Tunggu kurang lebih satu menit, lalu muat ulang halaman.</span>
+            <span class="err-step-text">Tunggu sekitar satu menit, kemudian muat ulang halaman.</span>
         </div>
         <div class="err-step">
             <span class="err-step-num">2</span>
-            <span class="err-step-text">Bila setelah lima menit masih muncul, kabari admin. Sertakan jam kejadian dan halaman yang sedang dibuka.</span>
+            <span class="err-step-text">Jika kendala berlanjut lebih dari lima menit, hubungi administrator dengan menyebutkan waktu kejadian dan halaman yang sedang diakses.</span>
         </div>
     </div>
 
@@ -44,8 +44,6 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Muat ulang halaman
         </a>
     </div>
-
-    <span class="err-small">Halaman ini berdiri sendiri di server web, sehingga tetap tampil meskipun aplikasi sedang tidak berjalan.</span>
 @endsection
 
 @section('illustration')

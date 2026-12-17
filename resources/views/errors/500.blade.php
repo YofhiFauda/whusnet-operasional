@@ -1,17 +1,9 @@
 @extends('errors.layout')
 
-@php
-    // Kode referensi dibuat saat exception DILAPORKAN (bootstrap/app.php →
-    // konteks log 'error_ref'), jadi tercatat di baris log yang sama —
-    // admin cukup grep kode ini di storage/logs. Kalau tidak ada (mis.
-    // abort(500) yang memang tidak dilaporkan Laravel), kotak tidak tampil:
-    // kode yang tidak ada di log justru menyesatkan.
-    //
-    // JANGAN pakai auth()/DB di view ini — 500 bisa terjadi karena DB mati.
-    $kodeReferensi = \App\Support\ErrorReference::current();
-@endphp
+{{-- Kotak kode referensi dihapus atas revisi rancangan user 2026-12-17.
+     JANGAN pakai auth()/DB di view ini — 500 bisa terjadi karena DB mati. --}}
 
-@section('title', 'Gangguan sistem')
+@section('title', 'Kesalahan server')
 @section('http', 'HTTP 500')
 @section('code', '500')
 @section('code_color', '#BE123C')
@@ -19,34 +11,22 @@
 
 @section('content')
     <span class="err-chip" style="background:#FFF1F2;border-color:#FECDD3;color:#9F1239">
-        <span class="err-chip-dot" style="background:#F43F5E"></span>Gangguan sistem
+        <span class="err-chip-dot" style="background:#F43F5E"></span>Kesalahan server
     </span>
-    <h1 class="err-title">Maaf, terjadi kendala di sistem kami</h1>
-    <p class="err-lead">Permintaan Anda belum dapat diselesaikan karena ada masalah di sisi server. Ini bukan kesalahan Anda. Kejadian ini sudah tercatat otomatis sehingga tim teknis dapat menelusurinya.</p>
+    <h1 class="err-title">Terjadi kesalahan pada sistem</h1>
+    <p class="err-lead">Permintaan Anda tidak dapat diproses karena terjadi kendala pada server. Kejadian ini telah tercatat untuk ditinjau oleh tim teknis.</p>
 
     <div class="err-steps">
-        <span class="err-eyebrow">Yang bisa Anda lakukan</span>
+        <span class="err-eyebrow">Langkah yang dapat dilakukan</span>
         <div class="err-step">
             <span class="err-step-num">1</span>
-            <span class="err-step-text">Coba lagi dalam beberapa menit. Sebelum mengulang pembayaran atau penyimpanan data, periksa dulu apakah datanya sudah masuk agar tidak tercatat dua kali.</span>
+            <span class="err-step-text">Silakan coba kembali dalam beberapa menit. Untuk pembayaran atau penyimpanan data, periksa terlebih dahulu apakah data sudah tersimpan agar tidak tercatat ganda.</span>
         </div>
         <div class="err-step">
             <span class="err-step-num">2</span>
-            <span class="err-step-text">Bila kendala berulang, kirimkan kode referensi di bawah kepada admin.</span>
+            <span class="err-step-text">Jika kendala berlanjut, hubungi administrator dengan menyebutkan waktu kejadian dan halaman yang sedang diakses.</span>
         </div>
     </div>
-
-    @if ($kodeReferensi)
-        <div class="err-box err-ref">
-            <div class="err-ref-text">
-                <span class="err-ref-label">Kode referensi · {{ now()->format('d/m/Y H:i') }}</span>
-                <span class="err-ref-code err-mono" id="err-ref-code">{{ $kodeReferensi }}</span>
-            </div>
-            <button type="button" class="err-copybtn" id="err-copy-btn" data-copy="{{ $kodeReferensi }}">
-                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg><span>Salin kode</span>
-            </button>
-        </div>
-    @endif
 
     <div class="err-actions">
         <a href="{{ url()->current() }}" class="err-btn err-btn-primary" id="err-retry">
@@ -90,28 +70,6 @@
             if (retry) {
                 retry.addEventListener('click', function (e) { e.preventDefault(); window.location.reload(); });
             }
-
-            var btn = document.getElementById('err-copy-btn');
-            if (!btn) { return; }
-            btn.addEventListener('click', function () {
-                var kode = btn.getAttribute('data-copy');
-                var label = btn.querySelector('span');
-                var selesai = function () {
-                    label.textContent = 'Tersalin';
-                    setTimeout(function () { label.textContent = 'Salin kode'; }, 2000);
-                };
-                if (navigator.clipboard && window.isSecureContext) {
-                    navigator.clipboard.writeText(kode).then(selesai, function () {});
-                    return;
-                }
-                // Fallback http polos (dev via IP) — clipboard API butuh HTTPS.
-                var range = document.createRange();
-                range.selectNodeContents(document.getElementById('err-ref-code'));
-                var sel = window.getSelection();
-                sel.removeAllRanges();
-                sel.addRange(range);
-                try { document.execCommand('copy'); selesai(); } catch (err) {}
-            });
         })();
     </script>
 @endsection

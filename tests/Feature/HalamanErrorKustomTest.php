@@ -3,9 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\Test;
@@ -31,20 +29,21 @@ class HalamanErrorKustomTest extends TestCase
     }
 
     #[Test]
-    public function error_403_menjelaskan_izin_dan_menampilkan_identitas_serta_alasan_khusus(): void
+    public function error_403_menjelaskan_izin_tanpa_kotak_identitas(): void
     {
+        // Revisi rancangan user 2026-12-17: kotak "Masuk sebagai / Halaman"
+        // dihapus, termasuk pesan abort(403, '…') khusus.
         Route::middleware(['web', 'auth'])->get('/_uji/gudang-terlarang', fn () => abort(403, 'Anda tidak memiliki akses ke Gudang Siman.'));
         $admin = $this->loginAsAdmin();
 
         $response = $this->get('/_uji/gudang-terlarang');
 
         $response->assertStatus(403);
-        $response->assertSee('Halaman ini belum bisa Anda buka');
+        $response->assertSee('Anda tidak memiliki akses ke halaman ini');
         $response->assertSee('Kembali ke Dashboard');
-        $response->assertSee($admin->name);
-        $response->assertSee($admin->role->name);
-        $response->assertSee('/_uji/gudang-terlarang');
-        $response->assertSee('Anda tidak memiliki akses ke Gudang Siman.');
+        $response->assertDontSee('Masuk sebagai');
+        $response->assertDontSee($admin->name);
+        $response->assertDontSee('Anda tidak memiliki akses ke Gudang Siman.');
     }
 
     #[Test]
@@ -56,7 +55,7 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->get('/_uji/terlarang');
 
         $response->assertStatus(403);
-        $response->assertSee('Halaman ini belum bisa Anda buka');
+        $response->assertSee('Anda tidak memiliki akses ke halaman ini');
         $response->assertDontSee('Unauthorized action.');
         $response->assertDontSee('Keterangan');
     }
@@ -67,24 +66,25 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->get('/alamat-yang-salah-ketik');
 
         $response->assertStatus(404);
-        $response->assertSee('Halaman yang Anda tuju tidak tersedia');
+        $response->assertSee('Halaman tidak ditemukan');
         $response->assertDontSee('name="search"', false);
         $response->assertDontSee('Halaman yang sering dibuka');
     }
 
     #[Test]
-    public function error_404_di_dalam_aplikasi_menawarkan_cari_pelanggan_dan_tautan_sesuai_izin(): void
+    public function error_404_di_dalam_aplikasi_cukup_tombol_kembali_tanpa_kolom_cari(): void
     {
+        // Revisi rancangan user 2026-12-17: kolom cari & tautan cepat dihapus.
         Route::middleware(['web', 'auth'])->get('/_uji/pelanggan-terhapus', fn () => abort(404));
         $this->loginAsAdmin();
 
         $response = $this->get('/_uji/pelanggan-terhapus');
 
         $response->assertStatus(404);
-        $response->assertSee('action="'.route('customers.index').'"', false);
-        $response->assertSee('name="search"', false);
-        $response->assertSee('Halaman yang sering dibuka');
-        $response->assertSee(route('invoices.index'), false);
+        $response->assertSee('Kembali ke Dashboard');
+        $response->assertSee('Halaman sebelumnya');
+        $response->assertDontSee('name="search"', false);
+        $response->assertDontSee('Halaman yang sering dibuka');
     }
 
     #[Test]
@@ -95,29 +95,26 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->from('/tasks-saya')->post('/_uji/simpan-laporan');
 
         $response->assertStatus(419);
-        $response->assertSee('Sesi Anda sudah berakhir');
-        $response->assertSee('Isian terakhir belum tersimpan.');
+        $response->assertSee('Sesi Anda telah berakhir');
+        $response->assertSee('Perhatian:');
         $response->assertSee('href="'.url('/tasks-saya').'"', false);
         $response->assertSee('href="'.route('login').'"', false);
     }
 
     #[Test]
-    public function error_500_menampilkan_kode_referensi_yang_sama_dengan_di_log(): void
+    public function error_500_tidak_membocorkan_detail_exception_dan_tanpa_kode_referensi(): void
     {
+        // Revisi rancangan user 2026-12-17: kotak kode referensi dihapus.
         Route::middleware('web')->get('/_uji/rusak', fn () => throw new RuntimeException('detail internal rahasia'));
-
-        $kodeDiLog = null;
-        Event::listen(MessageLogged::class, function (MessageLogged $log) use (&$kodeDiLog) {
-            $kodeDiLog = $log->context['error_ref'] ?? $kodeDiLog;
-        });
 
         $response = $this->get('/_uji/rusak');
 
         $response->assertStatus(500);
-        $response->assertSee('Maaf, terjadi kendala di sistem kami');
+        $response->assertSee('Terjadi kesalahan pada sistem');
+        $response->assertSee('Coba lagi');
         $response->assertDontSee('detail internal rahasia');
-        $this->assertMatchesRegularExpression('/^ERR-[0-9A-F]{8}$/', (string) $kodeDiLog);
-        $response->assertSee($kodeDiLog);
+        $response->assertDontSee('Kode referensi');
+        $response->assertDontSee('ERR-');
     }
 
     #[Test]
@@ -132,7 +129,7 @@ class HalamanErrorKustomTest extends TestCase
             $jumlahQuery++;
         });
 
-        $this->get('/_uji/rusak-db')->assertStatus(500)->assertSee('Gangguan sistem');
+        $this->get('/_uji/rusak-db')->assertStatus(500)->assertSee('Kesalahan server');
 
         $this->assertSame(0, $jumlahQuery);
     }
@@ -145,7 +142,7 @@ class HalamanErrorKustomTest extends TestCase
         $response = $this->get('/_uji/abort-500');
 
         $response->assertStatus(500);
-        $response->assertSee('Maaf, terjadi kendala di sistem kami');
+        $response->assertSee('Terjadi kesalahan pada sistem');
         $response->assertDontSee('Kode referensi');
     }
 
@@ -165,7 +162,7 @@ class HalamanErrorKustomTest extends TestCase
             $response = $this->get('/login');
 
             $response->assertStatus(503);
-            $response->assertSee('Sistem sedang kami perbarui');
+            $response->assertSee('Sistem sedang dalam pemeliharaan');
             $response->assertSee('Pukul 13:10 WIB');
             $response->assertSee('<meta http-equiv="refresh" content="30">', false);
         } finally {
@@ -197,7 +194,7 @@ class HalamanErrorKustomTest extends TestCase
             file_get_contents($fileStatis),
             'public/errors/50x.html tertinggal dari resources/views/errors/nginx-50x.blade.php — render ulang (perintah ada di kepala view).'
         );
-        $this->assertStringContainsString('Sistem belum dapat dijangkau', file_get_contents($fileStatis));
+        $this->assertStringContainsString('Server tidak dapat dijangkau', file_get_contents($fileStatis));
     }
 
     #[Test]
@@ -218,6 +215,6 @@ class HalamanErrorKustomTest extends TestCase
 
         $response->assertStatus(404);
         $this->assertStringContainsString('application/json', (string) $response->headers->get('Content-Type'));
-        $response->assertDontSee('Halaman yang Anda tuju tidak tersedia');
+        $response->assertDontSee('Halaman tidak ditemukan');
     }
 }
