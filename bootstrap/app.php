@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsurePortalClientSecret;
 use App\Http\Middleware\EnsurePortalCustomerToken;
 use App\Http\Middleware\EnsureWebAWriteToken;
 use App\Http\Middleware\PortalStaffToken;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -94,4 +95,26 @@ return Application::configure(basePath: dirname(__DIR__))
         // pengaman ini tidak bisa lupa kepasang lagi kalau field serupa
         // ditambah di tempat lain nanti.
         $exceptions->dontFlash(['pin', 'hp_last4', 'new_pin', 'new_pin_confirmation', 'new_password']);
+
+        // Sesi habis saat navigasi hx-boost (layouts/app.blade.php) — tanpa
+        // ini Laravel balas 302 ke /login, XHR htmx mengikutinya diam-diam,
+        // lalu <body> halaman login ditempel ke halaman lama. Gaya login ada
+        // di <head>-nya sendiri yang TIDAK ikut ditukar boost ⇒ form login
+        // tampil polos tanpa style. HX-Redirect memaksa htmx pindah halaman
+        // penuh (location.href) — header ini diproses htmx SEBELUM status
+        // dicek, jadi 401 aman dan tidak memicu htmx:responseError.
+        // Request JSON tetap jatuh ke 401 JSON bawaan (return null).
+        $exceptions->render(function (AuthenticationException $e, Request $request) {
+            if (! $request->hasHeader('HX-Request') || $request->expectsJson()) {
+                return null;
+            }
+
+            // Pertahankan perilaku redirect()->guest(): setelah login user
+            // kembali ke halaman yang tadi diklik.
+            if ($request->isMethod('GET')) {
+                redirect()->setIntendedUrl($request->fullUrl());
+            }
+
+            return response('', 401)->header('HX-Redirect', $e->redirectTo($request) ?? route('login'));
+        });
     })->create();
