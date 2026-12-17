@@ -773,6 +773,35 @@ body {
   border-left-color: #0ea5e9 !important;
 }
 
+/* Penjaga submit global (resources/js/submit-guard.js). Tombol sengaja tidak
+   `disabled` (name/value-nya harus tetap terkirim) — kunci visual di sini,
+   kunci sebenarnya di listener capture. */
+.is-submit-locked {
+  pointer-events: none;
+  cursor: progress;
+  opacity: 0.75;
+}
+/* Hanya tombol yang memang terlihat & sedang mengirim — jangan display ke
+   semua tombol terkunci: tombol ber-class `hidden` bisa ikut muncul. */
+button.is-submit-busy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+.submit-guard-spinner {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  animation: submit-guard-spin 0.8s linear infinite;
+}
+@keyframes submit-guard-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .submit-guard-spinner { animation-duration: 2.4s; }
+}
+
 /* ─────────────────────────────────────────────────────────────
    WHUSNET Shell — Glass Topbar & Sidebar Light Mode
    Sesuai Design.md §3.2 & §1.9

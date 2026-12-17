@@ -8,6 +8,16 @@ window.addEventListener('beforeunload', () => {
     NProgress.start();
 });
 
+/* Penjaga submit global: tombol "Memproses…" + buang kirim dobel untuk SEMUA
+   form POST, termasuk jalur dialog konfirmasi & submit() programatik.
+   Alasan & batasnya di kepala submit-guard.js. */
+import { installSubmitGuard } from './submit-guard';
+
+installSubmitGuard({
+    onLock: () => NProgress.start(),
+    onUnlock: () => NProgress.done(),
+});
+
 import './bootstrap';
 import './image-source-picker';
 import './image-compress';
