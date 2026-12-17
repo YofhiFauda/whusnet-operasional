@@ -58,3 +58,7 @@ Schedule::command('inventory:expire-overdue-custody')->dailyAt('00:07');
 // Peringatan belum setor teknisi (ADHOC-122). Jam sama dengan config
 // `billing.technician_close_time` (default 23:59). Hanya notifikasi.
 Schedule::command('technicians:notify-unsettled')->dailyAt((string) config('billing.technician_close_time', '23:59'));
+
+// Kamus Saran Kata (algoritma bantu gel. 4 §5) — data turunan read-only,
+// dibangun malam saat sepi. Gagal = kamus lama tetap dipakai / fitur diam.
+Schedule::command('phrase-suggestions:build')->dailyAt('02:30');

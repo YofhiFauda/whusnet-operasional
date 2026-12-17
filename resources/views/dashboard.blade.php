@@ -2,8 +2,6 @@
 
 @section('title', 'Dashboard')
 @section('page_title', 'Dashboard Operasional')
-@section('breadcrumb_parent', 'Dashboard')
-@section('breadcrumb_parent_url', route('dashboard'))
 @section('meta_description', 'Ringkasan kondisi pelanggan, keuangan, gangguan internet, pekerjaan lapangan, dan stok gudang')
 
 {{--
@@ -93,6 +91,16 @@
             </div>
         </div>
     </header>
+
+    {{-- Ringkasan Harian (algoritma bantu gel. 4 §3): kalimat fakta hari ini,
+         tanpa warna status. Tidak ikut filter bulan — tanggalnya ditulis
+         eksplisit supaya tidak tertukar dengan angka periode di bawah. --}}
+    @if($dailySummary)
+        <x-ui.card data-daily-summary>
+            <p class="text-[10px] font-semibold uppercase tracking-[0.07em] text-text-muted">Ringkasan hari ini</p>
+            <p class="mt-1 text-[13px] leading-relaxed text-text-main">{{ $dailySummary['text'] }}</p>
+        </x-ui.card>
+    @endif
 
     {{-- ── FILTER BAR (naked, §1.8) + TAB BAR ─────────────────────────── --}}
     <div class="space-y-3">
@@ -1004,7 +1012,8 @@
             });
         }
 
-        // 7. Tren 6 bulan per region (small multiples, Rapor Region).
+        // 7. Tren 6 bulan per region (small multiples, Rapor Region): panel
+        // Pelanggan (tumbuh bersih + churn) & panel Penagihan (tertagih).
         // Satu seri berwarna (region ini) + pembanding abu putus-putus
         // (seluruh region) + garis target bertitik. Skala Y sama di semua
         // kartu — kalau tiap kartu auto-scale, garis 85% di satu region bisa
@@ -1016,19 +1025,46 @@
             // primary. Nilai ini lolos dataviz validate_palette (kontras ≥ 3:1,
             // ΔE ≥ 15 vs primary) di dua tema.
             const reference = isDarkMode ? '#8A8A8A' : '#929292';
-            const pct = (v, d) => v === null || v === undefined ? '-' : v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+            const pct = (v, d, signed = false) => v === null || v === undefined ? '-'
+                : (signed && v > 0 ? '+' : '') + v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+            const num = (v) => (v ?? 0).toLocaleString('id-ID');
+            const rp = (v) => v >= 1e9 ? 'Rp ' + (v / 1e9).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M'
+                : v >= 1e6 ? 'Rp ' + (v / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt'
+                : 'Rp ' + num(v);
             const allValues = (key) => trendData.branches.flatMap((b) => b[key]).concat(trendData.network[key]).filter((v) => v !== null);
             // Tertagih: sumbu TIDAK dari 0 — semua region biasanya di 80–100%,
             // di sumbu 0–100 turun 95→86 tampak datar. Garis (bukan batang)
             // sah dipotong; batas bawah tetap SAMA di semua kartu.
             const collectionMin = Math.max(0, Math.floor((Math.min(trendData.target.collection_rate, ...allValues('collection_rate')) - 5) / 10) * 10);
+            // Tumbuh bersih bisa minus (putus > baru) → sumbu bawah ikut turun.
+            // Sumbu dibatasi ±AXIS_CAP: region yang baru buka bisa tumbuh
+            // +300%/bln (19 → 76 pelanggan, dev DB 2026-12-17) dan, karena
+            // skala dipakai bersama, menggepengkan garis semua region lain.
+            // Titik di luar batas terpotong di tepi grafik; angka aslinya tetap
+            // di tooltip, ringkasan kartu, dan tabel "Lihat angka".
+            const AXIS_CAP = 15;
+            const growthValues = allValues('growth_rate');
             const scale = {
-                collection_rate: { min: collectionMin, max: 100, decimals: 1 },
+                collection_rate: { min: collectionMin, max: 100, decimals: 1, signed: false },
+                growth_rate: {
+                    min: Math.max(-AXIS_CAP, Math.min(0, Math.floor(Math.min(0, ...growthValues) - 0.5))),
+                    max: Math.min(AXIS_CAP, Math.max(trendData.target.growth_rate * 2, Math.ceil(Math.max(0, ...growthValues) + 0.5))),
+                    decimals: 2,
+                    signed: true,
+                },
                 churn_rate: {
                     min: 0,
-                    max: Math.max(trendData.target.churn_rate * 2, Math.ceil(Math.max(0, ...allValues('churn_rate')) + 0.5)),
+                    max: Math.min(AXIS_CAP, Math.max(trendData.target.churn_rate * 2, Math.ceil(Math.max(0, ...allValues('churn_rate')) + 0.5))),
                     decimals: 2,
+                    signed: false,
                 },
+            };
+            // Angka mentah di balik tiap persen — tooltip tidak boleh cuma
+            // persen (keluhan user 2026-12-17: "perhitungannya kurang jelas").
+            const rawDetail = {
+                collection_rate: (s, i) => rp(s.collected[i]) + ' dari ' + rp(s.invoiced[i]),
+                growth_rate: (s, i) => '+' + num(s.new[i]) + ' baru − ' + num(s.terminated[i]) + ' putus, awal ' + num(s.customers_start[i]),
+                churn_rate: (s, i) => num(s.terminated[i]) + ' putus dari ' + num(s.customers_start[i]),
             };
 
             document.querySelectorAll('canvas[data-branch-trend]').forEach((canvas) => {
@@ -1084,7 +1120,13 @@
                             legend: { display: false },
                             tooltip: {
                                 filter: (item) => item.dataset.label !== 'Target',
-                                callbacks: { label: (ctx) => ctx.dataset.label + ': ' + pct(ctx.raw, scale[key].decimals) },
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const source = ctx.datasetIndex === 0 ? branch : trendData.network;
+                                        return ctx.dataset.label + ': ' + pct(ctx.raw, scale[key].decimals, scale[key].signed)
+                                            + ' (' + rawDetail[key](source, ctx.dataIndex) + ')';
+                                    },
+                                },
                             },
                         },
                         scales: {
@@ -1093,7 +1135,7 @@
                                 min: scale[key].min,
                                 max: scale[key].max,
                                 grid: { color: gridColor },
-                                ticks: { color: color.textMuted, font: fontData, maxTicksLimit: 3, callback: (v) => v + '%' },
+                                ticks: { color: color.textMuted, font: fontData, maxTicksLimit: 3, callback: (v) => (scale[key].signed && v > 0 ? '+' : '') + v + '%' },
                             },
                         },
                     },

@@ -118,6 +118,24 @@ yang turun pelan berbulan-bulan dari yang sekali jelek lalu pulih.
   (token text-disabled kontras < 3:1, text-muted terlalu mirip primary).
 - Biaya di dev DB: build total 131 ms, +8 query (1 per bulan untuk Tertagih).
 
+### 2d. Revisi 2026-12-17 (ADHOC-396): panel dipisah + angka mentah
+
+Keluhan user: panel terbaca tren pertumbuhan pelanggan (ada Churn) padahal
+isinya Tertagih (tagihan); persennya tidak jelas asalnya.
+
+- Dua panel: **Tren Pelanggan** (tumbuh bersih + churn) & **Tren Penagihan**
+  (tertagih). Judul menyebut isinya.
+- Pelanggan per bulan direkonstruksi dari `customer_services.activation_date`
+  + `customers.terminated_at`: Awal (aktivasi < tgl 1 & belum putus), Baru,
+  Putus, Akhir = Awal + Baru − Putus. `customer_status_logs` tidak dipakai —
+  di dev baru tercatat sejak 2026-12, 6 bulan tutup jadi "0 baru" palsu.
+  Poin penyebut churn di §2c (aktif sekarang + putus sesudahnya) **diganti**.
+- Hanya status pernah-aktif; calon pelanggan punya activation_date sementara.
+  terminated_at pelanggan yang kembali aktif diabaikan.
+- Tiap persen disertai angka mentah: kartu "(X dari Y)", tooltip, tabel
+  "Lihat angka & cara hitung". Sumbu tumbuh/churn dibatasi ±15%.
+- Belum: kolom Tumbuh/bln tabel Rapor masih dari log status.
+
 ## 3. Batasan / Lanjutan
 
 - Pembanding periode lalu untuk rasio ber-penyebut snapshot (churn, gangguan/100)

@@ -14,15 +14,42 @@
     ulang di meja. Menjumlahkan (3) ke mana pun berarti mengakui uang yang
     belum pernah dilihat.
 
+    Sejak 2026-12-16 ketiganya ARUS PER BULAN (keputusan user): default bulan
+    berjalan, bisa dipilih bulan sebelumnya (`kas_bulan`). Brankas & Masuk
+    Bank berpatokan tanggal DIPERIKSA; Dalam Perjalanan tanggal DISETOR.
+
     Parameter: $brankas (float), $bank (array{total,per_bank}),
-               $dalamPerjalanan (float), $pemilik (User)
+               $dalamPerjalanan (float), $pemilik (User), $kasBulan ('Y-m')
 --}}
+@php
+    $kasPeriode = \Carbon\CarbonImmutable::createFromFormat('!Y-m-d', $kasBulan.'-01')->locale('id')->translatedFormat('F Y');
+    // Pilihan bulan dikirim bersama parameter lain halaman (tab & filter
+    // Riwayat) supaya mengganti bulan kartu tak mereset yang sedang dibuka.
+    $kasQueryLain = collect(request()->query())->except(['kas_bulan', 'page']);
+@endphp
 <div class="space-y-2">
-    <div>
-        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Kas Diterima — {{ $pemilik->name }}</h2>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Uang yang sudah Anda periksa dan terima dari para admin.
-        </p>
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <div>
+            <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Kas Diterima — {{ $pemilik->name }}</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Uang yang Anda periksa dan terima dari para admin pada <strong data-kas-periode>{{ $kasPeriode }}</strong>.
+            </p>
+        </div>
+        <form method="GET" action="{{ route('cash-deposits.index') }}" x-data class="flex items-center gap-2 shrink-0">
+            @foreach ($kasQueryLain as $key => $value)
+                @if (is_scalar($value))
+                    <input type="hidden" name="{{ $key }}" value="{{ $value }}">
+                @endif
+            @endforeach
+            <label for="kas-bulan" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Bulan</label>
+            <input id="kas-bulan" type="month" name="kas_bulan" value="{{ $kasBulan }}" max="{{ now()->format('Y-m') }}"
+                   @change="$el.form.requestSubmit()"
+                   class="text-xs px-3 py-1.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500">
+            <noscript><button type="submit" class="text-xs font-semibold text-sky-600">Tampilkan</button></noscript>
+            @if ($kasBulan !== now()->format('Y-m'))
+                <a href="{{ route('cash-deposits.index', $kasQueryLain->all()) }}" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400 hover:underline">Bulan ini</a>
+            @endif
+        </form>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
@@ -37,13 +64,13 @@
             <div class="mt-2 text-lg sm:text-2xl font-bold text-slate-900 dark:text-slate-100 font-mono truncate">
                 Rp {{ number_format($brankas, 0, ',', '.') }}
             </div>
-            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Uang fisik hasil setoran tunai admin yang sudah Anda hitung.</p>
+            <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Cash — setoran tunai admin yang Anda hitung.</p>
         </div>
 
         {{-- 2. Masuk bank --}}
         <div class="bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 rounded-2xl p-4 shadow-xs">
             <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Masuk Bank Bulan Ini</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Masuk Bank (Transfer)</span>
                 <div class="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                 </div>

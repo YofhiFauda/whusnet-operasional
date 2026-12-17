@@ -22,6 +22,7 @@ use App\Services\EffectiveAccessService;
 use App\Services\FopTaskProvisioningService;
 use App\Services\NumberSequenceService;
 use App\Support\LikeSearch;
+use App\Support\PhoneSearch;
 use App\Support\ReasonValidationRule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -90,7 +91,9 @@ class CustomerRegistrationVerificationController extends Controller
                 $q->where('full_name', 'like', "%{$search}%")
                     ->orWhere('identity_number', 'like', "%{$search}%")
                     ->orWhere('primary_phone', 'like', "%{$search}%")
-                    ->orWhere('customer_code', 'like', "%{$search}%");
+                    ->orWhere('customer_code', 'like', "%{$search}%")
+                    // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                    ->when(PhoneSearch::core($search), fn ($phoneQuery, string $core) => $phoneQuery->orWhere('primary_phone', 'like', "%{$core}%"));
             });
         }
 

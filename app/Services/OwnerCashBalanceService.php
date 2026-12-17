@@ -74,11 +74,22 @@ class OwnerCashBalanceService
      * karena — sama seperti di tingkat kolektor — uang lebih dikembalikan fisik
      * saat itu juga, jadi tak pernah mengendap di brankas.
      */
-    public function saldoBrankas(User $owner): float
+    /**
+     * Periode opsional (keputusan user 2026-12-16): halaman Setoran Kas
+     * menampilkan kartu ini sebagai ARUS per bulan — tunai yang DIPERIKSA
+     * (`verified_at`) dalam bulan itu — bukan tumpukan sejak awal waktu.
+     * Alasannya sama dengan Masuk Bank: sistem tak mencatat uang KELUAR dari
+     * brankas (disetor ke bank / dipakai), jadi angka kumulatif cuma terus
+     * naik dan menjauh dari uang fisik. Tanpa periode = kumulatif (perilaku
+     * lama, dipakai test & pemanggil lain).
+     */
+    public function saldoBrankas(User $owner, ?string $sejak = null, ?string $sampai = null): float
     {
         return Money::sum(
             $this->receivedDepositsQuery($owner)
                 ->where('channel', CashDepositChannel::TUNAI_BRANKAS->value)
+                ->when($sejak !== null && $sampai !== null, fn (Builder $q) => $q
+                    ->whereBetween('verified_at', [$sejak.' 00:00:00', $sampai.' 23:59:59']))
                 ->get(['id', 'declared_amount', 'difference'])
                 ->map(fn (CashDeposit $deposit) => Money::atLeastZero(
                     Money::sub($deposit->declared_amount, Money::atLeastZero($deposit->difference))
@@ -125,12 +136,17 @@ class OwnerCashBalanceService
      * Di-scope Region seperti query lain — Owner lolos lewat `applyUserScope()`,
      * atasan region hanya melihat setoran wilayahnya.
      */
-    public function dalamPerjalanan(User $viewer): float
+    public function dalamPerjalanan(User $viewer, ?string $sejak = null, ?string $sampai = null): float
     {
+        // Dengan periode: setoran yang DISETOR (`submitted_at`) pada periode
+        // itu dan masih belum diperiksa — belum ada tanggal periksa untuk
+        // dijadikan patokan. Tanpa periode: seluruh yang masih menunggu.
         $pending = CashDeposit::query()
             ->realDeposits()
             ->applyUserScope($viewer)
             ->where('status', CashDepositStatus::MENUNGGU_VERIFIKASI->value)
+            ->when($sejak !== null && $sampai !== null, fn (Builder $q) => $q
+                ->whereBetween('submitted_at', [$sejak.' 00:00:00', $sampai.' 23:59:59']))
             ->get(['id']);
 
         return Money::sum(

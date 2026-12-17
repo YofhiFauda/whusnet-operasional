@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\PaymentStatus;
 use App\Enums\TaskType;
 use App\Models\Customer;
+use App\Models\CustomerService;
 use App\Models\CustomerStatusLog;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -344,39 +345,169 @@ class DashboardRaporCabangInsightTest extends TestCase
         $this->assertSame(['Region RPA'], array_column($trend['branches'], 'name'));
     }
 
+    /**
+     * Gejala (keluhan user 2026-12-17): panel "Tren 6 Bulan per Region"
+     * terbaca tren pertumbuhan pelanggan, padahal separuh isinya Tertagih
+     * (tagihan). Pelanggan & penagihan wajib panel terpisah yang judulnya
+     * menyebut isinya.
+     */
     #[Test]
-    public function halaman_dashboard_merender_chart_tren_cabang(): void
+    public function tren_pelanggan_dan_tren_penagihan_tampil_di_panel_terpisah(): void
     {
+        $this->travelTo('2026-07-15 10:00:00');
+        $this->pelangganAktif($this->popLemah, 5, '2025-01-10');
         $this->tagihanDibayar($this->popLemah, 'RPB-1', '2026-06', 100000, 50000);
 
         $this->actingAs($this->owner())
-            ->get(route('dashboard', ['period_from' => '2026-06', 'period_to' => '2026-06']))
+            ->get(route('dashboard', ['period_from' => '2026-07', 'period_to' => '2026-07']))
             ->assertOk()
-            ->assertSee('Tren 6 Bulan per Region')
-            ->assertSee('data-branch-trend', false)
+            ->assertDontSee('Tren 6 Bulan per Region')
+            ->assertSee('Tren Pelanggan 6 Bulan per Region')
+            ->assertSee('Tren Penagihan 6 Bulan per Region')
+            ->assertSee('data-metric="growth_rate"', false)
+            ->assertSee('data-metric="churn_rate"', false)
+            ->assertSee('data-metric="collection_rate"', false)
             ->assertSee('id="data-branch-trend"', false);
+    }
+
+    /**
+     * Gejala: "tumbuh" tidak bisa ditampilkan untuk 6 bulan ke belakang
+     * karena customer_status_logs baru tercatat sejak sistem live — data
+     * impor legacy tidak punya log. Tren pelanggan wajib direkonstruksi dari
+     * tanggal aktivasi layanan & tanggal putus, TANPA butuh log status.
+     */
+    #[Test]
+    public function tren_pelanggan_direkonstruksi_dari_tanggal_aktivasi_tanpa_log_status(): void
+    {
+        $this->travelTo('2026-07-15 10:00:00');
+        // 20 pelanggan lama (aktivasi 2025), 2 baru Mei, 1 baru Juni.
+        $pelanggan = $this->pelangganAktif($this->popKuat, 20, '2025-01-10');
+        $this->pelangganAktif($this->popKuat, 2, '2026-05-20', 'B');
+        $this->pelangganAktif($this->popKuat, 1, '2026-06-03', 'C');
+        $pelanggan[0]->forceFill(['status' => 'terminated', 'terminated_at' => '2026-05-10 00:00:00'])->saveQuietly();
+        $pelanggan[1]->forceFill(['status' => 'terminated', 'terminated_at' => '2026-06-25 00:00:00'])->saveQuietly();
+
+        $this->assertSame(0, CustomerStatusLog::count(), 'Skenario ini justru tanpa riwayat status.');
+
+        $rpa = collect($this->trenJuli()['branches'])->firstWhere('name', 'Region RPA');
+
+        // Indeks 4 = Mei, 5 = Juni.
+        $this->assertSame(20, $rpa['customers_start'][4]);
+        $this->assertSame(2, $rpa['new'][4]);
+        $this->assertSame(1, $rpa['terminated'][4]);
+        $this->assertSame(21, $rpa['customers_end'][4]);
+        $this->assertSame(5.0, $rpa['growth_rate'][4], '(2 baru − 1 putus) ÷ 20 awal');
+        $this->assertSame(5.0, $rpa['churn_rate'][4], '1 putus ÷ 20 awal');
+
+        // Akhir Mei = Awal Juni — angka mentah bisa dicek ulang manual.
+        $this->assertSame($rpa['customers_end'][4], $rpa['customers_start'][5]);
+        $this->assertSame(1, $rpa['new'][5]);
+        $this->assertSame(1, $rpa['terminated'][5]);
+        $this->assertSame(0.0, $rpa['growth_rate'][5]);
+        $this->assertSame(4.76, $rpa['churn_rate'][5], '1 putus ÷ 21 awal');
+    }
+
+    /**
+     * Calon pelanggan di pipeline sudah punya activation_date sementara
+     * (= tanggal daftar). Mereka belum pelanggan → tidak boleh tercatat
+     * "Baru". Pelanggan yang sudah kembali aktif tidak boleh hilang dari
+     * hitungan gara-gara terminated_at lamanya masih terisi.
+     */
+    #[Test]
+    public function calon_pelanggan_tidak_dihitung_baru_dan_pelanggan_kembali_aktif_tetap_dihitung(): void
+    {
+        $this->travelTo('2026-07-15 10:00:00');
+        $calon = $this->pelangganAktif($this->popKuat, 1, '2026-06-05', 'P');
+        $calon[0]->forceFill(['status' => 'waiting_installation'])->saveQuietly();
+        $kembali = $this->pelangganAktif($this->popKuat, 1, '2025-01-10', 'K');
+        $kembali[0]->forceFill(['terminated_at' => '2026-03-01 00:00:00'])->saveQuietly();
+
+        $rpa = collect($this->trenJuli()['branches'])->firstWhere('name', 'Region RPA');
+
+        $this->assertSame(0, $rpa['new'][5], 'Calon pelanggan bukan pelanggan baru.');
+        $this->assertSame([0, 0, 0, 0, 0, 0], $rpa['terminated']);
+        $this->assertSame(1, $rpa['customers_start'][2], 'Pelanggan kembali aktif tetap berlangganan di Maret.');
+    }
+
+    #[Test]
+    public function tren_penagihan_menyertakan_nominal_tagihan_dan_dibayar(): void
+    {
+        $this->travelTo('2026-07-15 10:00:00');
+        $this->tagihanDibayar($this->popLemah, 'RPB-JUN', '2026-06', 100000, 60000);
+
+        $rpb = collect($this->trenJuli()['branches'])->firstWhere('name', 'Region RPB');
+
+        $this->assertSame(100000.0, $rpb['invoiced'][5]);
+        $this->assertSame(60000.0, $rpb['collected'][5]);
+        $this->assertSame(60.0, $rpb['collection_rate'][5]);
+    }
+
+    /**
+     * Persen tanpa angka mentah = user tidak bisa mengecek hitungannya.
+     * Kartu & tabel wajib menampilkan "X dari Y" di samping persen.
+     */
+    #[Test]
+    public function halaman_menampilkan_angka_mentah_di_samping_persen(): void
+    {
+        $this->travelTo('2026-07-15 10:00:00');
+        $pelanggan = $this->pelangganAktif($this->popKuat, 20, '2025-01-10');
+        $pelanggan[0]->forceFill(['status' => 'terminated', 'terminated_at' => '2026-06-10 00:00:00'])->saveQuietly();
+        $this->tagihanDibayar($this->popLemah, 'RPB-JUN', '2026-06', 100000, 60000);
+
+        $this->actingAs($this->owner())
+            ->get(route('dashboard', ['period_from' => '2026-07', 'period_to' => '2026-07']))
+            ->assertOk()
+            // Churn Juni RPA: 1 putus dari 20 awal.
+            ->assertSee('5,00%')
+            ->assertSee('(1 dari 20)')
+            ->assertSee('Rp 60.000 dari Rp 100.000')
+            ->assertSee('Awal bulan')
+            ->assertSee('Akhir bulan');
     }
 
     /**
      * @return list<Customer>
      */
-    private function pelangganAktif(Pop $pop, int $jumlah): array
+    private function pelangganAktif(Pop $pop, int $jumlah, ?string $aktivasi = null, string $seri = 'A'): array
     {
         $hasil = [];
         for ($i = 1; $i <= $jumlah; $i++) {
-            $hasil[] = Customer::create([
-                'full_name' => "Pelanggan {$pop->pop_code} {$i}",
-                'customer_code' => sprintf('C-%s-%06d', $pop->pop_code, $i),
-                'primary_phone' => '0812000'.str_pad((string) $i, 5, '0', STR_PAD_LEFT),
+            $customer = Customer::create([
+                'full_name' => "Pelanggan {$pop->pop_code} {$seri}{$i}",
+                'customer_code' => sprintf('C-%s-%s%05d', $pop->pop_code, $seri, $i),
+                'primary_phone' => '0812'.ord($seri).str_pad((string) $i, 5, '0', STR_PAD_LEFT),
                 'gender' => 'Laki-laki',
                 'pop_id' => $pop->id,
                 'status' => 'active',
                 'data_completeness_status' => 'siap_billing',
                 'registration_date' => '2020-01-01',
             ]);
+            if ($aktivasi !== null) {
+                CustomerService::create([
+                    'customer_id' => $customer->id,
+                    'package_name_snapshot' => 'Paket Uji',
+                    'monthly_price' => 100000,
+                    'total_monthly_bill' => 100000,
+                    'activation_date' => $aktivasi,
+                    'service_status' => 'aktif',
+                    'billing_status' => 'active',
+                ]);
+            }
+            $hasil[] = $customer;
         }
 
         return $hasil;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function trenJuli(): array
+    {
+        return $this->actingAs($this->owner())
+            ->get(route('dashboard', ['period_from' => '2026-07', 'period_to' => '2026-07']))
+            ->assertOk()
+            ->viewData('stats')['branch_insight']['trend'];
     }
 
     /**

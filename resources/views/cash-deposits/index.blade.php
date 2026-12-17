@@ -51,22 +51,13 @@
         </x-ui.alert>
     @endif
 
-    {{-- Pesan sukses tampil sebagai toast global (components/toast). --}}
-
-    {{-- Titik nol: tanpa banner ini, saldo hari pertama terbaca sebagai seluruh
-         riwayat perusahaan (§7.4). --}}
-    @if ($zeroPointNote)
-        <div class="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
-            <span class="font-semibold">Titik nol pencatatan kas.</span> {{ $zeroPointNote }}
-        </div>
-    @endif
-
     {{-- ============ CARD ANALISA PENERIMAAN ============ --}}
     @include('partials.owner-cash-balance-card', [
         'brankas' => $ownerBrankas,
         'bank' => $ownerBank,
         'dalamPerjalanan' => $ownerDalamPerjalanan,
         'pemilik' => auth()->user(),
+        'kasBulan' => $kasBulan,
     ])
 
     {{-- ============ SETORAN MASUK ============ --}}

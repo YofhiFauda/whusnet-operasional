@@ -75,6 +75,7 @@
                     <label class="block mb-1.5" style="font-size:13px;font-weight:500;color:var(--color-text-secondary)">
                         Detail Kendala &amp; Solusi <span style="color:var(--color-error)">*</span>
                     </label>
+                    <x-phrase-suggest field="kendala">
                     <textarea name="kendala_teknis"
                               rows="4"
                               required
@@ -83,6 +84,7 @@
                               style="border:1px solid var(--color-border);background:var(--color-background);color:var(--color-text-main);padding:10px 12px;resize:vertical;outline:none;font-family:var(--font-ui,'Inter',sans-serif)"
                               onfocus="this.style.borderColor='var(--color-primary)';this.style.boxShadow='0 0 0 3px rgba(2,132,199,0.15)'"
                               onblur="this.style.borderColor='var(--color-border)';this.style.boxShadow='none'">{{ old('kendala_teknis') }}</textarea>
+                    </x-phrase-suggest>
                 </div>
             </div>
 

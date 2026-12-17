@@ -26,6 +26,7 @@ use App\Services\TaskService;
 use App\Services\TaskWorkToolService;
 use App\Services\TelegramBotService;
 use App\Support\LikeSearch;
+use App\Support\PhoneSearch;
 use App\Support\SafeUrl;
 use App\Support\UploadLimit;
 use Illuminate\Http\RedirectResponse;
@@ -75,7 +76,9 @@ class CustomerSurveyController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('full_name', 'like', "%{$search}%")
                     ->orWhere('identity_number', 'like', "%{$search}%")
-                    ->orWhere('primary_phone', 'like', "%{$search}%");
+                    ->orWhere('primary_phone', 'like', "%{$search}%")
+                    // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                    ->when(PhoneSearch::core($search), fn ($phoneQuery, string $core) => $phoneQuery->orWhere('primary_phone', 'like', "%{$core}%"));
             });
         }
 

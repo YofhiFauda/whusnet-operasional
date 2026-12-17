@@ -15,9 +15,11 @@ use App\Models\TicketIssueCategory;
 use App\Models\User;
 use App\Services\ClientRequestDateService;
 use App\Services\FopTaskRecommendationService;
+use App\Services\SimilarTicketService;
 use App\Services\TicketService;
 use App\Support\IndonesianDate;
 use App\Support\LikeSearch;
+use App\Support\PhoneSearch;
 use App\Support\UploadLimit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -582,6 +584,20 @@ class TicketController extends Controller
         return view('tickets.partials._status-panel', ['ticket' => $ticket->fresh()]);
     }
 
+    /**
+     * Isi panel "Tiket serupa" — gerbang SAMA dengan show(): yang boleh buka
+     * Detail tiket ini boleh lihat tiket serupanya (dari Region scope-nya sendiri).
+     */
+    public function similar(Ticket $ticket, SimilarTicketService $similarTickets)
+    {
+        abort_unless(auth()->user()->hasPermission('tickets.view'), 403);
+        $this->authorizeTicketScope($ticket);
+
+        return view('tickets.partials._similar-tickets', [
+            'similarTickets' => $similarTickets->find($ticket, auth()->user()),
+        ]);
+    }
+
     public function show(Ticket $ticket)
     {
         abort_unless(auth()->user()->hasPermission('tickets.view'), 403);
@@ -1004,7 +1020,11 @@ class TicketController extends Controller
                     ->orWhere('cid', 'like', "%{$q}%")
                     ->orWhere('customer_code', 'like', "%{$q}%")
                     ->orWhere('primary_phone', 'like', "%{$q}%")
-                    ->orWhere('alternative_phone', 'like', "%{$q}%");
+                    ->orWhere('alternative_phone', 'like', "%{$q}%")
+                    // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                    ->when(PhoneSearch::core($q), fn ($phoneQuery, string $core) => $phoneQuery
+                        ->orWhere('primary_phone', 'like', "%{$core}%")
+                        ->orWhere('alternative_phone', 'like', "%{$core}%"));
             })
             ->limit(10)
             ->get();

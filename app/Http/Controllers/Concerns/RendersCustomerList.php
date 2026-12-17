@@ -19,6 +19,7 @@ use App\Models\Village;
 use App\Services\CustomerListColumnService;
 use App\Services\DeviceRetrievalReviewService;
 use App\Support\LikeSearch;
+use App\Support\PhoneSearch;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -168,19 +169,46 @@ trait RendersCustomerList
         // HP/NIK) tidak pernah ada spasi, jadi gate ini aman buat kontrak
         // lama (lihat `test_query_berdigit_tidak_mencocokkan_nama`, "007"
         // satu token tetap ke branch kode).
+        //
+        // Pencarian toleran (docs/plan/rancangan-algoritma-bantu-risiko-rendah.md §2):
+        //  - HP dicocokkan lewat INTI nomor (PhoneSearch::core) supaya `0812…`
+        //    menemukan `62812…` dsb. — format HP tersimpan tidak seragam dan
+        //    SENGAJA tidak dinormalisasi. Nomor yang diketik berspasi/strip
+        //    ("+62 812-345…") juga masuk branch kode lewat inti ini; nama usaha
+        //    berdigit ("Testing110 Bisnis") tetap aman karena ada hurufnya
+        //    sehingga intinya null.
+        //  - Nama dicocokkan per kata (AND, urutan bebas): "fitri yuni" menemukan
+        //    "Masudah Yuni Fitri". Kata < 2 huruf dibuang (terlalu luas).
         if ($search !== '') {
-            $query->where(function ($q) use ($search) {
+            $phoneCore = PhoneSearch::core($search);
+
+            $query->where(function ($q) use ($search, $phoneCore) {
                 if (str_contains($search, '@')) {
                     $q->where('email', 'like', "{$search}%");
-                } elseif (preg_match('/\d/', $search) && ! str_contains($search, ' ')) {
+                } elseif ($phoneCore !== null || (preg_match('/\d/', $search) && ! str_contains($search, ' '))) {
                     $q->where('customer_code', 'like', "{$search}%")
                         ->orWhere('cid', 'like', "%{$search}%")
                         ->orWhere('old_customer_id', 'like', "{$search}%")
                         ->orWhere('old_request_id', 'like', "{$search}%")
                         ->orWhere('primary_phone', 'like', "%{$search}%")
                         ->orWhere('identity_number', 'like', "%{$search}%");
+
+                    if ($phoneCore !== null) {
+                        $q->orWhere('primary_phone', 'like', "%{$phoneCore}%");
+                    }
                 } else {
-                    $q->where('full_name', 'like', "%{$search}%");
+                    $words = array_slice(array_values(array_filter(
+                        preg_split('/\s+/', $search) ?: [],
+                        fn (string $word): bool => mb_strlen($word) >= 2,
+                    )), 0, 4);
+
+                    if ($words === []) {
+                        $q->where('full_name', 'like', "%{$search}%");
+                    }
+
+                    foreach ($words as $word) {
+                        $q->where('full_name', 'like', "%{$word}%");
+                    }
                 }
             });
         }

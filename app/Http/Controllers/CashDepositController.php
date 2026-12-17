@@ -13,6 +13,7 @@ use App\Support\CashDepositHistoryFilter;
 use App\Support\ReasonValidationRule;
 use App\Support\RupiahInput;
 use App\Support\UploadLimit;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -61,9 +62,21 @@ class CashDepositController extends Controller
         // bergantung padanya.
         //
         // Tiga angka analisa penerimaan, tak pernah dijumlahkan (§11.1).
-        $ownerBrankas = $this->ownerBalance->saldoBrankas($viewer);
-        $ownerBank = $this->ownerBalance->masukBank($viewer);
-        $ownerDalamPerjalanan = $this->ownerBalance->dalamPerjalanan($viewer);
+        //
+        // Ketiganya ARUS PER BULAN (keputusan user 2026-12-16): default bulan
+        // berjalan, `kas_bulan` untuk melihat bulan sebelumnya. Parameter
+        // sendiri, terpisah dari filter tab Riwayat — kartu ini berpatokan
+        // tanggal PERIKSA (saat uang jadi kas), Riwayat tanggal SETOR.
+        $kasBulan = (string) $request->query('kas_bulan', '');
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $kasBulan)) {
+            $kasBulan = now()->format('Y-m');
+        }
+        $kasAwal = CarbonImmutable::createFromFormat('!Y-m-d', $kasBulan.'-01');
+        [$sejak, $sampai] = [$kasAwal->toDateString(), $kasAwal->endOfMonth()->toDateString()];
+
+        $ownerBrankas = $this->ownerBalance->saldoBrankas($viewer, $sejak, $sampai);
+        $ownerBank = $this->ownerBalance->masukBank($viewer, $sejak, $sampai);
+        $ownerDalamPerjalanan = $this->ownerBalance->dalamPerjalanan($viewer, $sejak, $sampai);
 
         // Dua tab (permintaan user 2026-12-16):
         //   - "Perlu Diperiksa" — antrean kerja harian, tanpa filter. Sama
@@ -128,7 +141,7 @@ class CashDepositController extends Controller
             ->value('note');
 
         return view('cash-deposits.index', compact(
-            'deposits', 'tab', 'filter', 'rekap', 'depositors', 'jumlahMenunggu', 'zeroPointNote',
+            'deposits', 'tab', 'filter', 'rekap', 'depositors', 'jumlahMenunggu', 'zeroPointNote', 'kasBulan',
             'ownerBrankas', 'ownerBank', 'ownerDalamPerjalanan',
         ));
     }

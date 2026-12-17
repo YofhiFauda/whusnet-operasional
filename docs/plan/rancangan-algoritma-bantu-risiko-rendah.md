@@ -1,7 +1,9 @@
 # Rancangan Algoritma Bantu Risiko Rendah
 
-> Status: **rancangan, belum dikoding** (ditulis 2026-12-16).
-> Cakupan: 3 fitur — (A) Pencarian toleran, (B) Peringatan lunak saat input, (C) Ringkasan fakta pelanggan.
+> Status: Fitur A **dikoding 2026-12-16** (tahap 1 List Pelanggan + tahap 2 sebelas halaman lain), belum commit. Fitur B **DITUNDA** (keputusan user 2026-12-16: terlalu berisiko untuk sekarang). Fitur C belum dikoding.
+> Cakupan: 6 usulan — (A) Pencarian toleran, (B) Peringatan lunak saat input, (C) Ringkasan fakta pelanggan,
+> (D) Isian otomatis, (E) Daftar "Perlu Dikerjakan Hari Ini", (F) Template teks siap salin.
+> D–F ditambahkan 2026-12-16 (§8–§10), belum diputuskan user, belum dikoding.
 > Dokumen ini ditulis untuk pembaca yang **tidak ikut percakapan** asalnya.
 
 ---
@@ -165,7 +167,10 @@ minimal 2 huruf, lalu `where full_name LIKE %t1% AND full_name LIKE %t2% …`.
 
 ---
 
-## 3. Fitur B — Peringatan lunak: "HP sudah dipakai"
+## 3. Fitur B — Peringatan lunak: "HP sudah dipakai" (DITUNDA)
+
+> **Ditunda user 2026-12-16: "terlalu berisiko untuk sekarang".** Jangan dikoding
+> tanpa persetujuan ulang. Bagian di bawah disimpan sebagai catatan rancangan saja.
 
 ### 3.1 Perilaku
 
@@ -245,16 +250,16 @@ Aturan tampilan:
 
 ---
 
-## 5. Keputusan terbuka (tanya user sebelum koding)
+## 5. Keputusan user (2026-12-16)
 
-1. **Normalisasi HP tersimpan?** Fitur A sengaja dibuat tanpa migrasi data. Menyeragamkan
-   2.700+ baris ke satu format (mis. `62…`) **mengubah data** dan perlu dicek
-   dampaknya ke Telegram/WA, portal pelanggan (`verifyLegacyPhoneSuffix`), serta import.
-   Usulan: jangan dilakukan dulu.
-2. **Urutan pengerjaan.** Usulan: A (List Pelanggan) → A (11 file lain) → B → C.
-   B bergantung pada A. C berdiri sendiri, jadi bisa dikerjakan paralel bila diinginkan.
-3. **Posisi strip Fitur C**: di tab Ringkasan (usulan) atau di header supaya
-   terlihat dari semua tab.
+1. **Normalisasi HP tersimpan: TIDAK.** Data HP dibiarkan dalam format apa adanya.
+   Fitur A hanya mengubah cara mencari. Alasan: menyeragamkan 2.700+ baris
+   mengubah data dan berisiko ke Telegram/WA, portal pelanggan
+   (`verifyLegacyPhoneSuffix`), serta import.
+2. **Urutan pengerjaan: disetujui** — A (List Pelanggan) → A (11 file lain) → B → C.
+   **Revisi 2026-12-16:** B ditunda (terlalu berisiko untuk sekarang); C tidak bergantung pada B.
+3. **Posisi strip Fitur C: tab Ringkasan** (untuk sementara). Pindah ke header
+   bisa dipertimbangkan nanti bila staf butuh terlihat dari semua tab.
 
 ---
 
@@ -291,3 +296,118 @@ di browser (Playwright), karena test feature hanya membuktikan endpoint-nya.
   (peringatan HP), `customers/show.blade.php` (include strip).
 - **Tidak disentuh:** skema DB, data tersimpan, Region scope, alur Ticket ↔ FopTask,
   billing/pembayaran.
+
+---
+
+> **§8–§10 ditambahkan 2026-12-16.** Usulan awal ada 6, tapi rancangan pertama
+> hanya memuat 3 (A–C). Ketiga sisanya ditulis di sini dengan pola yang sama:
+> diagnosa dulu, baru usulan. Prinsip pengaman §0 tetap berlaku. Diagnosa
+> menunjukkan sebagian besar fondasinya **sudah ada**, jadi cakupan tiap usulan
+> dipersempit ke celah yang benar-benar belum tertutup.
+
+## 8. Usulan D — Isian otomatis di form
+
+### 8.1 Diagnosa
+
+- Form Tambah Pelanggan (`customers/create.blade.php`) sudah punya isian
+  berantai **ke bawah**: Kota → Kecamatan (`loadDistricts`) → Desa
+  (`loadVillages`). Tidak ada isian **ke atas** (pilih desa → kecamatan & kota
+  terisi), tapi karena alurnya memang dari atas, celah ini kecil.
+- Paket Internet (`internet_package_id`) tidak punya nilai awal; staf memilih dari
+  dropdown (sudah bisa dicari sejak ADHOC-379).
+- Tim teknisi harian sudah dibentuk otomatis (`FopTaskTeamService`), dan rekomendasi
+  teknisi saat Assign FOP sudah ada (`FopTaskRecommendationService`, ADHOC-370).
+- Pola "ingat nilai terakhir" sudah dipakai di Nama Pengirim pembayaran (ADHOC-385).
+
+### 8.2 Penilaian risiko
+
+Memilih paket secara otomatis (mis. "paket terbanyak di Region ini") **berisiko**:
+paket menentukan harga bulanan, dan nilai awal yang salah gampang lolos tanpa
+dibaca. Ini menyentuh uang, jadi bertentangan dengan alasan penolakan gelombang pertama.
+
+### 8.3 Usulan (dipersempit)
+
+- **Tidak** memilih paket otomatis. Kalau tetap ingin dibantu, cukup penanda di
+  dropdown, misalnya "⭐ sering dipakai di Region ini" pada 3 paket teratas. Dropdown
+  tetap kosong sampai staf memilih sendiri.
+- Isian ke atas untuk wilayah hanya kalau staf memang sering mulai dari desa. Ini perlu
+  dikonfirmasi user dulu: kalau tidak ada keluhan, **tidak perlu dikerjakan**.
+
+**Kesimpulan:** manfaatnya kecil karena fondasinya sudah ada. Prioritas rendah.
+
+## 9. Usulan E — Daftar "Perlu Dikerjakan Hari Ini"
+
+### 9.1 Diagnosa
+
+- Antrean kerja **sudah dihitung** per user dan sesuai Region scope, ditampilkan sebagai badge
+  sidebar:
+  - `AppServiceProvider` (View composer `layouts.app` dll., ±baris 401–516):
+    survey, verifikasi pemasangan, verifikasi pendaftaran, verifikasi biaya C-REQ,
+    node baru, verifikasi BD;
+  - `ActionQueueBadgeService`: permintaan stok, setoran kolektor/agent/kas,
+    pengajuan barang, review penarikan alat, retur, antrean isolir.
+- Dashboard Owner sudah punya ringkasan per modul (`DashboardModuleStatsService`)
+  dengan aturan: **pakai query modulnya sendiri, jangan tulis ulang**.
+- Celahnya: angka-angka itu tersebar di sidebar sebagai badge kecil. Tidak ada
+  satu tempat yang menyatakan "hari ini Anda punya: 3 survey, 2 setoran, 1 retur",
+  lengkap dengan link ke tiap antrean.
+
+### 9.2 Usulan
+
+- Satu kartu **"Perlu Dikerjakan"** di Dashboard, isinya daftar antrean yang
+  **angkanya > 0 dan halamannya boleh dibuka user** (permission yang sama dengan
+  menu sidebar). Tiap baris berisi label, angka, dan link ke halaman antreannya.
+- Sumber angka **wajib** memakai hitungan badge yang sudah ada (composer/
+  `ActionQueueBadgeService`), bukan query baru. Dengan begitu angka kartu dan badge
+  sidebar tidak mungkin berbeda.
+- Read-only, tanpa aksi di kartu, dan tanpa urutan "prioritas" buatan. Urutannya
+  mengikuti urutan menu sidebar.
+- Antrean kosong tidak ditampilkan. Kalau semua kosong, tampilkan "Tidak ada antrean."
+
+### 9.3 Risiko
+
+- Rendah. Hal yang perlu dijaga: logika hitungan badge sebaiknya dipindah dulu dari
+  closure composer ke method service yang bisa dipanggil dua tempat. Pemindahan ini
+  **refactor**, jadi perlu test yang mengunci angka badge sebelum dan sesudahnya.
+
+## 10. Usulan F — Template teks siap salin
+
+### 10.1 Diagnosa
+
+- **Sudah ada** tombol WhatsApp pengingat tagihan di `invoices/show.blade.php`
+  (±baris 39–48). Teksnya dirakit di Blade: nama, periode, nomor invoice, sisa bayar.
+  Tombol ini membuka `wa.me` dan **tidak mengirim otomatis**.
+- Nomor WA di sana dinormalisasi secara ad hoc (`0…` → `62…`). Format `+62…`
+  dan nomor berspasi tidak ditangani. Halaman lain
+  (`customer-registration-verifications/show`) punya normalisasi sendiri yang berbeda.
+- Form Tiket tidak punya template keluhan. Helpdesk mengetik catatan dari nol.
+- Tombol salin (`copyToClipboard`) sudah dipakai di banyak halaman.
+
+### 10.2 Usulan
+
+1. **Template keluhan tiket:** daftar pendek (mis. "Internet mati total",
+   "Lambat", "LOS merah", "Ganti password WiFi"). Klik → teks dasar **disisipkan
+   ke kolom catatan** dan tetap bisa diedit. Daftarnya cukup array konfigurasi
+   (tanpa tabel baru, sesuai prinsip "tabel baru kalau kolom cukup"). Kategori,
+   handler, dan prioritas tiket **tidak diubah** oleh template.
+2. **Merapikan nomor WA:** satu helper (sejajar `PhoneSearch`) untuk mengubah nomor
+   tersimpan ke format `wa.me` (`62…`), dipakai halaman yang sudah punya tombol WA.
+   Ini memperbaiki tombol WA yang sekarang gagal untuk nomor `+62…` atau berspasi.
+   Data tersimpan tetap tidak diubah (keputusan §5 #1).
+
+### 10.3 Risiko
+
+- Template keluhan: rendah. Hanya mengisi teks yang terlihat dan bisa diedit sebelum disimpan.
+- Helper WA: rendah, tapi mengubah link di beberapa halaman. Test per halaman wajib
+  (pola sama seperti Fitur A).
+
+## 11. Ringkasan status 6 usulan
+
+| # | Usulan | Status | Catatan |
+|---|---|---|---|
+| A | Pencarian toleran | **Dikoding** 2026-12-16, belum commit | List Pelanggan + 11 halaman |
+| B | Peringatan HP dipakai | **Ditunda** user | terlalu berisiko untuk sekarang |
+| C | Ringkasan fakta pelanggan | Dirancang (§4), belum dikoding | posisi: tab Ringkasan |
+| D | Isian otomatis | Dirancang (§8), belum diputuskan | prioritas rendah, fondasi sudah ada; paket TIDAK dipilih otomatis |
+| E | Daftar Perlu Dikerjakan | Dirancang (§9), belum diputuskan | memakai ulang hitungan badge sidebar |
+| F | Template teks | Dirancang (§10), belum diputuskan | template keluhan tiket + rapikan nomor WA |

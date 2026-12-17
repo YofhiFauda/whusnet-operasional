@@ -24,6 +24,7 @@ use App\Models\Pop;
 use App\Models\Role;
 use App\Models\Task;
 use App\Models\Ticket;
+use App\Services\DailySummaryService;
 use App\Services\DashboardBranchInsightService;
 use App\Services\DashboardModuleStatsService;
 use App\Services\EffectiveAccessService;
@@ -326,6 +327,12 @@ class DashboardController extends Controller
 
         $pops = Pop::forUser()->orderBy('name')->get();
 
+        // Ringkasan Harian (algoritma bantu gelombang 4 §3) — selalu HARI INI,
+        // ikut filter Region tapi tidak ikut filter bulan. Di luar cache stats
+        // di atas: kunci cache itu per periode bulan, sedangkan isi ini
+        // berubah sepanjang hari.
+        $dailySummary = app(DailySummaryService::class)->build(auth()->user(), $popId);
+
         $filters = [
             'pop_id' => $popId,
             'period_from' => $periodFrom,
@@ -348,7 +355,8 @@ class DashboardController extends Controller
             'canViewFopDelivery',
             'moduleAccess',
             'pops',
-            'filters'
+            'filters',
+            'dailySummary'
         ));
     }
 

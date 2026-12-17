@@ -17,6 +17,7 @@ use App\Services\EffectiveAccessService;
 use App\Services\ManualCategoryInvoiceService;
 use App\Services\TaskWorkToolService;
 use App\Support\LikeSearch;
+use App\Support\PhoneSearch;
 use App\Support\ReasonValidationRule;
 use App\Support\RupiahInput;
 use Illuminate\Http\RedirectResponse;
@@ -112,7 +113,9 @@ class TaskCreqBillingController extends Controller
                             $cq->where('full_name', 'like', "%{$search}%")
                                 ->orWhere('cid', 'like', "%{$search}%")
                                 ->orWhere('phone', 'like', "%{$search}%")
-                                ->orWhere('primary_phone', 'like', "%{$search}%");
+                                ->orWhere('primary_phone', 'like', "%{$search}%")
+                                // HP tersimpan tidak seragam (62…/0…/+62…) — cocokkan inti nomor.
+                                ->when(PhoneSearch::core($search), fn ($phoneQuery, string $core) => $phoneQuery->orWhere('primary_phone', 'like', "%{$core}%"));
                         });
                 });
             })

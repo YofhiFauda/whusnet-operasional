@@ -6,7 +6,9 @@ use App\Enums\PaymentStatus;
 use App\Enums\TaskStatus;
 use App\Enums\TaskType;
 use App\Enums\TicketBucket;
+use App\Enums\WorkflowTransition;
 use App\Models\Customer;
+use App\Models\CustomerService;
 use App\Models\CustomerStatusLog;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -217,7 +219,7 @@ class DashboardBranchInsightService
             'network' => $network,
             'previous_label' => ($monthCount === 1 ? $prevTo->format('Y-m') : $prevFrom->format('Y-m').' s/d '.$prevTo->format('Y-m'))
                 .($isRunning ? ' (dipotong s/d '.$prevEnd->format('Y-m-d').', setara hari ini)' : ''),
-            'trend' => $this->trend($branchOf, $branches, $current, $periodTo),
+            'trend' => $this->trend($branchOf, $branches, $periodTo),
         ];
     }
 
@@ -225,24 +227,29 @@ class DashboardBranchInsightService
     public const TREND_MONTHS = 6;
 
     /**
-     * Tren Tertagih & Churn per region, {@see TREND_MONTHS} bulan TUTUP
-     * terakhir s/d `$periodTo`. Panah rapor cuma membandingkan satu periode
-     * lalu — tidak membedakan region yang turun pelan berbulan-bulan dari
-     * yang sekali jelek lalu pulih. Itu yang dijawab tren ini.
+     * Tren per region, {@see TREND_MONTHS} bulan TUTUP terakhir s/d
+     * `$periodTo`, dalam dua kelompok yang ditampilkan di panel terpisah:
+     *   - Pelanggan: awal bulan, baru, putus, akhir bulan, tumbuh %, churn %
+     *   - Penagihan: tagihan (Rp), dibayar (Rp), tertagih %
+     * Tiap persen dikirim bersama angka mentahnya supaya view bisa
+     * menampilkan "dari mana" persen itu (keluhan user 2026-12-17: angka
+     * tren tidak jelas hitungannya).
+     *
+     * Panah rapor cuma membandingkan satu periode lalu — tidak membedakan
+     * region yang turun pelan berbulan-bulan dari yang sekali jelek lalu
+     * pulih. Itu yang dijawab tren ini.
      *
      * Bulan berjalan SENGAJA dikeluarkan: tanggal 15 Tertagih baru setengah
      * jalan & churn baru setengah bulan → ujung garis selalu "anjlok" palsu.
      *
-     * Hanya 2 metrik: yang bisa direkonstruksi per bulan dari data yang ada.
-     * Terisolir/piutang/antrean adalah posisi saat ini — riwayat bulanannya
-     * tidak tersimpan (butuh snapshot bulanan).
+     * Terisolir/piutang/antrean tidak ikut: itu posisi saat ini — riwayat
+     * bulanannya tidak tersimpan (butuh snapshot bulanan).
      *
      * @param  array<int, int>  $branchOf
      * @param  list<array<string, mixed>>  $branches  baris rapor (urutan & region yang tampil)
-     * @param  array<int, array<string, float|int>>  $current  angka mentah periode berjalan (penyebut aktif)
-     * @return array{months: list<string>, branches: list<array{id: int|null, name: string, collection_rate: list<float|null>, churn_rate: list<float|null>}>}
+     * @return array{months: list<string>, branches: list<array<string, mixed>>, network: array<string, mixed>, undated_activation: int}
      */
-    private function trend(array $branchOf, array $branches, array $current, string $periodTo): array
+    private function trend(array $branchOf, array $branches, string $periodTo): array
     {
         $last = Carbon::createFromFormat('Y-m', $periodTo)->startOfMonth();
         $lastClosed = now()->startOfMonth()->subMonthNoOverflow();
@@ -254,7 +261,6 @@ class DashboardBranchInsightService
         for ($i = self::TREND_MONTHS - 1; $i >= 0; $i--) {
             $months[] = $last->copy()->subMonthsNoOverflow($i)->format('Y-m');
         }
-        $windowStart = Carbon::createFromFormat('Y-m', $months[0])->startOfMonth();
 
         $raw = [];
         $add = function (int $popId, string $month, string $key, float $value) use (&$raw, $branchOf) {
@@ -285,42 +291,96 @@ class DashboardBranchInsightService
             }
         }
 
-        // Penyebut churn bulan M = aktif sekarang + yang putus SEJAK awal M
-        // (mereka masih aktif waktu itu). Pakai "aktif sekarang" polos =
-        // region yang menyusut tampak churn bulan lamanya lebih tinggi.
-        // Aktivasi baru sesudah M tidak dikurangkan (riwayat aktivasi data
-        // impor kosong) → penyebut sedikit kebesaran di region yang tumbuh.
-        $terminatedSince = [];
+        // Jumlah pelanggan per bulan DIREKONSTRUKSI dari dua tanggal per
+        // pelanggan: activation_date (customer_services) & terminated_at.
+        // Pelanggan berlangganan pada awal bulan M = sudah aktivasi sebelum M
+        // dan belum putus sebelum M. Dengan begitu Awal + Baru − Putus = Awal
+        // bulan berikutnya — angka mentah di tabel bisa dicek ulang manual.
+        //
+        // Kenapa bukan customer_status_logs (sumber "aktif baru" di rapor):
+        // log baru tercatat sejak sistem live (dev DB: mulai 2026-12), jadi
+        // 6 bulan tutup ke belakang selalu "0 aktif baru" → tumbuh minus palsu.
+        // activation_date terisi juga untuk data impor legacy.
+        //
+        // Cuma status yang PERNAH aktif: calon pelanggan di pipeline sudah
+        // punya activation_date sementara (= tanggal daftar, ditimpa saat
+        // verifikasi aktivasi) — mereka belum pelanggan.
+        // terminated_at milik pelanggan yang sudah kembali aktif diabaikan:
+        // hari ini dia berlangganan, jadi tidak boleh hilang dari hitungan.
+        // Tanpa activation_date = dianggap pelanggan lama (ikut Awal, tidak
+        // pernah tercatat "Baru") — jumlahnya ditampilkan di catatan view.
+        $monthStarts = array_map(fn ($m) => Carbon::createFromFormat('Y-m', $m)->startOfMonth()->toDateString(), $months);
+        $undated = 0;
         foreach (Customer::query()->applyUserScope()
-            ->where('terminated_at', '>=', $windowStart)
-            ->toBase()->get(['pop_id', 'terminated_at']) as $row) {
-            $month = Carbon::parse($row->terminated_at)->format('Y-m');
-            $branchId = $branchOf[(int) $row->pop_id] ?? (int) $row->pop_id;
-            $terminatedSince[$branchId][] = $month;
-            if (in_array($month, $months, true)) {
-                $add((int) $row->pop_id, $month, 'terminated', 1);
+            ->whereIn('status', [WorkflowTransition::ACTIVE->value, WorkflowTransition::SUSPENDED->value, WorkflowTransition::TERMINATED->value])
+            ->select(['pop_id', 'status', 'terminated_at'])
+            ->selectSub(
+                CustomerService::query()->select('activation_date')
+                    ->whereColumn('customer_services.customer_id', 'customers.id')
+                    ->orderBy('activation_date')->limit(1),
+                'activation_date'
+            )
+            ->toBase()->get() as $row) {
+            $activated = $row->activation_date ? Carbon::parse($row->activation_date)->toDateString() : null;
+            $terminated = $row->status === WorkflowTransition::TERMINATED->value && $row->terminated_at
+                ? Carbon::parse($row->terminated_at)->toDateString()
+                : null;
+            // Data kotor (aktivasi sesudah putus) dianggap aktivasi tak
+            // diketahui, supaya identitas Awal + Baru − Putus tetap utuh.
+            if ($activated !== null && $terminated !== null && $activated > $terminated) {
+                $activated = null;
+            }
+            if ($activated === null) {
+                $undated++;
+            }
+
+            foreach ($months as $i => $month) {
+                $start = $monthStarts[$i];
+                if (($activated === null || $activated < $start) && ($terminated === null || $terminated >= $start)) {
+                    $add((int) $row->pop_id, $month, 'customers_start', 1);
+                }
+                if ($activated !== null && str_starts_with($activated, $month)) {
+                    $add((int) $row->pop_id, $month, 'new', 1);
+                }
+                if ($terminated !== null && str_starts_with($terminated, $month)) {
+                    $add((int) $row->pop_id, $month, 'terminated', 1);
+                }
             }
         }
 
-        $series = function (array $byMonth, int $active, array $terminatedMonths) use ($months): array {
-            $collection = [];
-            $churn = [];
+        $series = function (array $byMonth) use ($months): array {
+            $out = array_fill_keys([
+                'invoiced', 'collected', 'collection_rate',
+                'customers_start', 'new', 'terminated', 'customers_end', 'growth_rate', 'churn_rate',
+            ], []);
             foreach ($months as $month) {
-                $invoiced = $byMonth[$month]['invoiced'] ?? 0;
-                $collection[] = $invoiced > 0 ? round(($byMonth[$month]['collected'] ?? 0) / $invoiced * 100, 1) : null;
+                $invoiced = (float) ($byMonth[$month]['invoiced'] ?? 0);
+                $collected = (float) ($byMonth[$month]['collected'] ?? 0);
+                $out['invoiced'][] = $invoiced;
+                $out['collected'][] = $collected;
+                // Tagihan belum terbit ≠ penagihan 0% → null.
+                $out['collection_rate'][] = $invoiced > 0 ? round($collected / $invoiced * 100, 1) : null;
 
-                $base = $active + count(array_filter($terminatedMonths, fn ($m) => $m >= $month));
-                $churn[] = $base > 0 ? round(($byMonth[$month]['terminated'] ?? 0) / $base * 100, 2) : null;
+                $start = (int) ($byMonth[$month]['customers_start'] ?? 0);
+                $new = (int) ($byMonth[$month]['new'] ?? 0);
+                $terminated = (int) ($byMonth[$month]['terminated'] ?? 0);
+                $out['customers_start'][] = $start;
+                $out['new'][] = $new;
+                $out['terminated'][] = $terminated;
+                $out['customers_end'][] = $start + $new - $terminated;
+                // Penyebut = pelanggan awal bulan. Region yang baru buka
+                // (awal 0) tidak punya persen — angka mentahnya tetap tampil.
+                $out['growth_rate'][] = $start > 0 ? round(($new - $terminated) / $start * 100, 2) : null;
+                $out['churn_rate'][] = $start > 0 ? round($terminated / $start * 100, 2) : null;
             }
 
-            return ['collection_rate' => $collection, 'churn_rate' => $churn];
+            return $out;
         };
 
         $rows = [];
         foreach ($branches as $branch) {
             $id = $branch['id'];
-            $rows[] = ['id' => $id, 'name' => $branch['name']]
-                + $series($raw[$id] ?? [], (int) ($current[$id]['active'] ?? 0), $terminatedSince[$id] ?? []);
+            $rows[] = ['id' => $id, 'name' => $branch['name']] + $series($raw[$id] ?? []);
         }
 
         $networkByMonth = [];
@@ -335,11 +395,8 @@ class DashboardBranchInsightService
         return [
             'months' => $months,
             'branches' => $rows,
-            'network' => ['id' => null, 'name' => 'Seluruh Region'] + $series(
-                $networkByMonth,
-                (int) array_sum(array_column($current, 'active')),
-                array_merge([], ...array_values($terminatedSince))
-            ),
+            'network' => ['id' => null, 'name' => 'Seluruh Region'] + $series($networkByMonth),
+            'undated_activation' => $undated,
         ];
     }
 
