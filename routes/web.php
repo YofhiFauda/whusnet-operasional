@@ -50,6 +50,7 @@ use App\Http\Controllers\FopAnalyticsController;
 use App\Http\Controllers\FopDashboardController;
 use App\Http\Controllers\FopTaskController;
 use App\Http\Controllers\FopTaskRecommendationController;
+use App\Http\Controllers\GlobalSearchController;
 use App\Http\Controllers\ImportReportController;
 use App\Http\Controllers\InfrastructureLocationOptionsController;
 use App\Http\Controllers\InvoiceController;
@@ -267,6 +268,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/panduan/{article}/tarik', [ManualBookController::class, 'unpublish'])->name('manuals.unpublish');
     });
     Route::get('/panduan/{slug}', [ManualBookController::class, 'show'])->name('manuals.show');
+
+    // Global Search topbar (ADHOC-395, docs/plan/rancangan-global-search.md).
+    // Tanpa middleware permission: izin dicek PER GRUP di GlobalSearchService
+    // (izin halaman tujuan masing-masing). Throttle = batasan §4 no. 3.
+    Route::get('/search/global', [GlobalSearchController::class, 'index'])
+        ->middleware('throttle:30,1')
+        ->name('global-search.index');
 
     // Notifications
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');

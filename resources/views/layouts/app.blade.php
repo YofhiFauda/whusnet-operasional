@@ -1600,23 +1600,52 @@
                 </nav>
             </div>
 
-            {{-- Center: Global Search (desktop only) --}}
-            <div class="hidden md:block flex-1 max-w-sm lg:max-w-md">
+            {{-- Center: Global Search (desktop only) — ADHOC-395, docs/plan/rancangan-global-search.md.
+                 Komponen `globalSearch` di resources/js/global-search.js; hasil dari
+                 route('global-search.index') (partial components/global-search/results). --}}
+            {{-- min-w: di 768px breadcrumb menekan kotak sampai ±105px dan teks ketikan tak terlihat (uji browser ADHOC-395). --}}
+            <div class="hidden md:block flex-1 min-w-[11rem] max-w-sm lg:max-w-md"
+                 x-data="globalSearch({ url: @js(route('global-search.index')) })"
+                 @click.outside="close()">
                 <div class="relative">
                     <label for="globalSearch" class="sr-only">Pencarian global</label>
                     <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.3-4.3"/>
                     </svg>
-                    <input type="search" id="globalSearch" onkeydown="handleGlobalSearch(event)"
-                           placeholder="Cari pelanggan, CID, invoice, tiket, IP…"
+                    <input type="search" id="globalSearch" autocomplete="off" maxlength="64"
+                           x-model="query" @input="onInput()"
+                           @focus="if (query.trim().length >= 3 && (html || menu.length || message)) open = true"
+                           @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)"
+                           @keydown.enter.prevent="choose()" @keydown.escape="escape($event)"
+                           role="combobox" aria-controls="globalSearchPanel" :aria-expanded="open.toString()"
+                           placeholder="Cari pelanggan, CID, HP, invoice, tiket, SN…"
                            aria-label="Pencarian global"
-                           class="w-full h-9 pl-10 pr-16 rounded-full border border-slate-200 dark:border-slate-700
+                           class="w-full h-9 pl-10 pr-3 xl:pr-16 rounded-full border border-slate-200 dark:border-slate-700
                                   bg-white/70 dark:bg-slate-800/70 text-xs text-slate-800 dark:text-slate-100
                                   placeholder-slate-400 dark:placeholder-slate-500
                                   focus:outline-none focus:bg-white dark:focus:bg-slate-800
                                   focus:border-sky-600 dark:focus:border-sky-500
                                   focus:ring-2 focus:ring-sky-600/12 transition-all">
-                    <kbd class="hidden lg:block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 bg-slate-50 dark:bg-slate-900" aria-hidden="true">/</kbd>
+                    {{-- Hint "/" baru dari xl: di 1024px ruangnya memakan teks ketikan (sisa ±77px, uji browser ADHOC-395). --}}
+                    <kbd class="hidden xl:block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] text-slate-400 dark:text-slate-500 border border-slate-200 dark:border-slate-700 rounded px-1.5 py-0.5 bg-slate-50 dark:bg-slate-900" aria-hidden="true">/</kbd>
+
+                    <div id="globalSearchPanel" x-ref="panel" x-show="open" x-cloak x-transition.opacity.duration.100ms
+                         role="listbox" aria-label="Hasil pencarian global"
+                         class="absolute left-0 top-full mt-2 z-50 w-[max(100%,21rem)] max-w-[calc(100vw-1rem)] max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg py-1">
+                        <p x-show="loading && !html" class="px-3 py-3 text-xs text-slate-500 dark:text-slate-400">Mencari…</p>
+                        <p x-show="message" x-text="message" class="px-3 py-3 text-xs text-amber-700 dark:text-amber-400"></p>
+                        <div x-html="html" :class="loading && 'opacity-60'"></div>
+                        <template x-if="menu.length">
+                            <div class="py-1.5 border-t border-slate-100 dark:border-slate-700/60">
+                                <p class="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400 dark:text-slate-500">Menu</p>
+                                <template x-for="link in menu" :key="link.url">
+                                    <a :href="link.url" data-global-search-item
+                                       class="block px-3 py-1.5 rounded-lg mx-1 text-xs font-medium text-slate-800 dark:text-slate-100 hover:bg-sky-50 dark:hover:bg-slate-700/60 data-[active]:bg-sky-50 dark:data-[active]:bg-slate-700/60"
+                                       x-text="link.label"></a>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
                 </div>
             </div>
 
@@ -1976,11 +2005,6 @@
     function closeHelp() {
         const m = document.getElementById('shortcutsModal');
         if (m) m.classList.add('hidden');
-    }
-
-    /* Fokuskan pencarian global saat menekan "/" di mana saja */
-    function handleGlobalSearch(e) {
-        if (e.key === 'Escape') e.target.blur();
     }
 
     // pageListen, bukan document.addEventListener: script ini dieksekusi ulang

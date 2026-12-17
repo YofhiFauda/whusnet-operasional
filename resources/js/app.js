@@ -129,6 +129,7 @@ import collapse from '@alpinejs/collapse';
 import focus from '@alpinejs/focus';
 import { infrastructureReport } from './task-infrastructure-report';
 import { selectSearch } from './select-search';
+import { globalSearch } from './global-search';
 
 /* Dipakai material-rows.blade.php (itemOptionsFor) & installation-item-rows.blade.php
    (itemOptionsWithLegacy) — dua komponen beda yang sama-sama butuh "baris lama
@@ -162,6 +163,7 @@ Alpine.plugin(focus);
 window.Alpine = Alpine;
 Alpine.data('infrastructureReport', infrastructureReport);
 Alpine.data('selectSearch', selectSearch);
+Alpine.data('globalSearch', globalSearch);
 Alpine.start();
 
 /* Safety net: di beberapa browser/kondisi nyata (ketemu di halaman Detail
