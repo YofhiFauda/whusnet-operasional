@@ -13,15 +13,24 @@
 
      Isi menu (slot) = link / <form> biasa. Form di dalamnya tetap di DOM saat
      menu tertutup (x-show), jadi `confirmAction(..., this)` → `form.submit()`
-     tetap jalan walau menu sudah menutup duluan. --}}
+     tetap jalan walau menu sudah menutup duluan.
+
+     SATU menu terbuka sekaligus: tombol pakai `@click.stop` (supaya klik
+     tidak bocor ke handler baris/kartu), akibatnya `@click.outside` menu
+     LAIN tidak pernah dengar klik itu — dulu buka Aksi baris 2 membiarkan
+     menu baris 1 tetap terbuka, menumpuk (bug Monitoring Isolir 2026-12-17).
+     Jadi tiap menu yang dibuka mengumumkan `row-action-menu:open` berisi
+     id-nya, dan menu lain menutup diri. --}}
 <div x-data="{
         open: false,
         top: 0,
         left: 0,
+        uid: Math.random().toString(36).slice(2),
         toggle(event) {
             const rect = event.currentTarget.getBoundingClientRect();
             this.open = ! this.open;
             if (! this.open) return;
+            window.dispatchEvent(new CustomEvent('row-action-menu:open', { detail: this.uid }));
             this.$nextTick(() => {
                 const menu = this.$refs.menu;
                 const width = menu.offsetWidth;
@@ -33,6 +42,7 @@
             });
         },
      }"
+     @row-action-menu:open.window="if ($event.detail !== uid) open = false"
      @keydown.escape.window="open = false"
      @scroll.window.capture="open = false"
      @resize.window="open = false"
