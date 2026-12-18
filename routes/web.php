@@ -1988,6 +1988,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/tickets/{ticket}/return-to-helpdesk', [TicketController::class, 'returnToHelpdesk'])
             ->whereNumber('ticket')
             ->name('tickets.return-to-helpdesk');
+        // Ganti prioritas dari drawer Worksheet Helpdesk/NOC (pra-FOP saja).
+        Route::post('/tickets/{ticket}/priority', [TicketController::class, 'changePriority'])
+            ->whereNumber('ticket')
+            ->name('tickets.priority');
         // Route `tickets.oncheck-noc` DIHAPUS (ADHOC-06) — tiket yang dikirim
         // ke NOC langsung diproses, gak ada langkah "terima dulu".
     });

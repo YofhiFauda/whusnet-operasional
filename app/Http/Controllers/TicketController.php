@@ -147,7 +147,7 @@ class TicketController extends Controller
 
         $customer = Customer::query()
             ->applyUserScope()
-            ->with(['pop:id,name', 'village:id,name', 'internetPackage', 'customerDevice'])
+            ->with(['pop:id,name', 'village:id,name', 'district:id,name', 'internetPackage', 'customerDevice'])
             ->find($customerId);
 
         return $customer ? $this->customerPayload($customer) : null;
@@ -488,6 +488,9 @@ class TicketController extends Controller
             'type' => $ticket->type->value,
             'type_label' => $ticket->type->value.' — '.$ticket->type->label(),
             'priority' => $ticket->priority?->value,
+            // Target ubah prioritas dirender server (CLAUDE.md § Konvensi Kode,
+            // PostTargetRenderedServerSideTest) — drawer tidak merakit path-nya.
+            'priority_url' => route('tickets.priority', $ticket),
             'status_label' => $ticket->statusLabel(),
             'status_badge' => $ticket->statusBadgeClasses(),
             'handler_label' => $ticket->handler->label(),
@@ -786,6 +789,34 @@ class TicketController extends Controller
     }
 
     /**
+     * Ganti prioritas dari drawer Worksheet Helpdesk/NOC. Gerbang pemegang
+     * tiket + pra-FOP dicek di TicketService::changePriority().
+     */
+    public function changePriority(Request $request, Ticket $ticket): RedirectResponse|JsonResponse
+    {
+        abort_unless(auth()->user()->hasPermission('tickets.update'), 403);
+        $this->authorizeTicketScope($ticket);
+
+        $validated = $request->validate([
+            'priority' => ['required', 'string', Rule::enum(FopTaskPriority::class)],
+        ]);
+
+        try {
+            $ticket = $this->ticketService->changePriority($ticket, auth()->user(), FopTaskPriority::from($validated['priority']));
+        } catch (ValidationException $e) {
+            return $this->respondToTicketActionError($request, $e);
+        }
+
+        $message = "Prioritas ticket {$ticket->ticket_number} menjadi {$ticket->priority->value}.";
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => $message, 'priority' => $ticket->priority->value]);
+        }
+
+        return redirect()->route('tickets.show', $ticket)->with('success', $message);
+    }
+
+    /**
      * Helpdesk kirim ke NOC (Skenario B), atau Helpdesk/NOC kirim ke FOP
      * (Skenario C worksheet + skenario NOC gagal perbaiki).
      */
@@ -1014,7 +1045,7 @@ class TicketController extends Controller
 
         $customers = Customer::query()
             ->applyUserScope()
-            ->with(['pop:id,name', 'village:id,name', 'internetPackage', 'customerDevice'])
+            ->with(['pop:id,name', 'village:id,name', 'district:id,name', 'internetPackage', 'customerDevice'])
             ->where(function ($query) use ($q) {
                 $query->where('full_name', 'like', "%{$q}%")
                     ->orWhere('cid', 'like', "%{$q}%")
@@ -1085,6 +1116,11 @@ class TicketController extends Controller
             'alamat' => $c->address,
             'no_hp' => $c->primary_phone,
             'pop' => $c->pop?->name,
+            // Badge hasil cari pakai Desa + Kecamatan, bukan Region: nama
+            // pelanggan kembar (Mulyono ×5) hampir selalu satu Region, jadi
+            // Region gak membantu membedakan — lokasi desanya yang membantu.
+            'desa' => $c->village?->name,
+            'kecamatan' => $c->district?->name,
             'odp' => $c->odp_code ?: $device?->odp,
             'paket' => $c->internetPackage?->name,
             'perangkat' => $this->deviceSummary($device),

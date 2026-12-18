@@ -362,6 +362,60 @@ class TicketService
     }
 
     /**
+     * Ganti prioritas dari drawer Worksheet Helpdesk/NOC.
+     *
+     * Gerbangnya SAMA dengan Close/Escalate (pemegang tiket + masih open +
+     * belum di FOP). Sesudah `handler=FOP`, prioritas sudah diwariskan ke
+     * `fop_tasks.priority` (syncToFopTask()) — mengubah sisi tiket di titik itu
+     * cuma bikin dua nilai yang menyimpang, jadi wajib lewat /fop-tasks.
+     *
+     * SLA: kategori ber-`sla_source = prioritas` menurunkan target dari
+     * prioritas, jadi target dihitung ulang dari `created_at` (anchor yang sama
+     * dengan create()). Kategori `paket` tidak bergantung prioritas — SLA-nya
+     * tidak disentuh. Tiket lama tanpa `sla_deadline_at` juga dibiarkan null.
+     */
+    public function changePriority(Ticket $ticket, User $actor, FopTaskPriority $priority): Ticket
+    {
+        $ticket = DB::transaction(function () use ($ticket, $actor, $priority) {
+            // lockForUpdate() — lihat penjelasan di close().
+            $ticket = Ticket::with('issueCategory')->whereKey($ticket->id)->lockForUpdate()->firstOrFail();
+
+            $this->assertActorOwnsTicket($ticket, $actor);
+            $this->assertTicketStillOpen($ticket);
+
+            $previous = $ticket->priority;
+
+            if ($previous === $priority) {
+                return $ticket;
+            }
+
+            $ticket->priority = $priority;
+
+            if ($ticket->sla_deadline_at && $ticket->issueCategory?->sla_source === 'prioritas') {
+                $ticket->sla_hours = $priority->slaHours();
+                $ticket->sla_deadline_at = $ticket->created_at->copy()->addHours($ticket->sla_hours);
+            }
+
+            $ticket->save();
+
+            $ticket->histories()->create([
+                'action' => TicketHistoryAction::PRIORITAS_DIUBAH,
+                // from/to_status SENGAJA kosong: kolom itu berisi handler
+                // (helpdesk/noc/fop) dan dibaca laporan eskalasi NOC.
+                'reason' => ($previous?->value ?? '—').' → '.$priority->value,
+                'actor_id' => $actor->id,
+                'happened_at' => now(),
+            ]);
+
+            return $ticket->fresh();
+        });
+
+        broadcast(new TicketQueueUpdated($ticket->pop_id))->toOthers();
+
+        return $ticket;
+    }
+
+    /**
      * Helpdesk/NOC batalkan tiket sendiri, gak pernah nyampe FOP sama sekali —
      * kembaran close() tapi berakhir di bucket Dibatalkan, bukan Selesai.
      * Reason WAJIB (dicek di controller) — beda dari close() yang opsional,

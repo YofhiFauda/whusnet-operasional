@@ -1049,6 +1049,24 @@
     });
 
     /**
+     * Prioritas diubah dari drawer — daftar di sini dirender server, jadi
+     * baris-nya baru segar lewat reload. Reload ditunda sampai drawer
+     * ditutup supaya user gak kehilangan drawer yang lagi dibaca.
+     * IIFE: hx-boost mengeksekusi ulang script ini tiap kunjungan — `let`
+     * di top-level bakal "already been declared" pada kunjungan kedua.
+     */
+    (function () {
+        let priorityDirty = false;
+        window.pageListen(window, 'ticket-priority-changed', () => { priorityDirty = true; });
+        window.pageListen(window, 'ticket-drawer-hidden', () => {
+            if (priorityDirty) {
+                priorityDirty = false;
+                window.location.reload();
+            }
+        });
+    })();
+
+    /**
      * Eksekusi AJAX Request Mutasi Tiket
      */
     async function performTicketAction(ticketId, url, payload) {
