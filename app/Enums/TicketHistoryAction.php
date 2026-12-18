@@ -17,6 +17,14 @@ enum TicketHistoryAction: string
     case DIKEMBALIKAN = 'dikembalikan';
 
     /**
+     * Prioritas diganti dari drawer Worksheet (pra-FOP saja). Nilai lama →
+     * baru ditulis di `reason` ("Medium → High"); `from_status`/`to_status`
+     * dibiarkan null karena kolom itu berisi handler. Bukan perpindahan
+     * handler — jangan ikut dihitung sebagai eskalasi/penyelesaian.
+     */
+    case PRIORITAS_DIUBAH = 'prioritas_diubah';
+
+    /**
      * USANG — aksi "Oncheck NOC" dihapus (ADHOC-06, 2026-07-29): tiket yang
      * diassign ke NOC langsung diproses, gak ada langkah terima.
      *
@@ -34,6 +42,7 @@ enum TicketHistoryAction: string
             self::DIESKALASI => 'Ticket dieskalasi',
             self::DISELESAIKAN => 'Ticket diselesaikan',
             self::DIKEMBALIKAN => 'Ticket dikembalikan ke Helpdesk',
+            self::PRIORITAS_DIUBAH => 'Prioritas diubah',
             self::DICEK_NOC => 'NOC mulai menangani',
         };
     }
@@ -46,6 +55,7 @@ enum TicketHistoryAction: string
             self::DIESKALASI => 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800/50 text-amber-700 dark:text-amber-400',
             self::DISELESAIKAN => 'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400',
             self::DIKEMBALIKAN => 'bg-slate-50 dark:bg-slate-900/20 border-slate-200 dark:border-slate-800/50 text-slate-600 dark:text-slate-400',
+            self::PRIORITAS_DIUBAH => 'bg-violet-50 dark:bg-violet-900/20 border-violet-200 dark:border-violet-800/50 text-violet-700 dark:text-violet-400',
             self::DICEK_NOC => 'bg-amber-100 dark:bg-amber-900/30 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300',
         };
     }

@@ -94,8 +94,30 @@
             <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                     <h2 class="text-base font-extrabold font-mono text-sky-600 dark:text-sky-400" x-text="ticket?.code ?? '—'"></h2>
-                    <template x-if="ticket?.priority">
+                    {{--
+                        Prioritas bisa diubah langsung di sini selama tiket masih
+                        di meja Ticketing (flag can_change_priority = gerbang
+                        Close/Escalate). Sudah di FOP → badge baca-saja; ubahnya
+                        lewat /fop-tasks (lihat TicketService::changePriority()).
+                    --}}
+                    <template x-if="ticket?.priority && !ticket?.actions?.can_change_priority">
                         <span class="px-2 py-0.5 text-[10px] font-bold rounded border border-border bg-surface text-text-secondary" x-text="ticket.priority"></span>
+                    </template>
+                    <template x-if="ticket?.actions?.can_change_priority">
+                        <label class="relative inline-flex items-center" title="Ubah prioritas ticket">
+                            <span class="sr-only">Prioritas</span>
+                            <select :value="ticket.priority" @change="changePriority($event.target.value, $event.target)"
+                                    :disabled="savingPriority"
+                                    data-drawer-priority
+                                    class="pl-2 pr-6 py-0.5 text-[10px] font-bold rounded border border-sky-300 dark:border-sky-700 bg-surface text-text-main appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/20 disabled:opacity-60 disabled:cursor-wait">
+                                @foreach(\App\Enums\FopTaskPriority::cases() as $p)
+                                    <option value="{{ $p->value }}">{{ $p->value }}</option>
+                                @endforeach
+                            </select>
+                            <svg class="h-3 w-3 absolute right-1.5 text-text-muted pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </label>
                     </template>
                     <template x-if="ticket?.type">
                         <span class="px-2 py-0.5 text-[10px] font-bold font-mono rounded border border-border bg-surface text-text-secondary" x-text="ticket.type_label ?? ticket.type"></span>
@@ -470,6 +492,7 @@
             loading: false,
             failed: false,
             ticket: null,
+            savingPriority: false,
             _scrollY: 0,
 
             /**
@@ -514,13 +537,18 @@
                 return Boolean(a.can_close || a.can_escalate_noc || a.can_escalate_fop || a.can_return_to_helpdesk || a.can_cancel);
             },
 
-            async open(id) {
+            async open(id, silent = false) {
                 // Tiket yang sama dibuka ulang tetap di-fetch: flag aksi &
                 // riwayat bisa berubah gara-gara aksi user lain.
+                // `silent` = muat ulang di tempat (habis ubah prioritas) tanpa
+                // mengosongkan isi drawer jadi skeleton.
                 this.shown = true;
-                this.loading = true;
                 this.failed = false;
-                this.ticket = null;
+
+                if (! silent) {
+                    this.loading = true;
+                    this.ticket = null;
+                }
 
                 try {
                     const res = await fetch(`{{ url('/api/tickets') }}/${id}/detail`, {
@@ -542,6 +570,52 @@
 
             close() {
                 this.shown = false;
+            },
+
+            /**
+             * Beda dari act(): ubah prioritas gak butuh dialog konfirmasi
+             * (gak memindah tiket, bisa diubah balik), jadi POST-nya di sini.
+             * URL dari server (`priority_url`). Sukses → muat ulang detail
+             * (riwayat & SLA ikut berubah) + kabari halaman pemanggil lewat
+             * 'ticket-priority-changed' supaya daftarnya ikut segar.
+             */
+            async changePriority(priority, selectEl) {
+                if (! this.ticket || priority === this.ticket.priority) {
+                    return;
+                }
+
+                const id = this.ticket.id;
+                const previous = this.ticket.priority;
+                this.savingPriority = true;
+
+                try {
+                    const res = await fetch(this.ticket.priority_url, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        },
+                        body: JSON.stringify({ priority }),
+                    });
+                    const body = await res.json().catch(() => ({}));
+
+                    if (! res.ok) {
+                        const firstError = body.errors ? Object.values(body.errors).flat()[0] : null;
+                        window.Toast?.error('Gagal', firstError || body.message || 'Prioritas gagal diubah.');
+                        selectEl.value = previous;
+                        return;
+                    }
+
+                    window.Toast?.success('Berhasil', body.message);
+                    window.dispatchEvent(new CustomEvent('ticket-priority-changed', { detail: { id, priority } }));
+                    await this.open(id, true);
+                } catch (e) {
+                    window.Toast?.error('Gagal', 'Prioritas gagal diubah, periksa koneksi.');
+                    selectEl.value = previous;
+                } finally {
+                    this.savingPriority = false;
+                }
             },
 
             /**

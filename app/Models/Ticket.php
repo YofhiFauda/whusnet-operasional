@@ -681,6 +681,8 @@ class Ticket extends Model
             'can_escalate_fop' => $canAct,
             'can_return_to_helpdesk' => $canAct && $this->handler === TicketHandler::NOC,
             'can_cancel' => $canAct && ($user->hasPermission('tickets.cancel') || $user->hasFullAccess()),
+            // Gerbang sama dengan Close/Escalate — TicketService::changePriority().
+            'can_change_priority' => $canAct,
         ];
     }
 }
